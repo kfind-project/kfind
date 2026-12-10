@@ -1,0 +1,1641 @@
+{
+  "source": "2a9d15ca8ac8f72ef3e60a0c0cbb8add334fcde00f91764a60471baab2e33153",
+  "observations": [
+    {
+      "id": "kaist/MH2_0035-s32-vv",
+      "normalization": "NFC",
+      "scalars": 52,
+      "targets": [
+        [
+          "120:129",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "120:129"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86081536
+      },
+      "candidate": {
+        "matches": [
+          "120:129"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86081536
+      }
+    },
+    {
+      "id": "kaist/MH2_0035-s32-vv",
+      "normalization": "NFD",
+      "scalars": 52,
+      "targets": [
+        [
+          "285:306",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "285:306"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85884928
+      },
+      "candidate": {
+        "matches": [
+          "285:306"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86163456
+      }
+    },
+    {
+      "id": "kaist/MH2_0035-s32-va",
+      "normalization": "NFC",
+      "scalars": 52,
+      "targets": [
+        [
+          "120:129",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84705280
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84934656
+      }
+    },
+    {
+      "id": "kaist/MH2_0035-s32-va",
+      "normalization": "NFD",
+      "scalars": 52,
+      "targets": [
+        [
+          "285:306",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84901888
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84901888
+      }
+    },
+    {
+      "id": "kaist/MH2_0043-s316-s515-s557-vv",
+      "normalization": "NFC",
+      "scalars": 139,
+      "targets": [
+        [
+          "80:89",
+          true
+        ],
+        [
+          "221:230",
+          true
+        ],
+        [
+          "317:326",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "80:89",
+          "221:230",
+          "317:326"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85835776
+      },
+      "candidate": {
+        "matches": [
+          "80:89",
+          "221:230",
+          "317:326"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "id": "kaist/MH2_0043-s316-s515-s557-vv",
+      "normalization": "NFD",
+      "scalars": 139,
+      "targets": [
+        [
+          "179:200",
+          true
+        ],
+        [
+          "500:521",
+          true
+        ],
+        [
+          "713:734",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "179:200",
+          "500:521",
+          "713:734"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85917696
+      },
+      "candidate": {
+        "matches": [
+          "179:200",
+          "500:521",
+          "713:734"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86294528
+      }
+    },
+    {
+      "id": "kaist/MH2_0043-s316-s515-s557-va",
+      "normalization": "NFC",
+      "scalars": 139,
+      "targets": [
+        [
+          "80:89",
+          false
+        ],
+        [
+          "221:230",
+          false
+        ],
+        [
+          "317:326",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84836352
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84934656
+      }
+    },
+    {
+      "id": "kaist/MH2_0043-s316-s515-s557-va",
+      "normalization": "NFD",
+      "scalars": 139,
+      "targets": [
+        [
+          "179:200",
+          false
+        ],
+        [
+          "500:521",
+          false
+        ],
+        [
+          "713:734",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84738048
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84934656
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s49-s997-vv",
+      "normalization": "NFC",
+      "scalars": 83,
+      "targets": [
+        [
+          "101:110",
+          true
+        ],
+        [
+          "193:202",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "101:110",
+          "193:202"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85917696
+      },
+      "candidate": {
+        "matches": [
+          "101:110",
+          "193:202"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86261760
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s49-s997-vv",
+      "normalization": "NFD",
+      "scalars": 83,
+      "targets": [
+        [
+          "227:251",
+          true
+        ],
+        [
+          "436:460",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "227:251",
+          "436:460"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86130688
+      },
+      "candidate": {
+        "matches": [
+          "227:251",
+          "436:460"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86294528
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s49-s997-va",
+      "normalization": "NFC",
+      "scalars": 83,
+      "targets": [
+        [
+          "101:110",
+          false
+        ],
+        [
+          "193:202",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85737472
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86016000
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s49-s997-va",
+      "normalization": "NFD",
+      "scalars": 83,
+      "targets": [
+        [
+          "227:251",
+          false
+        ],
+        [
+          "436:460",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85770240
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86097920
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s265-vv",
+      "normalization": "NFC",
+      "scalars": 35,
+      "targets": [
+        [
+          "79:88",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "79:88"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85671936
+      },
+      "candidate": {
+        "matches": [
+          "79:88"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85999616
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s265-vv",
+      "normalization": "NFD",
+      "scalars": 35,
+      "targets": [
+        [
+          "181:205",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "181:205"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85786624
+      },
+      "candidate": {
+        "matches": [
+          "181:205"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86081536
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s265-va",
+      "normalization": "NFC",
+      "scalars": 35,
+      "targets": [
+        [
+          "79:88",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84426752
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84688896
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s265-va",
+      "normalization": "NFD",
+      "scalars": 35,
+      "targets": [
+        [
+          "181:205",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84295680
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84410368
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s1157-vv",
+      "normalization": "NFC",
+      "scalars": 33,
+      "targets": [
+        [
+          "69:78",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "69:78"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85393408
+      },
+      "candidate": {
+        "matches": [
+          "69:78"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85721088
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s1157-vv",
+      "normalization": "NFD",
+      "scalars": 33,
+      "targets": [
+        [
+          "159:180",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "159:180"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85508096
+      },
+      "candidate": {
+        "matches": [
+          "159:180"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85655552
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s1157-va",
+      "normalization": "NFC",
+      "scalars": 33,
+      "targets": [
+        [
+          "69:78",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84688896
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84852736
+      }
+    },
+    {
+      "id": "kaist/MH2_0094-s1157-va",
+      "normalization": "NFD",
+      "scalars": 33,
+      "targets": [
+        [
+          "159:180",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84705280
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84967424
+      }
+    },
+    {
+      "id": "kaist/MH2_0145-s400-vv",
+      "normalization": "NFC",
+      "scalars": 56,
+      "targets": [
+        [
+          "130:139",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "130:139"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85835776
+      },
+      "candidate": {
+        "matches": [
+          "130:139"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86048768
+      }
+    },
+    {
+      "id": "kaist/MH2_0145-s400-vv",
+      "normalization": "NFD",
+      "scalars": 56,
+      "targets": [
+        [
+          "286:307",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "286:307"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85950464
+      },
+      "candidate": {
+        "matches": [
+          "286:307"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "id": "kaist/MH2_0145-s400-va",
+      "normalization": "NFC",
+      "scalars": 56,
+      "targets": [
+        [
+          "130:139",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "130:139"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85622784
+      },
+      "candidate": {
+        "matches": [
+          "130:139"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85999616
+      }
+    },
+    {
+      "id": "kaist/MH2_0145-s400-va",
+      "normalization": "NFD",
+      "scalars": 56,
+      "targets": [
+        [
+          "286:307",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "286:307"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85704704
+      },
+      "candidate": {
+        "matches": [
+          "286:307"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86114304
+      }
+    },
+    {
+      "id": "gsd/train-s565-vv",
+      "normalization": "NFC",
+      "scalars": 37,
+      "targets": [
+        [
+          "80:92",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "80:92"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85688320
+      },
+      "candidate": {
+        "matches": [
+          "80:92"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "id": "gsd/train-s565-vv",
+      "normalization": "NFD",
+      "scalars": 37,
+      "targets": [
+        [
+          "191:221",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "191:221"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85901312
+      },
+      "candidate": {
+        "matches": [
+          "191:221"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86179840
+      }
+    },
+    {
+      "id": "gsd/train-s565-va",
+      "normalization": "NFC",
+      "scalars": 37,
+      "targets": [
+        [
+          "80:92",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85491712
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85819392
+      }
+    },
+    {
+      "id": "gsd/train-s565-va",
+      "normalization": "NFD",
+      "scalars": 37,
+      "targets": [
+        [
+          "191:221",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85639168
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85917696
+      }
+    },
+    {
+      "id": "gsd/train-s707-vv",
+      "normalization": "NFC",
+      "scalars": 9,
+      "targets": [
+        [
+          "7:22",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "7:22"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85508096
+      },
+      "candidate": {
+        "matches": [
+          "7:22"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85983232
+      }
+    },
+    {
+      "id": "gsd/train-s707-vv",
+      "normalization": "NFD",
+      "scalars": 9,
+      "targets": [
+        [
+          "13:49",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "13:49"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85639168
+      },
+      "candidate": {
+        "matches": [
+          "13:49"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85868544
+      }
+    },
+    {
+      "id": "gsd/train-s707-va",
+      "normalization": "NFC",
+      "scalars": 9,
+      "targets": [
+        [
+          "7:22",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "7:22"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85475328
+      },
+      "candidate": {
+        "matches": [
+          "7:22"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85688320
+      }
+    },
+    {
+      "id": "gsd/train-s707-va",
+      "normalization": "NFD",
+      "scalars": 9,
+      "targets": [
+        [
+          "13:49",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "13:49"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85590016
+      },
+      "candidate": {
+        "matches": [
+          "13:49"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85999616
+      }
+    },
+    {
+      "id": "gsd/train-s1492-vv",
+      "normalization": "NFC",
+      "scalars": 60,
+      "targets": [
+        [
+          "142:151",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "142:151"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85819392
+      },
+      "candidate": {
+        "matches": [
+          "142:151"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86114304
+      }
+    },
+    {
+      "id": "gsd/train-s1492-vv",
+      "normalization": "NFD",
+      "scalars": 60,
+      "targets": [
+        [
+          "331:355",
+          true
+        ]
+      ],
+      "baseline": {
+        "matches": [
+          "331:355"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85917696
+      },
+      "candidate": {
+        "matches": [
+          "331:355"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86294528
+      }
+    },
+    {
+      "id": "gsd/train-s1492-va",
+      "normalization": "NFC",
+      "scalars": 60,
+      "targets": [
+        [
+          "142:151",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84787200
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84901888
+      }
+    },
+    {
+      "id": "gsd/train-s1492-va",
+      "normalization": "NFD",
+      "scalars": 60,
+      "targets": [
+        [
+          "331:355",
+          false
+        ]
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84934656
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 84918272
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "short",
+      "normalization": "NFC",
+      "query": "adj:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85590016
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85884928
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFC",
+      "query": "v:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "50:62"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 85819392
+      },
+      "candidate": {
+        "matches": [
+          "50:62"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86163456
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFC",
+      "query": "adj:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86228992
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86327296
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFC",
+      "query": "v:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "50:62"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86474752
+      },
+      "candidate": {
+        "matches": [
+          "50:62"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 87228416
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFD",
+      "query": "adj:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 85671936
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFD",
+      "query": "v:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "113:146"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86048768
+      },
+      "candidate": {
+        "matches": [
+          "113:146"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFD",
+      "query": "adj:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86147072
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86589440
+      }
+    },
+    {
+      "name": "short",
+      "normalization": "NFD",
+      "query": "v:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "113:146"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86671360
+      },
+      "candidate": {
+        "matches": [
+          "113:146"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86949888
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFC",
+      "query": "adj:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 85917696
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86130688
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFC",
+      "query": "v:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 85704704
+      },
+      "candidate": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86310912
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFC",
+      "query": "adj:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 86343680
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86294528
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFC",
+      "query": "v:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 86556672
+      },
+      "candidate": {
+        "matches": [
+          "186:198"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 87080960
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFD",
+      "query": "adj:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 85983232
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86065152
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFD",
+      "query": "v:특정하다",
+      "args": [
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 86032384
+      },
+      "candidate": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86278144
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFD",
+      "query": "adj:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 86360064
+      },
+      "candidate": {
+        "matches": [],
+        "status": 1,
+        "diagnostic": "",
+        "rss": 86622208
+      }
+    },
+    {
+      "name": "long",
+      "normalization": "NFD",
+      "query": "v:특정하다",
+      "args": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "baseline": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 2,
+        "diagnostic": "kfind: -: verification-limit",
+        "rss": 86671360
+      },
+      "candidate": {
+        "matches": [
+          "426:459"
+        ],
+        "status": 0,
+        "diagnostic": "",
+        "rss": 86671360
+      }
+    }
+  ],
+  "times": [
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 0,
+      "ms": 67.48316700000032,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85819392
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 0,
+      "ms": 68.23454200000015,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86163456
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 1,
+      "ms": 67.6934169999995,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86327296
+    },
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 1,
+      "ms": 67.12062500000047,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85950464
+    },
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 2,
+      "ms": 67.24695799999972,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85966848
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 2,
+      "ms": 67.12408400000004,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86163456
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 3,
+      "ms": 67.22949999999946,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86245376
+    },
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 3,
+      "ms": 67.41791699999976,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85884928
+    },
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 4,
+      "ms": 67.15274999999929,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85934080
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 4,
+      "ms": 67.51008399999955,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86228992
+    },
+    {
+      "name": "short",
+      "build": "candidate",
+      "repetition": 5,
+      "ms": 67.43370899999991,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86310912
+    },
+    {
+      "name": "short",
+      "build": "baseline",
+      "repetition": 5,
+      "ms": 67.28245799999968,
+      "bytes": 76800,
+      "sha256": "a27bb9b1d46af73e17402003450d1deef5c0514c8d2052a3ba309cf428434cf9",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 85934080
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 0,
+      "ms": 67.65808300000026,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85393408
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 0,
+      "ms": 69.14770800000042,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86294528
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 1,
+      "ms": 68.91258299999936,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86458368
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 1,
+      "ms": 68.02708399999938,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85377024
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 2,
+      "ms": 67.88295800000014,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85475328
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 2,
+      "ms": 69.07625000000007,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86261760
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 3,
+      "ms": 69.02074999999968,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86409216
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 3,
+      "ms": 67.7358750000003,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85524480
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 4,
+      "ms": 67.75633299999936,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85557248
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 4,
+      "ms": 69.2564999999995,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86327296
+    },
+    {
+      "name": "long",
+      "build": "candidate",
+      "repetition": 5,
+      "ms": 69.12570899999992,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 0,
+      "status": 1,
+      "diagnostic": "",
+      "rss": 86294528
+    },
+    {
+      "name": "long",
+      "build": "baseline",
+      "repetition": 5,
+      "ms": 68.41841700000077,
+      "bytes": 240000,
+      "sha256": "2b0b428af703129ac91b7b236de0694e33fa81c824a29b062cfe4c441eb8a573",
+      "matches": 1200,
+      "status": 2,
+      "diagnostic": "kfind: -: verification-limit",
+      "rss": 85491712
+    }
+  ]
+}
