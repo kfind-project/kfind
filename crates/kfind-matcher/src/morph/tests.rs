@@ -365,6 +365,50 @@ fn contextual_regular_past_frame_requires_a_fused_source_analysis() {
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn frame_precision_extends_a_sentence_to_check_an_accusative_argument() {
+    use kfind_data::PredicateFrames;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let entries = [
+        component_entry("부위", "NNG", 0),
+        component_entry("를", "JKO", 0),
+        component_expression_entry("특정했다", "VV+EP+EF", "특정하/VV/*+였/EP/*+다/EF/*", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    let long = "장비가 언제부터 정상적으로 작동하지 않았는지 확인하기 위해 현장에 파견된 검사관이 여러 차례 시험을 거쳐 장비에서 고장이 난 부위를 특정했다.";
+    let short = "검사관이 장비에서 고장이 난 부위를 특정했다.";
+    let plan = Arc::new(compile_query("v:특정하다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    for input in [long, short] {
+        for text in [input.to_owned(), input.nfd().collect()] {
+            let observations = matcher
+                .find_all_with_contextual_evidence(&text, Some(&resolver), Some(&frames))
+                .unwrap();
+            let [hit] = observations.as_slice() else {
+                panic!("expected one valid predicate in {text}");
+            };
+            assert!(hit.alternatives.is_ok(), "{text}: {:?}", hit.alternatives);
+            assert!(hit.partial_span.is_none(), "{text}");
+            assert_eq!(
+                text[hit.matched.span.clone()].nfc().collect::<String>(),
+                "특정했다"
+            );
+        }
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
 
