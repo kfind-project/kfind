@@ -319,6 +319,7 @@ impl InputView {
                     false,
                     self.reference_definitions_absent,
                     self.parser_workspace,
+                    |_| true,
                 )
             } else {
                 0
@@ -345,17 +346,29 @@ impl InputView {
                     let end = if formatted > 0 {
                         formatted
                     } else {
-                        let end = markdown::independent_local_prefix(
+                        markdown::independent_local_prefix(
                             source,
                             self.preserve_plain_lines,
                             self.reference_definitions_absent,
                             self.parser_workspace,
-                        );
-                        if comments::can_restart_markdown(&source[..end], None) {
-                            end
-                        } else {
-                            0
-                        }
+                            |prefix| {
+                                comments::settled_markdown_start(prefix, None).is_some_and(
+                                    |start| {
+                                        start == 0
+                                            || prefix.ends_with('\n')
+                                                && prefix.lines().next_back().is_some_and(|line| {
+                                                    line.trim_matches([' ', '\t']).is_empty()
+                                                })
+                                                && (prefix[start..].trim_ascii().is_empty()
+                                                    || self.local_search_is_complete(
+                                                        source,
+                                                        &(start..prefix.len()),
+                                                        markdown::LocalSyntax::Markdown,
+                                                    ))
+                                    },
+                                )
+                            },
+                        )
                     };
                     (end, self)
                 }
