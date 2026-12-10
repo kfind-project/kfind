@@ -9,6 +9,7 @@ const aliases = new Map([
   ["euc-kr", "cp949"],
   ["windows-949", "cp949"],
 ]);
+const utf16ChunkBytes = 16 * 1024 * 1024;
 
 export function inputEncoding(value) {
   const encoding = aliases.get(value);
@@ -26,7 +27,22 @@ function decode(bytes, encoding) {
     }
     return text;
   }
-  return new TextDecoder(encoding, { fatal: true }).decode(bytes);
+  const decoder = new TextDecoder(encoding, { fatal: true });
+  if (encoding === "utf-8" || bytes.length <= utf16ChunkBytes) {
+    return decoder.decode(bytes);
+  }
+  // Some Node versions reject a single large UTF-16 input to TextDecoder.
+  // Keep the decoder state across chunks so split surrogate pairs stay valid.
+  const chunks = [];
+  for (let start = 0; start < bytes.length; start += utf16ChunkBytes) {
+    chunks.push(
+      decoder.decode(bytes.subarray(start, start + utf16ChunkBytes), {
+        stream: true,
+      }),
+    );
+  }
+  chunks.push(decoder.decode());
+  return chunks.join("");
 }
 
 function bomEncoding(bytes) {

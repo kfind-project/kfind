@@ -48,4 +48,17 @@ for (const [encoding, bytes] of [
 ]) {
   assert.throws(() => decodeInput(bytes, encoding));
 }
+for (const encoding of ["utf-16le", "utf-16be"]) {
+  // An emoji straddles the decoder's chunk boundary after a BOM and ASCII.
+  const filler = "a".repeat(8 * 1024 * 1024 - 2);
+  const expected = filler + "🙂\r\n검증";
+  const encoded = Buffer.from("\ufeff" + expected, "utf16le");
+  if (encoding === "utf-16be") encoded.swap16();
+  assert.deepEqual(decodeInput(encoded), { text: expected, encoding });
+  // Truncating just after the leading surrogate must fail on the final flush.
+  const truncated = encoded.subarray(0, 16 * 1024 * 1024);
+  assert.throws(() => decodeInput(truncated), new RegExp(encoding, "u"));
+  const afterBoundary = encoded.subarray(0, 16 * 1024 * 1024 + 1);
+  assert.throws(() => decodeInput(afterBoundary), new RegExp(encoding, "u"));
+}
 console.log("입력 인코딩 검증 통과");

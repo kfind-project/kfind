@@ -48,6 +48,26 @@ try {
     "ending.aoeo",
   ]);
 
+  const positions = execute(["--literal", "--json", "걸어"], {
+    input: "🙂걸어 걸어\r\n\r\n걸어\n🙂걸어",
+  });
+  assert.equal(positions.status, 0, positions.stderr);
+  assert.deepEqual(
+    positions.stdout
+      .trim()
+      .split("\n")
+      .map((record) => {
+        const { line, column } = JSON.parse(record);
+        return [line, column];
+      }),
+    [
+      [1, 3],
+      [1, 6],
+      [3, 1],
+      [4, 3],
+    ],
+  );
+
   const component = execute([
     "--json",
     "권한",
