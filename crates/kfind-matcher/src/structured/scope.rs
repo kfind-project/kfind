@@ -15,7 +15,7 @@ pub enum InputScope {
 
 impl InputScope {
     /// Resolves presentation hints once per source.
-    pub fn for_extension(self, extension: &str) -> InputView {
+    pub fn for_extension(self, extension: &str) -> InputView<'static> {
         let format = match self {
             Self::Auto => match extension {
                 "mdx" => InputFormat::Markdown,
@@ -45,6 +45,7 @@ impl InputScope {
             local_markdown: None,
             preserve_plain_lines: self == Self::Auto,
             reference_definitions_absent: false,
+            reference_catalog: None,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -58,7 +59,7 @@ impl InputScope {
 
 /// Input selection resolved from a scope or an expert format.
 #[derive(Clone, Copy, Debug)]
-pub struct InputView {
+pub struct InputView<'references> {
     format: InputFormat,
     auto: bool,
     restrict_to_comments: bool,
@@ -66,6 +67,7 @@ pub struct InputView {
     local_markdown: Option<markdown::LocalSyntax>,
     preserve_plain_lines: bool,
     reference_definitions_absent: bool,
+    reference_catalog: Option<&'references markdown::ReferenceCatalog<'references>>,
     line_local: bool,
     offset: usize,
     match_start: usize,
@@ -75,7 +77,7 @@ pub struct InputView {
     verification_workspace: Option<usize>,
 }
 
-impl From<InputFormat> for InputView {
+impl From<InputFormat> for InputView<'_> {
     fn from(format: InputFormat) -> Self {
         Self {
             format,
@@ -85,6 +87,7 @@ impl From<InputFormat> for InputView {
             local_markdown: None,
             preserve_plain_lines: false,
             reference_definitions_absent: false,
+            reference_catalog: None,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -96,7 +99,25 @@ impl From<InputFormat> for InputView {
     }
 }
 
-impl InputView {
+impl<'references> InputView<'references> {
+    /// Supplies reference definitions established over the decoded source.
+    #[doc(hidden)]
+    pub fn with_reference_catalog<'catalog>(
+        self,
+        catalog: &'catalog markdown::ReferenceCatalog<'catalog>,
+    ) -> InputView<'catalog>
+    where
+        'references: 'catalog,
+    {
+        InputView {
+            reference_catalog: Some(catalog),
+            ..self
+        }
+    }
+
+    fn references_known(self) -> bool {
+        self.reference_catalog.is_some() || self.reference_definitions_absent
+    }
     /// Records whole-source evidence that no Markdown reference can resolve.
     #[doc(hidden)]
     #[must_use]
@@ -317,7 +338,7 @@ impl InputView {
                 markdown::independent_local_prefix(
                     source,
                     false,
-                    self.reference_definitions_absent,
+                    self.references_known(),
                     self.parser_workspace,
                     |_| true,
                 )
@@ -335,7 +356,11 @@ impl InputView {
                     .trim_start_matches([' ', '\t', '\r', '\n'])
                     .starts_with("//") =>
             {
-                (comments::independent_prefix(source), self)
+                let end = comments::independent_prefix(source);
+                if end == 0 && self.reference_catalog.is_some() {
+                    return comments::leading_auto_comment_end(source).map(|end| (end, self));
+                }
+                (end, self)
             }
             InputFormat::Raw | InputFormat::Markdown => {
                 let plain = markdown::independent_prefix(source, true);
@@ -349,7 +374,7 @@ impl InputView {
                         markdown::independent_local_prefix(
                             source,
                             self.preserve_plain_lines,
-                            self.reference_definitions_absent,
+                            self.references_known(),
                             self.parser_workspace,
                             |prefix| {
                                 comments::settled_markdown_start(prefix, None).is_some_and(
@@ -370,12 +395,45 @@ impl InputView {
                             },
                         )
                     };
+                    if end == 0 && self.reference_catalog.is_some() {
+                        return self.independent_catalog_prefix(source);
+                    }
                     (end, self)
                 }
             }
             _ => return None,
         };
         (bytes > 0).then_some((bytes, view))
+    }
+
+    fn independent_catalog_prefix(self, source: &str) -> Option<(usize, Self)> {
+        let comment = comments::first_auto_comment_line(source);
+        let fits = |end| markdown::fits_parser_budget(&source[..end], true, self.parser_workspace);
+        if let Some((start, block)) = markdown::reference_root_block(source, self.parser_workspace)
+        {
+            let line_start = source[..start].rfind('\n').map_or(0, |at| at + 1);
+            if comment.is_none_or(|boundary| line_start < boundary) {
+                if line_start > 0 && fits(line_start) {
+                    return Some((line_start, self));
+                }
+                if line_start == 0
+                    && let markdown::ReferenceBlock::Html(delimiter) = block
+                {
+                    let html_end = source[start..].find(delimiter).and_then(|offset| {
+                        let end = start + offset + delimiter.len();
+                        source[end..].find('\n').map(|newline| end + newline + 1)
+                    });
+                    // Auto searches physical source before the closing line or
+                    // the next comment region that interrupts Markdown.
+                    return html_end
+                        .into_iter()
+                        .chain(comment)
+                        .min()
+                        .map(|end| (end, self.raw_pass()));
+                }
+            }
+        }
+        comment.filter(|&end| fits(end)).map(|end| (end, self))
     }
 
     pub(super) fn independent_inline_prefix(self, source: &str) -> Option<usize> {
@@ -488,7 +546,7 @@ impl InputView {
             range,
             syntax,
             self.preserve_plain_lines,
-            self.reference_definitions_absent,
+            self.references_known(),
             self.parser_workspace,
         )
     }
@@ -497,10 +555,13 @@ impl InputView {
         self.auto && !literal
     }
 
-    pub(super) fn presentation_sections(
+    pub(super) fn presentation_sections<'source>(
         self,
-        source: &str,
-    ) -> impl Iterator<Item = (Range<usize>, Self)> + '_ {
+        source: &'source str,
+    ) -> impl Iterator<Item = (Range<usize>, Self)> + 'source
+    where
+        'references: 'source,
+    {
         let hint = self.auto_comment_hint();
         let local = self.local_markdown.is_some();
         let scan_comments = !local && (hint.is_some() || source.as_bytes().contains(&b'/'));
@@ -577,6 +638,7 @@ impl InputView {
                 syntax,
                 self.preserve_plain_lines,
                 self.reference_definitions_absent,
+                self.reference_catalog,
                 &mut visit,
             )
         } else if self.format == InputFormat::Markdown {
@@ -585,6 +647,7 @@ impl InputView {
                 self.line_local,
                 self.preserve_plain_lines,
                 self.parser_workspace,
+                self.reference_catalog,
                 &mut visit,
             )
         } else if matches!(self.format, InputFormat::Raw | InputFormat::Prose) {

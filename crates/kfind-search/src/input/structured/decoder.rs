@@ -3,7 +3,9 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::sync::atomic::AtomicBool;
 
-use kfind_matcher::structured::possible_reference_destination;
+use kfind_matcher::structured::{
+    ReferenceCatalog, collect_reference_labels, possible_reference_destination,
+};
 use memchr::{memchr, memchr2, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
@@ -16,6 +18,7 @@ pub(super) struct Tail {
     pub binary_offset: Option<u64>,
     pub offset: usize,
     pub reference_definitions_absent: bool,
+    pub reference_labels: Option<String>,
 }
 
 pub(super) struct Window<'a> {
@@ -24,7 +27,21 @@ pub(super) struct Window<'a> {
     pub(super) intra_line: bool,
     pub(super) probe_bytes: usize,
     pub(super) markdown_replay: bool,
+    pub(super) auto: bool,
+    pub(super) parser_space: usize,
     pub(super) cancelled: Option<&'a AtomicBool>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct ReferenceState<'a> {
+    pub(super) absence_confirmed: bool,
+    pub(super) catalog: Option<&'a ReferenceCatalog<'a>>,
+}
+
+impl ReferenceState<'_> {
+    fn complete(self) -> bool {
+        self.absence_confirmed || self.catalog.is_some()
+    }
 }
 
 pub(super) struct Prefix<'a> {
@@ -58,7 +75,13 @@ pub(super) fn search(
     source: impl Read,
     window: Window<'_>,
     mut store: Option<&mut SourceStore>,
-    mut visit: impl FnMut(Prefix<'_>, usize, usize, Option<&mut SourceStore>, bool) -> PrefixAction,
+    mut visit: impl FnMut(
+        Prefix<'_>,
+        usize,
+        usize,
+        Option<&mut SourceStore>,
+        ReferenceState<'_>,
+    ) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
     let selected = Cell::new(None);
     let mut reader = DecodedReader::new(source, encoding, &selected);
@@ -70,7 +93,10 @@ pub(super) fn search(
     let mut skip_line = false;
     let mut reference_markers = ReferenceMarkers::default();
     let mut replay: Option<Replay> = None;
-    let mut reference_definitions_absent = false;
+    let reference_labels = OnceCell::new();
+    let mut previous_labels = String::new();
+    let mut catalog = None;
+    let mut absence_confirmed = false;
     let binary_offset = 'input: loop {
         let start = bytes.len();
         let available = window.limit - start;
@@ -86,11 +112,17 @@ pub(super) fn search(
             Err(error) => return Err(error.into()),
         };
         let eof = len == 0;
-        if eof && window.markdown_replay && !reference_definitions_absent {
+        if eof && window.markdown_replay && !absence_confirmed && catalog.is_none() {
             reference_markers.observe(&bytes);
             reference_markers.finish();
             if !reference_markers.found {
-                reference_definitions_absent = true;
+                if previous_labels.is_empty() {
+                    absence_confirmed = true;
+                } else {
+                    let labels =
+                        reference_labels.get_or_init(|| std::mem::take(&mut previous_labels));
+                    catalog = Some(ReferenceCatalog::from_label_definitions(labels));
+                }
                 probe_at = window.probe_bytes;
             }
         }
@@ -101,7 +133,7 @@ pub(super) fn search(
             // Keep the terminator so the next batch can distinguish the
             // counted line from lines that have not been searched yet.
             let skip = memchr(b'\n', added).unwrap_or(added.len());
-            if window.markdown_replay && !reference_definitions_absent {
+            if window.markdown_replay && !absence_confirmed && catalog.is_none() {
                 reference_markers.observe(&added[..skip]);
             }
             position += skip;
@@ -158,6 +190,10 @@ pub(super) fn search(
             if !window.incremental || ready < probe_at && pending != window.limit {
                 break;
             }
+            let references = ReferenceState {
+                absence_confirmed,
+                catalog: catalog.as_ref(),
+            };
             match visit(
                 Prefix {
                     pending: &bytes,
@@ -167,17 +203,37 @@ pub(super) fn search(
                 complete_line_end,
                 position,
                 store.as_deref_mut(),
-                reference_definitions_absent,
+                references,
             ) {
                 PrefixAction::Error(error) => return Err(error),
                 PrefixAction::Stop => {
                     bytes.clear();
                     break 'input None;
                 }
-                PrefixAction::Discard(consumed) => {
+                action @ (PrefixAction::Discard(consumed)
+                | PrefixAction::DiscardMarkdown(consumed)) => {
                     debug_assert!(consumed > 0);
-                    if window.markdown_replay && !reference_definitions_absent {
-                        reference_markers.observe(&bytes[discarded..discarded + consumed]);
+                    if window.markdown_replay && !references.complete() {
+                        let batch = &bytes[discarded..discarded + consumed];
+                        let undecided_history = reference_markers.found;
+                        reference_markers.observe(batch);
+                        if !undecided_history
+                            && reference_markers.found
+                            && matches!(action, PrefixAction::DiscardMarkdown(_))
+                            && let Ok(text) = std::str::from_utf8(batch)
+                        {
+                            let known = previous_labels.len();
+                            if collect_reference_labels(
+                                text,
+                                window.auto,
+                                window.parser_space,
+                                &mut previous_labels,
+                            ) {
+                                reference_markers = ReferenceMarkers::default();
+                            } else {
+                                previous_labels.truncate(known);
+                            }
+                        }
                     }
                     discarded += consumed;
                     position += consumed;
@@ -185,7 +241,7 @@ pub(super) fn search(
                     probe_at = window.probe_bytes;
                 }
                 PrefixAction::SkipLine => {
-                    if window.markdown_replay && !reference_definitions_absent {
+                    if window.markdown_replay && !references.complete() {
                         reference_markers.observe(&bytes[discarded..]);
                     }
                     position += pending;
@@ -195,21 +251,40 @@ pub(super) fn search(
                     break;
                 }
                 PrefixAction::CheckReferenceDefinitions => {
-                    reference_markers.observe(&bytes[discarded..]);
+                    // Earlier settled batches are no longer in the replay source.
                     if reference_markers.found {
                         return Err(exhausted(position, window.limit));
                     }
-                    replay = inspect_remainder(
+                    let prefix = &bytes[discarded..];
+                    reference_markers.observe(prefix);
+                    let mut rest = inspect_remainder(
                         &mut reader,
                         &mut buffer,
                         store.as_deref_mut(),
                         position + pending,
                         &mut reference_markers,
+                        window.cancelled,
                     )?;
-                    if replay.is_none() {
-                        return Err(exhausted(position, window.limit));
+                    if reference_markers.found {
+                        let labels = super::references::collect(
+                            prefix.chain(&mut rest),
+                            window.limit,
+                            window.parser_space,
+                            window.auto,
+                            window.cancelled,
+                        )?
+                        .ok_or_else(|| exhausted(position, window.limit))?;
+                        previous_labels.push_str(&labels);
+                        rest.at = 0;
                     }
-                    reference_definitions_absent = true;
+                    if previous_labels.is_empty() {
+                        absence_confirmed = true;
+                    } else {
+                        let labels =
+                            reference_labels.get_or_init(|| std::mem::take(&mut previous_labels));
+                        catalog = Some(ReferenceCatalog::from_label_definitions(labels));
+                    }
+                    replay = Some(rest);
                 }
                 PrefixAction::Keep => {
                     // Reconsider an unfinished region at geometrically spaced checkpoints.
@@ -229,7 +304,10 @@ pub(super) fn search(
         bytes,
         binary_offset,
         offset: position,
-        reference_definitions_absent,
+        reference_definitions_absent: absence_confirmed,
+        reference_labels: reference_labels
+            .into_inner()
+            .or_else(|| (!previous_labels.is_empty()).then_some(previous_labels)),
     })
 }
 
@@ -401,7 +479,8 @@ fn inspect_remainder(
     store: Option<&mut SourceStore>,
     offset: usize,
     markers: &mut ReferenceMarkers,
-) -> io::Result<Option<Replay>> {
+    cancelled: Option<&AtomicBool>,
+) -> io::Result<Replay> {
     let mut temporary = SourceStore::default();
     let (store, start) = match store {
         Some(store) => (store, offset),
@@ -409,6 +488,7 @@ fn inspect_remainder(
     };
     let mut end = start;
     loop {
+        check_cancelled(cancelled)?;
         let count = match reader.read(buffer) {
             Ok(0) => break,
             Ok(count) => count,
@@ -418,9 +498,6 @@ fn inspect_remainder(
         let nul = memchr(0, &buffer[..count]);
         let added = &buffer[..nul.map_or(count, |at| at + 1)];
         markers.observe(added);
-        if markers.found {
-            return Ok(None);
-        }
         store.append(added)?;
         end += added.len();
         if nul.is_some() {
@@ -428,13 +505,10 @@ fn inspect_remainder(
         }
     }
     markers.finish();
-    if markers.found {
-        return Ok(None);
-    }
-    Ok(Some(Replay {
+    Ok(Replay {
         source: store.range(start..end),
         at: 0,
-    }))
+    })
 }
 
 #[cfg(test)]
@@ -492,6 +566,8 @@ mod tests {
                 intra_line: true,
                 probe_bytes: 1,
                 markdown_replay: false,
+                auto: false,
+                parser_space: 256,
                 cancelled: None,
             },
             None,
@@ -527,6 +603,8 @@ mod tests {
             intra_line: true,
             probe_bytes: limit,
             markdown_replay: false,
+            auto: false,
+            parser_space: limit,
             cancelled: None,
         };
         let failure = search(

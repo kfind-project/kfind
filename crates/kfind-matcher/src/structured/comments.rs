@@ -115,6 +115,32 @@ pub(super) fn settled_markdown_start(source: &str, hint: Option<InputFormat>) ->
     (!lexer.pending_delimiter).then_some(start)
 }
 
+pub(super) fn first_auto_comment_line(source: &str) -> Option<usize> {
+    let mut lexer = Comments::for_auto(source, None);
+    while let Some(comment) = lexer.next() {
+        if !comment.ends_before_unknown_input(&lexer) {
+            return None;
+        }
+        if comment.is_unhinted_auto_comment(source) {
+            return source[..comment.start]
+                .rfind('\n')
+                .map(|newline| newline + 1);
+        }
+    }
+    None
+}
+
+pub(super) fn leading_auto_comment_end(source: &str) -> Option<usize> {
+    let (range, _) =
+        auto_sections(source, None).find(|(_, format)| *format != InputFormat::Markdown)?;
+    if !source[..range.start].trim_ascii().is_empty() {
+        return None;
+    }
+    let tail = &source[range.end..];
+    let (margin, next) = tail.split_once('\n')?;
+    (margin.trim_ascii().is_empty() && next.contains('\n')).then_some(range.end + margin.len() + 1)
+}
+
 fn starts_line(source: &str, offset: usize) -> bool {
     let prefix = &source[..offset];
     prefix
@@ -441,6 +467,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
                     self.line_local,
                     false,
                     workspace,
+                    None,
                     &mut |region| visit(body.compose(region)),
                 )
             })
@@ -845,5 +872,19 @@ impl<'a> Comments<'a> {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::leading_auto_comment_end;
+
+    #[test]
+    fn comment_group_without_sentence_punctuation_ends_before_a_complete_code_line() {
+        let group = "    // 줄을 잇는 주석\n    // 다음 주석\n";
+        let settled = format!("{group}    let verified = true;\n");
+        assert_eq!(leading_auto_comment_end(&settled), Some(group.len()));
+        let incomplete = format!("{group}    /");
+        assert_eq!(leading_auto_comment_end(&incomplete), None);
     }
 }

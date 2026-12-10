@@ -171,7 +171,7 @@ fn key(hit: &ProjectedMatch) -> (usize, usize) {
 struct Windows<'source, 'data> {
     program: &'source SearchProgram,
     source: RawSource<'data>,
-    view: InputView,
+    view: InputView<'source>,
     diagnostics: &'source SearchDiagnostics,
     details: ProjectionDetails,
     end: usize,
