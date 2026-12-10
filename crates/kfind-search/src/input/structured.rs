@@ -7,6 +7,7 @@ use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_matcher::structured::{
     InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, ReferenceCatalog,
     RootCodeFence, SearchEnumeration, SearchProgram, SearchProgress, delimited_html_end,
+    reference_root_block,
 };
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
@@ -531,6 +532,22 @@ pub(super) fn search(
                 None
             }
         });
+        let independent = if independent.is_none()
+            && stream_root_presentation
+            && markdown_root
+            && presentation.delimited_html
+            && bytes.len() == workspace.decoder
+            && let Some((start, _)) = reference_root_block(source, parser_space)
+            && let Some(line_break) = source[..start].rfind('\n')
+        {
+            // Root delimited blocks can interrupt a paragraph without a blank line.
+            if !references.absence_confirmed && references.catalog.is_none() {
+                return PrefixAction::CheckReferenceDefinitions;
+            }
+            Some((line_break + 1, format))
+        } else {
+            independent
+        };
         if let Some((consumed, search_view)) = independent {
             state.position.prefix_probe_deferred = false;
             let markdown_checkpoint = markdown_root

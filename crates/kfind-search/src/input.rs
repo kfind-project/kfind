@@ -1532,6 +1532,41 @@ mod tests {
     }
 
     #[test]
+    fn text_settles_a_paragraph_before_an_interrupting_root_block() {
+        let program = matcher("n:사용자");
+        let path = PathBuf::from("input.md");
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Text),
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        let mut bounded = InputSearcher::new(options);
+        bounded.workspace.decoder = source::SOURCE_CHUNK_BYTES * 2;
+        for (opener, closer) in [("<?", "?>"), ("<!--", "-->")] {
+            let body = format!(
+                "[사용자][guide]가 접근했다.\n{opener} 사용자\n{}{closer} 사용자\n**사용자**가 검증했다.\n\n[guide]: /guide\n",
+                "a".repeat(bounded.workspace.decoder * 2),
+            );
+            let full = search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+            let actual = bounded
+                .search_reader(&program, path.clone(), body.as_bytes())
+                .unwrap();
+            assert_eq!(full.matching_lines, 2);
+            assert_eq!(actual, full);
+        }
+        let code = "독립된 코드 줄입니다.\n".repeat(bounded.workspace.decoder / 10);
+        let body = format!(
+            "[사용자][guide]가 접근했다.\n  ~~~\n  사용자 코드\n{code}  ~~~\n**사용자**가 검증했다.\n\n[guide]: /guide\n",
+        );
+        let full = search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+        let actual = bounded
+            .search_reader(&program, path, body.as_bytes())
+            .unwrap();
+        assert_eq!(full.matching_lines, 3);
+        assert_eq!(actual, full);
+    }
+
+    #[test]
     fn auto_commits_raw_hits_in_an_open_root_comment() {
         let program = matcher("n:사용자");
         let path = PathBuf::from("comment.md");
