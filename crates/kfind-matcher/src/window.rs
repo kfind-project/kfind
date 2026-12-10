@@ -13,6 +13,12 @@ pub const DEFAULT_ANALYSIS_WINDOW_LIMITS: AnalysisWindowLimits = AnalysisWindowL
     max_normalized_scalars: 64,
 };
 
+#[cfg(feature = "contextual-evidence")]
+pub(crate) const EXTENDED_PRECISION_WINDOW_LIMITS: AnalysisWindowLimits = AnalysisWindowLimits {
+    max_raw_bytes: DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes * 2,
+    max_normalized_scalars: DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars * 2,
+};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AnalysisWindowLimits {
     pub max_raw_bytes: usize,

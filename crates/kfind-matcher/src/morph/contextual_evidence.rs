@@ -12,7 +12,7 @@ use kfind_morph::{
 use kfind_query::{Analysis, Lexicons, Origin, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
-use crate::window::AnalysisWindowRef;
+use crate::window::{AnalysisWindowRef, EXTENDED_PRECISION_WINDOW_LIMITS};
 use crate::{
     AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
@@ -187,6 +187,7 @@ struct ContextualSentence<'a, 'b> {
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
     repeated_decisions: Option<Vec<CachedDecision>>,
     partial: bool,
+    extended: bool,
     right_boundary_observed: bool,
 }
 
@@ -581,19 +582,26 @@ impl MorphMatcher {
                 }),
                 object_frame: frames.is_some(),
             };
+            let has_predicate_origin = || {
+                origins.iter().any(|origin| {
+                    query_analyses
+                        .get(usize::from(origin.analysis_index))
+                        .is_some_and(is_predicate)
+                })
+            };
             if matches_only
                 && !demand.nominalization
                 && demand.adnominal_head.is_none()
-                && (frames.is_none()
-                    || check_predicate_origin
-                        && !origins.iter().any(|origin| {
-                            query_analyses
-                                .get(usize::from(origin.analysis_index))
-                                .is_some_and(is_predicate)
-                        }))
+                && (frames.is_none() || check_predicate_origin && !has_predicate_origin())
             {
                 return Ok((Vec::new(), ContextualDisposition::Retain, None, None));
             }
+            let can_extend_frame_window = || {
+                demand.object_frame
+                    && !demand.nominalization
+                    && demand.adnominal_head.is_none()
+                    && has_predicate_origin()
+            };
             resolver
                 .ok_or(ContextualUnavailable::ComponentResource)
                 .and_then(|resolver| {
@@ -602,7 +610,10 @@ impl MorphMatcher {
                         Some((span, observation))
                             if span.start <= target.start
                                 && target.end <= span.end
-                                && observation.as_ref().is_ok_and(|analysis| !analysis.partial) =>
+                                && observation.as_ref().is_ok_and(|analysis| {
+                                    !analysis.partial
+                                        && (!analysis.extended || can_extend_frame_window())
+                                }) =>
                         {
                             observation
                         }
@@ -635,9 +646,28 @@ impl MorphMatcher {
                                     (span.clone(), Ok(sentence))
                                 }
                                 _ => {
-                                    let (window, partial) = match span
-                                        .and_then(|span| normalize_window(text, span, limits))
-                                    {
+                                    let window = span
+                                        .clone()
+                                        .and_then(|span| normalize_window(text, span, limits));
+                                    let (window, extended) = match window {
+                                        Err(
+                                            AnalysisWindowError::RawBytes { .. }
+                                            | AnalysisWindowError::NormalizedScalars { .. },
+                                        ) if can_extend_frame_window() => {
+                                            let limits = EXTENDED_PRECISION_WINDOW_LIMITS;
+                                            let span = span.or_else(|_| {
+                                                sentence_span(text, target.clone(), limits)
+                                            });
+                                            (
+                                                span.and_then(|span| {
+                                                    normalize_window(text, span, limits)
+                                                }),
+                                                true,
+                                            )
+                                        }
+                                        result => (result, false),
+                                    };
+                                    let (window, partial) = match window {
                                         Ok(window) => (window, false),
                                         Err(
                                             AnalysisWindowError::RawBytes { .. }
@@ -719,6 +749,7 @@ impl MorphMatcher {
                                         relative: OnceCell::new(),
                                         repeated_decisions: None,
                                         partial,
+                                        extended,
                                         right_boundary_observed,
                                     });
                                     (span, observation)

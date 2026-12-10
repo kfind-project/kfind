@@ -228,8 +228,7 @@ impl SearchProgram {
         if advanced {
             // Recovery and precision can follow a repaired token into a
             // sentence window in either direction.
-            let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
-            halo = halo.checked_add(sentence.checked_mul(2)?)?;
+            halo = halo.checked_add(verification_sentence_context())?;
         }
         // Reserve the maximum phrase width beyond a committed start. A Raw
         // gap counts Unicode scalars, each of which can occupy four bytes.
@@ -870,12 +869,20 @@ pub(super) fn verification_frontier(
 }
 
 pub(super) fn verification_context(matcher: &MorphMatcher) -> Option<(usize, usize)> {
-    let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
     let halo = matcher
         .source_boundary_halo()
-        .checked_add(sentence.checked_mul(2)?)?;
+        .checked_add(verification_sentence_context())?;
     let width = phrase_width(matcher, halo)?;
     Some((halo.checked_add(width)?, width))
+}
+
+fn verification_sentence_context() -> usize {
+    let recovery = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS;
+    #[cfg(feature = "contextual-evidence")]
+    let precision = crate::window::EXTENDED_PRECISION_WINDOW_LIMITS;
+    #[cfg(not(feature = "contextual-evidence"))]
+    let precision = recovery;
+    recovery.raw_sentence_bytes() + precision.raw_sentence_bytes()
 }
 
 fn raw_char_boundary(source: &[u8], position: usize) -> usize {
