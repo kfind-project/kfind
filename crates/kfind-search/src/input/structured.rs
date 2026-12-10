@@ -562,8 +562,12 @@ pub(super) fn search(
             }
             return PrefixAction::Discard(consumed);
         }
-        if !confirmed && summary && line_end == 0 && !raw_bytes && options.stop_after_first_match {
-            confirmed = matcher.confirmed_match_in_prefix(source, format, at);
+        if !confirmed && summary && !raw_bytes && options.stop_after_first_match {
+            if line_end == 0 {
+                confirmed = matcher.confirmed_match_in_prefix(source, format, at);
+            } else if auto_root && stream_root_presentation {
+                confirmed = matcher.confirmed_match_in_prefix(lines, format, at);
+            }
         }
         if confirmed {
             if options.stop_after_first_match {

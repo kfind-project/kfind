@@ -773,6 +773,32 @@ mod tests {
     }
 
     #[test]
+    fn quiet_auto_confirms_raw_hits_before_forward_references_resolve() {
+        let paragraph = "[안내]를 보고 길을 걸었다.\n\n";
+        let source = format!(
+            "{}[안내]: /guide\n",
+            paragraph.repeat(source::SOURCE_CHUNK_BYTES * 8 / paragraph.len()),
+        );
+        let length = source.len() as u64;
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Auto),
+            capture_records: false,
+            stop_after_first_match: true,
+            ..InputOptions::default()
+        };
+        let mut reader = TailReadError(std::io::Cursor::new(source.into_bytes()));
+        let mut searcher = InputSearcher::new(options);
+        searcher.workspace.decoder = source::SOURCE_CHUNK_BYTES * 2;
+        let result = searcher
+            .search_reader(&matcher("걷다"), PathBuf::from("source.md"), &mut reader)
+            .unwrap();
+        assert_eq!(result.matching_lines, 1);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
+        assert!(!result.progress.presentation_limited);
+        assert!(reader.0.position() < length);
+    }
+
+    #[test]
     fn markdown_auto_advances_through_plain_text_after_an_inline_checkpoint() {
         let leading = "앞부분 ".repeat(1024);
         let continuation = "평문 ".repeat(source::SOURCE_CHUNK_BYTES / 2);
