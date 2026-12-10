@@ -1,0 +1,137 @@
+{
+  "productRevision": "4cb51a71f67ed42c55692228cb9806fddc9f8f95",
+  "nativeSha256": "aa092a84f2547c5cc4bca058dc89df2f30708eee44d1d8e55cdd4286f94e46cc",
+  "large": {
+    "bytes": 1073740912,
+    "sha256": "a59dbeb8d4e53fa079ed23c6ef48fa1f88a6d72634b8dbd710068edf2cc91878",
+    "text": [
+      {
+        "scope": "text",
+        "method": "file",
+        "ms": 35846.3825,
+        "rss": 100515840,
+        "status": 0,
+        "rows": 5861,
+        "cores": 6446,
+        "hash": "bf3bd1f0a768d89157937d150a47aafdfbb2124f57aa711e7f41c3bd209e4932",
+        "diagnostics": []
+      },
+      {
+        "scope": "text",
+        "method": "stdin",
+        "ms": 36506.623834000005,
+        "rss": 99532800,
+        "status": 0,
+        "rows": 5861,
+        "cores": 6446,
+        "hash": "bf3bd1f0a768d89157937d150a47aafdfbb2124f57aa711e7f41c3bd209e4932",
+        "diagnostics": []
+      }
+    ],
+    "rawAndAuto": [
+      {
+        "scope": "raw",
+        "method": "file",
+        "ms": 4128.64625,
+        "rss": 69599232,
+        "status": 0,
+        "rows": 5991,
+        "cores": 6603,
+        "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+        "diagnostics": []
+      },
+      {
+        "scope": "auto",
+        "method": "file",
+        "ms": 42995.295084,
+        "rss": 100810752,
+        "status": 0,
+        "rows": 5991,
+        "cores": 6603,
+        "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+        "diagnostics": []
+      },
+      {
+        "scope": "auto",
+        "method": "stdin",
+        "ms": 42845.160959,
+        "rss": 98238464,
+        "status": 0,
+        "rows": 5991,
+        "cores": 6603,
+        "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+        "diagnostics": []
+      },
+      {
+        "missing": [],
+        "additional": []
+      }
+    ],
+    "count": {
+      "matchingLines": 5861,
+      "status": 0,
+      "wallSeconds": 37.41,
+      "rssBytes": 100564992,
+      "explicitDataDirectoryWithoutEnrichedPredicates": {
+        "matchingLines": 5796,
+        "status": 0
+      }
+    }
+  },
+  "small": [
+    {
+      "scope": "auto",
+      "query": "걷다",
+      "source": "target/p2-wiki/natural-100mib.txt",
+      "status": 0,
+      "records": 577,
+      "uniqueCores": 645,
+      "sha256": "ffc2c7a7c5c1418db4e5999210243e74ead626fb3ed9c63aecf4e994bb2bb46d"
+    },
+    {
+      "scope": "auto",
+      "query": "n:사용자 v:검증하다",
+      "source": "target/p2-wiki/inline-brackets.txt",
+      "status": 1,
+      "records": 0,
+      "uniqueCores": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "scope": "raw",
+      "query": "걷다",
+      "source": "target/p2-wiki/natural-100mib.txt",
+      "status": 0,
+      "records": 577,
+      "uniqueCores": 645,
+      "sha256": "ffc2c7a7c5c1418db4e5999210243e74ead626fb3ed9c63aecf4e994bb2bb46d"
+    },
+    {
+      "scope": "raw",
+      "query": "n:사용자 v:검증하다",
+      "source": "target/p2-wiki/inline-brackets.txt",
+      "status": 1,
+      "records": 0,
+      "uniqueCores": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "scope": "text",
+      "query": "걷다",
+      "source": "target/p2-wiki/natural-100mib.txt",
+      "status": 0,
+      "records": 570,
+      "uniqueCores": 635,
+      "sha256": "4e7d9ad65fc8301d3d52ded6cec8d8e5e1d83e6e27ce9b12664a5ec9f5058863"
+    },
+    {
+      "scope": "text",
+      "query": "n:사용자 v:검증하다",
+      "source": "target/p2-wiki/inline-brackets.txt",
+      "status": 1,
+      "records": 0,
+      "uniqueCores": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
