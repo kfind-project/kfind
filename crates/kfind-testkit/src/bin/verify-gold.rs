@@ -82,12 +82,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut raw_differences = 0;
     let mut reviewed_differences = 0;
     for case in &cases {
-        if !harness.auto_includes_expected_pos(case)? {
+        let expected_auto_pos = case.pos != FixturePos::Particle;
+        let actual_auto_pos = harness.auto_includes_expected_pos(case)?;
+        if actual_auto_pos != expected_auto_pos {
             failures.push(format!(
-                "query={:?} pos={:?} feature={}: auto analysis omitted the expected POS",
+                "query={:?} pos={:?} feature={}: auto POS included={actual_auto_pos}, expected={expected_auto_pos}",
                 case.query, case.pos, case.feature,
             ));
-            continue;
         }
         let outcome = harness.evaluate(case)?;
         raw_differences += usize::from(!outcome.matches_expectation());

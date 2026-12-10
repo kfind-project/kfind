@@ -5211,10 +5211,18 @@ fn direct_particle_plans_validate_the_attached_host_in_smart_mode() {
 }
 
 #[test]
-fn untagged_smart_direct_particle_keeps_the_typed_surface() {
+fn untagged_search_preserves_lexical_matches_and_literal_fallback() {
     let smart = compile("이", CompileOptions::default());
-    assert!(smart.find_at_with_meta("집이".as_bytes(), 0).is_some());
-    assert!(smart.find_at_with_meta("날씨가".as_bytes(), 0).is_none());
+    let input = "이 책, 집이, 날씨가";
+    let hits = smart.find_all_with_meta(input.as_bytes());
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].span, 0.."이".len());
+    assert!(hits[0].atoms[0].origins.iter().all(|origin| {
+        !origin
+            .rule_path
+            .iter()
+            .any(|rule| rule.as_str() == "particle.subject")
+    }));
 
     let any = compile(
         "이",
@@ -5223,13 +5231,22 @@ fn untagged_smart_direct_particle_keeps_the_typed_surface() {
             ..CompileOptions::default()
         },
     );
-    assert!(any.find_at_with_meta("날씨가".as_bytes(), 0).is_some());
+    assert!(any.find_at_with_meta("날씨가".as_bytes(), 0).is_none());
+    let exact = compile("에서", CompileOptions::default());
+    assert!(exact.find_at_with_meta("에서".as_bytes(), 0).is_some());
+    assert!(exact.find_at_with_meta("학교에서".as_bytes(), 0).is_none());
+    let noun = compile("사용자", CompileOptions::default());
+    for surface in ["사용자가", "사용자는", "사용자를"] {
+        let matches = noun.find_all_with_meta(surface.as_bytes());
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].span, 0..surface.len());
+    }
 }
 
 #[test]
 fn direct_particle_plans_preserve_token_and_any_boundary_modes() {
     let token = compile(
-        "는",
+        "j:는",
         CompileOptions {
             boundary: BoundaryPolicy::Token,
             ..CompileOptions::default()
@@ -5239,7 +5256,7 @@ fn direct_particle_plans_preserve_token_and_any_boundary_modes() {
     assert!(token.find_at_with_meta("사용자는".as_bytes(), 0).is_none());
 
     let any = compile(
-        "는",
+        "j:는",
         CompileOptions {
             boundary: BoundaryPolicy::Any,
             ..CompileOptions::default()

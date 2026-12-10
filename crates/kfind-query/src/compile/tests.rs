@@ -780,9 +780,8 @@ fn explicit_pos_smart_opens_only_the_connective_ji_left_boundary() {
 
 #[test]
 fn smart_direct_particle_uses_host_verification_instead_of_a_left_boundary() {
-    let smart = compile_query("는", &CompileOptions::default(), &analyzer()).unwrap();
-    assert_eq!(smart.atoms[0].programs.len(), 1);
-    assert_eq!(smart.atoms[0].programs[0].anchor.as_ref(), "는".as_bytes());
+    let smart = compile_query("j:는", &CompileOptions::default(), &analyzer()).unwrap();
+    assert_eq!(smart.atoms[0].programs.len(), 2);
     assert!(smart.atoms[0].programs.iter().all(|branch| {
         matches!(
             branch.consumption,
@@ -793,7 +792,7 @@ fn smart_direct_particle_uses_host_verification_instead_of_a_left_boundary() {
     }));
 
     let token = compile_query(
-        "는",
+        "j:는",
         &CompileOptions {
             boundary: BoundaryPolicy::Token,
             ..CompileOptions::default()
@@ -880,21 +879,7 @@ fn analysis_and_memory_limits_fail_observably() {
 }
 
 #[test]
-fn direct_particle_allomorph_expansion_requires_an_explicit_pos_in_smart_mode() {
-    let untagged = compile_query("이", &CompileOptions::default(), &analyzer()).unwrap();
-    assert!(
-        untagged.atoms[0]
-            .programs
-            .iter()
-            .any(|branch| branch.anchor.as_ref() == "이".as_bytes())
-    );
-    assert!(
-        untagged.atoms[0]
-            .programs
-            .iter()
-            .all(|branch| branch.anchor.as_ref() != "가".as_bytes())
-    );
-
+fn direct_particle_allomorphs_require_an_explicit_pos() {
     let forced = compile_query(
         "이",
         &CompileOptions {
@@ -911,21 +896,55 @@ fn direct_particle_allomorph_expansion_requires_an_explicit_pos_in_smart_mode() 
             .any(|branch| branch.anchor.as_ref() == surface.as_bytes())
     }));
 
-    let any = compile_query(
-        "이",
-        &CompileOptions {
-            boundary: BoundaryPolicy::Any,
+    let analyzer = analyzer();
+    let surfaces: BTreeSet<_> = analyzer
+        .lexicons()
+        .rules()
+        .particles
+        .iter()
+        .flat_map(|rule| rule.forms.iter().map(String::as_str))
+        .collect();
+    for boundary in [
+        BoundaryPolicy::Smart,
+        BoundaryPolicy::Token,
+        BoundaryPolicy::Any,
+    ] {
+        let options = CompileOptions {
+            boundary,
             ..CompileOptions::default()
-        },
-        &analyzer(),
-    )
-    .unwrap();
-    assert!(["이", "가"].iter().all(|surface| {
-        any.atoms[0]
-            .programs
-            .iter()
-            .any(|branch| branch.anchor.as_ref() == surface.as_bytes())
-    }));
+        };
+        for surface in &surfaces {
+            let previous = analyzer.lexicons().lookup_with_surface_fallback(surface);
+            let had_lookup = !previous.is_empty();
+            let expected: Vec<_> = previous
+                .into_iter()
+                .filter(|analysis| analysis.coarse_pos != CoarsePos::Particle)
+                .collect();
+            let plan = compile_query(surface, &options, &analyzer).unwrap();
+            let atom = &plan.atoms[0];
+            if had_lookup && expected.is_empty() {
+                assert_eq!(atom.analyses.len(), 1, "{surface} {boundary:?}");
+                assert_eq!(atom.analyses[0].coarse_pos, CoarsePos::Literal);
+                assert!(
+                    atom.programs
+                        .iter()
+                        .any(|program| program.anchor.as_ref() == surface.as_bytes())
+                );
+            } else if had_lookup {
+                assert_eq!(atom.analyses, expected, "{surface} {boundary:?}");
+            }
+            assert!(atom.programs.iter().all(|branch| !matches!(
+                branch.consumption,
+                CandidateConsumption::DirectParticleHost { .. }
+            )));
+        }
+        let mixed = compile_query("이 j:는 | 에서 에서", &options, &analyzer).unwrap();
+        assert!(mixed.atoms.iter().enumerate().all(|(index, atom)| {
+            atom.analyses
+                .iter()
+                .all(|analysis| (analysis.coarse_pos == CoarsePos::Particle) == (index == 1))
+        }));
+    }
 }
 
 #[test]

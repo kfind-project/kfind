@@ -602,7 +602,7 @@ mod tests {
             .expect("particle allomorph fixture must exist");
         let harness = GoldHarness::embedded().expect("embedded lexicons must be valid");
 
-        assert!(harness.auto_includes_expected_pos(case).unwrap());
+        assert!(!harness.auto_includes_expected_pos(case).unwrap());
         assert!(!harness.evaluate_auto(case).unwrap().actual_match);
         assert!(harness.evaluate(case).unwrap().matches_expectation());
     }

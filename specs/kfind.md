@@ -823,8 +823,9 @@ HTML 주석과 코드 펜스는 열린 상태를 유지해 완결된 구간을 �
     점진적으로 표시하는 resize 가능한 내장 pager에서 긴 match 줄을 match별 행으로 펼치고
     target 앞뒤 비율에 맞춰 생략하며, `--no-pager`, non-terminal과 agent JSON 출력은 기존
     stdout stream을 유지한다.
-26. 배포용 full POS와 compact component resource로 전체 morphology gold를 실행했을 때 자동 품사
-    coverage를 포함한 모든 positive와 negative case가 기대값과 일치한다.
+26. 배포용 full POS와 compact component resource로 전체 morphology gold를 실행했을 때
+    명시적 품사 검색의 양성·음성 결과, 자동 품사의 기대 어휘 포함과 조사 제외가 각각
+    검색 계약과 일치한다.
 27. 설치된 agent hook은 session마다 한국어 형태 검색에 kfind를 사용하라는 지침을 주입한다.
     한글 pattern의 `rg`·`grep` 계열 shell tool call은 고정 문자열 모드를 명시했을 때 허용하고
     그 밖에는 거부한다. 한글 path·glob, pattern file과 kfind 호출은 허용한다.

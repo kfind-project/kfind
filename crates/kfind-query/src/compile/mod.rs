@@ -684,13 +684,7 @@ fn compile_analysis(
             }
         }
         Morphology::Particle(particle) => {
-            let expand_allomorphs = options.boundary != crate::BoundaryPolicy::Smart
-                || analysis.source == AnalysisSource::Forced;
-            for variant in particle
-                .variants
-                .iter()
-                .filter(|variant| expand_allomorphs || variant.as_ref() == atom_surface)
-            {
+            for variant in &particle.variants {
                 if let Some(rule_id) = &particle.rule_id {
                     output.push(DraftBranch {
                         anchor: variant.to_string(),
