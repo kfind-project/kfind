@@ -425,6 +425,8 @@ pub(super) fn independent_local_prefix(
         return 0;
     }
     let mut boundary = source[..first].rfind('\n').map_or(0, |at| at + 1);
+    let mut next_probe = first + 1;
+    let mut last = None;
     for line in source[boundary..max].split_inclusive('\n') {
         boundary += line.len();
         if boundary > first
@@ -432,10 +434,20 @@ pub(super) fn independent_local_prefix(
             && blank_line(line)
             && !source[boundary..].starts_with([' ', '\t'])
         {
-            return if settled(boundary) { boundary } else { 0 };
+            if boundary >= next_probe {
+                if settled(boundary) {
+                    return boundary;
+                }
+                // An internal blank line can precede the closing delimiter.
+                // Keep the total parser input linear in the final prefix.
+                next_probe = boundary.saturating_mul(2);
+                last = None;
+            } else {
+                last = Some(boundary);
+            }
         }
     }
-    0
+    last.filter(|&boundary| settled(boundary)).unwrap_or(0)
 }
 
 fn earlier_root_checkpoint(source: &str, mut boundary: usize) -> usize {
@@ -646,6 +658,18 @@ mod completion_tests {
             independent_local_prefix(&fence, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
             0,
         );
+    }
+
+    #[test]
+    fn local_restart_checks_past_an_internal_blank_line() {
+        let block = format!(
+            "<?\n{}\n아직 열린 상태\n?>\n\n",
+            "긴 HTML 본문입니다.\n".repeat(4_500)
+        );
+        let source = format!("{block}독립된 다음 문단\n\n마지막 문단");
+        let end =
+            independent_local_prefix(&source, false, false, DEFAULT_PARSER_WORKSPACE, |_| true);
+        assert!(end >= block.len() && end < source.len(), "{end}");
     }
 
     #[test]
