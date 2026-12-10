@@ -118,44 +118,63 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         };
         self.fill(scalar_bytes)?;
         let probe = &self.input[..self.end.min(scalar_bytes)];
-        if std::str::from_utf8(probe).is_ok() {
-            if scalar_bytes == 2 && self.starts_with_legacy_hangul() {
+        let starts_with_utf8 = std::str::from_utf8(probe).is_ok();
+        if starts_with_utf8 && scalar_bytes > 2 {
+            self.select(UTF_8);
+            return Ok(());
+        }
+        let legacy = self.input[..self.end]
+            .get(..2)
+            .and_then(|pair| EUC_KR.decode_without_bom_handling_and_without_replacement(pair));
+        if let Some(legacy) = legacy {
+            let starts_with_hangul = contains_hangul(&legacy);
+            if !starts_with_utf8 && starts_with_hangul {
+                self.select(EUC_KR);
+                return Ok(());
+            }
+
+            if starts_with_hangul {
                 loop {
                     let end = self.end.min(AMBIGUOUS_PREFIX_BYTES);
-                    let malformed = match simdutf8::compat::from_utf8(&self.input[..end]) {
-                        Ok(_) => false,
-                        Err(error) => error.error_len().is_some() || self.eof,
-                    };
-                    if malformed {
+                    if simdutf8::compat::from_utf8(&self.input[..end])
+                        .is_err_and(|error| error.error_len().is_some() || self.eof)
+                    {
                         self.select(EUC_KR);
                         return Ok(());
                     }
                     if self.eof || end == AMBIGUOUS_PREFIX_BYTES {
-                        break;
+                        self.select(UTF_8);
+                        return Ok(());
                     }
                     self.fill(self.end + 1)?;
                 }
             }
+
+            self.fill(AMBIGUOUS_PREFIX_BYTES)?;
+            let end = self.end.min(AMBIGUOUS_PREFIX_BYTES);
+            let last = end < AMBIGUOUS_PREFIX_BYTES;
+            let malformed_utf8 = simdutf8::compat::from_utf8(&self.input[..end])
+                .is_err_and(|error| error.error_len().is_some() || last);
+            if !malformed_utf8 {
+                self.select(UTF_8);
+                return Ok(());
+            }
+            let (status, _, written) = EUC_KR
+                .new_decoder_without_bom_handling()
+                .decode_to_utf8_without_replacement(&self.input[..end], &mut self.output, last);
+            if status == DecoderResult::InputEmpty
+                && std::str::from_utf8(&self.output[..written]).is_ok_and(contains_hangul)
+            {
+                self.select(EUC_KR);
+                return Ok(());
+            }
+        } else if starts_with_utf8 {
             self.select(UTF_8);
-            return Ok(());
-        }
-        if self.starts_with_legacy_hangul() {
-            self.select(EUC_KR);
             return Ok(());
         }
         Err(invalid(
             "cannot identify UTF-8 or Korean legacy text; specify --encoding",
         ))
-    }
-
-    fn starts_with_legacy_hangul(&self) -> bool {
-        self.end >= 2
-            && EUC_KR
-                .decode_without_bom_handling_and_without_replacement(&self.input[..2])
-                .is_some_and(|text| {
-                    text.chars()
-                        .any(|ch| ('\u{ac00}'..='\u{d7a3}').contains(&ch))
-                })
     }
 
     fn produce(&mut self) -> io::Result<()> {
@@ -308,6 +327,11 @@ impl<R: Read> Read for DecodedReader<'_, R> {
     }
 }
 
+fn contains_hangul(text: &str) -> bool {
+    text.chars()
+        .any(|ch| ('\u{ac00}'..='\u{d7a3}').contains(&ch))
+}
+
 fn invalid(message: &str) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -382,6 +406,63 @@ mod tests {
             decoded(b"plain ASCII", InputEncoding::Auto, 1).unwrap(),
             "plain ASCII"
         );
+    }
+
+    #[test]
+    fn shared_legacy_prefix_examples_select_cp949_across_read_boundaries() {
+        let fixture = include_str!("../../../../data/fixtures/input-encoding-cp949.tsv");
+        let ascii = "a".repeat(INPUT_BYTES * 2 + 7);
+        for line in fixture.lines() {
+            let (text, hex) = line.split_once('\t').unwrap();
+            let bytes: Vec<_> = (0..hex.len())
+                .step_by(2)
+                .map(|start| u8::from_str_radix(&hex[start..start + 2], 16).unwrap())
+                .collect();
+            for prefix in ["", &ascii] {
+                let input = [prefix.as_bytes(), &bytes].concat();
+                for limit in [1, 2, 7, 137, INPUT_BYTES] {
+                    let selected = Cell::new(None);
+                    let mut actual = String::new();
+                    DecodedReader::new(
+                        Chunked {
+                            bytes: &input,
+                            limit,
+                        },
+                        InputEncoding::Auto,
+                        &selected,
+                    )
+                    .read_to_string(&mut actual)
+                    .unwrap();
+                    assert_eq!(selected.get(), Some("cp949"), "{text} ({limit})");
+                    assert_eq!(actual, format!("{prefix}{text}"), "{limit}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_prefix_requires_complete_hangul_evidence_within_the_probe() {
+        let mut input = b"\xa1\xd8".to_vec(); // CP949 ※
+        input.resize(AMBIGUOUS_PREFIX_BYTES - 2, b' ');
+        input.extend_from_slice(b"\xb0\xa1\xb0\xa2"); // CP949 가각
+        for limit in [1, INPUT_BYTES] {
+            let text = decoded(&input, InputEncoding::Auto, limit).unwrap();
+            assert!(text.starts_with('※') && text.ends_with("가각"));
+
+            let mut split = input.clone();
+            split.insert(2, b' ');
+            assert_invalid_auto(&split, limit);
+
+            // Malformed CP949 before a Hangul syllable must not prove the encoding.
+            assert_invalid_auto(b"\xa1\xd8\xff\x20\xb0\xa1", limit);
+            assert_invalid_auto(b"\xa1\xd8", limit);
+        }
+    }
+
+    fn assert_invalid_auto(bytes: &[u8], limit: usize) {
+        let error = decoded(bytes, InputEncoding::Auto, limit).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("specify --encoding"));
     }
 
     #[test]
