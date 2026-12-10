@@ -3,7 +3,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::sync::atomic::AtomicBool;
 
-use memchr::{memchr, memmem, memrchr};
+use memchr::{memchr, memchr2, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
 use crate::input::encoding::DecodedReader;
@@ -183,6 +183,9 @@ pub(super) fn search(
                     probe_at = window.probe_bytes;
                 }
                 PrefixAction::SkipLine => {
+                    if window.markdown_replay && !reference_definitions_absent {
+                        reference_markers.observe(&bytes[discarded..]);
+                    }
                     position += pending;
                     discarded = bytes.len();
                     probe_at = window.probe_bytes;
@@ -237,18 +240,75 @@ fn exhausted(position: usize, limit: usize) -> InputSearchError {
 #[derive(Default)]
 struct ReferenceMarkers {
     found: bool,
-    trailing_bracket: bool,
+    line: ReferenceLine,
+    label: ReferenceLabel,
+}
+
+#[derive(Default)]
+enum ReferenceLine {
+    #[default]
+    ContainerPrefix,
+    Content,
+}
+
+#[derive(Default)]
+enum ReferenceLabel {
+    #[default]
+    None,
+    Open,
+    Escaped,
+    Closed,
 }
 
 impl ReferenceMarkers {
-    fn observe(&mut self, bytes: &[u8]) {
-        if self.found || bytes.is_empty() {
-            return;
+    fn observe(&mut self, mut bytes: &[u8]) {
+        while !self.found && !bytes.is_empty() {
+            if matches!(self.line, ReferenceLine::Content)
+                && matches!(self.label, ReferenceLabel::None)
+            {
+                let Some(newline) = memchr2(b'\r', b'\n', bytes) else {
+                    return;
+                };
+                bytes = &bytes[newline + 1..];
+                self.line = ReferenceLine::ContainerPrefix;
+                continue;
+            }
+            let byte = bytes[0];
+            bytes = &bytes[1..];
+            if byte == b':' && matches!(self.label, ReferenceLabel::Closed) {
+                self.found = true;
+                return;
+            }
+            self.label = match (&self.label, byte) {
+                (ReferenceLabel::Escaped, _) => ReferenceLabel::Open,
+                (_, b'[') if matches!(self.line, ReferenceLine::ContainerPrefix) => {
+                    ReferenceLabel::Open
+                }
+                (ReferenceLabel::Open, b'[') => ReferenceLabel::None,
+                (ReferenceLabel::Open, b'\\') => ReferenceLabel::Escaped,
+                (ReferenceLabel::Open, b']') => ReferenceLabel::Closed,
+                (ReferenceLabel::Open, _) => ReferenceLabel::Open,
+                _ => ReferenceLabel::None,
+            };
+            // A definition starts at a block's content margin. List markers,
+            // quote markers and indentation can precede it on the same line.
+            match byte {
+                b'\n' | b'\r' => self.line = ReferenceLine::ContainerPrefix,
+                b' '
+                | b'\t'
+                | b'>'
+                | b'-'
+                | b'+'
+                | b'*'
+                | b'.'
+                | b')'
+                | b'0'..=b'9'
+                | 0xef
+                | 0xbb
+                | 0xbf => {}
+                _ => self.line = ReferenceLine::Content,
+            }
         }
-        // CommonMark requires a closing bracket immediately followed by a colon.
-        self.found =
-            self.trailing_bracket && bytes[0] == b':' || memmem::find(bytes, b"]:").is_some();
-        self.trailing_bracket = bytes.last() == Some(&b']');
     }
 }
 
@@ -316,12 +376,31 @@ mod tests {
 
     #[test]
     fn reference_marker_survives_a_chunk_split() {
-        let mut scanner = ReferenceMarkers::default();
-        scanner.observe(b"before [entry]");
-        scanner.observe(b"");
-        assert!(!scanner.found);
-        scanner.observe(b": /destination\n");
-        assert!(scanner.found);
+        for definition in [
+            "[entry]: /destination\n",
+            "  > 1. [한글]:\n  >    /destination\n",
+            "[a \\] label\ncontinued]: /destination\n",
+        ] {
+            for split in 0..=definition.len() {
+                let (head, tail) = definition.as_bytes().split_at(split);
+                let mut scanner = ReferenceMarkers::default();
+                scanner.observe(head);
+                scanner.observe(tail);
+                assert!(scanner.found, "{definition:?} split at byte {split}");
+            }
+        }
+    }
+
+    #[test]
+    fn inline_brackets_are_not_reference_markers() {
+        let source = "* [[영어]]: 표기\n본문 [안내]: 설명\n[[다른 표기]]: 설명\n";
+        for split in 0..=source.len() {
+            let (head, tail) = source.as_bytes().split_at(split);
+            let mut scanner = ReferenceMarkers::default();
+            scanner.observe(head);
+            scanner.observe(tail);
+            assert!(!scanner.found, "split at byte {split}");
+        }
     }
 
     #[test]
