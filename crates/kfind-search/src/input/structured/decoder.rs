@@ -3,6 +3,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::sync::atomic::AtomicBool;
 
+use kfind_matcher::structured::possible_reference_destination;
 use memchr::{memchr, memchr2, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
@@ -87,6 +88,7 @@ pub(super) fn search(
         let eof = len == 0;
         if eof && window.markdown_replay && !reference_definitions_absent {
             reference_markers.observe(&bytes);
+            reference_markers.finish();
             if !reference_markers.found {
                 reference_definitions_absent = true;
                 probe_at = window.probe_bytes;
@@ -242,6 +244,8 @@ struct ReferenceMarkers {
     found: bool,
     line: ReferenceLine,
     label: ReferenceLabel,
+    destination: Option<ReferenceDestination>,
+    after_cr: bool,
 }
 
 #[derive(Default)]
@@ -260,9 +264,35 @@ enum ReferenceLabel {
     Closed,
 }
 
+#[derive(Default)]
+struct ReferenceDestination {
+    bytes: Vec<u8>,
+    continuation: bool,
+}
+
 impl ReferenceMarkers {
     fn observe(&mut self, mut bytes: &[u8]) {
         while !self.found && !bytes.is_empty() {
+            if std::mem::take(&mut self.after_cr) && bytes[0] == b'\n' {
+                bytes = &bytes[1..];
+                continue;
+            }
+            if let Some(destination) = &mut self.destination {
+                let newline = memchr2(b'\r', b'\n', bytes);
+                let end = newline.unwrap_or(bytes.len());
+                if end > SOURCE_CHUNK_BYTES - destination.bytes.len() {
+                    self.found = true;
+                    return;
+                }
+                destination.bytes.extend_from_slice(&bytes[..end]);
+                let Some(newline) = newline else {
+                    return;
+                };
+                self.finish_destination_line();
+                self.after_cr = bytes[newline] == b'\r';
+                bytes = &bytes[newline + 1..];
+                continue;
+            }
             if matches!(self.line, ReferenceLine::Content)
                 && matches!(self.label, ReferenceLabel::None)
             {
@@ -276,8 +306,9 @@ impl ReferenceMarkers {
             let byte = bytes[0];
             bytes = &bytes[1..];
             if byte == b':' && matches!(self.label, ReferenceLabel::Closed) {
-                self.found = true;
-                return;
+                self.label = ReferenceLabel::None;
+                self.destination = Some(ReferenceDestination::default());
+                continue;
             }
             self.label = match (&self.label, byte) {
                 (ReferenceLabel::Escaped, _) => ReferenceLabel::Open,
@@ -308,6 +339,38 @@ impl ReferenceMarkers {
                 | 0xbf => {}
                 _ => self.line = ReferenceLine::Content,
             }
+        }
+    }
+
+    fn finish_destination_line(&mut self) {
+        let mut destination = self
+            .destination
+            .take()
+            .expect("destination is being scanned");
+        self.line = ReferenceLine::ContainerPrefix;
+        if !destination.continuation
+            && destination
+                .bytes
+                .iter()
+                .all(|&b| matches!(b, b' ' | b'\t' | 0x0b | 0x0c))
+        {
+            destination.bytes.clear();
+            destination.continuation = true;
+            self.destination = Some(destination);
+            return;
+        }
+        self.found =
+            std::str::from_utf8(&destination.bytes).map_or(true, possible_reference_destination);
+        if !self.found && destination.continuation {
+            // A line that fails as a continuation can start its own definition.
+            self.observe(&destination.bytes);
+            self.observe(b"\n");
+        }
+    }
+
+    fn finish(&mut self) {
+        if !self.found && self.destination.is_some() {
+            self.finish_destination_line();
         }
     }
 }
@@ -364,6 +427,10 @@ fn inspect_remainder(
             break;
         }
     }
+    markers.finish();
+    if markers.found {
+        return Ok(None);
+    }
     Ok(Some(Replay {
         source: store.range(start..end),
         at: 0,
@@ -380,6 +447,9 @@ mod tests {
             "[entry]: /destination\n",
             "  > 1. [한글]:\n  >    /destination\n",
             "[a \\] label\ncontinued]: /destination\n",
+            "[entry]: <a b> \"다음 줄에서 닫히는\r\n제목\"\r\n",
+            "[목적지 없음]:\r\n[entry]: /destination\r\n",
+            "[entry]:\u{b}\u{c}\n/destination\n",
         ] {
             for split in 0..=definition.len() {
                 let (head, tail) = definition.as_bytes().split_at(split);
@@ -393,7 +463,12 @@ mod tests {
 
     #[test]
     fn inline_brackets_are_not_reference_markers() {
-        let source = "* [[영어]]: 표기\n본문 [안내]: 설명\n[[다른 표기]]: 설명\n";
+        let source = concat!(
+            "* [[영어]]: 표기\n본문 [안내]: 설명\n[[다른 표기]]: 설명\n",
+            "* [외부 자료]: 목적지를 소개하는 문장\n",
+            "[안내]: <small>이어서 설명</small>\r\n",
+            "[각주]:\n\n마지막 문장\n",
+        );
         for split in 0..=source.len() {
             let (head, tail) = source.as_bytes().split_at(split);
             let mut scanner = ReferenceMarkers::default();

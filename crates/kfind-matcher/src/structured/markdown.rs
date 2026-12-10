@@ -25,6 +25,50 @@ enum References<'definitions, 'source> {
 
 pub(super) const DEFAULT_PARSER_WORKSPACE: usize = 16 * 1024 * 1024;
 
+/// Tests the line carrying a potential reference destination. A title may
+/// continue on later physical lines.
+#[doc(hidden)]
+#[must_use]
+pub fn possible_reference_destination(mut line: &str) -> bool {
+    const LABEL: &str = "reference";
+    line = line.trim_start_matches([' ', '\t']);
+    let mut candidate = String::with_capacity(line.len() + LABEL.len() + 6);
+    let unquoted = line
+        .strip_prefix('>')
+        .map(|line| line.trim_start_matches([' ', '\t']));
+    // The caller has no quote stack for a continuation line.
+    if unquoted.is_some_and(|line| line.starts_with('>')) {
+        return true;
+    }
+    for line in std::iter::once(line).chain(unquoted) {
+        candidate.clear();
+        candidate.push_str("[reference]: ");
+        candidate.push_str(line);
+        let len = candidate.len();
+        let endings = [("x\"", '"'), ("x'", '\''), ("x)", '(')];
+        let endings = std::iter::once("").chain(
+            endings
+                .into_iter()
+                .filter_map(|(ending, opening)| line.contains(opening).then_some(ending)),
+        );
+        for ending in endings {
+            candidate.truncate(len);
+            candidate.push_str(ending);
+            // Only the title can continue, so the original line must
+            // contain the destination in its entirety.
+            let parser = Parser::new_ext(&candidate, OPTIONS);
+            if parser
+                .reference_definitions()
+                .get(LABEL)
+                .is_some_and(|definition| ending.is_empty() || definition.title.is_some())
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Independent source regions may each use the parser's input budget.
 pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usize) -> bool {
     if parser_cost_fits(source, workspace) {
@@ -304,7 +348,7 @@ pub(super) fn local_search_is_complete(
     let content_end = body.trim_ascii_end().len();
     let mut trailing_list = false;
     if parser.into_offset_iter().any(|(event, span)| {
-        if !preserve_plain_lines || checkpoint.is_none() {
+        if !preserve_plain_lines || checkpoint.is_none() || !list_can_continue(rest) {
             return false;
         }
         // A later item can change the last list's paragraph events.
@@ -323,46 +367,91 @@ pub(super) fn local_search_is_complete(
     reference_definitions_absent || !missing_link.get()
 }
 
+fn list_can_continue(source: &str) -> bool {
+    let Some(line) = source.split_inclusive('\n').find(|line| !blank_line(line)) else {
+        return true;
+    };
+    if line.starts_with([' ', '\t']) {
+        return true;
+    }
+    let bytes = line.as_bytes();
+    let digits = bytes
+        .iter()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    let marker_end = match bytes.get(digits) {
+        Some(b'.' | b')') if digits != 0 => digits + 1,
+        Some(b'+' | b'-' | b'*') if digits == 0 => 1,
+        None => return true,
+        _ => return false,
+    };
+    bytes
+        .get(marker_end)
+        .is_none_or(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
+}
+
 pub(super) fn independent_local_prefix(
     source: &str,
     preserve_plain_lines: bool,
     reference_definitions_absent: bool,
     workspace: usize,
+    can_restart: impl Fn(&str) -> bool,
 ) -> usize {
     let mut end = chunks::local_batch_len(source);
     if end == source.len() || source[end..].starts_with([' ', '\t']) {
-        // A restart needs lookahead. An indented next line can also extend
-        // a container, so use an earlier root checkpoint in either case.
-        let mut boundary = end;
-        end = source[..end]
-            .split_inclusive('\n')
-            .rev()
-            .find_map(|line| {
-                let end = boundary;
-                boundary -= line.len();
-                (end < source.len()
-                    && !source[end..].starts_with([' ', '\t'])
-                    && line.ends_with('\n')
-                    && line.trim_matches([' ', '\t', '\r', '\n']).is_empty())
-                .then_some(end)
-            })
-            .unwrap_or(0);
+        end = earlier_root_checkpoint(source, end);
     }
-    if end > 0
-        && end < source.len()
-        && local_search_is_complete(
+    let first = end;
+    let settled = |end| {
+        local_search_is_complete(
             source,
             &(0..end),
             LocalSyntax::Markdown,
             preserve_plain_lines,
             reference_definitions_absent,
             workspace,
-        )
-    {
-        end
-    } else {
-        0
+        ) && can_restart(&source[..end])
+    };
+    while end > 0 && end < source.len() {
+        if settled(end) {
+            return end;
+        }
+        // Geometric backoff keeps failed parser probes linear in the batch size.
+        end = earlier_root_checkpoint(source, source.floor_char_boundary(end / 2));
     }
+    let max = source.floor_char_boundary(source.len().min(workspace / SOURCE_BYTE_COST));
+    if first >= max {
+        return 0;
+    }
+    let mut boundary = source[..first].rfind('\n').map_or(0, |at| at + 1);
+    for line in source[boundary..max].split_inclusive('\n') {
+        boundary += line.len();
+        if boundary > first
+            && boundary < source.len()
+            && blank_line(line)
+            && !source[boundary..].starts_with([' ', '\t'])
+        {
+            return if settled(boundary) { boundary } else { 0 };
+        }
+    }
+    0
+}
+
+fn earlier_root_checkpoint(source: &str, mut boundary: usize) -> usize {
+    source[..boundary]
+        .split_inclusive('\n')
+        .rev()
+        .find_map(|line| {
+            let end = boundary;
+            boundary -= line.len();
+            (end < source.len() && !source[end..].starts_with([' ', '\t']) && blank_line(line))
+                .then_some(end)
+        })
+        .unwrap_or(0)
+}
+
+fn blank_line(line: &str) -> bool {
+    line.ends_with('\n') && line.trim_matches([' ', '\t', '\r', '\n']).is_empty()
 }
 
 pub(super) fn independent_inline_prefix(source: &str, workspace: usize) -> usize {
@@ -520,19 +609,40 @@ mod completion_tests {
             for tail in ["", &"계속되는 내용 ".repeat(8_000)] {
                 let source = format!("{root}{list}{indent}이어서 들여쓴 문단 {tail}");
                 assert_eq!(
-                    independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+                    independent_local_prefix(
+                        &source,
+                        true,
+                        false,
+                        DEFAULT_PARSER_WORKSPACE,
+                        |_| true
+                    ),
                     root.len(),
                 );
             }
         }
         let source = format!("{root}{list}다음 문단");
         assert_eq!(
-            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
             root.len() + list.len(),
         );
         let source = format!("```md\n{root}{list}    아직 열린 코드");
         assert_eq!(
-            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
+            0,
+        );
+    }
+
+    #[test]
+    fn local_restart_can_extend_past_the_target_batch() {
+        let rows = "| 이름 | 색 정보 |\n".repeat(4_500);
+        let source = format!("{rows}\n새 문단\n");
+        assert_eq!(
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
+            rows.len() + 1,
+        );
+        let fence = format!("```text\n{source}");
+        assert_eq!(
+            independent_local_prefix(&fence, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
             0,
         );
     }

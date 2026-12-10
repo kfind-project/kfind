@@ -98,16 +98,21 @@ pub(super) fn auto_sections(
 }
 
 pub(super) fn can_restart_markdown(source: &str, hint: Option<InputFormat>) -> bool {
+    settled_markdown_start(source, hint) == Some(0)
+}
+
+pub(super) fn settled_markdown_start(source: &str, hint: Option<InputFormat>) -> Option<usize> {
     let mut lexer = Comments::for_auto(source, hint);
+    let mut start = 0;
     while let Some(comment) = lexer.next() {
-        if hint.is_some()
-            || comment.is_unhinted_auto_comment(source)
-            || !comment.ends_before_unknown_input(&lexer)
-        {
-            return false;
+        if !comment.ends_before_unknown_input(&lexer) {
+            return None;
+        }
+        if hint.is_some() || comment.is_unhinted_auto_comment(source) {
+            start = lexer.at;
         }
     }
-    !lexer.pending_delimiter
+    (!lexer.pending_delimiter).then_some(start)
 }
 
 fn starts_line(source: &str, offset: usize) -> bool {
@@ -529,7 +534,10 @@ impl<'a> Comments<'a> {
                 b'/' | b'-' | b'#' | b';' if tail.starts_with(line) => {
                     return Some(self.line(line));
                 }
-                b'/' if block && tail.starts_with("/*") => {
+                b'/' if block
+                    && tail.starts_with("/*")
+                    && (!self.markdown_source || starts_line(self.source, self.at)) =>
+                {
                     let nested = matches!(
                         self.format,
                         InputFormat::RustComments | InputFormat::SqlComments
