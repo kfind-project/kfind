@@ -79,7 +79,7 @@ For line-local queries, Auto searches independent sentences in batches from file
 
 If the next indented line can continue the preceding block, search checks an earlier blank line in the batch for a safe restart. When later link reference definitions could change an unsettled region, search retains the decoded source and checks the remaining input in bounded chunks. If it finds no possible definition delimiter, it searches the deferred bytes through the same decoding window. Batches settled within one window share its UTF-8 validation result. An unresolved reference or block boundary can produce an input error or an incomplete result within the available workspace.
 
-Text carries open top-level HTML comment and code fence state into the next decoded batch. Auto continues searching the raw source inside top-level HTML comments. A single multiline Raw Literal overlaps successive decoded chunks. Raw compound and alternative queries that cross line boundaries verify the input held within the workspace at EOF and group the physical lines covered by a match.
+Text carries the state of top-level code fences and HTML blocks with explicit closing markers into the next decoded batch. Auto continues searching the raw source inside top-level HTML comments. A single multiline Raw Literal overlaps successive decoded chunks. Raw compound and alternative queries that cross line boundaries verify the input held within the workspace at EOF and group the physical lines covered by a match.
 
 Default output streams results by file. `--sort path` collects and sorts paths before dispatch, then streams records in file order. When the reader closes the pipe, ongoing file and stdin searches stop at their next read request and the CLI exits normally.
 

@@ -97,7 +97,10 @@ pub(super) fn search(
     let capture_raw = raw_bytes && options.capture_records;
     let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut presentation = RootPresentation::default();
+    let mut presentation = RootPresentation {
+        delimited_html: options.format == InputFormatSelection::Scope(InputScope::Text),
+        ..RootPresentation::default()
+    };
     let auto_root = options.format == InputFormatSelection::Scope(InputScope::Auto);
     let stream_root_presentation = format.has_root_markdown()
         && (auto_root || options.format == InputFormatSelection::Scope(InputScope::Text))
@@ -809,8 +812,9 @@ impl BatchState {
 
 #[derive(Clone, Copy, Default)]
 struct RootPresentation {
-    html: RootHtmlComment,
+    html: RootHtmlBlock,
     fence: Option<RootCodeFence>,
+    delimited_html: bool,
 }
 
 impl RootPresentation {
@@ -834,7 +838,10 @@ impl RootPresentation {
             self.fence = None;
             return Some((end, None));
         }
-        if let Some(end) = self.html.hidden_prefix(source, at_root, more) {
+        if let Some(end) = self
+            .html
+            .hidden_prefix(source, self.delimited_html, at_root, more)
+        {
             return Some((end, None));
         }
         if at_root {
@@ -847,38 +854,54 @@ impl RootPresentation {
 }
 
 #[derive(Clone, Copy, Default)]
-enum RootHtmlComment {
+enum RootHtmlBlock {
     #[default]
     Outside,
-    Body,
+    Body(&'static str),
     ClosingLine,
 }
 
-impl RootHtmlComment {
+impl RootHtmlBlock {
     fn is_open(&self) -> bool {
         !matches!(self, Self::Outside)
     }
 
-    fn hidden_prefix(&mut self, source: &str, at_root: bool, more: bool) -> Option<usize> {
-        let scan_from = if matches!(self, Self::Outside) {
-            if !at_root {
-                return None;
+    fn hidden_prefix(
+        &mut self,
+        source: &str,
+        delimited_html: bool,
+        at_root: bool,
+        more: bool,
+    ) -> Option<usize> {
+        let (scan_from, closing) = match *self {
+            Self::Outside => {
+                if !at_root {
+                    return None;
+                }
+                let opener = source.trim_start_matches([' ', '\t', '\r', '\n']);
+                let start = source.len() - opener.len();
+                let indent = source[..start].rsplit('\n').next().unwrap_or_default();
+                if indent.len() > 3 || indent.contains(['\t', '\r']) {
+                    return None;
+                }
+                let closing = if opener.starts_with("<!--") {
+                    "-->"
+                } else if delimited_html {
+                    explicit_html_end(opener, more)?
+                } else {
+                    return None;
+                };
+                *self = Self::Body(closing);
+                (start, Some(closing))
             }
-            let opener = source.trim_start_matches([' ', '\t', '\r', '\n']);
-            let start = source.len() - opener.len();
-            let indent = source[..start].rsplit('\n').next().unwrap_or_default();
-            if indent.len() > 3 || indent.contains(['\t', '\r']) || !opener.starts_with("<!--") {
-                return None;
-            }
-            *self = Self::Body;
-            start
-        } else {
-            0
+            Self::Body(closing) => (0, Some(closing)),
+            Self::ClosingLine => (0, None),
         };
-        let after_close = if matches!(self, Self::ClosingLine) {
-            Some(0)
-        } else {
-            source[scan_from..].find("-->").map(|at| scan_from + at + 3)
+        let after_close = match closing {
+            Some(closing) => source[scan_from..]
+                .find(closing)
+                .map(|at| scan_from + at + closing.len()),
+            None => Some(0),
         };
         if let Some(at) = after_close {
             if let Some(end) = source[at..].find('\n') {
@@ -889,19 +912,54 @@ impl RootHtmlComment {
             return Some(source.len());
         }
         if more {
-            // A partial end marker can straddle decoded input chunks.
-            let suffix = source
-                .as_bytes()
-                .iter()
+            let closing = closing.expect("open HTML block has a closing marker");
+            let suffix = (1..closing.len())
                 .rev()
-                .take(2)
-                .take_while(|&&byte| byte == b'-')
-                .count();
+                .find(|&length| source.ends_with(&closing[..length]))
+                .unwrap_or(0);
             Some(source.len() - suffix)
         } else {
             Some(source.len())
         }
     }
+}
+
+fn explicit_html_end(opener: &str, more: bool) -> Option<&'static str> {
+    let tail = opener.strip_prefix('<')?;
+    if tail.starts_with('?') {
+        return Some("?>");
+    }
+    if tail.starts_with("![CDATA[") {
+        return Some("]]>");
+    }
+    if let Some(declaration) = tail.strip_prefix('!')
+        && declaration
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphabetic)
+    {
+        return Some(">");
+    }
+    [
+        ("pre", "</pre>"),
+        ("script", "</script>"),
+        ("style", "</style>"),
+        ("textarea", "</textarea>"),
+    ]
+    .into_iter()
+    .find_map(|(name, closing)| {
+        let (tag, suffix) = tail.split_at_checked(name.len())?;
+        if tag.eq_ignore_ascii_case(name)
+            && suffix
+                .as_bytes()
+                .first()
+                .map_or(!more, |byte| byte.is_ascii_whitespace() || *byte == b'>')
+        {
+            Some(closing)
+        } else {
+            None
+        }
+    })
 }
 
 #[derive(Clone, Copy, Default)]

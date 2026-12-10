@@ -1386,7 +1386,7 @@ mod tests {
     }
 
     #[test]
-    fn text_root_html_comment_boundaries_match_markdown_projection() {
+    fn text_root_html_boundaries_match_markdown_projection() {
         let program = matcher("n:사용자");
         let view = InputScope::Text.for_extension("md");
         for source in [
@@ -1399,6 +1399,18 @@ mod tests {
             "\t<!-- 사용자\n사용자",
             "`<!-- 사용자`\n사용자",
             "> <!-- 사용자\n사용자",
+            "<?-- 사용자 -->\n사용자",
+            "<? 사용자 ?> 사용자\n사용자\n",
+            "<![CDATA[사용자\n]]> 사용자\n사용자\n",
+            "<!DOCTYPE 사용자> 사용자\n사용자\n",
+            "<script>사용자\n</script> 사용자\n사용자\n",
+            "<STYLE>\n사용자\n</style>\n사용자\n",
+            "<pre >사용자</pre>\n사용자\n",
+            "<textarea\r\n사용자\n</textarea>\n사용자",
+            "    <? 사용자\n사용자",
+            "앞글 <? 사용자 ?> 사용자\n사용자",
+            "> <? 사용자\n사용자",
+            "<prev>\n사용자\n\n사용자",
         ] {
             let mut expected = Vec::new();
             program.visit_spans(
@@ -1428,6 +1440,52 @@ mod tests {
                 _ => panic!("unexpected search record"),
             });
             assert_eq!(actual.collect::<Vec<_>>(), expected, "{source:?}");
+        }
+    }
+
+    #[test]
+    fn text_streams_delimited_root_html_with_split_closing_markers() {
+        let program = matcher("n:사용자");
+        let path = PathBuf::from("input.md");
+        let capture = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Text),
+            before_context: 1,
+            ..InputOptions::default()
+        };
+        let limit = source::SOURCE_CHUNK_BYTES * 2;
+        for (open, close) in [
+            ("<?", "?>"),
+            ("<!DOCTYPE", ">"),
+            ("<![CDATA[", "]]>"),
+            ("<pre>", "</pre>"),
+            ("<script>", "</script>"),
+            ("<style>", "</style>"),
+            ("<textarea>", "</textarea>"),
+        ] {
+            for split in 0..close.len() {
+                let opening = format!("{open} 사용자\n");
+                let fill = "a".repeat(limit - split - opening.len());
+                let hidden = format!("{opening}{fill}{close} 사용자\n");
+                let visible = "**사용자**가 검증했다.\n";
+                let input = format!("{hidden}{visible}");
+                let mut searcher = InputSearcher::new(capture);
+                searcher.workspace.decoder = limit;
+                let result = searcher
+                    .search_reader(&program, path.clone(), input.as_bytes())
+                    .unwrap();
+                assert_eq!(result.matching_lines, 1, "{open} split at {split}");
+                assert!(!result.progress.presentation_limited);
+                let [SearchRecord::Line(context), SearchRecord::Line(hit)] =
+                    result.records.as_slice()
+                else {
+                    panic!("expected one context line followed by the visible hit");
+                };
+                assert_eq!(context.line_number, Some(2));
+                assert_eq!(context.kind, SearchLineKind::BeforeContext);
+                assert_eq!(hit.line_number, Some(3));
+                assert_eq!(hit.absolute_byte_offset, hidden.len() as u64);
+                assert_eq!(hit.matches[0].atoms[0].core, 2..11);
+            }
         }
     }
 
