@@ -302,6 +302,9 @@ pub(super) fn local_search_is_complete(
     const LABEL: &str = "kfind-region-checkpoint";
     const CHECKPOINT: &str = "[kfind-region-checkpoint]: /\n";
     let checkpoint = if rest.is_empty() {
+        if !parser_cost_fits(body, workspace) {
+            return false;
+        }
         None
     } else {
         if !body.ends_with('\n')
@@ -317,6 +320,7 @@ pub(super) fn local_search_is_complete(
         {
             return false;
         }
+        // Account for the parser input and the assembled checkpoint string in one scan.
         if !parser_cost_fits(
             body,
             workspace.saturating_sub(parser_cost(CHECKPOINT) + body.len()),
@@ -325,9 +329,6 @@ pub(super) fn local_search_is_complete(
         }
         Some(format!("{body}{CHECKPOINT}"))
     };
-    if !parser_cost_fits(checkpoint.as_deref().unwrap_or(body), workspace) {
-        return false;
-    }
     let missing_link = Cell::new(false);
     let parser = Parser::new_with_broken_link_callback(
         checkpoint.as_deref().unwrap_or(body),

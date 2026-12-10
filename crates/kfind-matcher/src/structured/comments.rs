@@ -605,6 +605,17 @@ impl<'a> Comments<'a> {
                     }
                 }
                 b'\'' | b'"' | b'|' if self.quote_is_string(tail) => self.skip_quote(tail),
+                _ if self.markdown_source => {
+                    // The unhinted lexer changes state only at these ASCII
+                    // delimiters, which are also UTF-8 character boundaries.
+                    let rest = &tail.as_bytes()[1..];
+                    self.at += 1 + rest
+                        .iter()
+                        .position(|byte| {
+                            matches!(byte, b'/' | b'#' | b'<' | b'`' | b'~' | b'\'' | b'"')
+                        })
+                        .unwrap_or(rest.len());
+                }
                 _ => self.at += tail.chars().next().expect("nonempty tail").len_utf8(),
             }
         }
