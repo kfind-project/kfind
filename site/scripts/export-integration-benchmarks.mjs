@@ -10,10 +10,11 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
 const check = args.includes('--check');
 const root = new URL('../../docs/benchmarks/', import.meta.url);
 const asset = 'assets/2026-12-05-p2-m1/';
+const qualityAsset = 'assets/2026-12-11-p2-integration/';
 const source = (path) => new URL(path, root);
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const [report, labels, natural100, natural1024] = await Promise.all([
-  readFile(source(`${asset}integrated-quality/report.json`)),
+  readFile(source(`${qualityAsset}quality.json`)),
   readFile(
     new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
   ),
@@ -188,7 +189,7 @@ const naturalChart = graph(
 
 const outputs = [
   ['site-main-integration.json', `${JSON.stringify(snapshot, null, 2)}\n`],
-  [`${asset}integrated-quality/canonical-f1.svg`, canonicalChart],
+  [`${qualityAsset}canonical-f1.svg`, canonicalChart],
   [`${asset}integrated-regression/natural-scale.svg`, naturalChart],
 ];
 await Promise.all(

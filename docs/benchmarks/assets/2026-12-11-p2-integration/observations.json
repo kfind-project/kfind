@@ -1,0 +1,3059 @@
+{
+  "revision": "5aed3e23c35752da44d46f59e51967fd8bd7ab7a",
+  "auto": [
+    {
+      "scope": "raw",
+      "method": "file",
+      "ms": 4784.642375,
+      "rss": 69763072,
+      "status": 0,
+      "rows": 5991,
+      "cores": 6603,
+      "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+      "diagnostics": []
+    },
+    {
+      "scope": "auto",
+      "method": "file",
+      "ms": 43757.404042,
+      "rss": 100630528,
+      "status": 0,
+      "rows": 5991,
+      "cores": 6603,
+      "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+      "diagnostics": []
+    },
+    {
+      "scope": "auto",
+      "method": "stdin",
+      "ms": 44752.1205,
+      "rss": 99876864,
+      "status": 0,
+      "rows": 5991,
+      "cores": 6603,
+      "hash": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+      "diagnostics": []
+    },
+    {
+      "missing": [],
+      "additional": []
+    }
+  ],
+  "dense": [
+    {
+      "mib": 8,
+      "sourceBytes": 8388576,
+      "sourceSha256": "f3e93caa5dfc3bcca3bc2433db766b488ab1b0eb15fcd8703423786b422caf12",
+      "runs": {
+        "baseline": [
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12485.266083000002,
+            "firstMs": 12282.307083,
+            "rss": 88260608
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 11969.444582999997,
+            "firstMs": 11776.821499999998,
+            "rss": 88014848
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12036.954874999996,
+            "firstMs": 11841.498333999989,
+            "rss": 88080384
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12109.553583999994,
+            "firstMs": 11917.363167000003,
+            "rss": 88064000
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12687.385042000009,
+            "firstMs": 12494.99675000002,
+            "rss": 88113152
+          }
+        ],
+        "candidate": [
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 13163.8975,
+            "firstMs": 12759.994542,
+            "spans": 233016,
+            "rss": 88457216
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12723.104082999998,
+            "firstMs": 12354.079750000004,
+            "spans": 233016,
+            "rss": 88342528
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12454.216541000002,
+            "firstMs": 12081.299125000005,
+            "spans": 233016,
+            "rss": 88276992
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12502.887666999988,
+            "firstMs": 12126.613624999984,
+            "spans": 233016,
+            "rss": 88276992
+          },
+          {
+            "outputBytes": 279427211,
+            "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+            "status": 2,
+            "diagnostic": "kfind: dense.txt: verification-limit",
+            "timeMs": 12592.66187500002,
+            "firstMs": 12218.65741700001,
+            "spans": 233016,
+            "rss": 88473600
+          }
+        ]
+      }
+    }
+  ],
+  "line": [
+    {
+      "count": 65535,
+      "scope": "Raw",
+      "mode": "text",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 1179630,
+      "outputSha256": "4c36210fb2575d5ed6016d919a8e126e05f666681a6b5ffd800d937042d77892",
+      "firstMs": 288.406541,
+      "timeMs": 477.08716599999997,
+      "rss": 69156864
+    },
+    {
+      "count": 65535,
+      "scope": "Raw",
+      "mode": "explain",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 21156695,
+      "outputSha256": "968022e7bfdf45a78769d785b1b255d0e59640afe6812d59a4f23d9e963b8d90",
+      "firstMs": 280.78266599999995,
+      "timeMs": 505.73008300000004,
+      "rss": 68599808
+    },
+    {
+      "count": 65535,
+      "scope": "Raw",
+      "mode": "JSON Lines",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 23791469,
+      "outputSha256": "a62e71dd38f09d6b55fb89827205ea566e416bda399c3f2fd93bb03d68f723ad",
+      "firstMs": 277.614375,
+      "timeMs": 342.0781249999999,
+      "rss": 67993600
+    },
+    {
+      "count": 65535,
+      "scope": "Auto",
+      "mode": "text",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 1179630,
+      "outputSha256": "4c36210fb2575d5ed6016d919a8e126e05f666681a6b5ffd800d937042d77892",
+      "firstMs": 287.45275000000015,
+      "timeMs": 478.7176670000001,
+      "rss": 67960832
+    },
+    {
+      "count": 65535,
+      "scope": "Auto",
+      "mode": "explain",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 21156695,
+      "outputSha256": "968022e7bfdf45a78769d785b1b255d0e59640afe6812d59a4f23d9e963b8d90",
+      "firstMs": 286.32945799999993,
+      "timeMs": 523.5052079999998,
+      "rss": 68419584
+    },
+    {
+      "count": 65535,
+      "scope": "Auto",
+      "mode": "JSON Lines",
+      "bytes": 458745,
+      "sha256": "a1b055c873556667c828f2d40fa8966567295b86236a2829af3b29c043f864ca",
+      "outputBytes": 23791469,
+      "outputSha256": "a62e71dd38f09d6b55fb89827205ea566e416bda399c3f2fd93bb03d68f723ad",
+      "firstMs": 283.45962499999996,
+      "timeMs": 345.749542,
+      "rss": 67944448
+    },
+    {
+      "count": 65536,
+      "scope": "Raw",
+      "mode": "text",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 1179648,
+      "outputSha256": "21dbfd7e149ade683225f1f215edbfc5011ba5013058a832c2c766bcebc185d3",
+      "firstMs": 280.47416599999997,
+      "timeMs": 468.35870799999975,
+      "rss": 68190208
+    },
+    {
+      "count": 65536,
+      "scope": "Raw",
+      "mode": "explain",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 21157018,
+      "outputSha256": "c19806d01a19ae01e98c25fa52a70e7859515d2b6aa67fedc4de21757b641168",
+      "firstMs": 287.7465000000002,
+      "timeMs": 513.3015420000002,
+      "rss": 68354048
+    },
+    {
+      "count": 65536,
+      "scope": "Raw",
+      "mode": "JSON Lines",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 23791833,
+      "outputSha256": "aa5798dbaced2b0efdbb6d9b7ceea5505ee6c24fc10859fe73199f1c678c567e",
+      "firstMs": 274.209167,
+      "timeMs": 338.1715000000004,
+      "rss": 68091904
+    },
+    {
+      "count": 65536,
+      "scope": "Auto",
+      "mode": "text",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 1179648,
+      "outputSha256": "21dbfd7e149ade683225f1f215edbfc5011ba5013058a832c2c766bcebc185d3",
+      "firstMs": 284.71470899999986,
+      "timeMs": 476.01087499999994,
+      "rss": 68173824
+    },
+    {
+      "count": 65536,
+      "scope": "Auto",
+      "mode": "explain",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 21157018,
+      "outputSha256": "c19806d01a19ae01e98c25fa52a70e7859515d2b6aa67fedc4de21757b641168",
+      "firstMs": 283.9220840000007,
+      "timeMs": 508.924,
+      "rss": 68567040
+    },
+    {
+      "count": 65536,
+      "scope": "Auto",
+      "mode": "JSON Lines",
+      "bytes": 458752,
+      "sha256": "aae1c17dec47b1e9d80a045018cfc896854dcc66e30f34ac9d9beadb98599b3f",
+      "outputBytes": 23791833,
+      "outputSha256": "aa5798dbaced2b0efdbb6d9b7ceea5505ee6c24fc10859fe73199f1c678c567e",
+      "firstMs": 279.80912499999977,
+      "timeMs": 342.6676669999997,
+      "rss": 67993600
+    },
+    {
+      "count": 65537,
+      "scope": "Raw",
+      "mode": "text",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 1179666,
+      "outputSha256": "0bb4edb10c1d6e5588e82735534a235a272bed4a58e398cc1d063a998789395e",
+      "firstMs": 277.4848750000001,
+      "timeMs": 464.05966700000045,
+      "rss": 67747840
+    },
+    {
+      "count": 65537,
+      "scope": "Raw",
+      "mode": "explain",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 21157341,
+      "outputSha256": "80c71ce01409e146108eb873361431b227265a4938507c9493faaed492206b7b",
+      "firstMs": 294.091625,
+      "timeMs": 514.6410829999995,
+      "rss": 69894144
+    },
+    {
+      "count": 65537,
+      "scope": "Raw",
+      "mode": "JSON Lines",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 23792197,
+      "outputSha256": "492b5f074222507949b1469f15f285fa14d7d9d3b60b0fc2286699cadd814fa0",
+      "firstMs": 276.1137090000002,
+      "timeMs": 341.6419999999998,
+      "rss": 67567616
+    },
+    {
+      "count": 65537,
+      "scope": "Auto",
+      "mode": "text",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 1179666,
+      "outputSha256": "0bb4edb10c1d6e5588e82735534a235a272bed4a58e398cc1d063a998789395e",
+      "firstMs": 284.2796669999998,
+      "timeMs": 473.71691699999974,
+      "rss": 67993600
+    },
+    {
+      "count": 65537,
+      "scope": "Auto",
+      "mode": "explain",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 21157341,
+      "outputSha256": "80c71ce01409e146108eb873361431b227265a4938507c9493faaed492206b7b",
+      "firstMs": 310.3090000000002,
+      "timeMs": 544.8945410000006,
+      "rss": 70500352
+    },
+    {
+      "count": 65537,
+      "scope": "Auto",
+      "mode": "JSON Lines",
+      "bytes": 458759,
+      "sha256": "05612d288af84f053d7985d6e9fc7d52eb54e04e30a12ad675fa5842a1be54cd",
+      "outputBytes": 23792197,
+      "outputSha256": "492b5f074222507949b1469f15f285fa14d7d9d3b60b0fc2286699cadd814fa0",
+      "firstMs": 287.77908300000036,
+      "timeMs": 350.2410410000002,
+      "rss": 68091904
+    },
+    {
+      "count": 100000,
+      "scope": "Raw",
+      "mode": "text",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 1800000,
+      "outputSha256": "ac24ffbdc88e9f3534b5b5cc709db962c9fdb180ec57abd82f833bc3e47b81f4",
+      "firstMs": 402.9988749999993,
+      "timeMs": 692.8286659999994,
+      "rss": 67715072
+    },
+    {
+      "count": 100000,
+      "scope": "Raw",
+      "mode": "explain",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 32288890,
+      "outputSha256": "39777aa63996d12b9403175e8f2800060afd4c13c3dc298747a91a6a42a841cc",
+      "firstMs": 406.21229200000016,
+      "timeMs": 751.4677500000016,
+      "rss": 69550080
+    },
+    {
+      "count": 100000,
+      "scope": "Raw",
+      "mode": "JSON Lines",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 36336729,
+      "outputSha256": "34690ce61019968d0811fbcc263a7d4246b903f628c62c34ce558a83fcef9782",
+      "firstMs": 391.1755830000002,
+      "timeMs": 486.93904099999963,
+      "rss": 67944448
+    },
+    {
+      "count": 100000,
+      "scope": "Auto",
+      "mode": "text",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 1800000,
+      "outputSha256": "ac24ffbdc88e9f3534b5b5cc709db962c9fdb180ec57abd82f833bc3e47b81f4",
+      "firstMs": 437.09883400000035,
+      "timeMs": 727.0662090000005,
+      "rss": 70467584
+    },
+    {
+      "count": 100000,
+      "scope": "Auto",
+      "mode": "explain",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 32288890,
+      "outputSha256": "39777aa63996d12b9403175e8f2800060afd4c13c3dc298747a91a6a42a841cc",
+      "firstMs": 425.2705839999999,
+      "timeMs": 769.7752090000013,
+      "rss": 71024640
+    },
+    {
+      "count": 100000,
+      "scope": "Auto",
+      "mode": "JSON Lines",
+      "bytes": 700000,
+      "sha256": "61761e529686d86366ce972f6457f23904dfa84b9f655e61b1ada423e8e7ab71",
+      "outputBytes": 36336729,
+      "outputSha256": "34690ce61019968d0811fbcc263a7d4246b903f628c62c34ce558a83fcef9782",
+      "firstMs": 430.1437499999993,
+      "timeMs": 524.0637079999997,
+      "rss": 70909952
+    },
+    {
+      "count": 1000001,
+      "scope": "Raw",
+      "mode": "text",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 18000018,
+      "outputSha256": "15db33399e2f69e072175999d20a18f63f8fa8314d8811673e7aedd39e570bd6",
+      "firstMs": 3541.9293340000004,
+      "timeMs": 6442.9189590000005,
+      "rss": 68222976
+    },
+    {
+      "count": 1000001,
+      "scope": "Raw",
+      "mode": "explain",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 323889215,
+      "outputSha256": "21a3d09175a6ddcc68784b0454768e800f1e452794c2dd11cf442f22ee362120",
+      "firstMs": 3477.845959000002,
+      "timeMs": 6851.674834000001,
+      "rss": 72417280
+    },
+    {
+      "count": 1000001,
+      "scope": "Raw",
+      "mode": "JSON Lines",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 367365667,
+      "outputSha256": "927d3d789d04ff08f15d21480d049389ad404c6ab315d33c5e12ce06fd33fd3c",
+      "firstMs": 3440.2832500000004,
+      "timeMs": 4312.448,
+      "rss": 67911680
+    },
+    {
+      "count": 1000001,
+      "scope": "Auto",
+      "mode": "text",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 18000018,
+      "outputSha256": "15db33399e2f69e072175999d20a18f63f8fa8314d8811673e7aedd39e570bd6",
+      "firstMs": 3519.5560410000035,
+      "timeMs": 6382.310875000003,
+      "rss": 71614464
+    },
+    {
+      "count": 1000001,
+      "scope": "Auto",
+      "mode": "explain",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 323889215,
+      "outputSha256": "21a3d09175a6ddcc68784b0454768e800f1e452794c2dd11cf442f22ee362120",
+      "firstMs": 3574.369875000004,
+      "timeMs": 6880.2748340000035,
+      "rss": 72237056
+    },
+    {
+      "count": 1000001,
+      "scope": "Auto",
+      "mode": "JSON Lines",
+      "bytes": 7000007,
+      "sha256": "ea91d52a932c7ad10c02e25c6f84b10bf432d047b6c84181b0301381adb23d94",
+      "outputBytes": 367365667,
+      "outputSha256": "927d3d789d04ff08f15d21480d049389ad404c6ab315d33c5e12ce06fd33fd3c",
+      "firstMs": 3541.1349169999958,
+      "timeMs": 4397.674625,
+      "rss": 71090176
+    }
+  ],
+  "wasm": [
+    {
+      "setup": {
+        "readWasm": 1.8528749999999974,
+        "initialize": 4.979875,
+        "readResources": 7.499417000000001,
+        "install": 227.93329200000002
+      },
+      "memory": {
+        "rss": 176081464,
+        "heapTotal": 8011776,
+        "heapUsed": 5444312,
+        "external": 49757721,
+        "arrayBuffers": 47574865,
+        "linear": 71958528,
+        "linearPeak": 71958528,
+        "transferMs": 0,
+        "transferBytes": 0
+      }
+    },
+    {
+      "phases": [
+        {
+          "index": 100,
+          "growths": 0,
+          "afterGc": {
+            "rss": 285184848,
+            "heapTotal": 19283968,
+            "heapUsed": 5431912,
+            "external": 49757725,
+            "arrayBuffers": 47574829,
+            "linear": 71958528,
+            "linearPeak": 71958528,
+            "transferMs": 0,
+            "transferBytes": 0
+          }
+        },
+        {
+          "index": 1000,
+          "growths": 0,
+          "afterGc": {
+            "rss": 351828152,
+            "heapTotal": 75382784,
+            "heapUsed": 5519672,
+            "external": 49757725,
+            "arrayBuffers": 47574829,
+            "linear": 71958528,
+            "linearPeak": 71958528,
+            "transferMs": 0,
+            "transferBytes": 0
+          }
+        },
+        {
+          "index": 2500,
+          "growths": 1,
+          "afterGc": {
+            "rss": 547747528,
+            "heapTotal": 78708736,
+            "heapUsed": 8338312,
+            "external": 49757725,
+            "arrayBuffers": 47574829,
+            "linear": 153878528,
+            "linearPeak": 153878528,
+            "transferMs": 0.6185420000001614,
+            "transferBytes": 3360000
+          }
+        },
+        {
+          "index": 5000,
+          "growths": 1,
+          "afterGc": {
+            "rss": 548714280,
+            "heapTotal": 79233024,
+            "heapUsed": 8447792,
+            "external": 49757725,
+            "arrayBuffers": 47574829,
+            "linear": 153878528,
+            "linearPeak": 153878528,
+            "transferMs": 1.1726670000007289,
+            "transferBytes": 6720000
+          }
+        },
+        {
+          "index": 7500,
+          "growths": 1,
+          "afterGc": {
+            "rss": 543474616,
+            "heapTotal": 79495168,
+            "heapUsed": 8536312,
+            "external": 49757725,
+            "arrayBuffers": 47574829,
+            "linear": 153878528,
+            "linearPeak": 153878528,
+            "transferMs": 1.7243749999997817,
+            "transferBytes": 10080000
+          }
+        },
+        {
+          "index": 10000,
+          "growths": 1,
+          "afterGc": {
+            "rss": 543998976,
+            "heapTotal": 78970880,
+            "heapUsed": 8540880,
+            "external": 4001919,
+            "arrayBuffers": 1819023,
+            "linear": 153878528,
+            "linearPeak": 153878528,
+            "transferMs": 2.276917000001049,
+            "transferBytes": 13440000
+          }
+        }
+      ],
+      "disposal": {
+        "rss": 544048128,
+        "heapTotal": 76611584,
+        "heapUsed": 8527648,
+        "external": 4001919,
+        "arrayBuffers": 1819023,
+        "linear": 153878528,
+        "linearPeak": 153878528,
+        "transferMs": 2.276917000001049,
+        "transferBytes": 13440000
+      },
+      "times": {
+        "prepare": [
+          0.6097089999966556,
+          0.7068330000001879,
+          0.7518339999999171
+        ],
+        "execute": [
+          0.057250000000749424,
+          4.977374999998574,
+          5.109457999999904
+        ],
+        "repeat": [
+          0.028500000000121872,
+          1.7509159999972326,
+          17.06379099999998
+        ]
+      }
+    }
+  ],
+  "worker": {
+    "initialized": 237.90358400000002,
+    "setup": {
+      "setup": {
+        "rss": 178999136,
+        "heapTotal": 8011776,
+        "heapUsed": 5485520,
+        "external": 48029735,
+        "arrayBuffers": 45893793,
+        "linear": 65732608,
+        "linearPeak": 65732608,
+        "transferMs": 0,
+        "transferBytes": 0
+      }
+    },
+    "final": {
+      "final": {
+        "rss": 286711728,
+        "heapTotal": 24264704,
+        "heapUsed": 5310168,
+        "external": 39595402,
+        "arrayBuffers": 37459384,
+        "linear": 65732608,
+        "linearPeak": 65732608,
+        "transferMs": 0,
+        "transferBytes": 0
+      }
+    },
+    "checkpoints": [
+      {
+        "index": 100,
+        "linear": 65732608
+      },
+      {
+        "index": 1000,
+        "linear": 65732608
+      },
+      {
+        "index": 10000,
+        "linear": 65732608
+      }
+    ],
+    "latency": {
+      "23": {
+        "n": 9990,
+        "roundTrip": [
+          0.04179099999998925,
+          0.06391700000000355,
+          0.205916000000002
+        ],
+        "search": [
+          0.024709000000029846,
+          0.037833999999975276,
+          0.13641599999999698
+        ]
+      },
+      "23000": {
+        "n": 10,
+        "roundTrip": [
+          13.549167000000011,
+          19.47158300000001,
+          19.47158300000001
+        ],
+        "search": [
+          13.505708000000027,
+          19.403209000000004,
+          19.403209000000004
+        ]
+      }
+    }
+  },
+  "holdout": {
+    "manifest": "3630dd657f0b425fcf744424fd1a557824e9657fb89706d900328a0d4eb8cb20",
+    "corpus": "62574d11b83f62217494a53fd2a7cbf75b7fc3fe5df74021a91e66df65149033",
+    "independentAuthors": 20,
+    "policies": {
+      "Smart": {
+        "observed": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 20,
+          "fn": 20,
+          "extra": 0
+        },
+        "corrected": {
+          "tp": 20,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "extra": 0
+        }
+      },
+      "Broad": {
+        "observed": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 20,
+          "fn": 20,
+          "extra": 2
+        },
+        "corrected": {
+          "tp": 20,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "extra": 0
+        }
+      },
+      "Fuzzy": {
+        "observed": {
+          "tp": 15,
+          "fp": 0,
+          "tn": 20,
+          "fn": 5,
+          "extra": 0
+        },
+        "corrected": {
+          "tp": 20,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "extra": 0
+        }
+      },
+      "Precise": {
+        "observed": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 20,
+          "fn": 20,
+          "extra": 0
+        },
+        "corrected": {
+          "tp": 20,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "extra": 0
+        }
+      },
+      "Fuzzy+Precise": {
+        "observed": {
+          "tp": 15,
+          "fp": 0,
+          "tn": 20,
+          "fn": 5,
+          "extra": 0
+        },
+        "corrected": {
+          "tp": 20,
+          "fp": 0,
+          "tn": 20,
+          "fn": 0,
+          "extra": 0
+        }
+      }
+    },
+    "rows": [
+      {
+        "id": "KL-fb-24-7",
+        "version": "observed",
+        "query": "n:때",
+        "gold": "21:27",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KL-fb-24-7",
+        "version": "corrected",
+        "query": "n:때",
+        "gold": "21:27",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "21:27"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "21:27"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "21:27"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "21:27"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "21:27"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KL-fb-24-7",
+        "version": "negative",
+        "query": "n:테니스",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KL-fi-18-7",
+        "version": "observed",
+        "query": "adj:아름답다",
+        "gold": "26:44",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KL-fi-18-7",
+        "version": "corrected",
+        "query": "adj:아름답다",
+        "gold": "26:44",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "26:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KL-fi-18-7",
+        "version": "negative",
+        "query": "n:텔레비전",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200002-6-1015",
+        "version": "observed",
+        "query": "n:회사",
+        "gold": "42:51",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200002-6-1015",
+        "version": "corrected",
+        "query": "n:회사",
+        "gold": "42:51",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "42:51"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200002-6-1015",
+        "version": "negative",
+        "query": "adv:열심히",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100004-32-1-11",
+        "version": "observed",
+        "query": "adv:많이",
+        "gold": "40:46",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100004-32-1-11",
+        "version": "corrected",
+        "query": "adv:많이",
+        "gold": "40:46",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "40:46"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "40:46"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "40:46"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "40:46"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "40:46"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100004-32-1-11",
+        "version": "negative",
+        "query": "n:비행기",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200060-42-2-1",
+        "version": "observed",
+        "query": "n:영향",
+        "gold": "14:26",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200060-42-2-1",
+        "version": "corrected",
+        "query": "n:영향",
+        "gold": "14:26",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "14:26"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "14:26"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "14:26"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "14:26"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "14:26"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200060-42-2-1",
+        "version": "negative",
+        "query": "n:룸메이트",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200042-12-4879",
+        "version": "observed",
+        "query": "n:범죄",
+        "gold": "38:44",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200042-12-4879",
+        "version": "corrected",
+        "query": "n:범죄",
+        "gold": "38:44",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "38:44"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200042-12-4879",
+        "version": "negative",
+        "query": "adj:아름답다",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200034-11-4630",
+        "version": "observed",
+        "query": "v:극복하다",
+        "gold": "127:139",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "127:136"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200034-11-4630",
+        "version": "corrected",
+        "query": "v:극복하다",
+        "gold": "127:139",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "127:139"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200034-11-4630",
+        "version": "negative",
+        "query": "adv:열심히",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A100014-4-414",
+        "version": "observed",
+        "query": "n:비행기",
+        "gold": "29:41",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A100014-4-414",
+        "version": "corrected",
+        "query": "n:비행기",
+        "gold": "29:41",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "29:41"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "29:41"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "29:41"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "29:41"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "29:41"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A100014-4-414",
+        "version": "negative",
+        "query": "adj:심각하다",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200008-13-1263",
+        "version": "observed",
+        "query": "v:되다",
+        "gold": "0:3",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200008-13-1263",
+        "version": "corrected",
+        "query": "v:되다",
+        "gold": "0:3",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "0:3"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200008-13-1263",
+        "version": "negative",
+        "query": "n:범죄",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100009-8-5772",
+        "version": "observed",
+        "query": "n:케이크",
+        "gold": "67:79",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100009-8-5772",
+        "version": "corrected",
+        "query": "n:케이크",
+        "gold": "67:79",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "67:79"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "67:79"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "67:79"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "67:79"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "67:79"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100009-8-5772",
+        "version": "negative",
+        "query": "n:텔레비전",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100024-3-2943",
+        "version": "observed",
+        "query": "n:테니스",
+        "gold": "26:38",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100024-3-2943",
+        "version": "corrected",
+        "query": "n:테니스",
+        "gold": "26:38",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "26:38"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B100024-3-2943",
+        "version": "negative",
+        "query": "n:회사",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100007-12-5528",
+        "version": "observed",
+        "query": "v:고민하다",
+        "gold": "76:88",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "76:85"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100007-12-5528",
+        "version": "corrected",
+        "query": "v:고민하다",
+        "gold": "76:88",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "76:88"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-C100007-12-5528",
+        "version": "negative",
+        "query": "n:케이크",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200023-14-4190",
+        "version": "observed",
+        "query": "v:헤어지다",
+        "gold": "49:61",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200023-14-4190",
+        "version": "corrected",
+        "query": "v:헤어지다",
+        "gold": "49:61",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "49:61"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200023-14-4190",
+        "version": "negative",
+        "query": "n:비행기",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200032-14-4575",
+        "version": "observed",
+        "query": "adj:심각하다",
+        "gold": "36:48",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200032-14-4575",
+        "version": "corrected",
+        "query": "adj:심각하다",
+        "gold": "36:48",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "36:48"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200032-14-4575",
+        "version": "negative",
+        "query": "n:케이크",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200022-7-1-14-1",
+        "version": "observed",
+        "query": "adv:열심히",
+        "gold": "13:22",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200022-7-1-14-1",
+        "version": "corrected",
+        "query": "adv:열심히",
+        "gold": "13:22",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "13:22"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200022-7-1-14-1",
+        "version": "negative",
+        "query": "n:영향",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200058-32-2-6",
+        "version": "observed",
+        "query": "v:생각하다",
+        "gold": "104:116",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200058-32-2-6",
+        "version": "corrected",
+        "query": "v:생각하다",
+        "gold": "104:116",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "104:116"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200058-32-2-6",
+        "version": "negative",
+        "query": "n:테니스",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200020-7-2-26",
+        "version": "observed",
+        "query": "adv:그래서",
+        "gold": "0:9",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200020-7-2-26",
+        "version": "corrected",
+        "query": "adv:그래서",
+        "gold": "0:9",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "0:9"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200020-7-2-26",
+        "version": "negative",
+        "query": "n:텔레비전",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200042-32-2-9",
+        "version": "observed",
+        "query": "adj:피곤하다",
+        "gold": "17:35",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200042-32-2-9",
+        "version": "corrected",
+        "query": "adj:피곤하다",
+        "gold": "17:35",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "17:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-A200042-32-2-9",
+        "version": "negative",
+        "query": "n:영향",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200001-4-3258",
+        "version": "observed",
+        "query": "n:룸메이트",
+        "gold": "20:35",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200001-4-3258",
+        "version": "corrected",
+        "query": "n:룸메이트",
+        "gold": "20:35",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "20:35"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200001-4-3258",
+        "version": "negative",
+        "query": "n:범죄",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200088-19-2-5",
+        "version": "observed",
+        "query": "n:텔레비전",
+        "gold": "16:31",
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200088-19-2-5",
+        "version": "corrected",
+        "query": "n:텔레비전",
+        "gold": "16:31",
+        "matches": {
+          "Smart": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [
+              "16:31"
+            ],
+            "status": 0,
+            "diagnostics": ""
+          }
+        }
+      },
+      {
+        "id": "KH-B200088-19-2-5",
+        "version": "negative",
+        "query": "adj:피곤하다",
+        "gold": null,
+        "matches": {
+          "Smart": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Broad": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          },
+          "Fuzzy+Precise": {
+            "ranges": [],
+            "status": 1,
+            "diagnostics": ""
+          }
+        }
+      }
+    ]
+  }
+}
