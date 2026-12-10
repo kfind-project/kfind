@@ -5,8 +5,8 @@ use std::sync::atomic::AtomicBool;
 
 use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_matcher::structured::{
-    InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, RootCodeFence,
-    SearchEnumeration, SearchProgram, SearchProgress,
+    InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, ReferenceCatalog,
+    RootCodeFence, SearchEnumeration, SearchProgram, SearchProgress, delimited_html_end,
 };
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
@@ -20,13 +20,14 @@ mod lines;
 mod link;
 mod literal;
 mod raw;
+mod references;
 
 use self::lines::{LineCheckpoints, LineOffsets};
 pub(super) use self::literal::multiline_literal;
 use crate::record_memory::projected_bytes;
 
 impl InputFormatSelection {
-    pub(super) fn resolve(self, path: &Path) -> InputView {
+    pub(super) fn resolve(self, path: &Path) -> InputView<'static> {
         let extension = path
             .extension()
             .and_then(|value| value.to_str())
@@ -113,9 +114,11 @@ pub(super) fn search(
                      line_end: usize,
                      offset: usize,
                      store: Option<&mut SourceStore>,
-                     reference_definitions_absent: bool| {
+                     references: decoder::ReferenceState<'_>| {
         let bytes = decoded.bytes();
-        let format = if reference_definitions_absent {
+        let format = if let Some(catalog) = references.catalog {
+            format.with_reference_catalog(catalog)
+        } else if references.absence_confirmed {
             format.without_reference_definitions()
         } else {
             format
@@ -530,6 +533,9 @@ pub(super) fn search(
         });
         if let Some((consumed, search_view)) = independent {
             state.position.prefix_probe_deferred = false;
+            let markdown_checkpoint = markdown_root
+                && search_view.has_root_markdown()
+                && source[..consumed].ends_with('\n');
             markdown_root = stream_root_presentation && source[..consumed].ends_with('\n');
             if markdown_root {
                 inline_restart = false;
@@ -563,7 +569,11 @@ pub(super) fn search(
             if let Err(error) = state.advance_capture(batch.as_bytes(), store) {
                 return PrefixAction::Error(error.into());
             }
-            return PrefixAction::Discard(consumed);
+            return if markdown_checkpoint {
+                PrefixAction::DiscardMarkdown(consumed)
+            } else {
+                PrefixAction::Discard(consumed)
+            };
         }
         if !confirmed && summary && !raw_bytes && options.stop_after_first_match {
             if line_end == 0 {
@@ -584,7 +594,8 @@ pub(super) fn search(
             return PrefixAction::SkipLine;
         }
         if stream_root_presentation
-            && !reference_definitions_absent
+            && !references.absence_confirmed
+            && references.catalog.is_none()
             && bytes.len() == workspace.decoder
             && matcher
                 .independent_presentation_prefix(lines, format.without_reference_definitions())
@@ -613,6 +624,7 @@ pub(super) fn search(
         binary_offset,
         offset,
         reference_definitions_absent,
+        reference_labels,
     } = decoder::search(
         options.encoding,
         reader,
@@ -622,6 +634,8 @@ pub(super) fn search(
             intra_line: summary || stream_presentation || capture_raw || capture_advanced_raw,
             probe_bytes: super::source::SOURCE_CHUNK_BYTES,
             markdown_replay: stream_root_presentation,
+            auto: auto_root,
+            parser_space,
             cancelled,
         },
         store.as_mut(),
@@ -631,7 +645,12 @@ pub(super) fn search(
         state.check_record_workspace()?;
         return Ok(result);
     }
-    let format = if reference_definitions_absent {
+    let catalog = reference_labels
+        .as_deref()
+        .map(ReferenceCatalog::from_label_definitions);
+    let format = if let Some(catalog) = catalog.as_ref() {
+        format.with_reference_catalog(catalog)
+    } else if reference_definitions_absent {
         format.without_reference_definitions()
     } else {
         format
@@ -822,13 +841,13 @@ impl RootPresentation {
         self.html.is_open() || self.fence.is_some()
     }
 
-    fn prefix(
+    fn prefix<'a>(
         &mut self,
         source: &str,
-        view: InputView,
+        view: InputView<'a>,
         at_root: bool,
         more: bool,
-    ) -> Option<(usize, Option<InputView>)> {
+    ) -> Option<(usize, Option<InputView<'a>>)> {
         if let Some(fence) = self.fence {
             let (body, close) = fence.body_prefix(source, more);
             if body != 0 {
@@ -887,7 +906,7 @@ impl RootHtmlBlock {
                 let closing = if opener.starts_with("<!--") {
                     "-->"
                 } else if delimited_html {
-                    explicit_html_end(opener, more)?
+                    delimited_html_end(opener, more)?
                 } else {
                     return None;
                 };
@@ -924,44 +943,6 @@ impl RootHtmlBlock {
     }
 }
 
-fn explicit_html_end(opener: &str, more: bool) -> Option<&'static str> {
-    let tail = opener.strip_prefix('<')?;
-    if tail.starts_with('?') {
-        return Some("?>");
-    }
-    if tail.starts_with("![CDATA[") {
-        return Some("]]>");
-    }
-    if let Some(declaration) = tail.strip_prefix('!')
-        && declaration
-            .as_bytes()
-            .first()
-            .is_some_and(u8::is_ascii_alphabetic)
-    {
-        return Some(">");
-    }
-    [
-        ("pre", "</pre>"),
-        ("script", "</script>"),
-        ("style", "</style>"),
-        ("textarea", "</textarea>"),
-    ]
-    .into_iter()
-    .find_map(|(name, closing)| {
-        let (tag, suffix) = tail.split_at_checked(name.len())?;
-        if tag.eq_ignore_ascii_case(name)
-            && suffix
-                .as_bytes()
-                .first()
-                .map_or(!more, |byte| byte.is_ascii_whitespace() || *byte == b'>')
-        {
-            Some(closing)
-        } else {
-            None
-        }
-    })
-}
-
 #[derive(Clone, Copy, Default)]
 struct BatchPosition {
     bytes: usize,
@@ -996,7 +977,7 @@ enum OpenLine {
 
 struct InputBatch<'source> {
     source: &'source str,
-    view: Option<InputView>,
+    view: Option<InputView<'source>>,
     more: bool,
     presentation: Option<Range<usize>>,
 }
@@ -1264,6 +1245,7 @@ enum PrefixAction {
     Error(InputSearchError),
     Stop,
     Discard(usize),
+    DiscardMarkdown(usize),
     SkipLine,
     CheckReferenceDefinitions,
     Keep,

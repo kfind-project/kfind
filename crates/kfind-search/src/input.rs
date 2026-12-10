@@ -855,13 +855,55 @@ mod tests {
             assert!(!result.progress.presentation_limited);
 
             let defined_late = format!("{body}\n[안내]: /guide\n");
-            let result = searcher.search_reader(&program, path.clone(), defined_late.as_bytes());
-            assert!(
-                result
-                    .unwrap_err()
-                    .to_string()
-                    .contains("no settled boundary")
-            );
+            let expected =
+                search_reader(&program, path.clone(), defined_late.as_bytes(), options).unwrap();
+            let result = searcher
+                .search_reader(&program, path.clone(), defined_late.as_bytes())
+                .unwrap();
+            assert_eq!(result, expected);
+        }
+    }
+
+    #[test]
+    fn markdown_replay_resolves_remote_labels_with_the_original_projection() {
+        let suffix = "검색에 쓰는 긴 참조 레이블 ".repeat(5);
+        let label = format!("Straße {suffix}");
+        let absent = format!("없는 {suffix}");
+        let code = format!("닫힌 코드 안의 {suffix}");
+        let lead = format!(
+            "[사용자][{label}]가 입력을 검증했다.\n\n\
+             [사용자][{absent}]가 입력을 검증했다.\n\n\
+             [사용자][{code}]가 입력을 검증했다.\n\n"
+        );
+        let definition = format!(
+            "> [STRASSE   {suffix}]: /first \"안내\"\n\n\
+             [{label}]: /second\n\n\
+             ```\n[{code}]: /code\n```\n\n\
+             <!--\n[{absent}]: /hidden\n-->\n"
+        );
+        let filler = "병합할 검색 범위의 독립 문단입니다.\n\n".repeat(4_000);
+        let program = matcher("n:사용자 v:검증하다");
+        let path = PathBuf::from("source.md");
+        for body in [
+            format!("{lead}{filler}{definition}"),
+            format!("{definition}\n{filler}{lead}{filler}"),
+        ] {
+            for scope in [InputScope::Auto, InputScope::Text] {
+                let options = InputOptions {
+                    format: InputFormatSelection::Scope(scope),
+                    capture_details: true,
+                    ..InputOptions::default()
+                };
+                let expected =
+                    search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+                assert_eq!(expected.matching_lines, 1, "{scope:?}");
+                let mut bounded = InputSearcher::new(options);
+                bounded.workspace.decoder = source::SOURCE_CHUNK_BYTES * 2;
+                let actual = bounded
+                    .search_reader(&program, path.clone(), body.as_bytes())
+                    .unwrap();
+                assert_eq!(actual, expected, "{scope:?}");
+            }
         }
     }
 

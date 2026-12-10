@@ -6,7 +6,10 @@ mod advanced;
 mod advanced_phrase;
 mod comments;
 mod markdown;
-pub use markdown::{RootCodeFence, possible_reference_destination};
+pub use markdown::{
+    ReferenceBlock, ReferenceCatalog, RootCodeFence, collect_reference_labels, delimited_html_end,
+    possible_reference_destination, reference_root_block, reference_root_checkpoint,
+};
 mod policy;
 mod program;
 mod progress;
@@ -135,6 +138,7 @@ impl InputFormat {
                 line_local,
                 false,
                 markdown::DEFAULT_PARSER_WORKSPACE,
+                None,
                 &mut visit,
             ),
             Self::Prose => {
@@ -157,10 +161,10 @@ impl InputFormat {
 
 impl MorphMatcher {
     /// Runs the compiled query on structured input and projects ranges to the source.
-    pub fn find_all_structured(
+    pub fn find_all_structured<'a>(
         &self,
         source: &str,
-        view: impl Into<InputView>,
+        view: impl Into<InputView<'a>>,
         limit: usize,
         diagnostics: &SearchDiagnostics,
     ) -> Result<Vec<ProjectedMatch>, MatchLimitExceeded> {
@@ -180,10 +184,10 @@ impl MorphMatcher {
     }
 
     /// Emits each matched source span and stops when the receiver returns false.
-    pub fn visit_structured_spans(
+    pub fn visit_structured_spans<'a>(
         &self,
         source: &str,
-        view: impl Into<InputView>,
+        view: impl Into<InputView<'a>>,
         diagnostics: &SearchDiagnostics,
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> bool {
@@ -209,10 +213,10 @@ impl MorphMatcher {
     }
 
     /// Emits each projected match and stops when the receiver returns false.
-    pub fn visit_structured_matches(
+    pub fn visit_structured_matches<'a>(
         &self,
         source: &str,
-        view: impl Into<InputView>,
+        view: impl Into<InputView<'a>>,
         diagnostics: &SearchDiagnostics,
         emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {

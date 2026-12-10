@@ -13,10 +13,10 @@ use super::{
     SearchRecord, SourceStore, decoder, raw,
 };
 
-pub(in crate::input) fn multiline_literal(
-    matcher: &SearchProgram,
-    view: InputView,
-) -> Option<&[u8]> {
+pub(in crate::input) fn multiline_literal<'a>(
+    matcher: &'a SearchProgram,
+    view: InputView<'_>,
+) -> Option<&'a [u8]> {
     let plan = matcher.standard().plan();
     if matcher.is_advanced() || plan.graph.is_some() || !view.uses_raw_source(plan.explicit_literal)
     {
@@ -153,6 +153,8 @@ pub(super) fn search(
                 SOURCE_CHUNK_BYTES
             },
             markdown_replay: false,
+            auto: false,
+            parser_space: 0,
             cancelled: None,
         },
         store.as_mut(),

@@ -452,9 +452,9 @@ impl SearchProgram {
 
     fn local_presentation_regions<'source>(
         source: &'source str,
-        view: InputView,
+        view: InputView<'source>,
         diagnostics: &'source SearchDiagnostics,
-    ) -> impl Iterator<Item = (&'source str, InputView)> {
+    ) -> impl Iterator<Item = (&'source str, InputView<'source>)> {
         markdown::local_batches(source, view.parser_workspace()).map_while(
             move |(range, syntax)| {
                 if !view.local_search_is_complete(source, &range, syntax) {
@@ -474,9 +474,9 @@ impl SearchProgram {
 
     fn presentation_regions<'source>(
         source: &'source str,
-        view: InputView,
+        view: InputView<'source>,
         diagnostics: &'source SearchDiagnostics,
-    ) -> impl Iterator<Item = (&'source str, InputView)> {
+    ) -> impl Iterator<Item = (&'source str, InputView<'source>)> {
         view.presentation_sections(source)
             .flat_map(move |(range, view)| {
                 let section = &source[range.clone()];
@@ -727,7 +727,7 @@ impl SearchProgram {
         )
     }
 
-    fn line_local_view(&self, view: InputView) -> InputView {
+    fn line_local_view<'a>(&self, view: InputView<'a>) -> InputView<'a> {
         view.with_line_local_search(
             self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')),
         )
@@ -812,11 +812,11 @@ impl SearchProgram {
 
     /// Finds a complete presentation region whose matches cannot depend on later source.
     #[must_use]
-    pub fn independent_presentation_prefix(
+    pub fn independent_presentation_prefix<'a>(
         &self,
         source: &str,
-        view: InputView,
-    ) -> Option<(usize, InputView)> {
+        view: InputView<'a>,
+    ) -> Option<(usize, InputView<'a>)> {
         if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
             view.independent_prefix(source)
         } else {

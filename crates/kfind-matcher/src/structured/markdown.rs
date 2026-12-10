@@ -1,7 +1,9 @@
 use std::cell::Cell;
 use std::ops::{ControlFlow, Range};
 
-use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
+use pulldown_cmark::{
+    BrokenLink, CodeBlockKind, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd,
+};
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
@@ -17,10 +19,165 @@ const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
     .union(Options::ENABLE_TASKLISTS);
 
-enum References<'definitions, 'source> {
+#[derive(Clone, Copy)]
+pub(super) enum References<'definitions, 'source> {
     Document,
     Shared(&'definitions RefDefs<'source>),
     DisplayText,
+}
+
+/// The display-relevant labels established by a complete reference prepass.
+#[doc(hidden)]
+pub struct ReferenceCatalog<'a>(Parser<'a>);
+
+impl std::fmt::Debug for ReferenceCatalog<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReferenceCatalog").finish_non_exhaustive()
+    }
+}
+
+impl<'a> ReferenceCatalog<'a> {
+    #[doc(hidden)]
+    pub fn from_label_definitions(source: &'a str) -> Self {
+        Self(Parser::new_ext(source, OPTIONS))
+    }
+
+    pub(super) fn references(&self) -> &RefDefs<'_> {
+        self.0.reference_definitions()
+    }
+}
+
+/// Appends canonical labels whose definitions the block parser accepted.
+#[doc(hidden)]
+pub fn collect_reference_labels(
+    source: &str,
+    auto: bool,
+    workspace: usize,
+    definitions: &mut String,
+) -> bool {
+    let collect = |section: &str, definitions: &mut String| {
+        if !parser_cost_fits(section, workspace) {
+            return false;
+        }
+        let parser = Parser::new_ext(section, OPTIONS);
+        let mut cost = parser_cost(definitions);
+        for (label, _) in parser.reference_definitions().iter() {
+            cost = cost.saturating_add(parser_cost(label) + parser_cost("[]: /\n"));
+            if cost > workspace {
+                return false;
+            }
+            definitions.push('[');
+            definitions.push_str(label);
+            definitions.push_str("]: /\n");
+        }
+        true
+    };
+    if auto && source.as_bytes().contains(&b'/') {
+        super::comments::auto_sections(source, None).all(|(range, format)| {
+            format != super::InputFormat::Markdown || collect(&source[range], definitions)
+        })
+    } else {
+        collect(source, definitions)
+    }
+}
+
+/// Delimiter-terminated root regions do not define references.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub enum ReferenceBlock {
+    Html(&'static str),
+    Fence {
+        opening_bytes: usize,
+        fence: RootCodeFence,
+    },
+}
+
+#[doc(hidden)]
+pub fn reference_root_block(source: &str, workspace: usize) -> Option<(usize, ReferenceBlock)> {
+    let end = source.floor_char_boundary(source.len().min(64 * 1024));
+    let prefix = &source[..parser_prefix(&source[..end], workspace)];
+    if !prefix.contains(['<', '`', '~']) {
+        return None;
+    }
+    let mut depth = 0usize;
+    Parser::new_ext(prefix, OPTIONS)
+        .into_offset_iter()
+        .find_map(|(event, span)| match event {
+            Event::Start(tag) => {
+                let block = match (depth, tag) {
+                    (0, Tag::HtmlBlock) => delimited_html_end(&source[span.start..], true)
+                        .map(|end| (span.start, ReferenceBlock::Html(end))),
+                    (0, Tag::CodeBlock(CodeBlockKind::Fenced(_))) => {
+                        RootCodeFence::opening_prefix(&source[span.start..], true).map(
+                            |(opening_bytes, fence)| {
+                                (
+                                    span.start,
+                                    ReferenceBlock::Fence {
+                                        opening_bytes,
+                                        fence,
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    _ => None,
+                };
+                depth += 1;
+                block
+            }
+            Event::End(_) => {
+                depth -= 1;
+                None
+            }
+            _ => None,
+        })
+}
+
+#[doc(hidden)]
+pub fn reference_root_checkpoint(source: &str, workspace: usize) -> usize {
+    independent_local_prefix(source, false, true, workspace, |_| true)
+}
+
+#[doc(hidden)]
+pub fn delimited_html_end(opener: &str, more: bool) -> Option<&'static str> {
+    let tail = opener.strip_prefix('<')?;
+    if tail.starts_with("!--") {
+        return Some("-->");
+    }
+    if tail.starts_with('?') {
+        return Some("?>");
+    }
+    if tail.starts_with("![CDATA[") {
+        return Some("]]>");
+    }
+    if let Some(declaration) = tail.strip_prefix('!')
+        && declaration
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphabetic)
+    {
+        return Some(">");
+    }
+    [
+        ("pre", "</pre>"),
+        ("script", "</script>"),
+        ("style", "</style>"),
+        ("textarea", "</textarea>"),
+    ]
+    .into_iter()
+    .find_map(|(name, closing)| {
+        let (tag, suffix) = tail.split_at_checked(name.len())?;
+        if tag.eq_ignore_ascii_case(name)
+            && suffix
+                .as_bytes()
+                .first()
+                .map_or(!more, |byte| byte.is_ascii_whitespace() || *byte == b'>')
+        {
+            Some(closing)
+        } else {
+            None
+        }
+    })
 }
 
 pub(super) const DEFAULT_PARSER_WORKSPACE: usize = 16 * 1024 * 1024;
@@ -177,14 +334,18 @@ pub(super) fn visit_regions<B>(
     line_local: bool,
     preserve_plain_lines: bool,
     workspace: usize,
+    catalog: Option<&ReferenceCatalog<'_>>,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
+    let references = catalog.map_or(References::Document, |catalog| {
+        References::Shared(catalog.references())
+    });
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
                 visit(
                     &source[range.clone()],
-                    References::Document,
+                    references,
                     preserve_plain_lines,
                     &mut |mut region| {
                         region.shift_source(range.start);
@@ -201,11 +362,15 @@ pub(super) fn visit_regions<B>(
         {
             let mut definitions = Parser::new_ext(&blocks.definitions, OPTIONS);
             if definitions.next().is_none() {
-                let definitions = definitions.reference_definitions();
+                let references = if catalog.is_some() {
+                    references
+                } else {
+                    References::Shared(definitions.reference_definitions())
+                };
                 for range in blocks.ranges(source) {
                     visit(
                         &source[range.clone()],
-                        References::Shared(definitions),
+                        references,
                         preserve_plain_lines,
                         &mut |mut region| {
                             region.shift_source(range.start);
@@ -217,12 +382,12 @@ pub(super) fn visit_regions<B>(
             }
         }
     }
-    visit(source, References::Document, preserve_plain_lines, emit)
+    visit(source, references, preserve_plain_lines, emit)
 }
 
 fn visit<'source, B>(
     source: &'source str,
-    references: References<'_, 'source>,
+    references: References<'_, '_>,
     preserve_plain_lines: bool,
     visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
@@ -231,12 +396,9 @@ fn visit<'source, B>(
         OPTIONS,
         Some(|link: BrokenLink<'source>| match references {
             References::Document => None,
-            References::Shared(definitions) => definitions.get(&link.reference).map(|definition| {
-                (
-                    definition.dest.clone(),
-                    definition.title.clone().unwrap_or_else(|| "".into()),
-                )
-            }),
+            References::Shared(definitions) => definitions
+                .get(&link.reference)
+                .map(|_| ("".into(), "".into())),
             References::DisplayText => {
                 // The explicit label is sufficient to identify the display text.
                 matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
@@ -253,11 +415,14 @@ pub(super) fn visit_local<B>(
     syntax: LocalSyntax,
     preserve_plain_lines: bool,
     reference_definitions_absent: bool,
+    catalog: Option<&ReferenceCatalog<'_>>,
     mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     match syntax {
         LocalSyntax::Markdown => {
-            let references = if reference_definitions_absent {
+            let references = if let Some(catalog) = catalog {
+                References::Shared(catalog.references())
+            } else if reference_definitions_absent {
                 References::Document
             } else {
                 References::DisplayText
@@ -425,6 +590,8 @@ pub(super) fn independent_local_prefix(
         return 0;
     }
     let mut boundary = source[..first].rfind('\n').map_or(0, |at| at + 1);
+    let mut next_probe = first + 1;
+    let mut last = None;
     for line in source[boundary..max].split_inclusive('\n') {
         boundary += line.len();
         if boundary > first
@@ -432,10 +599,20 @@ pub(super) fn independent_local_prefix(
             && blank_line(line)
             && !source[boundary..].starts_with([' ', '\t'])
         {
-            return if settled(boundary) { boundary } else { 0 };
+            if boundary >= next_probe {
+                if settled(boundary) {
+                    return boundary;
+                }
+                // An internal blank line can precede the closing delimiter.
+                // Keep the total parser input linear in the final prefix.
+                next_probe = boundary.saturating_mul(2);
+                last = None;
+            } else {
+                last = Some(boundary);
+            }
         }
     }
-    0
+    last.filter(|&boundary| settled(boundary)).unwrap_or(0)
 }
 
 fn earlier_root_checkpoint(source: &str, mut boundary: usize) -> usize {
@@ -599,8 +776,30 @@ fn visit_events<'source, B>(
 mod completion_tests {
     use super::DEFAULT_PARSER_WORKSPACE;
     use super::{
-        LocalSyntax, independent_local_prefix, independent_plain_prefix, local_search_is_complete,
+        LocalSyntax, ReferenceCatalog, collect_reference_labels, independent_local_prefix,
+        independent_plain_prefix, local_search_is_complete,
     };
+
+    #[test]
+    fn auto_reference_catalog_uses_definitions_from_markdown_sections() {
+        let source = concat!(
+            "[첫 레이블]: /plain\n\n",
+            "/*\n\n[주석 레이블]: /comment\n\n*/\n\n",
+            "- [목록   레이블]: /list\n",
+        );
+        let mut labels = String::new();
+        assert!(collect_reference_labels(
+            source,
+            true,
+            DEFAULT_PARSER_WORKSPACE,
+            &mut labels
+        ));
+        let catalog = ReferenceCatalog::from_label_definitions(&labels);
+        let definitions = catalog.references();
+        assert!(definitions.get("첫 레이블").is_some());
+        assert!(definitions.get("목록 레이블").is_some());
+        assert!(definitions.get("주석 레이블").is_none());
+    }
 
     #[test]
     fn indented_lookahead_keeps_the_previous_root_checkpoint() {
@@ -646,6 +845,18 @@ mod completion_tests {
             independent_local_prefix(&fence, true, false, DEFAULT_PARSER_WORKSPACE, |_| true),
             0,
         );
+    }
+
+    #[test]
+    fn local_restart_checks_past_an_internal_blank_line() {
+        let block = format!(
+            "<?\n{}\n아직 열린 상태\n?>\n\n",
+            "긴 HTML 본문입니다.\n".repeat(4_500)
+        );
+        let source = format!("{block}독립된 다음 문단\n\n마지막 문단");
+        let end =
+            independent_local_prefix(&source, false, false, DEFAULT_PARSER_WORKSPACE, |_| true);
+        assert!(end >= block.len() && end < source.len(), "{end}");
     }
 
     #[test]
