@@ -6,7 +6,7 @@
 
 Query tags are `n:` for nouns, `pro:` for pronouns, `num:` for numerals, `v:` for verbs, `adj:` for adjectives, `det:` for determiners, `adv:` for adverbs, `j:` for particles, `intj:` for interjections, and `lit:` for literal text. The dictionary tags NNG and NNP map to nouns, and VV maps to verbs.
 
-An untagged atom uses the applicable dictionary analyses. A homograph can produce several programs.
+An untagged atom uses lexical analyses from the dictionaries. If the dictionaries list only particle analyses, the search finds the typed string using the selected mode's boundary rules. `j:이` finds the subject particles `이` and `가`. `사용자` also finds forms with attached particles, such as `사용자가` and `사용자는`.
 
 ## Selection rules [#selection-order]
 

@@ -280,8 +280,16 @@ impl LexiconQueryAnalyzer {
             return self.analyze_forced(&atom.raw, forced_pos, options);
         }
 
-        let exact = self.lexicons.lookup_with_surface_fallback(&atom.raw);
+        let mut exact = self.lexicons.lookup_with_surface_fallback(&atom.raw);
         if !exact.is_empty() {
+            exact.retain(|analysis| analysis.coarse_pos != CoarsePos::Particle);
+            if exact.is_empty() {
+                exact.push(exact_analysis(
+                    &atom.raw,
+                    CoarsePos::Literal,
+                    AnalysisSource::Heuristic,
+                ));
+            }
             return Ok(exact);
         }
         if let Some(productive) = self.lexicons.productive_predicate(&atom.raw) {
