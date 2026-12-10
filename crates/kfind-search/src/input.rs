@@ -802,7 +802,7 @@ mod tests {
     fn markdown_replays_unresolved_references_only_after_checking_the_remainder() {
         let paragraph = "제목\n이어서 [안내]를 살폈다.\n\n";
         let body = format!(
-            "{paragraph}다시 **걸**었다.\n\n{}다시 걸었다.\n",
+            "{paragraph}* [[영어]]: 머리말\n\n다시 **걸**었다.\n\n{}본문 [안내]: 설명\n\n다시 걸었다.\n",
             paragraph.repeat(source::SOURCE_CHUNK_BYTES * 8 / paragraph.len()),
         );
         let path = PathBuf::from("source.txt");
