@@ -230,38 +230,19 @@ function displayPath(absolutePath) {
   return localPath.split(sep).join("/");
 }
 
-function lineStarts(text) {
-  const starts = [0];
-  for (let index = 0; index < text.length; index += 1) {
-    if (text.charCodeAt(index) === 10) {
-      starts.push(index + 1);
-    }
-  }
-  return starts;
-}
-
-function sourcePosition(starts, offset) {
-  let low = 0;
-  let high = starts.length;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (starts[middle] <= offset) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  const lineIndex = Math.max(0, low - 1);
-  return {
-    line: lineIndex + 1,
-    column: offset - starts[lineIndex] + 1,
-  };
-}
-
 function writeMatches(path, text, matches, json, inputEncoding) {
-  const starts = lineStarts(text);
+  if (matches.length === 0) return 0;
+  // The matcher enumerates nondecreasing source offsets, including overlaps.
+  let line = 1;
+  let lineStart = 0;
+  let nextBreak = text.indexOf("\n");
   for (const match of matches) {
-    const { line, column } = sourcePosition(starts, match.start);
+    while (nextBreak !== -1 && nextBreak < match.start) {
+      line += 1;
+      lineStart = nextBreak + 1;
+      nextBreak = text.indexOf("\n", lineStart);
+    }
+    const column = match.start - lineStart + 1;
     const surface = text.slice(match.start, match.end);
     if (json) {
       process.stdout.write(
