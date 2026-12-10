@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { decodeInput, inputEncoding } from "../packages/kfind/bin/encoding.js";
 
 const text = "뷁 똠 길을 걸었다.\r\n사용자가 검증했다.\n";
@@ -38,6 +39,41 @@ assert.equal(
   decodeInput(Buffer.concat([Buffer.from(ascii), legacy])).text,
   ascii + text,
 );
+const fixture = new URL(
+  "../data/fixtures/input-encoding-cp949.tsv",
+  import.meta.url,
+);
+for (const line of readFileSync(fixture, "utf8").trimEnd().split("\n")) {
+  const [expected, hex] = line.split("\t");
+  for (const prefix of ["", ascii]) {
+    const original = Buffer.concat([
+      Buffer.from(prefix),
+      Buffer.from(hex, "hex"),
+    ]);
+    assert.deepEqual(decodeInput(original), {
+      text: prefix + expected,
+      encoding: "cp949",
+    });
+    assert.deepEqual(decodeInput(Buffer.from(prefix + expected)), {
+      text: prefix + expected,
+      encoding: "utf-8",
+    });
+  }
+}
+const symbol = Buffer.from("a1d8", "hex");
+const syllables = Buffer.from("b0a1b0a2", "hex");
+const spaces = Buffer.alloc(8192 - symbol.length - 2, 0x20);
+assert.deepEqual(decodeInput(Buffer.concat([symbol, spaces, syllables])), {
+  text: "※" + " ".repeat(spaces.length) + "가각",
+  encoding: "cp949",
+});
+for (const insufficient of [
+  Buffer.concat([symbol, spaces, Buffer.from(" "), syllables]),
+  Buffer.from("a1d8ff20b0a1", "hex"), // Malformed CP949 before the Hangul evidence.
+  symbol,
+]) {
+  assert.throws(() => decodeInput(insufficient), /--encoding/u);
+}
 for (const [encoding, bytes] of [
   ["auto", Buffer.from([0xff, 0x20])],
   ["utf-8", Buffer.from([0xea, 0xb0])],

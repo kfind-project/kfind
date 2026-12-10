@@ -10,6 +10,8 @@ const aliases = new Map([
   ["windows-949", "cp949"],
 ]);
 const utf16ChunkBytes = 16 * 1024 * 1024;
+const ambiguousPrefixBytes = 8 * 1024;
+const hangul = /[\uac00-\ud7a3]/u;
 
 export function inputEncoding(value) {
   const encoding = aliases.get(value);
@@ -54,11 +56,10 @@ function bomEncoding(bytes) {
   return undefined;
 }
 
-function startsWithLegacyHangul(bytes, start) {
+function validUtf8(bytes, stream = false) {
   try {
-    return /[\uac00-\ud7a3]/u.test(
-      decode(bytes.subarray(start, start + 2), "cp949"),
-    );
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream });
+    return true;
   } catch {
     return false;
   }
@@ -70,28 +71,22 @@ function detect(bytes) {
   const lead = bytes[start];
   const length =
     lead >= 0xf0 && lead <= 0xf4 ? 4 : lead >= 0xe0 && lead <= 0xef ? 3 : 2;
-  try {
-    decode(bytes.subarray(start, start + length), "utf-8");
-    if (length === 2 && startsWithLegacyHangul(bytes, start)) {
-      const end = Math.min(start + 8192, bytes.length);
-      try {
-        new TextDecoder("utf-8", { fatal: true }).decode(
-          bytes.subarray(start, end),
-          {
-            stream: end - start === 8192,
-          },
-        );
-      } catch {
-        return "cp949";
-      }
-    }
+  const startsWithUtf8 = validUtf8(bytes.subarray(start, start + length));
+  if (startsWithUtf8 && length > 2) return "utf-8";
+  const legacy = iconv.decode(bytes.subarray(start, start + 2), "cp949");
+  if (!legacy.includes("\ufffd")) {
+    if (!startsWithUtf8 && hangul.test(legacy)) return "cp949";
+    const prefix = bytes.subarray(start, start + ambiguousPrefixBytes);
+    const last = prefix.length < ambiguousPrefixBytes;
+    if (validUtf8(prefix, !last)) return "utf-8";
+    if (hangul.test(legacy)) return "cp949";
+    const decoder = iconv.getDecoder("cp949");
+    const text = decoder.write(prefix) + (last ? (decoder.end() ?? "") : "");
+    if (!text.includes("\ufffd") && hangul.test(text)) return "cp949";
+  } else if (startsWithUtf8) {
     return "utf-8";
-  } catch {
-    if (startsWithLegacyHangul(bytes, start)) return "cp949";
-    throw new Error(
-      "입력 인코딩을 판별할 수 없습니다. --encoding을 지정하세요.",
-    );
   }
+  throw new Error("입력 인코딩을 판별할 수 없습니다. --encoding을 지정하세요.");
 }
 
 export function decodeInput(bytes, requested = "auto") {
