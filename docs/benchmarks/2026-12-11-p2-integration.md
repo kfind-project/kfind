@@ -72,6 +72,10 @@ Fuzzy+Precise는 Raw·계약 TP/FP/TN/FN 2,187/488/0/423, P/R/F1
 UTF-8 범위와 조각은 이전 해시와 일치했습니다.
 [Auto 참조와 반복 측정](2026-12-11-auto-reference-catalog.md)
 
+Text의 최상위 블록 경계를 확정한 후속 통합 실행에서 같은 1 GiB 원문의 파일과 stdin은
+각각 5,861줄, 고유 core 6,446개와 같은 상세 JSON 해시를 반환했습니다. Auto의 전체
+반환 해시도 보존했습니다. [Text와 Auto의 최종 대조](2026-12-11-text-root-transitions.md)
+
 한 물리적 줄에서 Raw·Auto 일반·상세 및 JSON Lines가 1,000,001개의 전체 반환을
 보존했습니다. 8 MiB 밀집 Raw Precise 상세 JSON은 교대 5회에서 116,508개 구와
 233,016개 atom 및 기존 검증 한도 진단을 보존했습니다. 전체 출력 SHA-256은
@@ -92,8 +96,8 @@ Node.js에서 고급 WebAssembly를 초기화하고 Full POS, compact component 
 JS heap은 2,500회 7.95 MiB, 10,000회 8.15 MiB였습니다. Node Worker는 23 B·23,000 B
 원문으로 10,000회를 완료했고 100·1,000·10,000회에 선형 메모리 62.69 MiB를 기록했습니다.
 Worker의 23 B 검색 왕복 시간은 p50·p95·p99 각각 0.042·0.064·0.206 ms였습니다.
-Rust 객체별 생존량은 별도 계측 항목입니다. 최신 산출물의 실제 Chrome 렌더링과 장시간
-검색은 확장 연결을 사용할 수 없어 확인하지 못했습니다.
+Rust 객체별 생존량은 별도 계측 항목입니다. 격리된 Chrome 세션에서도 같은 WASM으로
+100·1,000·10,000회 관측과 Worker를 검증했습니다. [Chrome 장시간 성능](2026-12-11-wasm-browser-session.md)
 
 [전체 범위 해시와 반복 실행 관측](assets/2026-12-11-p2-integration/observations.json)
 

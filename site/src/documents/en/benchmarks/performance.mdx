@@ -18,6 +18,8 @@ The table shows medians across five fresh processes after one warm-up on 1,000 C
 
 Node.js and Chrome measurements cover first compilation, first search, prepared-query latency, and linear memory. Return arrays are compared across resource load orders and recompilation. [Platform observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#플랫폼과-좌표)
 
+Long-running Chrome and Node.js sessions include 10,000 prepared searches and repeated compilation of fresh queries. Linear memory grew on the first large result set and held that capacity through the remaining iterations. [Chrome and Worker measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-11-wasm-browser-session.md)
+
 ### Large Markdown and source comments [#structured-files]
 
 Median peak RSS was 90.66 MiB for 17.0 MB of Markdown in Auto scope, 88.58 MiB for 16.2 MB of consecutive comments, and 193.19 MiB for a four-file parallel search. [Source inputs and measurement conditions](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#파일-검색과-구조화-메모리)
@@ -31,6 +33,8 @@ The Windows Native measurements use the same decoded text in UTF-8, CP949, and U
 The Apple M1 runs measured Raw counts on 100 MiB and 1 GiB of Korean Wikipedia text, with one warm-up followed by five alternating measurements. [Source checksums and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#자연-원문의-표현-경계)
 
 On 1 GiB of continuous Wikimedia text, Auto verified six reference definitions and returned 5,991 matching lines and 6,603 distinct core ranges from both file and standard input. [Complete results and runtime](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-11-auto-reference-catalog.md)
+
+On the same input, Text processed root HTML and code-fence boundaries and returned 5,861 matching lines and 6,446 distinct core ranges from both file and standard input. [Complete Text results](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-11-text-root-transitions.md)
 
 <img
   src={naturalScaleChart}
