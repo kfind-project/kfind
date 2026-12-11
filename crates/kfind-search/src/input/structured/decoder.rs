@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use kfind_matcher::structured::{
     ReferenceCatalog, collect_reference_labels, possible_reference_destination,
 };
+use kfind_matcher::structured_profile::{self as profile, Stage};
 use memchr::{memchr, memchr2, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
@@ -104,7 +105,9 @@ pub(super) fn search(
         let read = if let Some(replay) = &mut replay {
             check_cancelled(window.cancelled).and_then(|()| replay.read(&mut buffer[..read_len]))
         } else {
-            reader.read(&mut buffer[..read_len])
+            reader
+                .read(&mut buffer[..read_len])
+                .inspect(|&len| profile::record(Stage::Decode, len))
         };
         let len = match read {
             Ok(len) => len,
@@ -228,6 +231,7 @@ pub(super) fn search(
                                 window.auto,
                                 window.parser_space,
                                 &mut previous_labels,
+                                has_reference_label,
                             ) {
                                 reference_markers = ReferenceMarkers::default();
                             } else {
@@ -339,7 +343,12 @@ struct ReferenceDestination {
 }
 
 impl ReferenceMarkers {
-    fn observe(&mut self, mut bytes: &[u8]) {
+    fn observe(&mut self, bytes: &[u8]) {
+        profile::record(Stage::ReferenceMarker, bytes.len());
+        self.scan(bytes, true);
+    }
+
+    fn scan(&mut self, mut bytes: &[u8], check_destination: bool) {
         while !self.found && !bytes.is_empty() {
             if std::mem::take(&mut self.after_cr) && bytes[0] == b'\n' {
                 bytes = &bytes[1..];
@@ -374,6 +383,10 @@ impl ReferenceMarkers {
             let byte = bytes[0];
             bytes = &bytes[1..];
             if byte == b':' && matches!(self.label, ReferenceLabel::Closed) {
+                if !check_destination {
+                    self.found = true;
+                    return;
+                }
                 self.label = ReferenceLabel::None;
                 self.destination = Some(ReferenceDestination::default());
                 continue;
@@ -443,6 +456,16 @@ impl ReferenceMarkers {
     }
 }
 
+pub(super) fn has_reference_label(section: &str) -> bool {
+    let bytes = section.as_bytes();
+    if memchr::memmem::find(bytes, b"]:").is_none() {
+        return false;
+    }
+    let mut markers = ReferenceMarkers::default();
+    markers.scan(bytes, false);
+    markers.found
+}
+
 struct Replay {
     source: RecordSource,
     at: usize,
@@ -452,6 +475,7 @@ impl Read for Replay {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         let count = buffer.len().min(self.source.len() - self.at);
         self.source.read_into(self.at, &mut buffer[..count])?;
+        profile::record(Stage::ReplayRead, count);
         let count = match simdutf8::compat::from_utf8(&buffer[..count]) {
             Err(error) if error.error_len().is_none() && error.valid_up_to() != 0 => {
                 error.valid_up_to()
@@ -541,9 +565,11 @@ impl<R: Read> Read for ReplaySpool<'_, R> {
             }
         };
         let nul = memchr(0, &buffer[..count]);
+        profile::record(Stage::Decode, count);
         self.complete = count == 0 || nul.is_some();
         let count = nul.map_or(count, |at| at + 1);
         self.store.append(&buffer[..count])?;
+        profile::record(Stage::ReplayWrite, count);
         self.end += count;
         Ok(count)
     }
@@ -588,6 +614,30 @@ mod tests {
             scanner.observe(tail);
             assert!(!scanner.found, "split at byte {split}");
         }
+    }
+
+    #[test]
+    fn label_screen_keeps_reference_definitions_accepted_by_markdown() {
+        for candidate in [
+            "[entry]: /destination\n",
+            "  > 1. [한글]:\n  >    /destination\n",
+            "[a \\] label\ncontinued]: /destination\n",
+            "- > [a\r\n  > b]: <a b> \"다음 줄에서 닫히는\r\n  > 제목\"\r\n",
+            "[a]: /first\n[a]: /second\n",
+            "[첫   레이블]:\r/path\r",
+        ] {
+            let mut labels = String::new();
+            assert!(collect_reference_labels(
+                candidate,
+                false,
+                32 * 1024,
+                &mut labels,
+                |_| true
+            ));
+            assert!(!labels.is_empty(), "{candidate:?}");
+            assert!(has_reference_label(candidate), "{candidate:?}");
+        }
+        assert!(!has_reference_label("본문 [표제]: /path\n[[중첩]]: /path"));
     }
 
     #[test]

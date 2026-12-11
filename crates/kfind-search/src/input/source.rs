@@ -81,18 +81,25 @@ impl SourceStore {
     }
 
     fn append_file(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if let Some(file) = &self.file {
+        let written = if let Some(file) = &self.file {
             let mut file = lock(file)?;
             file.seek(SeekFrom::Start((self.end - self.file_start) as u64))?;
             file.write_all(bytes)?;
+            bytes.len()
         } else {
             let mut file = tempfile::tempfile()?;
             file.write_all(&self.inline)?;
             file.write_all(bytes)?;
             self.file_start = self.start;
             self.file = Some(Arc::new(Mutex::new(file)));
+            let written = self.inline.len() + bytes.len();
             self.inline = Vec::new();
-        }
+            written
+        };
+        kfind_matcher::structured_profile::record(
+            kfind_matcher::structured_profile::Stage::StoreFileWrite,
+            written,
+        );
         self.end += bytes.len();
         Ok(())
     }
@@ -293,7 +300,12 @@ fn lock(file: &Mutex<File>) -> io::Result<MutexGuard<'_, File>> {
 fn read_at(file: &Mutex<File>, start: u64, buffer: &mut [u8]) -> io::Result<()> {
     let mut file = lock(file)?;
     file.seek(SeekFrom::Start(start))?;
-    file.read_exact(buffer)
+    file.read_exact(buffer)?;
+    kfind_matcher::structured_profile::record(
+        kfind_matcher::structured_profile::Stage::StoreFileRead,
+        buffer.len(),
+    );
+    Ok(())
 }
 
 #[cfg(test)]

@@ -2,7 +2,10 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{collections::HashMap, error::Error, fmt, mem, ops::Range};
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, FindOverlappingIter, MatchKind};
+use crate::structured_profile::{self as profile, Stage};
+use aho_corasick::{
+    AhoCorasick, AhoCorasickBuilder, AhoCorasickKind, FindOverlappingIter, MatchKind,
+};
 use memchr::memmem::Finder;
 
 const LAZY_AUTOMATON_WORK_BYTES: usize = 256 * 1024;
@@ -105,6 +108,7 @@ impl AnchorEngine {
         if at > haystack.len() {
             return AnchorHits::Empty;
         }
+        profile::record(Stage::AnchorRequest, haystack.len() - at);
 
         match self {
             Self::One { finder, anchor_len } => AnchorHits::One {
@@ -130,6 +134,10 @@ impl AnchorEngine {
                     Some(matcher) => AnchorHits::Many {
                         offset: at,
                         matches: matcher.find_overlapping_iter(&haystack[at..]),
+                        #[cfg(feature = "structured-profile")]
+                        frontier: 0,
+                        #[cfg(feature = "structured-profile")]
+                        length: haystack.len() - at,
                     },
                     None => AnchorHits::Direct(DirectAnchorHits::new(finders, haystack, at)),
                 }
@@ -138,8 +146,9 @@ impl AnchorEngine {
     }
 
     pub(crate) fn first_line_local_start(&self, haystack: &[u8]) -> Option<usize> {
+        profile::record(Stage::AnchorRequest, haystack.len());
         match self {
-            Self::One { finder, .. } => finder.find(haystack),
+            Self::One { finder, .. } => find_with_frontier(finder, haystack),
             Self::Many {
                 finders,
                 automaton,
@@ -155,12 +164,17 @@ impl AnchorEngine {
                 ) {
                     // Ties may choose another anchor ending at the same byte.
                     // A line-local anchor cannot move the result to another line.
-                    return matcher.find(haystack).map(|hit| hit.start());
+                    let found = matcher.find(haystack);
+                    profile::record(
+                        Stage::AnchorFrontier,
+                        found.map_or(haystack.len(), |hit| hit.end()),
+                    );
+                    return found.map(|hit| hit.start());
                 }
                 finders
                     .iter()
                     .filter_map(|finder| {
-                        let start = finder.find(haystack)?;
+                        let start = find_with_frontier(finder, haystack)?;
                         Some((start + finder.needle().len(), start))
                     })
                     .min()
@@ -198,6 +212,9 @@ fn automaton_for_search<'a>(
     max_memory_bytes: usize,
     searched_bytes: usize,
 ) -> Option<&'a AhoCorasick> {
+    if let Some(matcher) = automaton.get() {
+        return matcher.as_ref();
+    }
     let work_bytes = searched_bytes.saturating_mul(finders.len());
     let previous_work = searched_work_bytes
         .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
@@ -225,6 +242,10 @@ pub enum AnchorHits<'engine, 'haystack> {
     Many {
         offset: usize,
         matches: FindOverlappingIter<'engine, 'haystack>,
+        #[cfg(feature = "structured-profile")]
+        frontier: usize,
+        #[cfg(feature = "structured-profile")]
+        length: usize,
     },
     Direct(DirectAnchorHits<'engine, 'haystack>),
 }
@@ -233,7 +254,7 @@ impl Iterator for AnchorHits<'_, '_> {
     type Item = AnchorHit;
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self {
+        let hit = match self {
             Self::Empty => None,
             Self::One {
                 finder,
@@ -241,7 +262,7 @@ impl Iterator for AnchorHits<'_, '_> {
                 cursor,
                 anchor_len,
             } => {
-                let relative_start = finder.find(&haystack[*cursor..])?;
+                let relative_start = find_with_frontier(finder, &haystack[*cursor..])?;
                 let start = *cursor + relative_start;
                 *cursor = start + 1;
                 Some(AnchorHit {
@@ -249,13 +270,42 @@ impl Iterator for AnchorHits<'_, '_> {
                     span: start..start + *anchor_len,
                 })
             }
-            Self::Many { offset, matches } => matches.next().map(|matched| AnchorHit {
-                anchor_index: matched.pattern().as_usize(),
-                span: *offset + matched.start()..*offset + matched.end(),
-            }),
+            Self::Many {
+                offset,
+                matches,
+                #[cfg(feature = "structured-profile")]
+                frontier,
+                #[cfg(feature = "structured-profile")]
+                length,
+            } => {
+                let found = matches.next();
+                #[cfg(feature = "structured-profile")]
+                {
+                    let end = found.map_or(*length, |hit| hit.end());
+                    profile::record(Stage::AnchorFrontier, end - *frontier);
+                    *frontier = end;
+                }
+                found.map(|matched| AnchorHit {
+                    anchor_index: matched.pattern().as_usize(),
+                    span: *offset + matched.start()..*offset + matched.end(),
+                })
+            }
             Self::Direct(matches) => matches.next(),
+        };
+        if let Some(hit) = &hit {
+            profile::record(Stage::AnchorHit, hit.span.len());
         }
+        hit
     }
+}
+
+fn find_with_frontier(finder: &Finder<'_>, haystack: &[u8]) -> Option<usize> {
+    let start = finder.find(haystack);
+    profile::record(
+        Stage::AnchorFrontier,
+        start.map_or(haystack.len(), |at| at + finder.needle().len()),
+    );
+    start
 }
 
 pub struct DirectAnchorHits<'engine, 'haystack> {
@@ -268,7 +318,7 @@ impl<'engine, 'haystack> DirectAnchorHits<'engine, 'haystack> {
     fn new(finders: &'engine [Finder<'static>], haystack: &'haystack [u8], at: usize) -> Self {
         let next_starts = finders
             .iter()
-            .map(|finder| finder.find(&haystack[at..]).map(|start| at + start))
+            .map(|finder| find_with_frontier(finder, &haystack[at..]).map(|start| at + start))
             .collect();
         Self {
             finders,
@@ -290,9 +340,9 @@ impl Iterator for DirectAnchorHits<'_, '_> {
             .min_by_key(|(index, start)| (start + self.finders[*index].needle().len(), *start))?;
         let anchor_len = self.finders[anchor_index].needle().len();
         let next_at = start.saturating_add(1);
-        self.next_starts[anchor_index] = self.finders[anchor_index]
-            .find(&self.haystack[next_at..])
-            .map(|next| next_at + next);
+        self.next_starts[anchor_index] =
+            find_with_frontier(&self.finders[anchor_index], &self.haystack[next_at..])
+                .map(|next| next_at + next);
         Some(AnchorHit {
             anchor_index,
             span: start..start + anchor_len,
@@ -301,12 +351,35 @@ impl Iterator for DirectAnchorHits<'_, '_> {
 }
 
 fn build_automaton(finders: &[Finder<'static>], max_memory_bytes: usize) -> Option<AhoCorasick> {
-    let matcher = AhoCorasickBuilder::new()
-        .match_kind(MatchKind::Standard)
-        .build(finders.iter().map(Finder::needle))
-        .ok()?;
-    (direct_memory_usage(finders).saturating_add(matcher.memory_usage()) <= max_memory_bytes)
-        .then_some(matcher)
+    let remaining_memory = max_memory_bytes.checked_sub(direct_memory_usage(finders))?;
+    let build = |kind| {
+        let matcher = AhoCorasickBuilder::new()
+            .match_kind(MatchKind::Standard)
+            .kind(kind)
+            .build(finders.iter().map(Finder::needle))
+            .ok()?;
+        (matcher.memory_usage() <= remaining_memory).then_some(matcher)
+    };
+    // Different inflections often share both a long prefix and a small byte
+    // alphabet. Check the table estimate before asking for a DFA.
+    let mut alphabet = [false; 256];
+    let mut states = 3usize;
+    for finder in finders {
+        states = states.saturating_add(finder.needle().len());
+        for &byte in finder.needle() {
+            alphabet[usize::from(byte)] = true;
+        }
+    }
+    let stride = (1 + alphabet.into_iter().filter(|used| *used).count()).next_power_of_two();
+    if states
+        .saturating_mul(stride)
+        .saturating_mul(size_of::<u32>())
+        <= remaining_memory
+        && let Some(matcher) = build(Some(AhoCorasickKind::DFA))
+    {
+        return Some(matcher);
+    }
+    build(None)
 }
 
 fn direct_memory_usage(finders: &[Finder<'static>]) -> usize {

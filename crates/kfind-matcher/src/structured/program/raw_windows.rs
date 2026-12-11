@@ -4,6 +4,7 @@ use std::iter::Peekable;
 use std::ops::Range;
 use std::vec::IntoIter;
 
+use crate::structured_profile::{self as profile, Stage};
 use grep_matcher::{LineTerminator, Matcher as _};
 
 use super::{
@@ -89,6 +90,7 @@ pub(super) fn merge_source<'data, 'view>(
     (details, end): (ProjectionDetails, usize),
     emit: &mut dyn FnMut(ProjectedMatch) -> bool,
 ) -> io::Result<(bool, SearchStatus, usize)> {
+    profile::record(Stage::AutoMerge, source.len());
     let mut windows = Windows {
         program,
         source,

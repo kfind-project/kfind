@@ -87,6 +87,9 @@ fn main() -> ExitCode {
         )
     };
 
+    #[cfg(feature = "structured-profile")]
+    kfind_matcher::structured_profile::report();
+
     match result {
         Ok(status) => ExitCode::from(status.code()),
         Err(error) => {

@@ -105,7 +105,13 @@ pub(super) fn collect(
             };
             let batch = &rest[..end];
             if memchr::memmem::find(batch.as_bytes(), b"]:").is_some()
-                && !collect_reference_labels(batch, auto, parser_space, &mut definitions)
+                && !collect_reference_labels(
+                    batch,
+                    auto,
+                    parser_space,
+                    &mut definitions,
+                    super::decoder::has_reference_label,
+                )
             {
                 return Ok(None);
             }

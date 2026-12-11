@@ -2,6 +2,7 @@ use std::ops::{ControlFlow, Range};
 
 use super::sentence::SentenceText;
 use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
+use crate::structured_profile::{self as profile, Stage};
 
 /// Finds a restart point after complete, independent line-comment sentences.
 pub(super) fn independent_prefix(source: &str) -> usize {
@@ -517,6 +518,7 @@ struct Comments<'a> {
 
 impl<'a> Comments<'a> {
     fn new(source: &'a str, format: InputFormat) -> Self {
+        profile::record(Stage::CommentLexer, source.len());
         Self {
             source,
             format,

@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::ops::{ControlFlow, Range};
 
 use pulldown_cmark::{
@@ -7,6 +8,7 @@ use pulldown_cmark::{
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
+use crate::structured_profile::{self as profile, Stage};
 
 mod chunks;
 pub use chunks::RootCodeFence;
@@ -53,12 +55,16 @@ impl ProjectionAnchors {
 pub(super) enum References<'definitions, 'source> {
     Document,
     Shared(&'definitions RefDefs<'source>),
+    Catalog(&'definitions ReferenceCatalog<'source>),
     DisplayText,
 }
 
 /// The display-relevant labels established by a complete reference prepass.
 #[doc(hidden)]
-pub struct ReferenceCatalog<'a>(Parser<'a>);
+pub struct ReferenceCatalog<'a> {
+    parser: Parser<'a>,
+    leading_hangul: BTreeSet<char>,
+}
 
 impl std::fmt::Debug for ReferenceCatalog<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -69,12 +75,36 @@ impl std::fmt::Debug for ReferenceCatalog<'_> {
 impl<'a> ReferenceCatalog<'a> {
     #[doc(hidden)]
     pub fn from_label_definitions(source: &'a str) -> Self {
-        Self(Parser::new_ext(source, OPTIONS))
+        profile::parser(Stage::CatalogParser, source.len());
+        let parser = Parser::new_ext(source, OPTIONS);
+        let leading_hangul = parser
+            .reference_definitions()
+            .iter()
+            .filter_map(|(label, _)| leading_hangul(label))
+            .collect();
+        Self {
+            parser,
+            leading_hangul,
+        }
     }
 
-    pub(super) fn references(&self) -> &RefDefs<'_> {
-        self.0.reference_definitions()
+    fn references(&self) -> &RefDefs<'_> {
+        self.parser.reference_definitions()
     }
+
+    fn resolves(&self, label: &str) -> bool {
+        // Unicode case folding preserves an initial Hangul syllable.
+        profile::record(Stage::CatalogLookup, label.len());
+        if leading_hangul(label).is_some_and(|first| !self.leading_hangul.contains(&first)) {
+            profile::record(Stage::CatalogScreened, label.len());
+            return false;
+        }
+        self.references().get(label).is_some()
+    }
+}
+
+fn leading_hangul(label: &str) -> Option<char> {
+    label.chars().next().filter(|ch| matches!(ch, '가'..='힣'))
 }
 
 /// Appends canonical labels whose definitions the block parser accepted.
@@ -84,11 +114,16 @@ pub fn collect_reference_labels(
     auto: bool,
     workspace: usize,
     definitions: &mut String,
+    may_define_reference: impl Fn(&str) -> bool,
 ) -> bool {
     let collect = |section: &str, definitions: &mut String| {
         if !parser_cost_fits(section, workspace) {
             return false;
         }
+        if !may_define_reference(section) {
+            return true;
+        }
+        profile::parser(Stage::ReferenceCollectParser, section.len());
         let parser = Parser::new_ext(section, OPTIONS);
         let mut cost = parser_cost(definitions);
         for (label, _) in parser.reference_definitions().iter() {
@@ -130,6 +165,7 @@ pub fn reference_root_block(source: &str, workspace: usize) -> Option<(usize, Re
         return None;
     }
     let mut depth = 0usize;
+    profile::parser(Stage::RootBlockParser, prefix.len());
     Parser::new_ext(prefix, OPTIONS)
         .into_offset_iter()
         .find_map(|(event, span)| match event {
@@ -249,6 +285,7 @@ pub fn possible_reference_destination(mut line: &str) -> bool {
             candidate.push_str(ending);
             // Only the title can continue, so the original line must
             // contain the destination in its entirety.
+            profile::parser(Stage::DefinitionProbeParser, candidate.len());
             let parser = Parser::new_ext(&candidate, OPTIONS);
             if parser
                 .reference_definitions()
@@ -274,9 +311,12 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usiz
             blocks
                 .ranges(source)
                 .all(|range| parser_cost_fits(&source[range], blocks.remaining))
-                && Parser::new_ext(&blocks.definitions, OPTIONS)
-                    .next()
-                    .is_none()
+                && {
+                    profile::parser(Stage::CatalogParser, blocks.definitions.len());
+                    Parser::new_ext(&blocks.definitions, OPTIONS)
+                        .next()
+                        .is_none()
+                }
         }))
 }
 
@@ -290,27 +330,30 @@ pub(super) fn accepts_inline_destination(
     placeholder: usize,
     workspace: usize,
 ) -> bool {
-    parser_cost_fits(source, workspace)
-        && Parser::new_ext(source, OPTIONS)
-            .into_offset_iter()
-            .any(|(event, range)| {
-                let destination = match event {
-                    Event::Start(
-                        Tag::Link {
-                            link_type: LinkType::Inline,
-                            dest_url,
-                            ..
-                        }
-                        | Tag::Image {
-                            link_type: LinkType::Inline,
-                            dest_url,
-                            ..
-                        },
-                    ) => dest_url,
-                    _ => return false,
-                };
-                destination.as_ref() == "x" && range.contains(&placeholder)
-            })
+    if !parser_cost_fits(source, workspace) {
+        return false;
+    }
+    profile::parser(Stage::InlineDestinationParser, source.len());
+    Parser::new_ext(source, OPTIONS)
+        .into_offset_iter()
+        .any(|(event, range)| {
+            let destination = match event {
+                Event::Start(
+                    Tag::Link {
+                        link_type: LinkType::Inline,
+                        dest_url,
+                        ..
+                    }
+                    | Tag::Image {
+                        link_type: LinkType::Inline,
+                        dest_url,
+                        ..
+                    },
+                ) => dest_url,
+                _ => return false,
+            };
+            destination.as_ref() == "x" && range.contains(&placeholder)
+        })
 }
 
 const SOURCE_BYTE_COST: usize = 4;
@@ -318,6 +361,7 @@ const STRUCTURAL_BYTE_COST: usize = 128;
 const MAX_BYTE_COST: usize = SOURCE_BYTE_COST + STRUCTURAL_BYTE_COST;
 
 pub(super) fn parser_cost(source: &str) -> usize {
+    profile::record(Stage::ParserWorkspaceScan, source.len());
     // Delimiters can create parser nodes, delimiter stacks, and projection
     // runs. Their cost includes arena capacity growth and coordinate storage.
     let delimiters = source
@@ -365,9 +409,7 @@ pub(super) fn visit_regions<B>(
     anchors: Option<ProjectionAnchors>,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let references = catalog.map_or(References::Document, |catalog| {
-        References::Shared(catalog.references())
-    });
+    let references = catalog.map_or(References::Document, References::Catalog);
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
@@ -389,6 +431,7 @@ pub(super) fn visit_regions<B>(
                 .ranges(source)
                 .all(|range| parser_cost_fits(&source[range], blocks.remaining))
         {
+            profile::parser(Stage::CatalogParser, blocks.definitions.len());
             let mut definitions = Parser::new_ext(&blocks.definitions, OPTIONS);
             if definitions.next().is_none() {
                 let references = if catalog.is_some() {
@@ -422,6 +465,7 @@ fn visit<'source, B>(
     anchors: Option<ProjectionAnchors>,
     visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
+    profile::parser(Stage::PresentationParser, source.len());
     let parser = Parser::new_with_broken_link_callback(
         source,
         OPTIONS,
@@ -430,6 +474,9 @@ fn visit<'source, B>(
             References::Shared(definitions) => definitions
                 .get(&link.reference)
                 .map(|_| ("".into(), "".into())),
+            References::Catalog(catalog) => catalog
+                .resolves(&link.reference)
+                .then(|| ("".into(), "".into())),
             References::DisplayText => {
                 // The explicit label is sufficient to identify the display text.
                 matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
@@ -453,7 +500,7 @@ pub(super) fn visit_local<B>(
     match syntax {
         LocalSyntax::Markdown => {
             let references = if let Some(catalog) = catalog {
-                References::Shared(catalog.references())
+                References::Catalog(catalog)
             } else if reference_definitions_absent {
                 References::Document
             } else {
@@ -486,6 +533,7 @@ pub(super) fn local_search_is_complete(
     }
     let body = &source[range.clone()];
     let rest = &source[range.end..];
+    profile::record(Stage::Boundary, body.len());
     if range.start < range.end
         && (SentenceText::independent_plain_prefix(&source[range.start..], body.len())
             == body.len()
@@ -533,14 +581,20 @@ pub(super) fn local_search_is_complete(
         }
         // Only fenced code and delimiter-terminated HTML can hide a root
         // definition after an unindented blank-line checkpoint.
-        if !checks_links && !list_may_continue && !may_hide_reference_checkpoint(body) {
-            return true;
+        if may_hide_reference_checkpoint(body) {
+            Some(format!("{body}{CHECKPOINT}"))
+        } else {
+            if !checks_links && !list_may_continue {
+                return true;
+            }
+            None
         }
-        Some(format!("{body}{CHECKPOINT}"))
     };
     let missing_link = Cell::new(false);
+    let input = checkpoint.as_deref().unwrap_or(body);
+    profile::parser(Stage::BoundaryParser, input.len());
     let parser = Parser::new_with_broken_link_callback(
-        checkpoint.as_deref().unwrap_or(body),
+        input,
         OPTIONS,
         Some(|_: BrokenLink<'_>| {
             missing_link.set(true);
@@ -561,6 +615,10 @@ pub(super) fn local_search_is_complete(
     let content_end = body.trim_ascii_end().len();
     let mut trailing_list = false;
     if parser.into_offset_iter().any(|(event, span)| {
+        profile::record(Stage::BoundaryEvent, span.len());
+        if checks_links && missing_link.get() {
+            return true;
+        }
         if !list_may_continue {
             return false;
         }
@@ -582,14 +640,28 @@ pub(super) fn local_search_is_complete(
 
 fn may_hide_reference_checkpoint(body: &str) -> bool {
     let bytes = body.as_bytes();
-    memchr::memchr3_iter(b'`', b'~', b'<', bytes).any(|at| match bytes[at] {
-        b'<' => delimited_html_end_when(&body[at..], |suffix| {
-            suffix
-                .first()
-                .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | 0x0b))
-        })
-        .is_some(),
-        marker => bytes.get(at + 1..at + 3) == Some(&[marker, marker]),
+    memchr::memchr3_iter(b'`', b'~', b'<', bytes).any(|at| {
+        let delimiter = match bytes[at] {
+            b'<' => delimited_html_end_when(&body[at..], |suffix| {
+                suffix
+                    .first()
+                    .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | 0x0b))
+            })
+            .is_some(),
+            marker => bytes.get(at + 1..at + 3) == Some(&[marker, marker]),
+        };
+        // The unindented checkpoint closes containers. Only a delimiter at
+        // the physical root margin can still consume its line.
+        delimiter
+            && bytes[..at]
+                .iter()
+                .rev()
+                .take(4)
+                .take_while(|&&byte| !matches!(byte, b'\r' | b'\n'))
+                .try_fold(0, |indent, &byte| {
+                    (byte == b' ' && indent < 3).then_some(indent + 1)
+                })
+                .is_some()
     })
 }
 
@@ -734,6 +806,7 @@ fn visit_events<'source, B>(
     let mut join_line_breaks = true;
     let mut skip_paragraph = false;
     for (event, range) in events {
+        profile::record(Stage::SearchEvent, range.len());
         if skip_paragraph {
             skip_paragraph = !matches!(event, Event::End(TagEnd::Paragraph));
             continue;
@@ -848,6 +921,38 @@ mod completion_tests {
     use std::ops::ControlFlow;
 
     use super::{DEFAULT_PARSER_WORKSPACE, ProjectionAnchors, visit_regions};
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn root_margin_screen_preserves_reference_checkpoint(
+            lines in proptest::collection::vec(
+                ("[ >0.\\-]{0,6}", prop::sample::select(vec![
+                    "```", "~~~", "<!--", "<script>", "<style>", "<![CDATA[",
+                    "<?", "<!DOCTYPE", "<div>", "한국어 ```", "[레이블]: /path", "문장",
+                ])),
+                1..18,
+            ),
+            newline in prop::sample::select(vec!["\n", "\r\n", "\r"]),
+        ) {
+            let mut body = String::new();
+            for (margin, text) in lines {
+                body.push_str(&margin);
+                body.push_str(text);
+                body.push_str(newline);
+            }
+            // The streaming caller only probes a physically blank LF-terminated line.
+            body.push_str("\n\n");
+            if !super::may_hide_reference_checkpoint(&body) {
+                let input = format!("{body}[boundary-probe]: /\n");
+                let parser = super::Parser::new_ext(&input, super::OPTIONS);
+                prop_assert_eq!(
+                    parser.reference_definitions().get("boundary-probe").map(|def| def.span.start),
+                    Some(body.len()),
+                );
+            }
+        }
+    }
     use super::{
         LocalSyntax, ReferenceCatalog, collect_reference_labels, independent_local_prefix,
         independent_plain_prefix, local_search_is_complete,
@@ -891,13 +996,40 @@ mod completion_tests {
             source,
             true,
             DEFAULT_PARSER_WORKSPACE,
-            &mut labels
+            &mut labels,
+            |_| true,
         ));
         let catalog = ReferenceCatalog::from_label_definitions(&labels);
         let definitions = catalog.references();
         assert!(definitions.get("첫 레이블").is_some());
         assert!(definitions.get("목록 레이블").is_some());
         assert!(definitions.get("주석 레이블").is_none());
+    }
+
+    #[test]
+    fn shared_catalog_preserves_parser_label_equivalence() {
+        let catalog = super::ReferenceCatalog::from_label_definitions(concat!(
+            "[한글 k]: /first\n",
+            "[한글]: /decomposed\n",
+            "[Straße]: /german\n",
+        ));
+        for label in [
+            "한글 K",
+            "한글 K",
+            "한국 k",
+            "한글",
+            "한글",
+            "STRASSE",
+            "missing",
+        ] {
+            assert_eq!(
+                catalog.resolves(label),
+                catalog.references().get(label).is_some(),
+                "{label}"
+            );
+        }
+        assert!(catalog.resolves("한글 K"));
+        assert!(catalog.resolves("STRASSE"));
     }
 
     #[test]
