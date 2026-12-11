@@ -63,7 +63,6 @@ pub enum RecoveryRule {
     DubeolsikRepeatedEndingKeys,
     AspiratedPredicateEnding,
     ChangeTwoJamo,
-    InsertSyllable,
 }
 
 impl RecoveryRule {
@@ -92,13 +91,12 @@ impl RecoveryRule {
             Self::DubeolsikRepeatedEndingKeys => "dubeolsik.repeated-ending-keys",
             Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
             Self::ChangeTwoJamo => "hangul-typo.change-two-jamo",
-            Self::InsertSyllable => "hangul-typo.insert-syllable",
         }
     }
 
     const fn edit_cost(self) -> u8 {
         match self {
-            Self::ChangeTwoJamo | Self::InsertSyllable => 2,
+            Self::ChangeTwoJamo => 2,
             _ => 1,
         }
     }
@@ -879,10 +877,8 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
-                                    if matches!(
-                                        rule,
-                                        RecoveryRule::ChangeTwoJamo | RecoveryRule::InsertSyllable
-                                    ) && self.component.is_none()
+                                    if rule == RecoveryRule::ChangeTwoJamo
+                                        && self.component.is_none()
                                     {
                                         if observe_status(hit.span.start) {
                                             status =
@@ -1123,7 +1119,6 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                 | RecoveryRule::InsertJamo
                 | RecoveryRule::RemoveJamo
                 | RecoveryRule::ChangeTwoJamo
-                | RecoveryRule::InsertSyllable
                 | RecoveryRule::DubeolsikMissingKey
                 | RecoveryRule::DubeolsikDuplicateKey
                 | RecoveryRule::DubeolsikExtraKey

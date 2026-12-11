@@ -209,11 +209,7 @@ impl RobustPlan {
             if !limited {
                 for &anchor in &surfaces {
                     if !registry.add_surface(anchor, RecoveryBranch::BoundaryEdit)
-                        || !registry.surface_edits(
-                            anchor,
-                            &surfaces,
-                            nominal_surfaces.contains(anchor),
-                        )
+                        || !registry.surface_edits(anchor, &surfaces)
                     {
                         limited = true;
                         break;
@@ -327,7 +323,7 @@ impl BranchRegistry {
         AnchorEngine::from_unique_anchors(&bytes, limits).map(Some)
     }
 
-    fn surface_edits(&mut self, anchor: &str, surfaces: &BTreeSet<&str>, nominal: bool) -> bool {
+    fn surface_edits(&mut self, anchor: &str, surfaces: &BTreeSet<&str>) -> bool {
         let mut syllables = anchor.char_indices().peekable();
         let scalar_count = anchor.chars().count();
         let canonical: Arc<str> = Arc::from(anchor);
@@ -363,7 +359,7 @@ impl BranchRegistry {
             }
             if scalar_count >= 2
                 && shortest_prefix(end.max('가'.len_utf8() * 2))
-                && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end, nominal)
+                && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end)
             {
                 return false;
             }
@@ -374,7 +370,6 @@ impl BranchRegistry {
                     &canonical,
                     SurfaceEdit::AdjacentSyllables,
                     offset..next + adjacent.len_utf8(),
-                    false,
                 )
             {
                 return false;
@@ -383,14 +378,8 @@ impl BranchRegistry {
         true
     }
 
-    fn add_local(
-        &mut self,
-        canonical: &Arc<str>,
-        edit: SurfaceEdit,
-        range: Range<usize>,
-        nominal_omission: bool,
-    ) -> bool {
-        let branch = SurfaceBranch::new(Arc::clone(canonical), edit, range, nominal_omission);
+    fn add_local(&mut self, canonical: &Arc<str>, edit: SurfaceEdit, range: Range<usize>) -> bool {
+        let branch = SurfaceBranch::new(Arc::clone(canonical), edit, range);
         self.add_surface(branch.seed(), RecoveryBranch::Local(branch.clone()))
     }
 

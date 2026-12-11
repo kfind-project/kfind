@@ -1045,44 +1045,30 @@ fn compound_surface_edits_are_verified_as_complete_words() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
             COMPONENT_RESOURCE_SOURCE_DIGEST,
-            &[
-                component_entry("치즈덮밥", "NNG"),
-                component_entry("비빔밥", "NNG"),
-            ],
+            &[component_entry("치즈덮밥", "NNG")],
         )
         .unwrap(),
     )
     .unwrap();
-    for (query, token, corrected, rule) in [
-        (
-            "n:치즈덮밥",
-            "치스덥밥을",
-            "치즈덮밥을",
-            RecoveryRule::ChangeTwoJamo,
-        ),
-        (
-            "n:비빔밥",
-            "빔밥을",
-            "비빔밥을",
-            RecoveryRule::InsertSyllable,
-        ),
-    ] {
-        let matcher = engine
-            .compile_robust(
-                query,
-                &CompileOptions::default(),
-                RobustnessPolicy::Exploratory,
-            )
-            .unwrap();
-        let input = format!("{token} 먹었다.");
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let matcher = engine
+        .compile_robust("n:치즈덮밥", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (token, other) in [("치스덥밥을", "치즈밥은"), ("치스덥밥을", "치즈밥은")]
+    {
+        // The second dish is a valid compound absent from this component resource.
+        let input = format!("{token} 먹고 {other} 남겼다.");
         let (matches, _) = matcher.find_all(&input);
         let [hit] = matches.as_slice() else {
             panic!("expected one recovery for {input:?}, got {matches:?}");
         };
         assert_eq!(&input[hit.matched.span.clone()], token);
         let evidence = hit.recovery.as_ref().unwrap();
-        assert_eq!(evidence.rule, rule);
-        assert_eq!(evidence.analysis_input, corrected);
+        assert_eq!(evidence.rule, RecoveryRule::ChangeTwoJamo);
+        assert_eq!(evidence.analysis_input, "치즈덮밥을");
         assert!(matcher.find_all(&format!("준{token} 먹었다.")).0.is_empty());
     }
 }

@@ -70,17 +70,11 @@ pub(super) struct SurfaceBranch {
     edit_offset: usize,
     edit_end: usize,
     edit: SurfaceEdit,
-    nominal_omission: bool,
     keys: Keys,
 }
 
 impl SurfaceBranch {
-    pub(super) fn new(
-        canonical: Arc<str>,
-        edit: SurfaceEdit,
-        range: Range<usize>,
-        nominal_omission: bool,
-    ) -> Self {
+    pub(super) fn new(canonical: Arc<str>, edit: SurfaceEdit, range: Range<usize>) -> Self {
         let keys = Keys::from_surface(&canonical[range.clone()])
             .expect("a local branch covers one or two modern syllables");
         Self {
@@ -88,7 +82,6 @@ impl SurfaceBranch {
             edit,
             edit_offset: range.start,
             edit_end: range.end,
-            nominal_omission,
             keys,
         }
     }
@@ -112,13 +105,6 @@ impl SurfaceBranch {
         let replacement = &self.canonical[self.edit_offset..self.edit_end];
         let left_syllable = &replacement[..NFC_HANGUL_SYLLABLE_BYTES];
         let right_syllable = &replacement[replacement.len() - NFC_HANGUL_SYLLABLE_BYTES..];
-        if self.nominal_omission
-            && self.canonical.len() >= 3 * NFC_HANGUL_SYLLABLE_BYTES
-            && let Some(edit) = self.observed_range(text, anchor, 0)
-            && edit.start == self.edit_offset
-        {
-            emit(edit, replacement, RecoveryRule::InsertSyllable);
-        }
         for count in 1..=3 {
             let keyboard = (self.edit == SurfaceEdit::AdjacentSyllables || count == 2)
                 && self.keys.can_edit_from_syllables(count);
