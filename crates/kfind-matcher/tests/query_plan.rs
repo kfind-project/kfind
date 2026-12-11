@@ -5244,6 +5244,51 @@ fn untagged_search_preserves_lexical_matches_and_literal_fallback() {
 }
 
 #[test]
+fn smart_direct_particles_check_written_hosts_and_keep_original_offsets() {
+    use unicode_normalization::UnicodeNormalization;
+
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, host, particle) in [
+        ("j:는", "API", "는"),
+        ("j:는", "3", "은"),
+        ("j:는", "foo_Bar", "은"),
+        ("j:는", "모델v2.1", "은"),
+        ("j:는", "12.5kg", "은"),
+        ("j:는", "C++", "은"),
+        ("j:는", "F#", "은"),
+        ("j:는", "(API)", "는"),
+        ("j:는", "“배”", "는"),
+        ("j:를", "\"HTTP\"", "를"),
+        ("j:를", "100", "을"),
+        ("j:가", "v2", "가"),
+        ("j:에서", "React", "에서"),
+    ] {
+        let matcher = compile(query, options.clone());
+        for (host, particle) in [
+            (host.to_owned(), particle.to_owned()),
+            (host.nfd().collect(), particle.nfd().collect()),
+        ] {
+            let input = format!("{host}{particle}");
+            let matches = matcher.find_all_with_meta(input.as_bytes());
+            let [matched] = matches.as_slice() else {
+                panic!("expected one particle for {query} {input}, got {matches:?}");
+            };
+            assert_eq!(matched.span, host.len()..input.len(), "{query} {input}");
+        }
+    }
+    let topic = compile("j:는", options);
+    for input in ["권한는", "(배)은", "API 는", "API)는", "API는Handler"] {
+        assert!(
+            topic.find_all_with_meta(input.as_bytes()).is_empty(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn direct_particle_plans_preserve_token_and_any_boundary_modes() {
     let token = compile(
         "j:는",

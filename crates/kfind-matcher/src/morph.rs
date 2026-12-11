@@ -1870,13 +1870,9 @@ impl MorphMatcher {
         };
         let normalized_anchor = anchor.nfc().collect::<String>();
         let normalized_left = valid_utf8_suffix(left_bytes).nfc().collect::<String>();
-        let Some(previous) = normalized_left.chars().next_back() else {
+        let Some(previous) = kfind_morph::written_particle_host_end(&normalized_left) else {
             return false;
         };
-        if !crate::is_token_character(previous) {
-            return false;
-        }
-        let normalized_context = format!("{normalized_left}{normalized_anchor}");
         if self
             .particle_verifier
             .model()
@@ -1886,7 +1882,8 @@ impl MorphMatcher {
                 &form.rule_id == rule_id
                     && form.surface.len() > normalized_anchor.len()
                     && form.surface.ends_with(&normalized_anchor)
-                    && normalized_context.ends_with(form.surface.as_ref())
+                    && normalized_left
+                        .ends_with(&form.surface[..form.surface.len() - normalized_anchor.len()])
             })
         {
             return false;
@@ -1899,7 +1896,8 @@ impl MorphMatcher {
             .any(|form| {
                 form.surface.as_ref() == normalized_anchor
                     && &form.rule_id == rule_id
-                    && form.condition.accepts(previous)
+                    && (kfind_morph::hangul::decompose_syllable(previous).is_none()
+                        || form.condition.accepts(previous))
             })
     }
 }

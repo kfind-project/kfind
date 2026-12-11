@@ -280,12 +280,9 @@ impl ReferenceMatcher {
         };
         let normalized_anchor = anchor.nfc().collect::<String>();
         let normalized_left = left.nfc().collect::<String>();
-        let Some(previous) = normalized_left.chars().next_back() else {
+        let Some(previous) = kfind_morph::written_particle_host_end(&normalized_left) else {
             return false;
         };
-        if !is_reference_token_character(previous) {
-            return false;
-        }
         let normalized_context = format!("{normalized_left}{normalized_anchor}");
         if REFERENCE_PARTICLES.iter().any(|form| {
             form.rule_id == rule_id.as_str()
@@ -299,7 +296,8 @@ impl ReferenceMatcher {
         REFERENCE_PARTICLES.iter().any(|form| {
             form.surface == normalized_anchor
                 && form.rule_id == rule_id.as_str()
-                && form.condition.accepts(previous)
+                && (kfind_morph::hangul::decompose_syllable(previous).is_none()
+                    || form.condition.accepts(previous))
         })
     }
 
