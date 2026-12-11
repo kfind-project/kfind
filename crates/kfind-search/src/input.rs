@@ -1529,6 +1529,38 @@ mod tests {
     }
 
     #[test]
+    fn text_settles_plain_sentences_in_a_paragraph_larger_than_the_decode_window() {
+        let program = matcher("v:걷다");
+        let path = PathBuf::from("source.txt");
+        let filler = "평범한 문장을 반복합니다.\n";
+        let window = source::SOURCE_CHUNK_BYTES * 2;
+        let body = format!(
+            "다시 걸었다.\n{}마지막에도 걸었다.\n",
+            filler.repeat(window * 2 / filler.len())
+        );
+        let options = InputOptions {
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        let whole = InputOptions {
+            format: InputFormatSelection::Explicit(InputFormat::Markdown),
+            ..options
+        };
+        let text = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Text),
+            ..options
+        };
+        let expected = search_reader(&program, path.clone(), body.as_bytes(), whole).unwrap();
+        let mut bounded = InputSearcher::new(text);
+        bounded.workspace.decoder = window;
+        let actual = bounded
+            .search_reader(&program, path, body.as_bytes())
+            .unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(actual.matching_lines, 2);
+    }
+
+    #[test]
     fn text_streams_delimited_root_html_with_split_closing_markers() {
         let program = matcher("n:사용자");
         let path = PathBuf::from("input.md");

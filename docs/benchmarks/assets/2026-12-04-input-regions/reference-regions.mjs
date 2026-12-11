@@ -49,7 +49,8 @@ try {
     assert.equal(coordinates[0].length, 46_001);
     assert.deepEqual(coordinates[0], coordinates[1]);
     assert(detailDigests.every((digest) => digest === detailDigests[0]));
-    for (let round = 0; round <= 5; round += 1) {
+    const rounds = process.env.KFIND_BENCH_DETAILS_ONLY ? 0 : 6;
+    for (let round = 0; round < rounds; round += 1) {
       for (const [label, binary, status] of round % 2 ? builds.toReversed() : builds) {
         const start = performance.now();
         const run = spawnSync("/usr/bin/time", ["-l", binary, "--data-dir", resources, "--count", "--", query, target], options);
@@ -100,4 +101,6 @@ try {
 } finally {
   rmSync(directory, { force: true, recursive: true });
 }
-console.log(JSON.stringify(report, null, 2));
+const json = JSON.stringify(report, null, 2);
+if (process.env.KFIND_BENCH_OUTPUT) writeFileSync(process.env.KFIND_BENCH_OUTPUT, `${json}\n`);
+console.log(json);

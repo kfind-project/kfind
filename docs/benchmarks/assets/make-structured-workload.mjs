@@ -4,10 +4,11 @@ import { closeSync, openSync, writeSync } from "node:fs";
 const [kind, size, output] = process.argv.slice(2);
 const bytes = Number(size);
 assert(Number.isSafeInteger(bytes) && bytes > 0 && output,
-  "usage: node make-structured-workload.mjs plain|dense|references|comments BYTE_BUDGET OUTPUT");
+  "usage: node make-structured-workload.mjs plain|long-paragraph|dense|references|comments BYTE_BUDGET OUTPUT");
 
 const workloads = {
-  plain: ["다시 걸었다.\n", "작업 순서와 필요한 자료를 확인합니다.\n", "마지막에도 다시 걸었다.\n"],
+  plain: ["다시 걸었다.\n\n", "작업 순서와 필요한 자료를 확인합니다.\n\n", "마지막에도 다시 걸었다.\n"],
+  "long-paragraph": ["다시 걸었다.\n", "작업 순서와 필요한 자료를 확인합니다.\n", "마지막에도 다시 걸었다.\n"],
   dense: ["", "다시 **걸**었다. 여기도 걸었다.\n\n", ""],
   references: ["[**걸**][route]었다.\n\n", "확정한 자료에는 [관련 목록][missing]을 남깁니다.\n\n", "[route]: /guide\n\n"],
   comments: ["", "let status = true;\n// 다시 **걸**었다.\n\n", ""],
