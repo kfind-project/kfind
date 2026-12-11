@@ -669,6 +669,49 @@ fn default_smart_loads_component_resource_and_keeps_supported_components() {
 }
 
 #[test]
+fn embedded_possibility_subject_uses_the_available_component_resource() {
+    let installed = TempDir::new();
+    let empty = TempDir::new();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[component_entry("받을", "VV+ETM", 0)],
+    )
+    .unwrap();
+    installed.write_bytes(COMPONENT_RESOURCE_FILE, &component);
+    let source = "받을 수 있도록 안내한다.\n받을 수 있돋록 안내한다.\n잠시 거기에 있도록 해라.\n";
+    let retained = "잠시 거기에 있도록 해라.\n";
+    for (resources, options, expected) in [
+        (&installed, &[][..], retained),
+        (&installed, &["--precise"][..], retained),
+        (&installed, &["--fuzzy"][..], retained),
+        (&installed, &["--fuzzy", "--precise"][..], retained),
+        (
+            &empty,
+            &[][..],
+            "받을 수 있도록 안내한다.\n잠시 거기에 있도록 해라.\n",
+        ),
+    ] {
+        let args = Args::try_parse_from(
+            [
+                "kfind",
+                "--embedded",
+                "--raw",
+                "--data-dir",
+                resources.0.to_str().unwrap(),
+            ]
+            .into_iter()
+            .chain(options.iter().copied())
+            .chain(["v:있다", "-"]),
+        )
+        .unwrap();
+        let (status, output, diagnostic) = run(args, source.as_bytes(), false);
+        assert_eq!(status, ExitStatus::Match);
+        assert_eq!(output, expected.as_bytes(), "{options:?}");
+        assert!(diagnostic.is_empty(), "{options:?}: {diagnostic:?}");
+    }
+}
+
+#[test]
 fn search_issue_context_is_localized() {
     let issue = kfind_search::SearchIssue {
         kind: kfind_search::SearchIssueKind::Input,

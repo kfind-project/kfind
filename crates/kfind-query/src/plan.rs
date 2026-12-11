@@ -52,7 +52,7 @@ impl QueryPlan {
                     matches!(
                         program.consumption,
                         CandidateConsumption::DirectParticleHost { .. }
-                    )
+                    ) || program.checks_possibility_subject(atom)
                 }))
                 || atom.boundary == BoundaryPolicy::Any
                     && atom
@@ -68,6 +68,20 @@ pub struct AtomPlan {
     pub analyses: Vec<Analysis>,
     pub programs: Vec<CandidateProgram>,
     pub boundary: BoundaryPolicy,
+}
+
+impl AtomPlan {
+    #[inline]
+    #[must_use]
+    pub fn is_action_itda_origin(&self, origin: &Origin) -> bool {
+        self.analyses
+            .get(usize::from(origin.analysis_index))
+            .is_some_and(|analysis| {
+                analysis.lemma.as_ref() == "있다"
+                    && matches!(&analysis.morphology, crate::Morphology::Predicate(predicate)
+                        if predicate.pos.is_action())
+            })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -290,6 +304,26 @@ pub struct CandidateProgram {
 }
 
 impl CandidateProgram {
+    #[inline]
+    #[must_use]
+    pub fn checks_possibility_subject(&self, atom: &AtomPlan) -> bool {
+        atom.boundary == BoundaryPolicy::Smart
+            && matches!(
+                self.consumption,
+                CandidateConsumption::PredicateContinuation {
+                    pos: PredicatePos::Verb,
+                    ..
+                } | CandidateConsumption::StructuralPredicateEnding {
+                    pos: PredicatePos::Verb,
+                    ..
+                }
+            )
+            && self
+                .origins
+                .iter()
+                .any(|origin| atom.is_action_itda_origin(origin))
+    }
+
     #[must_use]
     pub fn is_attested_saisiot_component(&self) -> bool {
         matches!(self.core_mapping, CoreMapping::PrefixBytes(_))

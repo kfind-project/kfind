@@ -45,7 +45,7 @@ impl MorphMatcher {
         let [atom] = matched.atoms.as_slice() else {
             return Some(Cow::Borrowed(matched));
         };
-        let is_action = |origin: &Origin| is_action_itda(query, origin);
+        let is_action = |origin: &Origin| query.is_action_itda_origin(origin);
         if query.boundary != BoundaryPolicy::Smart
             || !atom.origins.iter().any(is_action)
             || self
@@ -194,32 +194,19 @@ impl MorphMatcher {
         {
             return false;
         }
-        if boundary == BoundaryPolicy::Smart
-            && matches!(
-                branch.consumption,
-                CandidateConsumption::PredicateContinuation {
-                    pos: PredicatePos::Verb,
-                    ..
-                } | CandidateConsumption::StructuralPredicateEnding {
-                    pos: PredicatePos::Verb,
-                    ..
-                }
-            )
+        if branch.checks_possibility_subject(atom)
+            && self
+                .possibility_subject_start(haystack, candidate.verified.token.start)
+                .is_some()
         {
-            let is_action_itda = |origin: &Origin| is_action_itda(atom, origin);
-            if branch.origins.iter().any(is_action_itda)
-                && self
-                    .possibility_subject_start(haystack, candidate.verified.token.start)
-                    .is_some()
-            {
-                if branch.origins.iter().all(is_action_itda) {
-                    return false;
-                }
-                candidate
-                    .verified
-                    .origins
-                    .retain(|origin| !is_action_itda(origin));
+            let is_action = |origin: &Origin| atom.is_action_itda_origin(origin);
+            if branch.origins.iter().all(is_action) {
+                return false;
             }
+            candidate
+                .verified
+                .origins
+                .retain(|origin| !is_action(origin));
         }
         if boundary == BoundaryPolicy::Smart
             && let CandidateConsumption::PredicateContinuation {
@@ -414,16 +401,6 @@ impl MorphMatcher {
                 && self.plan.atoms.len() > 1
                 && self.accepts_joined_nominal_phrase_component(haystack, candidate, branch, atom))
     }
-}
-
-fn is_action_itda(atom: &AtomPlan, origin: &Origin) -> bool {
-    atom.analyses
-        .get(usize::from(origin.analysis_index))
-        .is_some_and(|analysis| {
-            analysis.lemma.as_ref() == "있다"
-                && matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
-                    if predicate.pos.is_action())
-        })
 }
 
 fn possibility_subject(
