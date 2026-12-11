@@ -126,16 +126,38 @@ jobs:
             tag=next
           fi
 
+          registry_reply=$(mktemp)
+          trap 'rm -f "$registry_reply"' EXIT
+          registry_tags() {
+            local package=$1 status
+            status=$(curl --silent --show-error --output "$registry_reply" --write-out '%{http_code}' \
+              --header 'Accept: application/vnd.npm.install-v1+json' \
+              "https://registry.npmjs.org/${package/\//%2f}") || return 1
+            case "$status" in
+              200)
+                jq -e --arg package "$package" \
+                  'if .name == $package and (.["dist-tags"] | type == "object")
+                   then .["dist-tags"] else error("invalid package metadata") end' "$registry_reply"
+                ;;
+              404) return 44 ;;
+              *) echo "npm registry returned HTTP $status for $package" >&2; return 1 ;;
+            esac
+          }
+
           initial_latest=()
           for package in "${packages[@]}"; do
             file="dist/npm/kfind-${package#*/}-${VERSION}.tgz"
             tar -xOf "$file" package/package.json |
               jq -e --arg package "$package" --arg version "$VERSION" \
                 '.name == $package and .version == $version' >/dev/null
-            registry_package=$(npm view --json "$package" name dist-tags)
-            latest=$(jq -er --arg package "$package" \
-              'if .name == $package then .["dist-tags"].latest // "" else error("unexpected package name") end' \
-              <<<"$registry_package")
+            if tags=$(registry_tags "$package"); then
+              latest=$(jq -er '.latest // ""' <<<"$tags")
+            elif [[ $? == 44 ]]; then
+              latest=
+            else
+              echo "Could not look up $package" >&2
+              exit 1
+            fi
             if [[ "$PRERELEASE" == true && "$latest" == "$VERSION" ]]; then
               echo "$package@$VERSION is already linked to latest" >&2
               exit 1
@@ -170,7 +192,7 @@ jobs:
 
             for attempt in $(seq 1 18); do
               if version_info=$(npm view --json "$spec" "${registry_fields[@]}" 2>/dev/null) &&
-                tags=$(npm view --json "$package" dist-tags 2>/dev/null); then
+                tags=$(registry_tags "$package"); then
                 if ! verify_tarball "$shasum" "$integrity" <<<"$version_info"; then
                   echo "$spec is published with different tarball bytes" >&2
                   return 1
