@@ -1,0 +1,14 @@
+{"id":"ARG-JPN_28_3_08/original","lemma":"모두","surface":"무도","compiledAnchors":6,"anchorsOverlappingTarget":[],"anchorHitCount":0}
+{"id":"ARG-JPN_28_3_08/corrected","lemma":"모두","surface":"모두","compiledAnchors":6,"anchorsOverlappingTarget":["두","모","모두"],"anchorHitCount":3}
+{"id":"KH-B100008-32-2-14/original","lemma":"열심히","surface":"연힘이","compiledAnchors":20,"anchorsOverlappingTarget":[],"anchorHitCount":0}
+{"id":"KH-B100008-32-2-14/corrected","lemma":"열심히","surface":"열심히","compiledAnchors":20,"anchorsOverlappingTarget":["심히","열","열심","열심히","히"],"anchorHitCount":5}
+{"id":"KH-A200036-33-2-7/original","lemma":"앞","surface":"얌에","compiledAnchors":56,"anchorsOverlappingTarget":[],"anchorHitCount":0}
+{"id":"KH-A200036-33-2-7/corrected","lemma":"앞","surface":"앞에","compiledAnchors":56,"anchorsOverlappingTarget":["앞"],"anchorHitCount":1}
+{"id":"ARG-JPN_10_2_06/original","lemma":"알다","surface":"암으로써","compiledAnchors":1162,"anchorsOverlappingTarget":[],"anchorHitCount":9}
+{"id":"ARG-JPN_10_2_06/corrected","lemma":"알다","surface":"앎으로써","compiledAnchors":1162,"anchorsOverlappingTarget":["앎"],"anchorHitCount":10}
+{"id":"ARG-JPN_24_1_04/original","lemma":"않다","surface":"얂는","compiledAnchors":154,"anchorsOverlappingTarget":[],"anchorHitCount":5}
+{"id":"ARG-JPN_24_1_04/corrected","lemma":"않다","surface":"않는","compiledAnchors":154,"anchorsOverlappingTarget":["않"],"anchorHitCount":6}
+{"id":"KH-A100064-18-2-6/original","lemma":"맛있다","surface":"마시스니까","compiledAnchors":177,"anchorsOverlappingTarget":[],"anchorHitCount":5}
+{"id":"KH-A100064-18-2-6/corrected","lemma":"맛있다","surface":"맛있으니까","compiledAnchors":177,"anchorsOverlappingTarget":["맛","맛있","맛있으","으","있"],"anchorHitCount":10}
+{"id":"KH-B200092-32-2-8/original","lemma":"장마철","surface":"창말절에","compiledAnchors":11,"anchorsOverlappingTarget":[],"anchorHitCount":0}
+{"id":"KH-B200092-32-2-8/corrected","lemma":"장마철","surface":"장마철에","compiledAnchors":11,"anchorsOverlappingTarget":["마철","장","장마","장마철","철"],"anchorHitCount":5}
