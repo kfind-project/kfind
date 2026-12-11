@@ -1,3 +1,5 @@
+import { isUtf8 } from "node:buffer";
+
 import iconv from "iconv-lite";
 
 const aliases = new Map([
@@ -57,8 +59,10 @@ function bomEncoding(bytes) {
 }
 
 function validUtf8(bytes, stream = false) {
+  if (isUtf8(bytes)) return true;
+  if (!stream) return false;
   try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream });
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
     return true;
   } catch {
     return false;
@@ -72,17 +76,22 @@ function detect(bytes) {
   const length =
     lead >= 0xf0 && lead <= 0xf4 ? 4 : lead >= 0xe0 && lead <= 0xef ? 3 : 2;
   const startsWithUtf8 = validUtf8(bytes.subarray(start, start + length));
-  if (startsWithUtf8 && length > 2) return "utf-8";
+  const startsWithWideUtf8 = startsWithUtf8 && length > 2;
+  const prefix = bytes.subarray(start, start + ambiguousPrefixBytes);
+  const last = prefix.length < ambiguousPrefixBytes;
+  if (startsWithWideUtf8 && validUtf8(prefix, !last)) return "utf-8";
   const legacy = iconv.decode(bytes.subarray(start, start + 2), "cp949");
   if (!legacy.includes("\ufffd")) {
     if (!startsWithUtf8 && hangul.test(legacy)) return "cp949";
-    const prefix = bytes.subarray(start, start + ambiguousPrefixBytes);
-    const last = prefix.length < ambiguousPrefixBytes;
-    if (validUtf8(prefix, !last)) return "utf-8";
+    if (!startsWithWideUtf8 && validUtf8(prefix, !last)) return "utf-8";
     if (hangul.test(legacy)) return "cp949";
     const decoder = iconv.getDecoder("cp949");
     const text = decoder.write(prefix) + (last ? (decoder.end() ?? "") : "");
-    if (!text.includes("\ufffd") && hangul.test(text)) return "cp949";
+    if (text.includes("\ufffd")) {
+      if (startsWithWideUtf8) return "utf-8";
+    } else if (hangul.test(text)) {
+      return "cp949";
+    }
   } else if (startsWithUtf8) {
     return "utf-8";
   }

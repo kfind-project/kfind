@@ -120,8 +120,7 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         let probe = &self.input[..self.end.min(scalar_bytes)];
         let starts_with_utf8 = std::str::from_utf8(probe).is_ok();
         if starts_with_utf8 && scalar_bytes > 2 {
-            self.select(UTF_8);
-            return Ok(());
+            return self.detect_overlapping_prefix();
         }
         let legacy = self.input[..self.end]
             .get(..2)
@@ -172,9 +171,43 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             self.select(UTF_8);
             return Ok(());
         }
-        Err(invalid(
-            "cannot identify UTF-8 or Korean legacy text; specify --encoding",
-        ))
+        Err(undetermined())
+    }
+
+    fn detect_overlapping_prefix(&mut self) -> io::Result<()> {
+        // A valid UTF-8 scalar may be entirely inside a valid CP949 prefix.
+        // Keep the CP949 decoder across short reads and settle UTF-8 as soon
+        // as CP949 becomes impossible.
+        let mut legacy = EUC_KR.new_decoder_without_bom_handling();
+        let mut consumed = 0;
+        let mut hangul = false;
+        loop {
+            let end = self.end.min(AMBIGUOUS_PREFIX_BYTES);
+            let last = self.eof && end < AMBIGUOUS_PREFIX_BYTES;
+            let (status, _, written) = legacy.decode_to_utf8_without_replacement(
+                &self.input[consumed..end],
+                &mut self.output,
+                last,
+            );
+            if status != DecoderResult::InputEmpty {
+                self.select(UTF_8);
+                return Ok(());
+            }
+            hangul |= std::str::from_utf8(&self.output[..written]).is_ok_and(contains_hangul);
+            if last || end == AMBIGUOUS_PREFIX_BYTES {
+                let malformed = simdutf8::compat::from_utf8(&self.input[..end])
+                    .is_err_and(|error| error.error_len().is_some() || last);
+                let encoding = match (malformed, hangul) {
+                    (false, _) => UTF_8,
+                    (true, true) => EUC_KR,
+                    (true, false) => return Err(undetermined()),
+                };
+                self.select(encoding);
+                return Ok(());
+            }
+            consumed = end;
+            self.fill(end + 1)?;
+        }
     }
 
     fn produce(&mut self) -> io::Result<()> {
@@ -332,6 +365,10 @@ fn contains_hangul(text: &str) -> bool {
         .any(|ch| ('\u{ac00}'..='\u{d7a3}').contains(&ch))
 }
 
+fn undetermined() -> io::Error {
+    invalid("cannot identify UTF-8 or Korean legacy text; specify --encoding")
+}
+
 fn invalid(message: &str) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -456,6 +493,25 @@ mod tests {
             // Malformed CP949 before a Hangul syllable must not prove the encoding.
             assert_invalid_auto(b"\xa1\xd8\xff\x20\xb0\xa1", limit);
             assert_invalid_auto(b"\xa1\xd8", limit);
+        }
+    }
+
+    #[test]
+    fn overlapping_utf8_and_cp949_prefixes_wait_for_bounded_evidence() {
+        // Both 靜 followed by an ideographic space and the scalar 𡡡 use these bytes.
+        let mut input = b"\xf0\xa1\xa1\xa1".to_vec();
+        input.resize(AMBIGUOUS_PREFIX_BYTES - 2, b' ');
+        let undecided = input.clone();
+        input.extend_from_slice(b"\xb0\xa1");
+        for limit in [1, 3, INPUT_BYTES] {
+            let utf8 = decoded(&undecided, InputEncoding::Auto, limit).unwrap();
+            assert!(utf8.starts_with('𡡡'));
+            let cp949 = decoded(&input, InputEncoding::Auto, limit).unwrap();
+            assert!(cp949.starts_with("靜　") && cp949.ends_with('가'));
+            let outside_probe = [&undecided[..], b"  \xb0\xa1"].concat();
+            let error = decoded(&outside_probe, InputEncoding::Auto, limit).unwrap_err();
+            assert!(error.to_string().contains("malformed UTF-8"));
+            assert!(decoded(&outside_probe, InputEncoding::EucKr, limit).is_ok());
         }
     }
 

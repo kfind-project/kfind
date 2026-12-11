@@ -62,6 +62,19 @@ for (const line of readFileSync(fixture, "utf8").trimEnd().split("\n")) {
 }
 const symbol = Buffer.from("a1d8", "hex");
 const syllables = Buffer.from("b0a1b0a2", "hex");
+const overlappingLead = Buffer.from("f0a1a1a1", "hex");
+const overlappingPrefix = Buffer.concat([
+  overlappingLead,
+  Buffer.alloc(8192 - overlappingLead.length - 2, 0x20),
+]);
+assert.equal(decodeInput(overlappingPrefix).encoding, "utf-8");
+assert.equal(
+  decodeInput(Buffer.concat([overlappingPrefix, syllables])).encoding,
+  "cp949",
+);
+const outsideProbe = Buffer.concat([overlappingPrefix, Buffer.from("  "), syllables]);
+assert.throws(() => decodeInput(outsideProbe), /utf-8/u);
+assert.match(decodeInput(outsideProbe, "cp949").text, /^靜　.*가각$/u);
 const spaces = Buffer.alloc(8192 - symbol.length - 2, 0x20);
 assert.deepEqual(decodeInput(Buffer.concat([symbol, spaces, syllables])), {
   text: "※" + " ".repeat(spaces.length) + "가각",
