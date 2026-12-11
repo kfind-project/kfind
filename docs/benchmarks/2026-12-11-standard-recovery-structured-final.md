@@ -26,8 +26,10 @@ Embedded에서 품사 표시 없는 `있다`는 내장 표제어 조회 결과�
 검색되며, 활용을 검색하려면 품사나 Full POS 리소스를 지정합니다.
 
 교정 전 Fuzzy와 교정 후 Smart를, 교정 전 Fuzzy+Precise와 교정 후 Precise를
-각각 대조하는 실행기를 추가했습니다. KSL 202건에서 두 쌍 모두 계약 범위 차이
-1건이 나왔습니다. `n:인간적`은 `인간적인`에서 체언 core `10..19`를
+각각 대조하는 실행기를 추가했습니다. 원문에서 Smart나 Precise가 이미 반환한
+범위도 확인합니다. KSL 202건에서 복구로만 찾은 범위의 교정문 누락은 0건입니다.
+두 정책 쌍에 공통인 원문·교정문 범위 차이 1건은 표준 경로에도 있었습니다.
+`n:인간적`은 `인간적인`에서 체언 core `10..19`를
 반환합니다. `10..22` 전체 어절에는 지정사와 관형형 어미가 이어집니다.
 원문 `인간적은`에 대한 전체 어절 반환과 교정문 체언 범위를 구별했습니다.
 교정 표적 `왜라고`에는 인용부호가 빠져 있습니다. 인용한 부사와 뒤 조사에는
@@ -42,6 +44,9 @@ Embedded에서 품사 표시 없는 `있다`는 내장 표제어 조회 결과�
 비한글 host는 기존 대조를 유지했습니다.
 [보조사 결합의 사전 근거](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=330229) ·
 [기존 형태 대조](2026-12-11-source-morphology-competition.md)
+
+비한글 host 대조 180회에서 유효한 조사 범위 252개와 각 질의의 전체 반환이
+기준과 같았습니다. 이 행의 Embedded 프로파일은 설치된 성분 자료를 사용했습니다.
 
 ## KSL 최신 잔여 분포
 
@@ -209,3 +214,9 @@ SHA-256 `eb1bf1aa07024ffe67588170d318ee50a8e14dd95e9d7b21324977f8d40f2d1a`를
 [표준 입력](assets/2026-12-11-structured-final-stdin.jsonl) ·
 [복합 참조](assets/2026-12-11-structured-final-reference.json) ·
 [저장소 검색](assets/2026-12-11-structured-final-repository.jsonl)
+
+Embedded 리소스 수정 이후의 `5762df1d`에서도 1 GiB Raw를 같은 조건으로
+재확인했습니다. 중앙값은 2.393→2.403초였고 상세 해시가 일치했습니다.
+같은 빌드의 100 MiB Auto는 1.262→1.237초, Text는 0.926→0.908초였습니다.
+[Raw 재측정](assets/2026-12-11-structured-final-recheck-raw.jsonl) ·
+[100 MiB 재측정](assets/2026-12-11-structured-final-recheck-100mib.jsonl)
