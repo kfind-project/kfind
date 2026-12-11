@@ -13,7 +13,7 @@ pub use chunks::RootCodeFence;
 pub(super) use chunks::independent_plain_prefix;
 pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
-pub(super) use chunks::{fenced_block_end, independent_prefix};
+pub(super) use chunks::{fenced_block_end, identity_text_prefix, independent_prefix};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
@@ -245,7 +245,8 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usiz
 }
 
 fn parser_cost_fits(source: &str, limit: usize) -> bool {
-    source.len() <= limit / SOURCE_BYTE_COST && parser_cost(source) <= limit
+    source.len() <= limit / MAX_BYTE_COST
+        || source.len() <= limit / SOURCE_BYTE_COST && parser_cost(source) <= limit
 }
 
 pub(super) fn accepts_inline_destination(
@@ -278,49 +279,39 @@ pub(super) fn accepts_inline_destination(
 
 const SOURCE_BYTE_COST: usize = 4;
 const STRUCTURAL_BYTE_COST: usize = 128;
+const MAX_BYTE_COST: usize = SOURCE_BYTE_COST + STRUCTURAL_BYTE_COST;
 
 pub(super) fn parser_cost(source: &str) -> usize {
     // Delimiters can create parser nodes, delimiter stacks, and projection
     // runs. Their cost includes arena capacity growth and coordinate storage.
     let delimiters = source
         .bytes()
-        .filter(|&byte| is_structural_byte(byte))
-        .count();
+        .map(|byte| STRUCTURAL_BYTES[usize::from(byte)])
+        .sum::<usize>();
     source
         .len()
         .saturating_mul(SOURCE_BYTE_COST)
         .saturating_add(delimiters.saturating_mul(STRUCTURAL_BYTE_COST))
 }
 
-fn is_structural_byte(byte: u8) -> bool {
-    matches!(
-        byte,
-        b'\n'
-            | b'*'
-            | b'_'
-            | b'~'
-            | b'['
-            | b']'
-            | b'<'
-            | b'>'
-            | b'!'
-            | b'`'
-            | b'&'
-            | b'\\'
-            | b'|'
-            | b'#'
-            | b'-'
-            | b'+'
-            | b'='
-            | b')'
-            | b'.'
-    )
-}
+const STRUCTURAL_BYTES: [usize; 256] = {
+    let mut counts = [0; 256];
+    let delimiters = b"\n*_~[]<>!`&\\|#-+=).";
+    let mut index = 0;
+    while index < delimiters.len() {
+        counts[delimiters[index] as usize] = 1;
+        index += 1;
+    }
+    counts
+};
 
 fn parser_prefix(source: &str, workspace: usize) -> usize {
+    if source.len() <= workspace / MAX_BYTE_COST {
+        return source.len();
+    }
     let mut remaining = workspace;
     for (at, byte) in source.bytes().enumerate() {
-        let cost = SOURCE_BYTE_COST + usize::from(is_structural_byte(byte)) * STRUCTURAL_BYTE_COST;
+        let cost = SOURCE_BYTE_COST + STRUCTURAL_BYTES[usize::from(byte)] * STRUCTURAL_BYTE_COST;
         let Some(next) = remaining.checked_sub(cost) else {
             return source.floor_char_boundary(at);
         };
@@ -478,10 +469,11 @@ pub(super) fn local_search_is_complete(
                 .next_back()
                 .is_some_and(|line| line.trim_matches([' ', '\t']).is_empty())
             || rest.starts_with([' ', '\t'])
-            || body
-                .as_bytes()
-                .windows(LABEL.len())
-                .any(|window| window.eq_ignore_ascii_case(LABEL.as_bytes()))
+            || memchr::memchr2_iter(b'k', b'K', body.as_bytes()).any(|start| {
+                body.as_bytes()
+                    .get(start..start + LABEL.len())
+                    .is_some_and(|candidate| candidate.eq_ignore_ascii_case(LABEL.as_bytes()))
+            })
         {
             return false;
         }
@@ -511,10 +503,16 @@ pub(super) fn local_search_is_complete(
     {
         return false;
     }
+    let list_may_continue = preserve_plain_lines && checkpoint.is_some() && list_can_continue(rest);
+    if !list_may_continue
+        && (reference_definitions_absent || memchr::memchr(b'[', body.as_bytes()).is_none())
+    {
+        return true;
+    }
     let content_end = body.trim_ascii_end().len();
     let mut trailing_list = false;
     if parser.into_offset_iter().any(|(event, span)| {
-        if !preserve_plain_lines || checkpoint.is_none() || !list_can_continue(rest) {
+        if !list_may_continue {
             return false;
         }
         // A later item can change the last list's paragraph events.

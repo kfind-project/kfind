@@ -2,6 +2,40 @@ use std::ops::Range;
 
 const TARGET_BLOCK_BYTES: usize = 64 * 1024;
 
+/// Settled root text whose logical sentence breaks are physical line endings.
+pub(in super::super) fn identity_text_prefix(source: &str) -> usize {
+    use super::super::sentence::{STOPS, is_sentence_word};
+
+    let mut end = 0;
+    let mut closed = 0;
+    for line in source.split_inclusive('\n') {
+        let Some(body) = line.strip_suffix('\n') else {
+            break;
+        };
+        if body.is_empty() {
+            end += line.len();
+            closed = end;
+            continue;
+        }
+        let sentence = body.trim_end_matches(STOPS);
+        if sentence.len() == body.len()
+            || !sentence.starts_with(is_sentence_word)
+            || !sentence.ends_with(is_sentence_word)
+            || sentence.as_bytes().windows(2).any(|pair| pair == b"  ")
+            || !sentence
+                .chars()
+                .all(|ch| is_sentence_word(ch) || ch.is_ascii_digit() || ch == ' ')
+        {
+            break;
+        }
+        // A following plain sentence cannot reinterpret the preceding line
+        // as a setext heading, table header, or part of another block.
+        closed = end;
+        end += line.len();
+    }
+    closed
+}
+
 pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
     let mut cut = 0;
     let mut end = 0;

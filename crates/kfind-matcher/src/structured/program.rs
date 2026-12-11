@@ -817,7 +817,7 @@ impl SearchProgram {
         view: InputView<'a>,
     ) -> Option<(usize, InputView<'a>)> {
         if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
-            view.independent_prefix(source)
+            view.independent_prefix(source, !self.is_advanced())
         } else {
             None
         }

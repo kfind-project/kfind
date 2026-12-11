@@ -322,7 +322,11 @@ impl<'references> InputView<'references> {
         }
     }
 
-    pub(super) fn independent_prefix(self, source: &str) -> Option<(usize, Self)> {
+    pub(super) fn independent_prefix(
+        self,
+        source: &str,
+        allow_identity: bool,
+    ) -> Option<(usize, Self)> {
         if self.restrict_to_comments
             && self.complete_source
             && matches!(
@@ -335,6 +339,18 @@ impl<'references> InputView<'references> {
         }
         if !self.auto {
             let end = if self.format == InputFormat::Markdown {
+                if allow_identity
+                    && let identity = markdown::identity_text_prefix(source)
+                    && identity > 0
+                {
+                    return Some((
+                        identity,
+                        Self {
+                            format: InputFormat::Raw,
+                            ..self
+                        },
+                    ));
+                }
                 markdown::independent_local_prefix(
                     source,
                     false,
@@ -363,7 +379,16 @@ impl<'references> InputView<'references> {
                 (end, self)
             }
             InputFormat::Raw | InputFormat::Markdown => {
-                let plain = markdown::independent_prefix(source, true);
+                let identity = if allow_identity {
+                    markdown::identity_text_prefix(source)
+                } else {
+                    0
+                };
+                let plain = if identity > 0 {
+                    identity
+                } else {
+                    markdown::independent_prefix(source, true)
+                };
                 if plain > 0 {
                     (plain, self.raw_pass())
                 } else {

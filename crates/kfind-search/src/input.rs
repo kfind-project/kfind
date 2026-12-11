@@ -1486,6 +1486,49 @@ mod tests {
     }
 
     #[test]
+    fn text_plain_paragraphs_keep_markdown_ranges_across_decoder_boundaries() {
+        let parts = [
+            "사용자가 검증했다.\n다시 걸었다.\n\n",
+            "사용자가 검증했다\n다시 걸었다.\n\n",
+            "사용자가 검증했다。\n\n",
+            "사용자가\u{a0}검증했다.\n\n",
+            "사용자가 검증했다.\n===\n\n",
+            "**사용자**가 입력을 검증**했다**.\n\n",
+            "<!-- 사용자가 검증했다. -->\n\n",
+        ];
+        let path = PathBuf::from("source.md");
+        for shift in [0, 1, 9, 63] {
+            let filler = "평범한 문장을 반복합니다.\n\n";
+            let mut body = filler.repeat(source::SOURCE_CHUNK_BYTES / filler.len());
+            body.push_str(&"\n".repeat(shift));
+            for _ in 0..24 {
+                body.extend(parts);
+            }
+            for query in ["v:걷다", "n:사용자 v:검증하다", "n:사용자 | v:걷다"] {
+                let program = matcher(query);
+                let options = InputOptions {
+                    format: InputFormatSelection::Explicit(InputFormat::Markdown),
+                    capture_details: true,
+                    ..InputOptions::default()
+                };
+                let expected =
+                    search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+                let actual = search_reader(
+                    &program,
+                    path.clone(),
+                    body.as_bytes(),
+                    InputOptions {
+                        format: InputFormatSelection::Scope(InputScope::Text),
+                        ..options
+                    },
+                )
+                .unwrap();
+                assert_eq!(actual, expected, "shift {shift}, query {query}");
+            }
+        }
+    }
+
+    #[test]
     fn text_streams_delimited_root_html_with_split_closing_markers() {
         let program = matcher("n:사용자");
         let path = PathBuf::from("input.md");
