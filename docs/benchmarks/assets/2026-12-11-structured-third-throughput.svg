@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="title desc">
+<title id="title">Wikimedia 구조 검색 처리 시간</title>
+<desc id="desc">단일 스레드 5회 교대 실행의 중앙값. 색으로 기준과 후보를 구분하고 각 막대에 초 단위 값을 표시한다.</desc>
+<rect width="720" height="320" fill="#f8fafc"/>
+<g font-family="system-ui, sans-serif" fill="#172b4d">
+<text x="28" y="34" font-size="21" font-weight="700">Wikimedia 구조 검색 처리 시간</text>
+<rect x="28" y="53" width="13" height="13" rx="2" fill="#8496af"/><text x="48" y="64" font-size="13">기준</text>
+<rect x="105" y="53" width="13" height="13" rx="2" fill="#096b68"/><text x="125" y="64" font-size="13">후보</text>
+<text x="28" y="98" font-size="17" font-weight="700">100 MiB</text>
+<text x="28" y="138" font-size="13">RAW</text>
+<rect x="85" y="121" width="46" height="12" rx="2" fill="#8496af"/>
+<text x="138" y="132" font-size="12">0.34 s</text>
+<rect x="85" y="139" width="38" height="12" rx="2" fill="#096b68"/>
+<text x="130" y="150" font-size="12">0.28 s</text>
+<text x="28" y="201" font-size="13">AUTO</text>
+<rect x="85" y="184" width="200" height="12" rx="2" fill="#8496af"/>
+<text x="292" y="195" font-size="12">1.48 s</text>
+<rect x="85" y="202" width="181" height="12" rx="2" fill="#096b68"/>
+<text x="273" y="213" font-size="12">1.34 s</text>
+<text x="28" y="264" font-size="13">TEXT</text>
+<rect x="85" y="247" width="143" height="12" rx="2" fill="#8496af"/>
+<text x="235" y="258" font-size="12">1.06 s</text>
+<rect x="85" y="265" width="131" height="12" rx="2" fill="#096b68"/>
+<text x="223" y="276" font-size="12">0.97 s</text>
+<text x="381" y="98" font-size="17" font-weight="700">1 GiB</text>
+<text x="381" y="138" font-size="13">RAW</text>
+<rect x="438" y="121" width="34" height="12" rx="2" fill="#8496af"/>
+<text x="479" y="132" font-size="12">3.03 s</text>
+<rect x="438" y="139" width="27" height="12" rx="2" fill="#096b68"/>
+<text x="472" y="150" font-size="12">2.40 s</text>
+<text x="381" y="201" font-size="13">AUTO</text>
+<rect x="438" y="184" width="200" height="12" rx="2" fill="#8496af"/>
+<text x="645" y="195" font-size="12">17.88 s</text>
+<rect x="438" y="202" width="166" height="12" rx="2" fill="#096b68"/>
+<text x="611" y="213" font-size="12">14.85 s</text>
+<text x="381" y="264" font-size="13">TEXT</text>
+<rect x="438" y="247" width="149" height="12" rx="2" fill="#8496af"/>
+<text x="594" y="258" font-size="12">13.33 s</text>
+<rect x="438" y="265" width="123" height="12" rx="2" fill="#096b68"/>
+<text x="568" y="276" font-size="12">10.97 s</text>
+</g>
+</svg>

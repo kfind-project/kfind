@@ -68,6 +68,10 @@ impl MorphMatcher {
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<ExecutedCandidate> {
+        crate::structured_profile::record(
+            crate::structured_profile::Stage::CandidateVerification,
+            hit.span.len(),
+        );
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
         let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
         let (consumed_bytes, suffix_rules) = match &branch.consumption {

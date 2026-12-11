@@ -10,7 +10,10 @@ assert(baseline && candidate && resources && inputs.length,
 
 const env = { ...process.env, KFIND_DATA_DIR: resolve(resources) };
 const builds = baseline === candidate ? [baseline] : [baseline, candidate];
-const modes = ["raw", "auto", "text"];
+const supportedModes = ["raw", "auto", "text"];
+const modes = process.env.KFIND_BENCH_MODES?.split(",") ?? supportedModes;
+assert(modes.length > 0 && new Set(modes).size === modes.length &&
+  modes.every((mode) => supportedModes.includes(mode)));
 const query = process.env.KFIND_BENCH_QUERY ?? "걷다";
 const transport = process.env.KFIND_BENCH_TRANSPORT ?? "file";
 assert(["file", "stdin", "both"].includes(transport));
@@ -27,8 +30,11 @@ function invocation(binary, mode, transport, input, output) {
 function resultMetadata(stderr) {
   const rss = Number(stderr.match(/(\d+)\s+maximum resident set size/)?.[1]);
   assert(Number.isFinite(rss), stderr);
+  const userSeconds = Number(stderr.match(/^user ([\d.]+)$/m)?.[1]);
+  const systemSeconds = Number(stderr.match(/^sys ([\d.]+)$/m)?.[1]);
+  assert(Number.isFinite(userSeconds) && Number.isFinite(systemSeconds), stderr);
   const diagnostics = stderr.split("\n").filter((line) => line.startsWith("kfind:"));
-  return { rss, diagnostics };
+  return { rss, userSeconds, systemSeconds, diagnostics };
 }
 
 function count(binary, mode, transport, input) {
@@ -82,9 +88,9 @@ async function details(binary, mode, transport, input) {
   assert.equal(tail, "", "JSON Lines output ends with LF");
   const status = await completion;
   assert([0, 1].includes(status), `${mode} ${transport} ${input}\n${stderr}`);
-  const { rss, diagnostics } = resultMetadata(stderr);
+  const { rss, userSeconds, systemSeconds, diagnostics } = resultMetadata(stderr);
   return { rows, cores: core.size, sha256: hash.digest("hex"), diagnostics, status,
-    timing: { firstMs, ms: performance.now() - start, rss } };
+    timing: { firstMs, ms: performance.now() - start, rss, userSeconds, systemSeconds } };
 }
 
 for (const input of inputs) {

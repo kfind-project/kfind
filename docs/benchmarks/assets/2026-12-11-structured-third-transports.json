@@ -1,0 +1,189 @@
+{
+  "firstFile": {
+    "input": "/Users/seokmin/Documents/projects/kfind/target/structured-throughput/target/throughput/natural-1gib.txt",
+    "scope": "auto",
+    "query": "걷다",
+    "builds": [
+      {
+        "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+        "samples": [
+          {
+            "firstMs": 3461.959084,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 3429.0692500000005,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 3500.122542000001,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 3455.4127499999995,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 3438.778707999998,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          }
+        ]
+      },
+      {
+        "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+        "samples": [
+          {
+            "firstMs": 2475.545916000001,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 2481.3883749999986,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 2480.0337499999987,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 2474.6669580000016,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          },
+          {
+            "firstMs": 2467.219291999998,
+            "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+          }
+        ]
+      }
+    ]
+  },
+  "completeStdin": [
+    {
+      "input": "../structured-throughput/target/throughput/natural-1gib.txt",
+      "bytes": 1073740912,
+      "sha256": "a59dbeb8d4e53fa079ed23c6ef48fa1f88a6d72634b8dbd710068edf2cc91878",
+      "query": "걷다",
+      "cases": [
+        {
+          "mode": "raw",
+          "transport": "stdin",
+          "binary": "target/kfind-baseline",
+          "samples": [],
+          "detail": {
+            "rows": 5991,
+            "cores": 6603,
+            "sha256": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 52.14837499999999,
+            "ms": 4051.468375,
+            "rss": 68698112,
+            "userSeconds": 3.98,
+            "systemSeconds": 0.13
+          }
+        },
+        {
+          "mode": "raw",
+          "transport": "stdin",
+          "binary": "target/kfind-performance-final",
+          "samples": [],
+          "detail": {
+            "rows": 5991,
+            "cores": 6603,
+            "sha256": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 52.031457999999475,
+            "ms": 3400.7202500000003,
+            "rss": 69500928,
+            "userSeconds": 3.33,
+            "systemSeconds": 0.14
+          }
+        },
+        {
+          "mode": "auto",
+          "transport": "stdin",
+          "binary": "target/kfind-baseline",
+          "samples": [],
+          "detail": {
+            "rows": 5991,
+            "cores": 6603,
+            "sha256": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 3550.5856670000003,
+            "ms": 19165.635374999998,
+            "rss": 99024896,
+            "userSeconds": 18.74,
+            "systemSeconds": 0.52
+          }
+        },
+        {
+          "mode": "auto",
+          "transport": "stdin",
+          "binary": "target/kfind-performance-final",
+          "samples": [],
+          "detail": {
+            "rows": 5991,
+            "cores": 6603,
+            "sha256": "94b076f92b11b96adbe3c002ea359c7afdd69881cd1667dbad48189e52b48147",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 2618.663084,
+            "ms": 15917.022167000003,
+            "rss": 98484224,
+            "userSeconds": 15.52,
+            "systemSeconds": 0.5
+          }
+        },
+        {
+          "mode": "text",
+          "transport": "stdin",
+          "binary": "target/kfind-baseline",
+          "samples": [],
+          "detail": {
+            "rows": 5861,
+            "cores": 6446,
+            "sha256": "bf3bd1f0a768d89157937d150a47aafdfbb2124f57aa711e7f41c3bd209e4932",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 3257.8523330000025,
+            "ms": 14817.191625,
+            "rss": 98435072,
+            "userSeconds": 14.4,
+            "systemSeconds": 0.53
+          }
+        },
+        {
+          "mode": "text",
+          "transport": "stdin",
+          "binary": "target/kfind-performance-final",
+          "samples": [],
+          "detail": {
+            "rows": 5861,
+            "cores": 6446,
+            "sha256": "bf3bd1f0a768d89157937d150a47aafdfbb2124f57aa711e7f41c3bd209e4932",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 2332.319166000001,
+            "ms": 12030.064332999995,
+            "rss": 99155968,
+            "userSeconds": 11.65,
+            "systemSeconds": 0.48
+          }
+        }
+      ]
+    }
+  ]
+}

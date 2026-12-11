@@ -7,6 +7,8 @@ mod morph;
 #[cfg(feature = "robust")]
 pub mod robust;
 pub mod structured;
+#[doc(hidden)]
+pub mod structured_profile;
 mod window;
 
 pub use anchor::{AnchorBuildError, AnchorBuildLimits, AnchorEngine, AnchorHit, AnchorHits};

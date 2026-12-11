@@ -32,6 +32,8 @@ Each candidate program selects the longest fixed byte sequence that reduces veri
 
 One unique anchor uses `memmem::Finder`. Small multi-anchor inputs merge finder hits directly; larger cumulative scans build one reusable Aho-Corasick automaton. Both paths expose overlapping candidates in the same order.
 
+The matcher can use a deterministic automaton when its transition table fits the query budget. It estimates the table size before building and checks the memory used by the compiled matcher.
+
 ## Plan limits [#plan-limits]
 
 Public limits prevent one query from consuming unbounded compile [latency](/reference/glossary#latency) or matcher memory.
@@ -64,6 +66,8 @@ plain line where the query's anchors, compound gap, and morphological context es
 boundary. Plain prefixes can use Raw search when physical and presentation-aware whitespace distances agree.
 The decoder retains unresolved segments for a later boundary check.
 Auto and Comments begin the next segment of a line-comment run at the end of an independent sentence.
+Markdown checks the content margin and label delimiters before parsing a region for reference definitions.
+Shared reference catalogs can screen a label by its first Hangul syllable before applying Unicode case folding at lookup.
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.

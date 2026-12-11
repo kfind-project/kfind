@@ -1,0 +1,670 @@
+{
+  "smallFiles": {
+    "count": 1200,
+    "bytes": 1250400,
+    "sha256": "6a3e7919dec30b5aa36f9f5faf4354439ab9d6455b030c6e444372eac46c8cb1",
+    "observations": [
+      {
+        "mode": "raw",
+        "combinations": [
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 91.29141700000002,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69500928
+              },
+              {
+                "ms": 90.64083400000004,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69566464
+              },
+              {
+                "ms": 88.1980410000001,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69517312
+              },
+              {
+                "ms": 87.04170799999997,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69746688
+              },
+              {
+                "ms": 88.47862499999997,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69615616
+              }
+            ],
+            "details": {
+              "ms": 87.73258299999998,
+              "lines": 800,
+              "sha256": "80314d789999373936549ac53f0c4197fa4a1137ed68a098c94ace956cd05148",
+              "rss": 69959680
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 69.54312499999992,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70221824
+              },
+              {
+                "ms": 70.160708,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70582272
+              },
+              {
+                "ms": 71.69562499999984,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70664192
+              },
+              {
+                "ms": 70.06900000000019,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70713344
+              },
+              {
+                "ms": 68.4253749999998,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70909952
+              }
+            ],
+            "details": {
+              "ms": 65.17062499999975,
+              "lines": 800,
+              "sha256": "80314d789999373936549ac53f0c4197fa4a1137ed68a098c94ace956cd05148",
+              "rss": 70778880
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 91.04224999999997,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69844992
+              },
+              {
+                "ms": 89.67758400000002,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69861376
+              },
+              {
+                "ms": 89.12120899999991,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69795840
+              },
+              {
+                "ms": 89.3811659999999,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69894144
+              },
+              {
+                "ms": 88.18266700000004,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 69959680
+              }
+            ],
+            "details": {
+              "ms": 86.84937500000024,
+              "lines": 800,
+              "sha256": "80314d789999373936549ac53f0c4197fa4a1137ed68a098c94ace956cd05148",
+              "rss": 70057984
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 71.41112499999997,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70991872
+              },
+              {
+                "ms": 70.04141699999991,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70778880
+              },
+              {
+                "ms": 71.51041599999985,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70926336
+              },
+              {
+                "ms": 68.59812499999998,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70877184
+              },
+              {
+                "ms": 68.8036669999999,
+                "lines": 1200,
+                "sha256": "3740908a8a24a627d5bc0fca65456043d488352dedea038bd095d78a9f7a7fe9",
+                "rss": 70811648
+              }
+            ],
+            "details": {
+              "ms": 65.36191699999972,
+              "lines": 800,
+              "sha256": "80314d789999373936549ac53f0c4197fa4a1137ed68a098c94ace956cd05148",
+              "rss": 70991872
+            }
+          }
+        ]
+      },
+      {
+        "mode": "auto",
+        "combinations": [
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 105.240542,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69943296
+              },
+              {
+                "ms": 99.92045899999994,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70008832
+              },
+              {
+                "ms": 104.71062500000016,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70041600
+              },
+              {
+                "ms": 100.73483399999986,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70074368
+              },
+              {
+                "ms": 105.4863749999995,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70057984
+              }
+            ],
+            "details": {
+              "ms": 105.33554099999947,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 70090752
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 73.28179200000022,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71286784
+              },
+              {
+                "ms": 72.5147920000004,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71286784
+              },
+              {
+                "ms": 72.76091700000006,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71155712
+              },
+              {
+                "ms": 73.0634170000003,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71204864
+              },
+              {
+                "ms": 74.14137500000015,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71254016
+              }
+            ],
+            "details": {
+              "ms": 74.78199999999924,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 71663616
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 104.3064159999999,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70156288
+              },
+              {
+                "ms": 103.34375,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70402048
+              },
+              {
+                "ms": 102.9005830000001,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70221824
+              },
+              {
+                "ms": 103.88187500000004,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70205440
+              },
+              {
+                "ms": 104.2113330000002,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70205440
+              }
+            ],
+            "details": {
+              "ms": 107.94191599999976,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 70795264
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 75.05870800000002,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71319552
+              },
+              {
+                "ms": 73.06487500000003,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71614464
+              },
+              {
+                "ms": 73.76024999999981,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71712768
+              },
+              {
+                "ms": 73.00545900000043,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71385088
+              },
+              {
+                "ms": 73.41216700000041,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71401472
+              }
+            ],
+            "details": {
+              "ms": 70.66329099999984,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 71204864
+            }
+          }
+        ]
+      },
+      {
+        "mode": "text",
+        "combinations": [
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 98.18320800000038,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69730304
+              },
+              {
+                "ms": 93.18841599999996,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69746688
+              },
+              {
+                "ms": 97.70041700000002,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69763072
+              },
+              {
+                "ms": 93.80341700000008,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69779456
+              },
+              {
+                "ms": 97.83283299999948,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 69861376
+              }
+            ],
+            "details": {
+              "ms": 97.09875000000011,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 69926912
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-baseline",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 74.0727910000005,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71450624
+              },
+              {
+                "ms": 72.38358299999982,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71417856
+              },
+              {
+                "ms": 71.74562500000047,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71221248
+              },
+              {
+                "ms": 73.86833400000069,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71221248
+              },
+              {
+                "ms": 72.24095800000032,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71516160
+              }
+            ],
+            "details": {
+              "ms": 67.93745800000033,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 70778880
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 1,
+            "samples": [
+              {
+                "ms": 97.20841599999949,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70008832
+              },
+              {
+                "ms": 97.53312499999993,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70189056
+              },
+              {
+                "ms": 97.02604100000008,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70090752
+              },
+              {
+                "ms": 96.43449999999939,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70139904
+              },
+              {
+                "ms": 97.34495900000002,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 70156288
+              }
+            ],
+            "details": {
+              "ms": 97.91320799999994,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 70238208
+            }
+          },
+          {
+            "build": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/kfind-performance-final",
+            "threads": 4,
+            "samples": [
+              {
+                "ms": 72.61383399999977,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71565312
+              },
+              {
+                "ms": 72.04387499999939,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71401472
+              },
+              {
+                "ms": 73.97670900000048,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71761920
+              },
+              {
+                "ms": 72.97120799999993,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71745536
+              },
+              {
+                "ms": 73.01475000000028,
+                "lines": 1200,
+                "sha256": "396247975ff8a8f847a408bd5a0f9c15be43dc6a2824e402ee23928c823cf53a",
+                "rss": 71467008
+              }
+            ],
+            "details": {
+              "ms": 74.25912499999959,
+              "lines": 1200,
+              "sha256": "d473c36ea42a247137eadbf59d2481c9941597fa70c85baf27f1b9d58c5b3cdf",
+              "rss": 72138752
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "denseText": [
+    {
+      "input": "../structured-throughput/target/throughput/dense-1mib.md",
+      "bytes": 1048564,
+      "sha256": "059dbf1144fabed618bd960bfbdc65a4b395846ff781fab56a7f00875f732489",
+      "query": "걷다",
+      "cases": [
+        {
+          "mode": "text",
+          "transport": "file",
+          "binary": "target/kfind-performance-candidate",
+          "samples": [
+            {
+              "ms": 418.456958,
+              "rss": 68550656,
+              "userSeconds": 0.41,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 415.63929199999984,
+              "rss": 68583424,
+              "userSeconds": 0.41,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 412.617792,
+              "rss": 68419584,
+              "userSeconds": 0.41,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 414.7496249999999,
+              "rss": 68616192,
+              "userSeconds": 0.41,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 429.9559170000002,
+              "rss": 68452352,
+              "userSeconds": 0.42,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            }
+          ],
+          "detail": {
+            "rows": 23831,
+            "cores": 47662,
+            "sha256": "56c96076991169a9ca63d8d2c5ab1249283fd270bdb9d134978cb39c8ae7ddb2",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 52.09887500000059,
+            "ms": 512.0810840000004,
+            "rss": 68845568,
+            "userSeconds": 0.6,
+            "systemSeconds": 0.06
+          }
+        },
+        {
+          "mode": "text",
+          "transport": "file",
+          "binary": "target/kfind-performance-final",
+          "samples": [
+            {
+              "ms": 424.1009590000001,
+              "rss": 68943872,
+              "userSeconds": 0.42,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 425.9697080000001,
+              "rss": 68960256,
+              "userSeconds": 0.42,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 425.41379199999983,
+              "rss": 68993024,
+              "userSeconds": 0.42,
+              "systemSeconds": 0,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 437.1654590000003,
+              "rss": 68894720,
+              "userSeconds": 0.43,
+              "systemSeconds": 0.01,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            },
+            {
+              "ms": 442.1755000000003,
+              "rss": 68911104,
+              "userSeconds": 0.43,
+              "systemSeconds": 0.01,
+              "diagnostics": [],
+              "count": 23831,
+              "status": 0
+            }
+          ],
+          "detail": {
+            "rows": 23831,
+            "cores": 47662,
+            "sha256": "56c96076991169a9ca63d8d2c5ab1249283fd270bdb9d134978cb39c8ae7ddb2",
+            "diagnostics": [],
+            "status": 0
+          },
+          "jsonTiming": {
+            "firstMs": 50.37091599999985,
+            "ms": 522.8360830000001,
+            "rss": 69468160,
+            "userSeconds": 0.62,
+            "systemSeconds": 0.07
+          }
+        }
+      ]
+    }
+  ]
+}
