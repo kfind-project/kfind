@@ -5,6 +5,40 @@ use unicode_normalization::UnicodeNormalization;
 use crate::window::AnalysisWindowRef;
 use crate::{AnalysisWindowError, AnalysisWindowLimits, is_token_character};
 
+pub(super) fn terminal_object_clause(
+    text: &str,
+    token: Range<usize>,
+    limits: AnalysisWindowLimits,
+) -> Option<AnalysisWindowRef<'_>> {
+    let raw_limit = raw_search_limit(limits);
+    let right = &text[token.end..];
+    let end = right
+        .char_indices()
+        .find(|&(at, ch)| at >= raw_limit || super::hard_sentence_break(ch) || !ch.is_whitespace())
+        .map_or(right.len(), |(at, _)| at);
+    if end >= raw_limit
+        || right[end..]
+            .chars()
+            .next()
+            .is_some_and(|ch| !super::hard_sentence_break(ch))
+    {
+        return None;
+    }
+    let end = token.end + end;
+    // Local case relations cannot span this punctuation. The terminal
+    // predicate and its arguments still need to be verified in the suffix.
+    let start = text[..token.start]
+        .char_indices()
+        .rev()
+        .take_while(|&(at, ch)| end - at <= raw_limit && !super::hard_sentence_break(ch))
+        .find_map(|(at, ch)| {
+            let after = at + ch.len_utf8();
+            (matches!(ch, ',' | '，' | '、') && text[after..].starts_with(char::is_whitespace))
+                .then_some(after)
+        })?;
+    super::normalize_window(text, start..end, limits).ok()
+}
+
 pub(super) fn window(
     text: &str,
     target: Range<usize>,
