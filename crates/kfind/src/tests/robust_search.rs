@@ -873,6 +873,13 @@ fn exact_variants_report_the_full_raw_edit() {
             RecoveryRule::OeAdnominalVowelConfusion,
         ),
         (
+            "되다",
+            CoarsePos::Verb,
+            "됬습니다",
+            "됐습니다",
+            RecoveryRule::ReplaceJamo,
+        ),
+        (
             "학교",
             CoarsePos::Noun,
             "학교은",
@@ -885,6 +892,13 @@ fn exact_variants_report_the_full_raw_edit() {
             "봴",
             "뵐",
             RecoveryRule::OeAdnominalVowelConfusion,
+        ),
+        (
+            "뵈다",
+            CoarsePos::Verb,
+            "뵜다",
+            "뵀다",
+            RecoveryRule::ReplaceJamo,
         ),
         (
             "진짜",
@@ -920,6 +934,41 @@ fn exact_variants_report_the_full_raw_edit() {
         let (canon_matches, _) = matcher.find_all(canonical);
         assert_eq!(canon_matches[0].matched.span, 0..canonical.len());
         assert!(canon_matches[0].recovery.is_none());
+    }
+}
+
+#[test]
+fn oe_past_recovery_requires_the_contraction_and_a_valid_ending() {
+    let engine = test_engine();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let matcher = engine
+        .compile_robust("v:되다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for source in [
+        "됬습니다",
+        "\u{1103}\u{116c}\u{11bb}\u{1109}\u{1173}\u{11b8}\u{1102}\u{1175}\u{1103}\u{1161}",
+    ] {
+        let (hits, _) = matcher.find_all(source);
+        let [hit] = hits.as_slice() else {
+            panic!("expected one complete recovery in {source:?}, got {hits:?}");
+        };
+        assert_eq!(hit.matched.span, 0..source.len());
+        assert_eq!(hit.recovery.as_ref().unwrap().analysis_input, "됐습니다");
+    }
+    for source in ["되었다", "됐습니다"] {
+        let (hits, _) = matcher.find_all(source);
+        assert!(
+            hits.iter()
+                .any(|hit| { hit.matched.span == (0..source.len()) && hit.recovery.is_none() }),
+            "{source:?}"
+        );
+    }
+    for source in ["됬칩", "됐칩"] {
+        let (hits, _) = matcher.find_all(source);
+        assert!(hits.is_empty(), "{source:?}: {hits:?}");
     }
 }
 
