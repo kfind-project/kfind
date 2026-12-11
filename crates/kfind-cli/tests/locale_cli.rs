@@ -1,6 +1,9 @@
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+mod common;
+use common::product_stderr;
+
 fn run(locale_variables: &[(&str, &str)], arguments: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_kfind"));
     for name in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
@@ -83,10 +86,14 @@ fn explain_modes_preserve_diagnostics_and_streams() {
         assert_eq!(new.status.code(), Some(code), "{mode}");
         if code == 0 {
             assert!(String::from_utf8_lossy(&new.stdout).contains("길을 걸었다."));
-            assert!(new.stderr.is_empty(), "{mode}");
+            assert!(product_stderr(&new.stderr).is_empty(), "{mode}");
         } else {
             assert!(new.stdout.is_empty(), "{mode}");
-            assert!(!new.stderr.is_empty(), "{mode}");
+            let diagnostics = String::from_utf8(product_stderr(&new.stderr)).unwrap();
+            assert!(
+                diagnostics.starts_with("No matches."),
+                "{mode}: {diagnostics}"
+            );
         }
     }
     let incompatible = run(
@@ -124,7 +131,7 @@ fn agent_init_uses_localized_errors_and_clean_custom_output() {
 
     let custom = run(&[("LC_ALL", "C")], &["--init", "--agent", "custom"]);
     assert!(custom.status.success());
-    assert!(custom.stderr.is_empty());
+    assert!(product_stderr(&custom.stderr).is_empty());
     let stdout = String::from_utf8(custom.stdout).unwrap();
     let mut lines = stdout.lines();
     assert_eq!(lines.next(), Some("---"));
@@ -151,7 +158,7 @@ fn locale_reaches_explain_output() {
         &["--embedded", "걷다", "--explain", "query"],
     );
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stderr.is_empty());
+    assert!(product_stderr(&output.stderr).is_empty());
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("쿼리: 걷다"));
     assert!(stdout.contains("요소[0]:"));
@@ -173,5 +180,5 @@ fn closed_non_terminal_stdout_remains_a_normal_exit() {
     let output = child.wait_with_output().unwrap();
 
     assert!(output.status.success());
-    assert!(output.stderr.is_empty());
+    assert!(product_stderr(&output.stderr).is_empty());
 }

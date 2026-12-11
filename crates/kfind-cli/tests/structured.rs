@@ -6,6 +6,9 @@ use kfind_data::{
 };
 use serde_json::{Value, json};
 
+mod common;
+use common::product_stderr;
+
 #[test]
 fn markdown_text_reports_source_fragments_and_keeps_raw_literal_queries() {
     let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
@@ -96,6 +99,14 @@ fn structured_summary_counts_physical_lines_and_stops_after_a_hit() {
     let count = execute("--count", "v:검증하다");
     assert!(count.status.success());
     assert_eq!(count.stdout, b"2\n");
+    assert!(product_stderr(&count.stderr).is_empty());
+    #[cfg(feature = "structured-profile")]
+    assert!(String::from_utf8_lossy(&count.stderr).lines().any(|line| {
+        line.strip_prefix("counter AnchorHit ")
+            .and_then(|counter| counter.split_once(' '))
+            .and_then(|(calls, _)| calls.parse::<u64>().ok())
+            .is_some_and(|calls| calls > 0)
+    }));
     let quiet = execute("--quiet", "v:검증하다");
     assert!(quiet.status.success());
     assert!(quiet.stdout.is_empty());
@@ -210,8 +221,9 @@ fn raw_precise_count_keeps_recovered_matches_after_a_verification_limit() {
     assert_eq!(count.status.code(), Some(2));
     assert_eq!(count.stdout, b"1\n");
     assert_eq!(count.status, detailed.status);
-    assert_eq!(count.stderr, detailed.stderr);
-    assert!(String::from_utf8_lossy(&count.stderr).contains("verification-limit"));
+    let count_diagnostics = product_stderr(&count.stderr);
+    assert_eq!(count_diagnostics, product_stderr(&detailed.stderr));
+    assert!(String::from_utf8_lossy(&count_diagnostics).contains("verification-limit"));
     let matched: Value = serde_json::from_slice(&detailed.stdout).unwrap();
     let atom = &matched["spans"][1];
     assert_eq!(atom["recoveries"][0]["observed"], "아니다면");
