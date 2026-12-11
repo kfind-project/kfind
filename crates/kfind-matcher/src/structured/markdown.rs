@@ -170,6 +170,17 @@ pub fn reference_root_checkpoint(source: &str, workspace: usize) -> usize {
 
 #[doc(hidden)]
 pub fn delimited_html_end(opener: &str, more: bool) -> Option<&'static str> {
+    delimited_html_end_when(opener, |suffix| {
+        suffix
+            .first()
+            .map_or(!more, |byte| byte.is_ascii_whitespace() || *byte == b'>')
+    })
+}
+
+fn delimited_html_end_when(
+    opener: &str,
+    tag_boundary: impl Fn(&[u8]) -> bool,
+) -> Option<&'static str> {
     let tail = opener.strip_prefix('<')?;
     if tail.starts_with("!--") {
         return Some("-->");
@@ -197,12 +208,7 @@ pub fn delimited_html_end(opener: &str, more: bool) -> Option<&'static str> {
     .into_iter()
     .find_map(|(name, closing)| {
         let (tag, suffix) = tail.split_at_checked(name.len())?;
-        if tag.eq_ignore_ascii_case(name)
-            && suffix
-                .as_bytes()
-                .first()
-                .map_or(!more, |byte| byte.is_ascii_whitespace() || *byte == b'>')
-        {
+        if tag.eq_ignore_ascii_case(name) && tag_boundary(suffix.as_bytes()) {
             Some(closing)
         } else {
             None
@@ -492,9 +498,15 @@ pub(super) fn local_search_is_complete(
     // An open code or HTML block can consume it despite the physical blank line.
     const LABEL: &str = "kfind-region-checkpoint";
     const CHECKPOINT: &str = "[kfind-region-checkpoint]: /\n";
+    let checks_links =
+        !reference_definitions_absent && memchr::memchr(b'[', body.as_bytes()).is_some();
+    let list_may_continue = preserve_plain_lines && !rest.is_empty() && list_can_continue(rest);
     let checkpoint = if rest.is_empty() {
         if !parser_cost_fits(body, workspace) {
             return false;
+        }
+        if !checks_links {
+            return true;
         }
         None
     } else {
@@ -519,6 +531,11 @@ pub(super) fn local_search_is_complete(
         ) {
             return false;
         }
+        // Only fenced code and delimiter-terminated HTML can hide a root
+        // definition after an unindented blank-line checkpoint.
+        if !checks_links && !list_may_continue && !may_hide_reference_checkpoint(body) {
+            return true;
+        }
         Some(format!("{body}{CHECKPOINT}"))
     };
     let missing_link = Cell::new(false);
@@ -538,10 +555,7 @@ pub(super) fn local_search_is_complete(
     {
         return false;
     }
-    let list_may_continue = preserve_plain_lines && checkpoint.is_some() && list_can_continue(rest);
-    if !list_may_continue
-        && (reference_definitions_absent || memchr::memchr(b'[', body.as_bytes()).is_none())
-    {
+    if !list_may_continue && !checks_links {
         return true;
     }
     let content_end = body.trim_ascii_end().len();
@@ -564,6 +578,19 @@ pub(super) fn local_search_is_complete(
         return false;
     }
     reference_definitions_absent || !missing_link.get()
+}
+
+fn may_hide_reference_checkpoint(body: &str) -> bool {
+    let bytes = body.as_bytes();
+    memchr::memchr3_iter(b'`', b'~', b'<', bytes).any(|at| match bytes[at] {
+        b'<' => delimited_html_end_when(&body[at..], |suffix| {
+            suffix
+                .first()
+                .is_none_or(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | 0x0b))
+        })
+        .is_some(),
+        marker => bytes.get(at + 1..at + 3) == Some(&[marker, marker]),
+    })
 }
 
 fn list_can_continue(source: &str) -> bool {
@@ -986,6 +1013,36 @@ mod completion_tests {
                 ),
                 expected,
                 "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn reference_checkpoint_skips_only_blocks_that_cannot_swallow_the_definition() {
+        for (body, settled) in [
+            ("- 항목\n  이어진 문장\n\n", true),
+            ("인라인 `코드`와 <em>강조</em>\n\n", true),
+            ("<div>\n일반 HTML 블록\n\n", true),
+            ("~~~\n열린 펜스\n\n", false),
+            ("<ScRiPt>\n열린 스크립트\n\n", false),
+            ("<script\u{b}\n열린 스크립트\n\n", false),
+            ("<!DOCTYPE\n열린 선언\n\n", false),
+            ("<![CDATA[\n열린 데이터\n\n", false),
+            ("<!--\n열린 주석\n\n", false),
+            ("<?\n열린 처리 명령\n\n", false),
+        ] {
+            let source = format!("{body}다음 문단\n");
+            assert_eq!(
+                local_search_is_complete(
+                    &source,
+                    &(0..body.len()),
+                    LocalSyntax::Markdown,
+                    true,
+                    true,
+                    DEFAULT_PARSER_WORKSPACE,
+                ),
+                settled,
+                "{body:?}",
             );
         }
     }
