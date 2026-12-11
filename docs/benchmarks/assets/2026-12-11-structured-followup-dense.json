@@ -1,0 +1,108 @@
+[
+  {
+    "mib": 8,
+    "sourceBytes": 8388576,
+    "sourceSha256": "f3e93caa5dfc3bcca3bc2433db766b488ab1b0eb15fcd8703423786b422caf12",
+    "runs": {
+      "baseline": [
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 13178.147749999996,
+          "firstMs": 12971.329959000002,
+          "rss": 89407488
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12726.683666000004,
+          "firstMs": 12523.404958000006,
+          "rss": 89243648
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12750.662249999994,
+          "firstMs": 12551.161208999998,
+          "rss": 89276416
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12788.149749999997,
+          "firstMs": 12588.634374999994,
+          "rss": 88915968
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12818.462459000002,
+          "firstMs": 12627.788750000007,
+          "rss": 88915968
+        }
+      ],
+      "candidate": [
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 13340.659790999998,
+          "firstMs": 12919.582708000002,
+          "spans": 233016,
+          "rss": 89210880
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 13608.925625000003,
+          "firstMs": 13216.774959000002,
+          "spans": 233016,
+          "rss": 89128960
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12900.69524999999,
+          "firstMs": 12514.448832999988,
+          "spans": 233016,
+          "rss": 88948736
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12897.228833000001,
+          "firstMs": 12510.421624999988,
+          "spans": 233016,
+          "rss": 89145344
+        },
+        {
+          "outputBytes": 279427211,
+          "outputSha256": "c43d711b001f020db74a58e8dcfd504ca696dabcdab9928f8310e5d81b52e2d2",
+          "status": 2,
+          "diagnostic": "kfind: dense.txt: verification-limit",
+          "timeMs": 12850.613000000012,
+          "firstMs": 12464.577707999997,
+          "spans": 233016,
+          "rss": 88801280
+        }
+      ]
+    }
+  }
+]
