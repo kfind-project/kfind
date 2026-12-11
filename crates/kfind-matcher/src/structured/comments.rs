@@ -536,6 +536,13 @@ impl<'a> Comments<'a> {
     }
 
     fn next(&mut self) -> Option<Comment<'a>> {
+        let start = self.at;
+        let comment = self.next_comment();
+        profile::record(Stage::CommentScan, self.at - start);
+        comment
+    }
+
+    fn next_comment(&mut self) -> Option<Comment<'a>> {
         if self.format == InputFormat::HtmlComments {
             return self.html_comment();
         }

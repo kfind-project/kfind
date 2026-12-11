@@ -3,6 +3,8 @@ use std::ops::{ControlFlow, Range};
 
 use kfind_query::RoutedMatch;
 
+use crate::structured_profile::{self as profile, Stage};
+
 /// Discontinuous source segments of a matched atom, in UTF-8 bytes.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AtomFragments {
@@ -196,6 +198,7 @@ impl<'a> LogicalRegion<'a> {
     }
 
     pub(super) fn identity(text: &'a str, start: usize) -> Self {
+        profile::record(Stage::IdentityRegion, text.len());
         Self {
             text: Cow::Borrowed(text),
             runs: Vec::new(),
@@ -305,6 +308,7 @@ impl<'a> LogicalRegion<'a> {
 
     /// Projects a match produced by a matcher running on this region.
     pub fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
+        profile::record(Stage::ProjectedMatch, routed.matched.span.len());
         let (span, fragments) = self.project(routed.matched.span);
         routed.matched.span = span;
         let mut atoms = Vec::new();
@@ -520,6 +524,9 @@ impl<'a> LogicalRegion<'a> {
         let cover = cover_start..current.end;
         if !fragments.is_empty() {
             fragments.push(current);
+            for fragment in &fragments {
+                profile::record(Stage::ProjectedFragment, fragment.len());
+            }
         }
         (cover, fragments)
     }
@@ -547,6 +554,7 @@ impl<'a> RegionBuilder<'a> {
     }
 
     pub(super) fn source(&mut self, range: Range<usize>) {
+        profile::record(Stage::ProjectionSource, range.len());
         let mut start = range.start;
         let mut whitespace = None;
         for (offset, ch) in self.source[range.clone()].char_indices() {
@@ -645,6 +653,7 @@ impl<'a> RegionBuilder<'a> {
         self.text
             .push_str(replacement.unwrap_or(&self.source[range.clone()]));
         let end = self.text.len();
+        profile::record(Stage::ProjectionCopy, end - start);
         if verbatim
             && let Some(last) = self.runs.last_mut()
             && last.verbatim
@@ -653,6 +662,7 @@ impl<'a> RegionBuilder<'a> {
             last.source.end = range.end;
             last.logical.end = end;
         } else {
+            profile::record(Stage::SourceMapping, end - start);
             self.runs.push(SourceMapping {
                 logical: start..end,
                 source: range,
@@ -676,6 +686,7 @@ impl<'a> RegionBuilder<'a> {
         if self.runs.is_empty() {
             return ControlFlow::Continue(());
         }
+        profile::record(Stage::OwnedRegion, self.text.len());
         visit(LogicalRegion {
             text: Cow::Owned(std::mem::take(&mut self.text)),
             runs: std::mem::take(&mut self.runs),

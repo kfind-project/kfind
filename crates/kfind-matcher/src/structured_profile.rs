@@ -42,6 +42,15 @@ counters!(
     BoundaryParser,
     PresentationParser,
     BoundaryEvent,
+    ProjectionSource,
+    IdentityRegion,
+    OwnedRegion,
+    ProjectionCopy,
+    SourceMapping,
+    ProjectedMatch,
+    ProjectedFragment,
+    UnmatchedRegion,
+    CommentScan,
 );
 
 #[inline]
