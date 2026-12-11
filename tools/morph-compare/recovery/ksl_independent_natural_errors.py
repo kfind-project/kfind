@@ -86,6 +86,10 @@ def main():
     for name in ("corpus", "fixtures", "kolla"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--scan", nargs=2, metavar=("BINARY", "RESOURCES"), type=Path)
+    parser.add_argument(
+        "--policy", action="append", choices=("smart", "fuzzy", "precise", "combined"),
+        help="repeat to select policies; defaults to all four",
+    )
     args = parser.parse_args()
     cases = list(fixed_cases(args.corpus, args.fixtures, args.kolla))
     if args.scan is None:
@@ -95,6 +99,8 @@ def main():
     for case, start, original, corrected in cases:
         for policy, flags in [("smart", []), ("fuzzy", ["--fuzzy"]), ("precise", ["--precise"]),
                               ("combined", ["--fuzzy", "--precise"])]:
+            if args.policy and policy not in args.policy:
+                continue
             for variant, text, query in [
                 ("original", original, case["query"]),
                 ("corrected", corrected, case["query"]),
