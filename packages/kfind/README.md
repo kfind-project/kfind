@@ -71,6 +71,8 @@ npm exec -- kfind 'v:걷다|n:사용자' src
 `--exact`, `--broad`, `--derived`, `--max-gap`,
 `--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수
 있습니다. npm CLI는 파일을 재귀 순회하고 검색 정책에 필요한 패키지 리소스를 사용합니다.
+읽거나 디코딩할 수 없는 입력의 경로를 표준 오류에 출력하고 나머지 입력을 검색합니다.
+입력 오류가 하나라도 있으면 종료 코드는 2입니다.
 파일과 stdin에 `--encoding auto|utf-8|utf-16le|utf-16be|cp949`를 지정할 수 있으며,
 `euc-kr`와 `windows-949`는 `cp949`의 별칭입니다. 기본 `auto`는 BOM과 첫 비 ASCII 문자를
 판별하고 UTF-8을 우선합니다. 긴 ASCII 접두부 뒤의 CP949 한글도 판별합니다.

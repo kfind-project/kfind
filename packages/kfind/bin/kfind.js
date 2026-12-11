@@ -168,8 +168,14 @@ function isExcludedDirectory(root, directory) {
   return relative(root, directory).split(sep).join("/") === "site/build";
 }
 
-async function collectDirectory(root, directory, files) {
-  const entries = await readdir(directory, { withFileTypes: true });
+async function collectDirectory(root, directory, files, reportError) {
+  let entries;
+  try {
+    entries = await readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    reportError(displayPath(directory), error);
+    return;
+  }
   entries.sort((left, right) => left.name.localeCompare(right.name, "en"));
 
   for (const entry of entries) {
@@ -179,7 +185,7 @@ async function collectDirectory(root, directory, files) {
     }
     if (entry.isDirectory()) {
       if (!isExcludedDirectory(root, path)) {
-        await collectDirectory(root, path, files);
+        await collectDirectory(root, path, files, reportError);
       }
       continue;
     }
@@ -189,7 +195,7 @@ async function collectDirectory(root, directory, files) {
   }
 }
 
-async function collectSources(paths) {
+async function collectSources(paths, reportError) {
   const requested =
     paths.length > 0 ? paths : process.stdin.isTTY ? ["."] : ["-"];
   const files = new Set();
@@ -205,12 +211,18 @@ async function collectSources(paths) {
     }
 
     const absolutePath = resolve(requestedPath);
-    const metadata = await lstat(absolutePath);
+    let metadata;
+    try {
+      metadata = await lstat(absolutePath);
+    } catch (error) {
+      reportError(displayPath(absolutePath), error);
+      continue;
+    }
     if (metadata.isSymbolicLink()) {
       continue;
     }
     if (metadata.isDirectory()) {
-      await collectDirectory(absolutePath, absolutePath, files);
+      await collectDirectory(absolutePath, absolutePath, files, reportError);
     } else if (metadata.isFile()) {
       files.add(absolutePath);
     }
@@ -292,17 +304,20 @@ async function runSearch(command) {
   );
   let matchCount = 0;
   let incomplete = false;
-  function decodeText(bytes, path) {
+  function reportInputError(path, error) {
+    incomplete = true;
+    process.stderr.write(`kfind: ${path}: ${error.message}\n`);
+  }
+  async function readText(readBytes, path) {
     try {
-      const decoded = decodeInput(bytes, command.encoding);
+      const decoded = decodeInput(await readBytes(), command.encoding);
       if (decoded.text.includes("\0")) {
         process.stderr.write(`kfind: binary file skipped: ${path}\n`);
         return undefined;
       }
       return decoded;
     } catch (error) {
-      incomplete = true;
-      process.stderr.write(`kfind: ${path}: ${error.message}\n`);
+      reportInputError(path, error);
       return undefined;
     }
   }
@@ -326,9 +341,12 @@ async function runSearch(command) {
   }
 
   try {
-    const { files, stdinRequested } = await collectSources(command.paths);
+    const { files, stdinRequested } = await collectSources(
+      command.paths,
+      reportInputError,
+    );
     if (stdinRequested) {
-      const decoded = decodeText(await readStandardInput(), "<stdin>");
+      const decoded = await readText(readStandardInput, "<stdin>");
       if (decoded !== undefined) {
         const { text, encoding } = decoded;
         matchCount += writeMatches(
@@ -342,7 +360,7 @@ async function runSearch(command) {
     }
     for (const file of files) {
       const path = displayPath(file);
-      const decoded = decodeText(await readFile(file), path);
+      const decoded = await readText(() => readFile(file), path);
       if (decoded !== undefined) {
         const { text, encoding } = decoded;
         matchCount += writeMatches(
