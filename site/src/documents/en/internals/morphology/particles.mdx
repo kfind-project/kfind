@@ -14,6 +14,8 @@ Subject `이/가`, object `을/를`, and topic `은/는` inspect the host coda. 
 
 `길로` is valid, while the same path rejects `집로`. Coda checks decompose normalized Hangul syllables.
 
+Smart searches for explicit particles accept the written allomorph when the spelling leaves the pronunciation open, as in `API는` and `3은`. For paired parentheses or quotation marks, the search checks the last word inside, as in `(API)는` and `“배”는`.
+
 Vocative `아` follows a nominal with a final consonant, and `야` follows a vowel-final nominal. The returned token ranges for `거북아`, `아기야`, and `친구들아` include the vocative particle.
 
 ## Particle chains [#chains]

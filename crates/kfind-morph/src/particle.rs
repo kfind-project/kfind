@@ -81,6 +81,47 @@ impl FinalCondition {
     }
 }
 
+/// Finds the last letter or digit of a written host immediately before a direct particle.
+#[doc(hidden)]
+#[must_use]
+pub fn written_particle_host_end(mut left: &str) -> Option<char> {
+    while let Some(closing) = left.chars().next_back() {
+        let opening = match closing {
+            ')' => '(',
+            ']' => '[',
+            '}' => '{',
+            '”' => '“',
+            '’' => '‘',
+            '」' => '「',
+            '』' => '『',
+            '"' | '\'' => closing,
+            '+' | '#' | '_' => {
+                return left
+                    .trim_end_matches(['+', '#', '_'])
+                    .chars()
+                    .next_back()
+                    .filter(char::is_ascii_alphanumeric);
+            }
+            _ => return closing.is_alphanumeric().then_some(closing),
+        };
+        let before = &left[..left.len() - closing.len_utf8()];
+        let mut nested = 0;
+        let (start, _) = before.char_indices().rev().find(|&(_, ch)| {
+            if ch == opening {
+                if nested == 0 {
+                    return true;
+                }
+                nested -= 1;
+            } else if ch == closing {
+                nested += 1;
+            }
+            false
+        })?;
+        left = before[start + opening.len_utf8()..].trim_end();
+    }
+    None
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParticleAllomorph {
     pub kind: ParticleKind,

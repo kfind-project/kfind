@@ -31,7 +31,7 @@ pub use lattice::{
 };
 pub use particle::{
     FinalCondition, ParticleAllomorph, ParticleChainModel, ParticleKind, ParticleMatch,
-    ParticleRole, ParticleTransition, ParticleVerifier,
+    ParticleRole, ParticleTransition, ParticleVerifier, written_particle_host_end,
 };
 #[cfg(feature = "syntax-diagnostics")]
 pub use predicate::has_vowel_connective_surface;
