@@ -16,6 +16,8 @@ node "$repo_root/scripts/test-npm-package.cjs" \
   "$enriched_asset"
 
 node "$repo_root/scripts/test-input-encoding.mjs"
+node --unhandled-rejections=strict "$repo_root/scripts/test-npm-resource-cancellation.mjs" \
+  "$repo_root/packages/kfind/node.js"
 node "$repo_root/scripts/test-npm-cli.cjs" \
   "$repo_root/packages/kfind/bin/kfind.js"
 

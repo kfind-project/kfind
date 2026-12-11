@@ -38,6 +38,8 @@ Static assets are exported through raw subpaths and the `@kfind/kfind/assets` mo
 
 `createKfind()` returns an engine before loading search resources. In Node.js and the browser, the first morphology query prepares Full POS and enriched predicates. The query plan controls loading of component data and predicate frames. Literal searches require zero search resources. Precise results include the query's `progress.precisionProfile`, either `syntax` or `syntax-and-frames`.
 
+`engine.free()` cancels pending resource reads and query preparation. A matcher that has already been returned remains usable until `matcher.free()` is called.
+
 The [Playground](/playground) runs Auto, Raw, Text, and Comments through the common search model. Detailed evidence shows the recovery edits and their source ranges.
 
 Detailed results include distinct analyses at the same source range in `alternatives`. These can come from Auto's physical and presentation passes or from multiple completed query paths. Each analysis includes its query path, atom ranges, source fragments, and evidence.
