@@ -3,10 +3,10 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
-const [binary, data, corpusPath, fixtureDirectory] = process.argv.slice(2);
+const [binary, data, corpusPath, fixtureDirectory, manifestPath] = process.argv.slice(2);
 assert(binary && data && corpusPath && fixtureDirectory,
-  "usage: node natural-ksl-p2-holdout.mjs KFIND DATA_DIR KSL_TEST FIXTURES");
-const manifest = readFileSync(new URL("natural-ksl-p2-holdout.tsv", import.meta.url));
+  "usage: node natural-ksl-p2-holdout.mjs KFIND DATA_DIR KSL_TEST FIXTURES [MANIFEST]");
+const manifest = readFileSync(manifestPath ?? new URL("natural-ksl-p2-holdout.tsv", import.meta.url));
 const corpus = readFileSync(corpusPath);
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const norm = (sentence) => sentence.normalize("NFC").replace(/\s+/gu, "");
@@ -28,6 +28,12 @@ const source = "tools/morph-compare/recovery/";
 for (const file of readdirSync(source).filter((name) => name.endsWith(".tsv"))) {
   for (const id of readFileSync(source + file, "utf8").match(/(?:ARG|KL|KH)-[A-Za-z\d_-]+/g) ?? []) {
     excludedAuthors.add(author(id));
+  }
+}
+if (manifestPath) {
+  const previous = readFileSync(new URL("natural-ksl-p2-holdout.tsv", import.meta.url), "utf8");
+  for (const line of previous.trimEnd().split("\n").slice(1)) {
+    excludedAuthors.add(author(line.split("\t")[0]));
   }
 }
 const conllu = new Map(corpus.toString("utf8").split(/\n\n+/u).flatMap((block) => {
