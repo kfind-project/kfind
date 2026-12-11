@@ -930,6 +930,7 @@ fn recovers_the_edited_nominal_before_an_intact_copula() {
             COMPONENT_RESOURCE_SOURCE_DIGEST,
             &[
                 component_entry("포맷", "NNG"),
+                component_entry("포맷", "MM"),
                 component_entry("때문", "NNB"),
                 component_entry("대문", "NNG"),
             ],
@@ -966,6 +967,44 @@ fn recovers_the_edited_nominal_before_an_intact_copula() {
         .compile_robust("때문", &options, RobustnessPolicy::Exploratory)
         .unwrap();
     assert!(matcher.find_all("온전한 대문이에요.").0.is_empty());
+}
+
+#[test]
+fn recovers_two_jamo_in_one_syllable_with_an_exact_remaining_anchor() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("콘서트", "NNG"),
+                component_entry("박물관", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, typo, other) in [
+        ("콘서트", "고서트", "거서트"),
+        ("박물관", "파물관", "퍼물관"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let text = format!("{typo}이어서");
+        let (matches, _) = matcher.find_all(&text);
+        let [found] = matches.as_slice() else {
+            panic!("expected one nominal recovery, got {matches:?}");
+        };
+        assert_eq!(found.matched.span, 0..typo.len());
+        let evidence = found.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::ChangeTwoJamo);
+        assert_eq!(evidence.edit_cost, 2);
+        assert!(matcher.find_all(&format!("{other}이어서")).0.is_empty());
+    }
 }
 
 #[test]
