@@ -248,13 +248,19 @@ impl MorphMatcher {
                 self.plan().explicit_literal,
                 Some(diagnostics),
                 |region| {
-                    if self.visit_matches_from(
+                    #[cfg(feature = "structured-profile")]
+                    let mut had_match = false;
+                    let complete = self.visit_matches_from(
                         region.text().as_bytes(),
                         region.logical_start_at_source(view.match_start()),
                         metadata,
                         diagnostics,
                         preserve_routes,
                         |matched, mut route, alternatives| {
+                            #[cfg(feature = "structured-profile")]
+                            {
+                                had_match = true;
+                            }
                             if route.is_empty() {
                                 route.extend(0..matched.atoms.len());
                             }
@@ -268,7 +274,15 @@ impl MorphMatcher {
                                 .collect();
                             emit(hit)
                         },
-                    ) {
+                    );
+                    #[cfg(feature = "structured-profile")]
+                    if !had_match {
+                        crate::structured_profile::record(
+                            crate::structured_profile::Stage::UnmatchedRegion,
+                            region.text().len(),
+                        );
+                    }
+                    if complete {
                         ControlFlow::Continue(())
                     } else {
                         ControlFlow::Break(())

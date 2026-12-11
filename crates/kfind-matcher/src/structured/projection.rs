@@ -3,6 +3,8 @@ use std::ops::{ControlFlow, Range};
 
 use kfind_query::RoutedMatch;
 
+use crate::structured_profile::{self as profile, Stage};
+
 /// Discontinuous source segments of a matched atom, in UTF-8 bytes.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AtomFragments {
@@ -196,6 +198,7 @@ impl<'a> LogicalRegion<'a> {
     }
 
     pub(super) fn identity(text: &'a str, start: usize) -> Self {
+        profile::record(Stage::IdentityRegion, text.len());
         Self {
             text: Cow::Borrowed(text),
             runs: Vec::new(),
@@ -305,6 +308,7 @@ impl<'a> LogicalRegion<'a> {
 
     /// Projects a match produced by a matcher running on this region.
     pub fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
+        profile::record(Stage::ProjectedMatch, routed.matched.span.len());
         let (span, fragments) = self.project(routed.matched.span);
         routed.matched.span = span;
         let mut atoms = Vec::new();
@@ -520,6 +524,9 @@ impl<'a> LogicalRegion<'a> {
         let cover = cover_start..current.end;
         if !fragments.is_empty() {
             fragments.push(current);
+            for fragment in &fragments {
+                profile::record(Stage::ProjectedFragment, fragment.len());
+            }
         }
         (cover, fragments)
     }
@@ -547,28 +554,57 @@ impl<'a> RegionBuilder<'a> {
     }
 
     pub(super) fn source(&mut self, range: Range<usize>) {
+        self.source_with_gaps(range, |_, _| false);
+    }
+
+    pub(super) fn source_with_gaps(
+        &mut self,
+        range: Range<usize>,
+        mut sentence_break: impl FnMut(&str, bool) -> bool,
+    ) {
+        profile::record(Stage::ProjectionSource, range.len());
+        let text = &self.source[range.clone()];
+        let bytes = text.as_bytes();
         let mut start = range.start;
-        let mut whitespace = None;
-        for (offset, ch) in self.source[range.clone()].char_indices() {
-            let at = range.start + offset;
-            if ch.is_whitespace() {
-                whitespace.get_or_insert(at);
-            } else if let Some(space) = whitespace.take()
-                && (space == start || &self.source[space..at] != " ")
-            {
-                if start < space {
-                    self.push(start..space, None);
-                }
-                self.space(space..at);
-                start = at;
+        let mut word = 0;
+        let mut offset = 0;
+        while let Some(&byte) = bytes.get(offset) {
+            let width = whitespace_width(text, offset, byte);
+            if width == 0 {
+                offset += 1;
+                continue;
             }
+            let gap_start = offset;
+            let is_break = sentence_break(&text[word..gap_start], true);
+            offset += width;
+            while let Some(&next) = bytes.get(offset) {
+                let width = whitespace_width(text, offset, next);
+                if width == 0 {
+                    break;
+                }
+                offset += width;
+            }
+            let physical = range.start + gap_start..range.start + offset;
+            if is_break
+                || physical.start == start
+                || physical.end == range.end
+                || &text[gap_start..offset] != " "
+            {
+                if start < physical.start {
+                    self.push(start..physical.start, None);
+                }
+                if is_break {
+                    self.sentence_break(physical.clone());
+                } else {
+                    self.space(physical.clone());
+                }
+                start = physical.end;
+            }
+            word = offset;
         }
-        let end = whitespace.unwrap_or(range.end);
-        if start < end {
-            self.push(start..end, None);
-        }
-        if end < range.end {
-            self.space(end..range.end);
+        sentence_break(&text[word..], false);
+        if start < range.end {
+            self.push(start..range.end, None);
         }
     }
 
@@ -645,6 +681,7 @@ impl<'a> RegionBuilder<'a> {
         self.text
             .push_str(replacement.unwrap_or(&self.source[range.clone()]));
         let end = self.text.len();
+        profile::record(Stage::ProjectionCopy, end - start);
         if verbatim
             && let Some(last) = self.runs.last_mut()
             && last.verbatim
@@ -653,6 +690,7 @@ impl<'a> RegionBuilder<'a> {
             last.source.end = range.end;
             last.logical.end = end;
         } else {
+            profile::record(Stage::SourceMapping, end - start);
             self.runs.push(SourceMapping {
                 logical: start..end,
                 source: range,
@@ -676,10 +714,39 @@ impl<'a> RegionBuilder<'a> {
         if self.runs.is_empty() {
             return ControlFlow::Continue(());
         }
+        profile::record(Stage::OwnedRegion, self.text.len());
         visit(LogicalRegion {
             text: Cow::Owned(std::mem::take(&mut self.text)),
             runs: std::mem::take(&mut self.runs),
             identity_start: 0,
         })
+    }
+}
+
+fn whitespace_width(text: &str, offset: usize, byte: u8) -> usize {
+    match byte {
+        b' ' | b'\t'..=b'\r' => 1,
+        // Unicode White_Space outside ASCII starts with one of these UTF-8 bytes.
+        0xc2 | 0xe1 | 0xe2 | 0xe3 => text[offset..]
+            .chars()
+            .next()
+            .filter(|ch| ch.is_whitespace())
+            .map_or(0, char::len_utf8),
+        _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::whitespace_width;
+
+    #[test]
+    fn whitespace_width_agrees_with_unicode_for_every_scalar() {
+        let mut buffer = [0; 4];
+        for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+            let text = ch.encode_utf8(&mut buffer);
+            let expected = if ch.is_whitespace() { ch.len_utf8() } else { 0 };
+            assert_eq!(whitespace_width(text, 0, text.as_bytes()[0]), expected);
+        }
     }
 }

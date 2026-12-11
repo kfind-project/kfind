@@ -99,7 +99,16 @@ pub(super) fn auto_sections(
 }
 
 pub(super) fn can_restart_markdown(source: &str, hint: Option<InputFormat>) -> bool {
-    settled_markdown_start(source, hint) == Some(0)
+    let mut lexer = Comments::for_auto(source, hint);
+    while let Some(comment) = lexer.next() {
+        if !comment.ends_before_unknown_input(&lexer)
+            || hint.is_some()
+            || comment.is_unhinted_auto_comment(source)
+        {
+            return false;
+        }
+    }
+    !lexer.pending_delimiter
 }
 
 pub(super) fn settled_markdown_start(source: &str, hint: Option<InputFormat>) -> Option<usize> {
@@ -516,6 +525,16 @@ struct Comments<'a> {
     markdown_source: bool,
 }
 
+const fn delimiter_mask(bytes: &[u8]) -> u128 {
+    let mut index = 0;
+    let mut mask = 0;
+    while index < bytes.len() {
+        mask |= 1 << bytes[index];
+        index += 1;
+    }
+    mask
+}
+
 impl<'a> Comments<'a> {
     fn new(source: &'a str, format: InputFormat) -> Self {
         profile::record(Stage::CommentLexer, source.len());
@@ -536,6 +555,13 @@ impl<'a> Comments<'a> {
     }
 
     fn next(&mut self) -> Option<Comment<'a>> {
+        let start = self.at;
+        let comment = self.next_comment();
+        profile::record(Stage::CommentScan, self.at - start);
+        comment
+    }
+
+    fn next_comment(&mut self) -> Option<Comment<'a>> {
         if self.format == InputFormat::HtmlComments {
             return self.html_comment();
         }
@@ -546,6 +572,15 @@ impl<'a> Comments<'a> {
             InputFormat::HashComments => ("#", false),
             InputFormat::SqlComments => ("--", true),
             InputFormat::SemicolonComments => (";", false),
+            _ => unreachable!("comment formats have their own lexer"),
+        };
+        let delimiters = match self.format {
+            InputFormat::GenericComments => delimiter_mask(b"/#<`~'\""),
+            InputFormat::CComments => delimiter_mask(b"/R`'\""),
+            InputFormat::RustComments => delimiter_mask(b"/r'\""),
+            InputFormat::HashComments => delimiter_mask(b"#'\""),
+            InputFormat::SqlComments => delimiter_mask(b"-/$'\""),
+            InputFormat::SemicolonComments => delimiter_mask(b";|\""),
             _ => unreachable!("comment formats have their own lexer"),
         };
         while self.at < self.source.len() {
@@ -636,8 +671,6 @@ impl<'a> Comments<'a> {
                 }
                 b'\'' | b'"' | b'|' if self.quote_is_string(tail) => self.skip_quote(tail),
                 _ if self.markdown_source => {
-                    // The unhinted lexer changes state only at these ASCII
-                    // delimiters, which are also UTF-8 character boundaries.
                     let rest = &tail.as_bytes()[1..];
                     self.at += 1 + rest
                         .iter()
@@ -646,7 +679,14 @@ impl<'a> Comments<'a> {
                         })
                         .unwrap_or(rest.len());
                 }
-                _ => self.at += tail.chars().next().expect("nonempty tail").len_utf8(),
+                _ => {
+                    // The next state transition starts at an ASCII delimiter.
+                    let rest = &tail.as_bytes()[1..];
+                    self.at += 1 + rest
+                        .iter()
+                        .position(|&byte| byte.is_ascii() && delimiters & (1 << byte) != 0)
+                        .unwrap_or(rest.len());
+                }
             }
         }
         None

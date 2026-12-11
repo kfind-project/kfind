@@ -81,6 +81,8 @@ For standard morphology queries, Auto and Text use a blank line or a following p
 
 For a paragraph delimited by the Markdown parser, search checks whether the source or parser-generated text can contain a character that starts a compiled query anchor. When an anchor cannot occur, search skips building the displayed text and its source coordinates. The same parser handles paragraph boundaries and reference definitions.
 
+Search checks whitespace and sentence boundaries together when building displayed text. It borrows contiguous, unchanged source text and records a coordinate map for transformed or discontinuous text.
+
 Raw primarily pays for reading the source and scanning for anchors. Auto merges matches from rendered markup with source matches. Text maps the displayed text back to the source. Documents with global references can also incur the cost of collecting definitions and replaying the source. [Native and WASM measurements with raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-11-structured-third-pass.md)
 
 At a blank line, the search skips the boundary parse when references and list continuations are settled and no open code fence or HTML block can consume the checkpoint. When a block might absorb the blank line, the parser check uses a probe definition to verify that the line is at the document root.
