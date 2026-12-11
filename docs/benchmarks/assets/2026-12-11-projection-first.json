@@ -1,0 +1,57 @@
+{
+  "input": "/Users/seokmin/Documents/projects/kfind/target/structured-throughput/target/throughput/natural-1gib.txt",
+  "scope": "auto",
+  "query": "걷다",
+  "builds": [
+    {
+      "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-pass/target/third-pass-combined-build/release/kfind",
+      "samples": [
+        {
+          "firstMs": 2557.789917000001,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2540.5235840000005,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2526.362792,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2566.452125,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2488.504334000001,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        }
+      ]
+    },
+    {
+      "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-projection-competition/target/kfind-projection-final-trial",
+      "samples": [
+        {
+          "firstMs": 2625.7993749999996,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2504.888000000001,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2493.2631250000013,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2470.705833,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2480.8692919999994,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        }
+      ]
+    }
+  ]
+}
