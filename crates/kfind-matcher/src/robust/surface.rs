@@ -110,7 +110,7 @@ impl SurfaceBranch {
                     .and_then(|(observed, expected)| {
                         jamo_difference(observed, expected).or_else(|| {
                             // The exact syllables outside the edit constrain a two-jamo repair.
-                            (self.canonical.len() >= 3 * NFC_HANGUL_SYLLABLE_BYTES
+                            (self.seed().len() >= 2 * NFC_HANGUL_SYLLABLE_BYTES
                                 && two_jamo_difference(observed, expected))
                             .then_some(RecoveryRule::ChangeTwoJamo)
                         })

@@ -827,6 +827,21 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
+                                    if rule == RecoveryRule::ChangeTwoJamo
+                                        && self.component.is_none()
+                                    {
+                                        if observe_status(hit.span.start) {
+                                            status =
+                                                status.max(RecoverySearchStatus::MissingResource);
+                                        }
+                                        site.record_window(
+                                            RecoveryTraceStage::MissingComponent,
+                                            rule,
+                                            &window,
+                                            edit,
+                                        );
+                                        return;
+                                    }
                                     let source_competitor = has_source_competitor();
                                     let copula_boundary = !source_competitor
                                         && CHECK_SOURCE
