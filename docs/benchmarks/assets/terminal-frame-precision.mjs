@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
-const [baseline, candidate, resources] = process.argv.slice(2);
+const [baseline, candidate, resources, contract = "historical"] = process.argv.slice(2);
 assert(baseline && candidate && resources,
-  "usage: node terminal-frame-precision.mjs BASELINE CANDIDATE RESOURCE_DIR");
+  "usage: node terminal-frame-precision.mjs BASELINE CANDIDATE RESOURCE_DIR [historical|same-contract]");
+assert(["historical", "same-contract"].includes(contract));
 const target = "특정했다";
 const sentences = [
   "검사관이 장비에서 고장이 난 부위를 특정했다.",
@@ -52,7 +53,7 @@ for (const sentence of sentences) {
         const expected = query.startsWith("v:")
           ? [{ core: [start, coreEnd], token: [start, end], surface }]
           : [];
-        if (cases <= 128) assert.deepEqual(before, after);
+        if (contract === "same-contract" || cases <= 128) assert.deepEqual(before, after);
         else assert.match(before.diagnostic, /verification-limit/u);
         assert.equal(after.diagnostic, "");
         assert.deepEqual(after.hits, expected);
