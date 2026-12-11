@@ -60,6 +60,8 @@ const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 
 일치 좌표는 UTF-16 코드 단위이며 `String.prototype.slice`에 바로 사용할 수 있습니다.
 직접 리소스를 조립하거나 개별 분석을 조사하는 바인딩은 `@kfind/kfind/expert`에서 제공합니다.
+Node.js CommonJS에서는 `await import("@kfind/kfind")`로 기본 API를 가져오거나
+`require("@kfind/kfind/expert")`로 리소스 바인딩을 가져옵니다.
 
 패키지는 Node.js 20 이상에서 `kfind` 실행 파일도 제공합니다.
 

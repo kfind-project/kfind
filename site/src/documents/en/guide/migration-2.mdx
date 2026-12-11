@@ -13,6 +13,13 @@ printf '(괄호)\n' | kfind --literal '('
 
 Use `createKfind()` in Node.js and the browser. Prepare repeated queries for synchronous search with `await engine.compile(query, options)`. Rust applies the same policies through `Engine::search` and `Engine::compile`.
 
+Replace the 1.1.0 call `new Kfind().compile(query).findAll(text)` with
+`await createKfind()`, `await engine.compile(query)`, and `matcher.search(text).matches`.
+Use a `v:` query tag for `pos: 'verb'`, `mode: 'exact'` for `boundary: 'token'`,
+`mode: 'broad'` for `boundary: 'any'`, and `derived: true` for `expand: 'derivation'`.
+In Node.js CommonJS, use `await import('@kfind/kfind')` inside an async function.
+Use `require('@kfind/kfind/expert')` to configure resources directly.
+
 ```javascript
 import { createKfind } from '@kfind/kfind';
 
@@ -28,6 +35,10 @@ try {
 ## Package and resources [#resources]
 
 `@kfind/kfind` provides the JavaScript API and npm CLI. Use the same release of the native binary and its external assets. Check the native installation with `kfind --version` and `kfind --check-data`. Browser bundlers can use the resource URLs from `@kfind/kfind/assets`.
+
+Replace CLI `--pos verb` with a `v:` query tag, `--boundary token` with `--exact`,
+`--boundary any` with `--broad`, and `--expand derivation` with `--derived`.
+Unquoted parentheses group query terms. Use `--literal '('` to search for a literal parenthesis.
 
 [Resource profiles](/reference/resources) · [Rust API](/reference/rust) · [JavaScript API](/reference/javascript)
 

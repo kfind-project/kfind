@@ -40,15 +40,15 @@ Explicit particle search checks whether the preceding part of a token is exclusi
 
 ### Input recovery and range projection [#recovery]
 
-Exploratory runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
+Fuzzy runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
 
 A verified negative connective followed immediately on the same line by a compatible negative auxiliary supplies competing evidence for the unedited construction.
 
-Exploratory verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
+Fuzzy verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
 
-For past forms created by the contraction of `ㅚ + -었-`, Exploratory can verify a spelling that keeps the stem vowel in the contracted syllable. The query `v:되다` analyzes `됬습니다` as `됐습니다` and returns the original span.
+For past forms created by the contraction of `ㅚ + -었-`, Fuzzy can verify a spelling that keeps the stem vowel in the contracted syllable. The query `v:되다` analyzes `됬습니다` as `됐습니다` and returns the original span.
 
-For the Chungcheong regional ending `-유`, Exploratory checks the predicate inflection with its standard counterpart `-요`. `v:자라다` returns the source token `자라지유` with evidence for the ending repair.
+For the Chungcheong regional ending `-유`, Fuzzy checks the predicate inflection with its standard counterpart `-요`. `v:자라다` returns the source token `자라지유` with evidence for the ending repair.
 
 Jamo recovery counts the two consonants in a final cluster individually. The final consonants in `잇습니다` and `있습니다` differ by one jamo. Changing either to the `ㄺ` in `읽습니다` takes more than one edit.
 
@@ -59,7 +59,7 @@ Core and token ranges are projected back through the edit and normalization. An 
 <TechnicalList
   kind="recovery"
   labels={[
-    'Exploratory finds an internal space in the local window',
+    'Fuzzy finds an internal space in the local window',
     'Remove the space and verify noun and particle with Smart',
     'Project core and token back over the original space',
   ]}
