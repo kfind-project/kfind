@@ -977,6 +977,7 @@ fn recovers_two_jamo_in_one_syllable_with_an_exact_remaining_anchor() {
             &[
                 component_entry("콘서트", "NNG"),
                 component_entry("박물관", "NNG"),
+                component_entry("아버지", "NNG"),
             ],
         )
         .unwrap(),
@@ -990,6 +991,7 @@ fn recovers_two_jamo_in_one_syllable_with_an_exact_remaining_anchor() {
     for (query, typo, other) in [
         ("콘서트", "고서트", "거서트"),
         ("박물관", "파물관", "퍼물관"),
+        ("아버지", "아파지", "압뿌지"),
     ] {
         let matcher = engine
             .compile_robust(query, &options, RobustnessPolicy::Exploratory)
@@ -1004,6 +1006,84 @@ fn recovers_two_jamo_in_one_syllable_with_an_exact_remaining_anchor() {
         assert_eq!(evidence.rule, RecoveryRule::ChangeTwoJamo);
         assert_eq!(evidence.edit_cost, 2);
         assert!(matcher.find_all(&format!("{other}이어서")).0.is_empty());
+    }
+}
+
+#[test]
+fn short_jamo_recovery_checks_original_words_and_keeps_the_particle_span() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[component_entry("별", "NNG"), component_entry("불", "NNG")],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let matcher = engine
+        .compile_robust("n:별", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (word, typo) in [("볠은", "볠"), ("볠은", "볠")] {
+        let input = format!("🙂 {word} 보인다.");
+        let (matches, _) = matcher.find_all(&input);
+        let [hit] = matches.as_slice() else {
+            panic!("expected one recovery for {input:?}, got {matches:?}");
+        };
+        assert_eq!(&input[hit.matched.span.clone()], word);
+        let evidence = hit.recovery.as_ref().unwrap();
+        assert_eq!(&input[evidence.raw_edit.clone()], typo);
+        assert_eq!(evidence.analysis_input, "별은");
+    }
+    assert!(matcher.find_all("불은 뜨겁다.").0.is_empty());
+}
+
+#[test]
+fn compound_surface_edits_are_verified_as_complete_words() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("치즈덮밥", "NNG"),
+                component_entry("비빔밥", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    for (query, token, corrected, rule) in [
+        (
+            "n:치즈덮밥",
+            "치스덥밥을",
+            "치즈덮밥을",
+            RecoveryRule::ChangeTwoJamo,
+        ),
+        (
+            "n:비빔밥",
+            "빔밥을",
+            "비빔밥을",
+            RecoveryRule::InsertSyllable,
+        ),
+    ] {
+        let matcher = engine
+            .compile_robust(
+                query,
+                &CompileOptions::default(),
+                RobustnessPolicy::Exploratory,
+            )
+            .unwrap();
+        let input = format!("{token} 먹었다.");
+        let (matches, _) = matcher.find_all(&input);
+        let [hit] = matches.as_slice() else {
+            panic!("expected one recovery for {input:?}, got {matches:?}");
+        };
+        assert_eq!(&input[hit.matched.span.clone()], token);
+        let evidence = hit.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, rule);
+        assert_eq!(evidence.analysis_input, corrected);
+        assert!(matcher.find_all(&format!("준{token} 먹었다.")).0.is_empty());
     }
 }
 

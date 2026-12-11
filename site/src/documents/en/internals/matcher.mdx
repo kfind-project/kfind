@@ -14,6 +14,8 @@ Only a bounded window in which the core can begin and end is inspected around a 
 
 The structural verifier consults the compact index only when a whole-token analysis is required.
 
+Input recovery locates candidates through exact fragments and sends the jamo-edited token through standard morphological verification. For one-syllable lexical items, query preparation generates variants one jamo away and search checks the source for independent words and valid inflections.
+
 ## Match selection [#match-selection]
 
 When several programs succeed at one start, the completed-token length and deterministic program keys produce non-overlapping results while preserving all origins.

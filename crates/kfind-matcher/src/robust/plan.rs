@@ -25,6 +25,7 @@ pub(super) enum RecoveryBranch {
     BoundaryEdit,
     ParticleTail,
     Edit(ExactEdit),
+    ShortJamo { canonical: char, rule: RecoveryRule },
     WholeTransposition(Box<str>),
     AspiratedEnding(char),
     Local(SurfaceBranch),
@@ -43,6 +44,7 @@ pub(super) struct RobustPlan {
     pub(super) limited: bool,
     pub(super) predicate_ending_variants: bool,
     pub(super) whole_transpositions: bool,
+    pub(super) short_jamo: bool,
     pub(super) particle_keys: Vec<(usize, super::dubeolsik::Keys)>,
 }
 
@@ -54,7 +56,10 @@ struct BranchRegistry {
 }
 
 impl RobustPlan {
-    pub(super) fn compile(plan: &QueryPlan) -> Result<Option<Self>, AnchorBuildError> {
+    pub(super) fn compile(
+        plan: &QueryPlan,
+        component_available: bool,
+    ) -> Result<Option<Self>, AnchorBuildError> {
         let [atom] = plan.atoms.as_slice() else {
             return Ok(None);
         };
@@ -75,6 +80,7 @@ impl RobustPlan {
             include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
+        let mut short_jamo = false;
         let predicate_ending_variants = atom
             .analyses
             .iter()
@@ -83,6 +89,7 @@ impl RobustPlan {
             let mut surfaces = BTreeSet::new();
             let mut nominal_surfaces = BTreeSet::new();
             let mut aspirated_stems = BTreeSet::new();
+            let mut short_lexical = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
@@ -114,6 +121,26 @@ impl RobustPlan {
                         limited = true;
                         break;
                     }
+                }
+                if component_available
+                    && anchor.len() == '가'.len_utf8()
+                    && matches!(
+                        program.consumption,
+                        CandidateConsumption::Anchor
+                            | CandidateConsumption::NominalParticleChain { .. }
+                    )
+                    && program.origins.iter().any(|origin| {
+                        matches!(
+                            atom.analyses[usize::from(origin.analysis_index)].coarse_pos,
+                            CoarsePos::Noun
+                                | CoarsePos::Pronoun
+                                | CoarsePos::Numeral
+                                | CoarsePos::Adverb
+                                | CoarsePos::Determiner
+                        )
+                    })
+                {
+                    short_lexical.extend(anchor.chars());
                 }
                 if matches!(
                     program.consumption,
@@ -216,6 +243,21 @@ impl RobustPlan {
                     }
                 }
             }
+            if !limited {
+                for canonical in short_lexical {
+                    if !super::surface::single_jamo_neighbors(canonical, |observed, rule| {
+                        let added = registry.add_surface(
+                            observed.encode_utf8(&mut [0; 4]),
+                            RecoveryBranch::ShortJamo { canonical, rule },
+                        );
+                        short_jamo |= added;
+                        added
+                    }) {
+                        limited = true;
+                        break;
+                    }
+                }
+            }
         }
         let (keys, branches): (Vec<_>, Vec<_>) = registry.entries.into_iter().unzip();
         let whole_transpositions = branches
@@ -258,6 +300,7 @@ impl RobustPlan {
             limited,
             predicate_ending_variants,
             whole_transpositions,
+            short_jamo,
             particle_keys,
         }))
     }
