@@ -1001,6 +1001,7 @@ fn parse_pos(value: &str) -> Result<CoarsePos> {
         "adjective" => CoarsePos::Adjective,
         "determiner" => CoarsePos::Determiner,
         "adverb" => CoarsePos::Adverb,
+        "particle" => CoarsePos::Particle,
         other => bail!("unsupported POS {other:?}"),
     })
 }

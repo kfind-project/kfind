@@ -4,7 +4,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const [binary, resources, checkout, fixture] = process.argv.slice(2).map(path => resolve(path));
+const [binary, resources, checkout, fixture] = process.argv.slice(2, 6).map(path => resolve(path));
+const policies = [["smart", []], ["fuzzy", ["--fuzzy"]]];
+if (process.argv[6] === "--all-policies") {
+  policies.push(["precise", ["--precise"]], ["combined", ["--fuzzy", "--precise"]]);
+}
 assert(checkout, "usage: node es-toolkit-natural-errors.mjs KFIND RESOURCES CHECKOUT [FIXTURE]");
 const cases = readFileSync(fixture ?? new URL("es-toolkit-natural-errors.jsonl", import.meta.url), "utf8")
   .trim().split("\n").map(line => JSON.parse(line));
@@ -22,9 +26,8 @@ function readVariant(test, variant) {
   return source;
 }
 
-function match(source, query, policy) {
-  const args = ["--raw", "--json", "--no-pager", "--data-dir", resources];
-  if (policy === "fuzzy") args.push("--fuzzy");
+function match(source, query, flags) {
+  const args = ["--raw", "--json", "--no-pager", "--data-dir", resources, ...flags];
   const run = spawnSync(binary, [...args, "--", query, "-"], { input: source, encoding: "utf8" });
   assert.ifError(run.error);
   assert([0, 1].includes(run.status), run.stderr);
@@ -47,15 +50,19 @@ for (const test of cases) {
   const after = readVariant(test, "after");
   const [start, end] = test.before.token;
   const bytes = Buffer.from(before);
-  assert.equal(bytes.subarray(0, start).toString() + test.after.word
-    + bytes.subarray(end).toString(), after);
-  for (const policy of ["smart", "fuzzy"]) {
+  let changed = Buffer.concat([bytes.subarray(0, start), Buffer.from(test.after.word), bytes.subarray(end)]);
+  for (const { range: [from, to], old, replacement } of test.other_edits ?? []) {
+    assert.equal(changed.subarray(from, to).toString(), old);
+    changed = Buffer.concat([changed.subarray(0, from), Buffer.from(replacement), changed.subarray(to)]);
+  }
+  assert.equal(changed.toString(), after);
+  for (const [policy, flags] of policies) {
     for (const [variant, text] of [["before", before], ["after", after], ["negative", before]]) {
       const query = variant === "negative" ? test.negative : test.query;
       const intended = variant === "negative" ? null : test[variant];
       console.log(JSON.stringify({ commit: test.commit, genre: test.genre, file: test.file,
         policy, variant, query, scope: test.scope, gold: intended?.[test.scope] ?? null,
-        matches: match(text, query, policy) }));
+        matches: match(text, query, flags) }));
     }
   }
 }
