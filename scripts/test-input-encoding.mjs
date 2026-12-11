@@ -110,4 +110,26 @@ for (const encoding of ["utf-16le", "utf-16be"]) {
   const afterBoundary = encoded.subarray(0, 16 * 1024 * 1024 + 1);
   assert.throws(() => decodeInput(afterBoundary), new RegExp(encoding, "u"));
 }
+const decoder = globalThis.TextDecoder;
+const capacityError = Object.assign(new Error("Cannot create a longer string"), {
+  code: "ERR_STRING_TOO_LONG",
+});
+try {
+  // Reproduce the runtime error without allocating a maximum-length string in CI.
+  globalThis.TextDecoder = class extends decoder {
+    decode() {
+      throw capacityError;
+    }
+  };
+  assert.throws(
+    () => decodeInput(Buffer.from("UTF-8"), "utf-8"),
+    (error) => error === capacityError,
+  );
+} finally {
+  globalThis.TextDecoder = decoder;
+}
+assert.throws(
+  () => decodeInput(Buffer.from([0x80]), "utf-8"),
+  /올바르지 않은 utf-8/u,
+);
 console.log("입력 인코딩 검증 통과");
