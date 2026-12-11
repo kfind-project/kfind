@@ -33,6 +33,23 @@ try {
   assert.match(text.stdout, /input\.txt:1:7:걸어/);
   assert.match(text.stdout, /nested\/other\.txt:1:1:걷지/);
 
+  const missingSource = execute(
+    [
+      "--literal",
+      "걸어",
+      path.join(fixtureDirectory, "missing.txt"),
+      path.join(fixtureDirectory, "input.txt"),
+      "-",
+    ],
+    { input: "다시 걸어\n" },
+  );
+  assert.equal(missingSource.status, 2, missingSource.stderr);
+  assert.match(missingSource.stderr, /missing\.txt/);
+  assert.match(
+    missingSource.stdout,
+    /^<stdin>:1:4:걸어\r?\n.*input\.txt:1:7:걸어\r?\n$/,
+  );
+
   const json = execute([
     "--json",
     "v:걷다",

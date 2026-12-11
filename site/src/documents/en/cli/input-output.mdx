@@ -7,6 +7,7 @@
 The native CLI accepts paths, directories, and stdin. It applies ignore rules and scans files in parallel. `-` explicitly selects stdin.
 
 The npm CLI walks directories in a deterministic order and skips symbolic links. With no path, it selects the current directory on a TTY and stdin on a pipe.
+If an input cannot be read, the CLI reports its path and searches the remaining inputs.
 
 ## Encoding [#encoding]
 
