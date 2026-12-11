@@ -132,6 +132,13 @@ class NpmPublishTest(unittest.TestCase):
         self.assertIn("Waiting for @kfind/contextual", result.stdout)
         self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
 
+    def test_registered_placeholder_can_publish_stable_and_rerun(self):
+        # A staged bootstrap has a packument with an empty dist-tag map and no 2.0.0.
+        for _ in range(2):
+            result = self.run_publish(NEW_PACKAGE="false")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
+
     def test_partial_publish_can_resume_using_immutable_tarballs(self):
         result = self.run_publish(prerelease=True, FAIL_PUBLISH="@kfind/contextual")
         self.assertNotEqual(result.returncode, 0)
