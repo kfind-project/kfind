@@ -20,11 +20,13 @@ fuzz_target!(|data: &[u8]| {
     let channel_capacity = data.get(2).map_or(1, |byte| usize::from(byte % 4));
     let capture_records = data.get(3).is_none_or(|byte| byte & 1 == 0);
     let bytes = &data[data.len().min(4)..];
-    let input = if let Some(variation) = bytes.strip_prefix(b"structured:") {
+    let variation = bytes.strip_prefix(b"structured:");
+    let input = if let Some(variation) = variation {
         Cow::Owned(structured_document(variation))
     } else {
         Cow::Borrowed(bytes)
     };
+    let memory = variation.map(|_| 1536 * 1024);
 
     let unspecified = execute(
         &input,
@@ -32,6 +34,7 @@ fuzz_target!(|data: &[u8]| {
         after_context,
         channel_capacity,
         capture_records,
+        memory,
         ResultOrder::Unspecified,
     );
     let ordered = execute(
@@ -40,6 +43,7 @@ fuzz_target!(|data: &[u8]| {
         after_context,
         channel_capacity,
         capture_records,
+        memory,
         ResultOrder::Path,
     );
 
@@ -95,7 +99,8 @@ fuzz_target!(|data: &[u8]| {
 });
 
 fn structured_document(variation: &[u8]) -> Vec<u8> {
-    const DECODER_REGION: usize = 16 * 1024 * 1024;
+    // Exceed the decoder portion of the structured run's workspace.
+    const REFERENCE_DISTANCE: usize = 256 * 1024;
     let layout = variation.first().copied().unwrap_or_default();
     let shift = variation.get(1).map_or(0, |&byte| usize::from(byte));
     let newline = if layout & 1 == 0 { "\n" } else { "\r\n" };
@@ -114,7 +119,7 @@ fn structured_document(variation: &[u8]) -> Vec<u8> {
     ];
     let body = varied[usize::from((layout >> 2) & 3)];
     let paragraph = format!("{body}{newline}{newline}");
-    source.push_str(&paragraph.repeat(DECODER_REGION / paragraph.len() + 2));
+    source.push_str(&paragraph.repeat(REFERENCE_DISTANCE / paragraph.len() + 2));
     source.push_str(&format!(
         "[{label}]: /guide{newline}[**걸**][{label}]었다.{newline}"
     ));
@@ -127,6 +132,7 @@ fn execute(
     after_context: usize,
     channel_capacity: usize,
     capture_records: bool,
+    memory: Option<usize>,
     order: ResultOrder,
 ) -> (SearchSummary, Vec<SearchEvent>) {
     let config = SearchConfig {
@@ -145,6 +151,7 @@ fn execute(
         execution: ExecutionOptions {
             order,
             channel_capacity,
+            work_memory_bytes: memory.unwrap_or(ExecutionOptions::default().work_memory_bytes),
             ..ExecutionOptions::default()
         },
     };
