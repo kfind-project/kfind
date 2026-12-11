@@ -108,12 +108,9 @@ impl SurfaceBranch {
                     .filter(|&c| is_hangul_syllable(c))
                     .zip(replacement.chars().next())
                     .and_then(|(observed, expected)| {
-                        jamo_difference(observed, expected).or_else(|| {
-                            // The exact syllables outside the edit constrain a two-jamo repair.
-                            (self.seed().len() >= 2 * NFC_HANGUL_SYLLABLE_BYTES
-                                && two_jamo_difference(observed, expected))
-                            .then_some(RecoveryRule::ChangeTwoJamo)
-                        })
+                        // The exact syllables outside the edit constrain a two-jamo repair.
+                        let allow_two = self.seed().len() >= 2 * NFC_HANGUL_SYLLABLE_BYTES;
+                        jamo_difference(observed, expected, allow_two)
                     }),
                 (SurfaceEdit::Syllable, 2)
                     if raw.strip_prefix(replacement) == Some(replacement) =>
@@ -162,17 +159,21 @@ impl SurfaceBranch {
     }
 }
 
-fn jamo_difference(observed: char, canonical: char) -> Option<RecoveryRule> {
-    let raw = hangul_components(observed);
-    let expected = hangul_components(canonical);
-    if raw.iter().zip(expected).filter(|(a, b)| **a != *b).count() != 1 {
+fn jamo_difference(observed: char, canonical: char, allow_two: bool) -> Option<RecoveryRule> {
+    let [onset, vowel, raw] = hangul_components(observed);
+    let [expected_onset, expected_vowel, expected] = hangul_components(canonical);
+    let leading = usize::from(onset != expected_onset) + usize::from(vowel != expected_vowel);
+    if raw == expected {
+        return match leading {
+            1 => Some(RecoveryRule::ReplaceJamo),
+            2 if allow_two => Some(RecoveryRule::ChangeTwoJamo),
+            _ => None,
+        };
+    }
+    if leading > usize::from(allow_two) {
         return None;
     }
-    let (raw, expected) = (raw[2], expected[2]);
-    if raw == expected {
-        return Some(RecoveryRule::ReplaceJamo);
-    }
-    match (final_cluster(raw), final_cluster(expected)) {
+    let final_edit = match (final_cluster(raw), final_cluster(expected)) {
         (Some([left, right]), Some([other_left, other_right]))
             if left == other_left || right == other_right =>
         {
@@ -186,22 +187,12 @@ fn jamo_difference(observed: char, canonical: char) -> Option<RecoveryRule> {
             _ => RecoveryRule::ReplaceJamo,
         }),
         _ => None,
-    }
-}
-
-fn two_jamo_difference(observed: char, canonical: char) -> bool {
-    let [onset, vowel, coda] = hangul_components(observed);
-    let [expected_onset, expected_vowel, expected_coda] = hangul_components(canonical);
-    let leading = usize::from(onset != expected_onset) + usize::from(vowel != expected_vowel);
-    let trailing = match (final_cluster(coda), final_cluster(expected_coda)) {
-        _ if coda == expected_coda => 0,
-        (None, None) => 1,
-        (Some([a, b]), Some([x, y])) if a == x || b == y => 1,
-        (Some(cluster), None) if cluster.contains(&expected_coda) => 1,
-        (None, Some(cluster)) if cluster.contains(&coda) => 1,
-        _ => 2,
     };
-    leading + trailing == 2
+    match (leading, final_edit) {
+        (0, Some(rule)) => Some(rule),
+        (0, None) | (1, Some(_)) if allow_two => Some(RecoveryRule::ChangeTwoJamo),
+        _ => None,
+    }
 }
 
 pub(super) fn final_cluster(coda: char) -> Option<[char; 2]> {
@@ -265,7 +256,7 @@ mod tests {
             ('잇', '읽', None),
             ('이', '읽', None),
         ] {
-            assert_eq!(jamo_difference(observed, expected), rule);
+            assert_eq!(jamo_difference(observed, expected, false), rule);
         }
     }
 }
