@@ -437,8 +437,7 @@ pub(super) fn is_hangul_syllable(character: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kfind_morph::{LexiconQueryAnalyzer, Lexicons};
-    use kfind_query::{CompileOptions, compile_query};
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
 
     #[test]
     fn optional_syllable_neighbors_preserve_recovery_under_the_existing_memory_budget() {
