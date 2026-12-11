@@ -5272,12 +5272,11 @@ fn smart_direct_particles_check_written_hosts_and_keep_original_offsets() {
             (host.nfd().collect(), particle.nfd().collect()),
         ] {
             let input = format!("{host}{particle}");
-            let spans: Vec<_> = matcher
-                .find_all_with_meta(input.as_bytes())
-                .into_iter()
-                .map(|matched| matched.span)
-                .collect();
-            assert_eq!(spans, [host.len()..input.len()], "{query} {input}");
+            let matches = matcher.find_all_with_meta(input.as_bytes());
+            let [matched] = matches.as_slice() else {
+                panic!("expected one particle for {query} {input}, got {matches:?}");
+            };
+            assert_eq!(matched.span, host.len()..input.len(), "{query} {input}");
         }
     }
     let topic = compile("j:는", options);
