@@ -31,6 +31,7 @@ Native JSON의 `input_encoding`과 npm의 `inputEncoding`은 판별한 입력 �
 ## npm CLI [#npm-cli]
 
 npm CLI는 디코딩한 파일이나 stdin을 문자열로 WASM에 전달합니다. 대형 UTF-16 입력은 같은 디코더에 여러 청크로 전달해 경계에서 나뉜 서로게이트 쌍을 보존합니다. 입력 버퍼, JavaScript 문자열, WASM 검색 공간과 반환 결과의 크기에 따라 메모리 사용량이 달라집니다.
+디코딩한 문자열이 Node.js의 문자열 크기 한도를 넘으면 해당 한도 오류와 종료 코드 2를 반환합니다.
 
 npm CLI의 텍스트 좌표는 1부터 시작하는 물리적 행과 UTF-16 column입니다. `--json` record는 path, line, column, start, end, surface, atoms, inputEncoding과 offsetUnit을 포함합니다.
 

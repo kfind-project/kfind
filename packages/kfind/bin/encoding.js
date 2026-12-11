@@ -27,7 +27,7 @@ function decode(bytes, encoding) {
   if (encoding === "cp949") {
     const text = iconv.decode(bytes, "cp949");
     if (text.includes("\ufffd")) {
-      throw new Error("CP949에 대응하지 않는 입력 바이트입니다.");
+      throw new Error("올바르지 않은 cp949 입력입니다.");
     }
     return text;
   }
@@ -106,7 +106,8 @@ export function decodeInput(bytes, requested = "auto") {
   const encoding = requested === "auto" ? (bom ?? detect(bytes)) : requested;
   try {
     return { text: decode(bytes, encoding), encoding };
-  } catch {
+  } catch (error) {
+    if (error?.code !== "ERR_ENCODING_INVALID_ENCODED_DATA") throw error;
     throw new Error(`올바르지 않은 ${encoding} 입력입니다.`);
   }
 }

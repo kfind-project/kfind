@@ -298,6 +298,7 @@ CP949와 UTF-16의 Unicode 변환은 같은 입력 어댑터에서 수행한다.
 KS X 1001 문자와 Windows CP949 확장 한글을 지원하며 세 문자 집합이 동일하다는 뜻은 아니다.
 npm은 `iconv-lite`의 CP949 디코더를 사용한다. CP949에 없는 대체 문자가 생성되면
 입력 오류를 반환한다. UTF-8과 UTF-16은 strict `TextDecoder`로 검증한다.
+디코딩한 문자열이 Node.js의 문자열 크기 한도를 초과하면 해당 한도 오류를 반환한다.
 
 `auto`는 UTF-8·UTF-16 LE·BE BOM을 먼저 판별한다. BOM 없는 입력은 ASCII 구간에서
 판별을 유보하고 첫 비 ASCII 문자의 최대 4바이트를 검사한다. UTF-8로 유효한
