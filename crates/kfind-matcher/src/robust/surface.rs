@@ -1,9 +1,9 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use kfind_data::ComponentResource;
+use kfind_data::{ComponentPos, ComponentResource};
 use kfind_morph::{ConstraintResolver, verify_copula_surface_after_nominal};
-use unicode_normalization::char::decompose_canonical;
+use unicode_normalization::char::{compose, decompose_canonical};
 
 use super::RecoveryRule;
 use super::dubeolsik::Keys;
@@ -16,6 +16,21 @@ pub(super) fn has_standard_source_form(resolver: &ConstraintResolver, text: &str
         || resolver.has_nominal_with_optional_particles(text)
         || resolver.has_explicit_copula_after_nominal(text)
         || resolver.has_reduced_copula_after_nominal(text)
+}
+
+pub(super) fn has_uninflected_competitor(resource: &ComponentResource, text: &str) -> bool {
+    let mut found = false;
+    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
+        if length == text.len() {
+            found = positions.iter().any(|position| {
+                matches!(
+                    *position,
+                    ComponentPos::MM | ComponentPos::MAG | ComponentPos::MAJ | ComponentPos::IC
+                )
+            });
+        }
+    });
+    found
 }
 
 pub(super) fn trailing_compatibility_jamo(text: &str) -> Option<Range<usize>> {
@@ -109,7 +124,8 @@ impl SurfaceBranch {
                     .zip(replacement.chars().next())
                     .and_then(|(observed, expected)| {
                         // The exact syllables outside the edit constrain a two-jamo repair.
-                        let allow_two = self.seed().len() >= 2 * NFC_HANGUL_SYLLABLE_BYTES;
+                        let fixed_bytes = self.canonical.len() - replacement.len();
+                        let allow_two = fixed_bytes >= 2 * NFC_HANGUL_SYLLABLE_BYTES;
                         jamo_difference(observed, expected, allow_two)
                     }),
                 (SurfaceEdit::Syllable, 2)
@@ -124,15 +140,29 @@ impl SurfaceBranch {
                 .then_some(RecoveryRule::TransposeAdjacentSyllables),
                 _ => None,
             };
-            if let Some(rule) = existing {
-                emit(edit, replacement, rule);
-            } else if keyboard
-                // Unchanged edges already belong to a more precise local branch.
-                && !raw.starts_with(left_syllable)
-                && !raw.ends_with(right_syllable)
-                && let Some(observed) = Keys::from_surface(raw)
-                && let Some(rule) = self.keys.edit_from(&observed)
-            {
+            let rule = existing
+                .or_else(|| {
+                    // Unchanged edges already belong to a more precise local branch.
+                    if keyboard && !raw.starts_with(left_syllable) && !raw.ends_with(right_syllable)
+                    {
+                        self.keys.edit_from(&Keys::from_surface(raw)?)
+                    } else {
+                        None
+                    }
+                })
+                .or_else(|| {
+                    (self.edit == SurfaceEdit::AdjacentSyllables
+                        && count == 2
+                        && raw
+                            .chars()
+                            .zip(replacement.chars())
+                            .all(|(observed, expected)| {
+                                is_hangul_syllable(observed)
+                                    && jamo_difference(observed, expected, false).is_some()
+                            }))
+                    .then_some(RecoveryRule::ChangeTwoJamo)
+                });
+            if let Some(rule) = rule {
                 emit(edit, replacement, rule);
             }
         }
@@ -195,6 +225,35 @@ fn jamo_difference(observed: char, canonical: char, allow_two: bool) -> Option<R
     }
 }
 
+pub(super) fn single_jamo_neighbors(
+    canonical: char,
+    mut visit: impl FnMut(char, RecoveryRule) -> bool,
+) -> bool {
+    let [onset, vowel, coda] = hangul_components(canonical);
+    for (position, replacements) in [
+        (0, '\u{1100}'..='\u{1112}'),
+        (1, '\u{1161}'..='\u{1175}'),
+        (2, '\u{11a7}'..='\u{11c2}'),
+    ] {
+        for replacement in replacements {
+            let mut parts = [onset, vowel, coda];
+            parts[position] = if replacement == '\u{11a7}' {
+                '\0'
+            } else {
+                replacement
+            };
+            let syllable = compose(parts[0], parts[1]).expect("modern Hangul onset and vowel");
+            let observed = compose(syllable, parts[2]).unwrap_or(syllable);
+            if let Some(rule) = jamo_difference(observed, canonical, false)
+                && !visit(observed, rule)
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub(super) fn final_cluster(coda: char) -> Option<[char; 2]> {
     // The modern consonant clusters in the Unicode Hangul Jamo chart.
     Some(match coda {
@@ -239,7 +298,35 @@ fn is_lengthened_vowel(raw: &str, expected: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{RecoveryRule, jamo_difference};
+    use std::collections::BTreeMap;
+
+    use proptest::prelude::*;
+
+    use super::{RecoveryRule, jamo_difference, single_jamo_neighbors};
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(48))]
+
+        #[test]
+        fn generated_neighbors_cover_exactly_the_one_jamo_edits(
+            canonical in proptest::char::range('가', '힣')
+        ) {
+            let mut generated = BTreeMap::new();
+            let mut duplicates = 0;
+            let finished = single_jamo_neighbors(canonical, |observed, rule| {
+                duplicates += usize::from(generated.insert(observed, rule).is_some());
+                true
+            });
+            prop_assert!(finished);
+            prop_assert_eq!(duplicates, 0);
+            let expected = ('가'..='힣')
+                .filter_map(|observed| {
+                    jamo_difference(observed, canonical, false).map(|rule| (observed, rule))
+                })
+                .collect::<BTreeMap<_, _>>();
+            prop_assert_eq!(generated, expected);
+        }
+    }
 
     #[test]
     fn counts_edits_to_the_members_of_a_final_cluster() {

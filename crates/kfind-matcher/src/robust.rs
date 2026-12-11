@@ -279,7 +279,7 @@ impl RobustMatcher {
     ) -> Self {
         let matcher = matcher.into();
         let recovery = if policy == RobustnessPolicy::Exploratory {
-            match RobustPlan::compile(matcher.plan()) {
+            match RobustPlan::compile(matcher.plan(), component.is_some()) {
                 Ok(Some(plan)) => RecoveryPlanState::Ready(plan),
                 Ok(None) => RecoveryPlanState::Unsupported,
                 Err(error) => RecoveryPlanState::Failed(error),
@@ -386,6 +386,14 @@ impl RobustMatcher {
         (matches, report.diagnostics, trace.into_inner())
     }
 
+    #[doc(hidden)]
+    pub fn recovery_anchor_count(&self) -> usize {
+        match &self.recovery {
+            RecoveryPlanState::Ready(plan) => plan.branches.len(),
+            _ => 0,
+        }
+    }
+
     #[must_use]
     pub fn plan(&self) -> &kfind_query::QueryPlan {
         self.matcher.plan()
@@ -459,7 +467,8 @@ impl RobustMatcher {
             let source_resolver = if CHECK_SOURCE
                 && (!plan.particle_keys.is_empty()
                     || plan.predicate_ending_variants
-                    || plan.whole_transpositions)
+                    || plan.whole_transpositions
+                    || plan.short_jamo)
             {
                 self.component
                     .as_ref()
@@ -469,6 +478,7 @@ impl RobustMatcher {
                 None
             };
             let mut verification_reuse = VerificationReuse::default();
+            let mut last_source_competition = None;
             for hit in anchors.hits(input.as_bytes(), 0) {
                 if recovered.exhausted() {
                     break;
@@ -522,11 +532,22 @@ impl RobustMatcher {
                 let mut copula_repetition_competitor = false;
                 let mut has_source_competitor = || {
                     *competing_surface.get_or_insert_with(|| {
-                        CHECK_SOURCE
-                            && self.component.as_deref().is_some_and(|resource| {
-                                matcher
-                                    .has_attested_competing_surface(resource, window.normalized())
-                            })
+                        if !CHECK_SOURCE {
+                            return false;
+                        }
+                        let Some(resource) = self.component.as_deref() else {
+                            return false;
+                        };
+                        let raw = window.raw_span();
+                        if let Some((cached_range, result)) = &last_source_competition
+                            && *cached_range == raw
+                        {
+                            return *result;
+                        }
+                        let result =
+                            matcher.has_attested_competing_surface(resource, window.normalized());
+                        last_source_competition = Some((raw, result));
+                        result
                     })
                 };
                 let mut verify = |edit: Range<usize>,
@@ -715,6 +736,35 @@ impl RobustMatcher {
                                 start..start + edit.observed_bytes,
                                 &edit.replacement,
                                 edit.rule,
+                                None,
+                                EditTarget::Match,
+                            );
+                        }
+                        RecoveryBranch::ShortJamo { canonical, rule } => {
+                            if anchor.start != 0 {
+                                continue;
+                            }
+                            let text = window.normalized();
+                            if has_source_competitor()
+                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                    surface::has_standard_source_form(resolver, text)
+                                        || self.component.as_deref().is_some_and(|resource| {
+                                            surface::has_uninflected_competitor(resource, text)
+                                        })
+                                })
+                            {
+                                site.record_window(
+                                    RecoveryTraceStage::AttestedSourceCompetition,
+                                    *rule,
+                                    &window,
+                                    anchor.clone(),
+                                );
+                                continue;
+                            }
+                            verify(
+                                anchor.clone(),
+                                canonical.encode_utf8(&mut [0; 4]),
+                                *rule,
                                 None,
                                 EditTarget::Match,
                             );

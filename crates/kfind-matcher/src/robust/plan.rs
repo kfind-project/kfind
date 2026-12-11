@@ -25,6 +25,7 @@ pub(super) enum RecoveryBranch {
     BoundaryEdit,
     ParticleTail,
     Edit(ExactEdit),
+    ShortJamo { canonical: char, rule: RecoveryRule },
     WholeTransposition(Box<str>),
     AspiratedEnding(char),
     Local(SurfaceBranch),
@@ -43,6 +44,7 @@ pub(super) struct RobustPlan {
     pub(super) limited: bool,
     pub(super) predicate_ending_variants: bool,
     pub(super) whole_transpositions: bool,
+    pub(super) short_jamo: bool,
     pub(super) particle_keys: Vec<(usize, super::dubeolsik::Keys)>,
 }
 
@@ -54,7 +56,10 @@ struct BranchRegistry {
 }
 
 impl RobustPlan {
-    pub(super) fn compile(plan: &QueryPlan) -> Result<Option<Self>, AnchorBuildError> {
+    pub(super) fn compile(
+        plan: &QueryPlan,
+        component_available: bool,
+    ) -> Result<Option<Self>, AnchorBuildError> {
         let [atom] = plan.atoms.as_slice() else {
             return Ok(None);
         };
@@ -75,6 +80,7 @@ impl RobustPlan {
             include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
+        let mut short_jamo = false;
         let predicate_ending_variants = atom
             .analyses
             .iter()
@@ -83,6 +89,7 @@ impl RobustPlan {
             let mut surfaces = BTreeSet::new();
             let mut nominal_surfaces = BTreeSet::new();
             let mut aspirated_stems = BTreeSet::new();
+            let mut short_lexical = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
@@ -114,6 +121,26 @@ impl RobustPlan {
                         limited = true;
                         break;
                     }
+                }
+                if component_available
+                    && anchor.len() == '가'.len_utf8()
+                    && matches!(
+                        program.consumption,
+                        CandidateConsumption::Anchor
+                            | CandidateConsumption::NominalParticleChain { .. }
+                    )
+                    && program.origins.iter().any(|origin| {
+                        matches!(
+                            atom.analyses[usize::from(origin.analysis_index)].coarse_pos,
+                            CoarsePos::Noun
+                                | CoarsePos::Pronoun
+                                | CoarsePos::Numeral
+                                | CoarsePos::Adverb
+                                | CoarsePos::Determiner
+                        )
+                    })
+                {
+                    short_lexical.extend(anchor.chars());
                 }
                 if matches!(
                     program.consumption,
@@ -216,27 +243,47 @@ impl RobustPlan {
                     }
                 }
             }
+            if !limited {
+                for canonical in short_lexical {
+                    if !super::surface::single_jamo_neighbors(canonical, |observed, rule| {
+                        let added = registry.add_surface(
+                            observed.encode_utf8(&mut [0; 4]),
+                            RecoveryBranch::ShortJamo { canonical, rule },
+                        );
+                        short_jamo |= added;
+                        added
+                    }) {
+                        limited = true;
+                        break;
+                    }
+                }
+            }
         }
-        let (keys, branches): (Vec<_>, Vec<_>) = registry.entries.into_iter().unzip();
+        if registry.entries.is_empty() && !limited {
+            return Ok(None);
+        }
+        let limits = AnchorBuildLimits {
+            max_anchors: plan.limits.max_programs,
+            max_memory_bytes: plan.limits.max_matcher_bytes,
+        };
+        let anchors = match registry.build_anchors(limits) {
+            Err(AnchorBuildError::MemoryLimit { .. }) if short_jamo => {
+                // Optional neighbors must not displace the standard recovery anchors.
+                registry.entries.retain(|_, branches| {
+                    branches.retain(|branch| !matches!(branch, RecoveryBranch::ShortJamo { .. }));
+                    !branches.is_empty()
+                });
+                limited = true;
+                short_jamo = false;
+                registry.build_anchors(limits)?
+            }
+            result => result?,
+        };
+        let branches: Vec<_> = registry.entries.into_values().collect();
         let whole_transpositions = branches
             .iter()
             .flatten()
             .any(|branch| matches!(branch, RecoveryBranch::WholeTransposition(_)));
-        if keys.is_empty() && !limited {
-            return Ok(None);
-        }
-        let anchors = if keys.is_empty() {
-            None
-        } else {
-            let bytes: Vec<_> = keys.iter().map(|key| key.as_bytes()).collect();
-            Some(AnchorEngine::from_unique_anchors(
-                &bytes,
-                AnchorBuildLimits {
-                    max_anchors: plan.limits.max_programs,
-                    max_memory_bytes: plan.limits.max_matcher_bytes,
-                },
-            )?)
-        };
         let particle_keys = if branches
             .iter()
             .any(|routes| routes.contains(&RecoveryBranch::ParticleTail))
@@ -258,12 +305,24 @@ impl RobustPlan {
             limited,
             predicate_ending_variants,
             whole_transpositions,
+            short_jamo,
             particle_keys,
         }))
     }
 }
 
 impl BranchRegistry {
+    fn build_anchors(
+        &self,
+        limits: AnchorBuildLimits,
+    ) -> Result<Option<AnchorEngine>, AnchorBuildError> {
+        if self.entries.is_empty() {
+            return Ok(None);
+        }
+        let bytes: Vec<_> = self.entries.keys().map(|key| key.as_bytes()).collect();
+        AnchorEngine::from_unique_anchors(&bytes, limits).map(Some)
+    }
+
     fn surface_edits(&mut self, anchor: &str, surfaces: &BTreeSet<&str>) -> bool {
         let mut syllables = anchor.char_indices().peekable();
         let scalar_count = anchor.chars().count();
@@ -373,4 +432,24 @@ impl BranchRegistry {
 
 pub(super) fn is_hangul_syllable(character: char) -> bool {
     matches!(character, '가'..='힣')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    #[test]
+    fn optional_syllable_neighbors_preserve_recovery_under_the_existing_memory_budget() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let mut plan = compile_query("n:별", &CompileOptions::default(), &analyzer).unwrap();
+        let base = RobustPlan::compile(&plan, false).unwrap().unwrap();
+        let expanded = RobustPlan::compile(&plan, true).unwrap().unwrap();
+        assert!(expanded.branches.len() > base.branches.len());
+        // Only the previously supported anchors fit the caller's budget.
+        plan.limits.max_matcher_bytes = base.anchors.as_ref().unwrap().memory_usage();
+        let bounded = RobustPlan::compile(&plan, true).unwrap().unwrap();
+        assert_eq!(bounded.branches, base.branches);
+        assert!(bounded.limited);
+    }
 }

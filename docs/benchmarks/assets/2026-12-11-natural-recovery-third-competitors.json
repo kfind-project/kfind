@@ -1,0 +1,832 @@
+{
+  "omissionExperiment": [
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "먼지 떼가 창가에 붙을 때 창문을 닫는다.",
+      "gold": [
+        [
+          31,
+          34
+        ]
+      ],
+      "before": [
+        [
+          31,
+          34
+        ]
+      ],
+      "after": [
+        [
+          31,
+          34
+        ]
+      ]
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "먼지 떼가 창가에 붙을 때 창문을 닫는다.",
+      "gold": [
+        [
+          70,
+          76
+        ]
+      ],
+      "before": [
+        [
+          70,
+          76
+        ]
+      ],
+      "after": [
+        [
+          70,
+          76
+        ]
+      ]
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "새 떼가 지나가는 것을 보았다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "새 떼가 지나가는 것을 보았다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "촬영용 대를 옆에 설치했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "촬영용 대를 옆에 설치했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "짐을 좀 옮겨 주세요.",
+      "gold": [
+        [
+          7,
+          10
+        ]
+      ],
+      "before": [
+        [
+          7,
+          10
+        ]
+      ],
+      "after": [
+        [
+          7,
+          10
+        ]
+      ]
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "짐을 좀 옮겨 주세요.",
+      "gold": [
+        [
+          19,
+          28
+        ]
+      ],
+      "before": [
+        [
+          19,
+          28
+        ]
+      ],
+      "after": [
+        [
+          19,
+          28
+        ]
+      ]
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "점 세 개를 종이에 찍었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "점 세 개를 종이에 찍었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "잠이 깨면 먼저 얘기하자.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "잠이 깨면 먼저 얘기하자.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFC",
+      "source": "엿을 만드는 옛 방법을 배웠다.",
+      "gold": [
+        [
+          17,
+          20
+        ]
+      ],
+      "before": [
+        [
+          17,
+          20
+        ]
+      ],
+      "after": [
+        [
+          17,
+          20
+        ]
+      ]
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFD",
+      "source": "엿을 만드는 옛 방법을 배웠다.",
+      "gold": [
+        [
+          44,
+          53
+        ]
+      ],
+      "before": [
+        [
+          44,
+          53
+        ]
+      ],
+      "after": [
+        [
+          44,
+          53
+        ]
+      ]
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFC",
+      "source": "옆 길로 빠지면 옷 가게가 보인다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFD",
+      "source": "옆 길로 빠지면 옷 가게가 보인다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFC",
+      "source": "선택권이 있어서 두 번째 방법을 선택했다.",
+      "gold": [
+        [
+          44,
+          56
+        ]
+      ],
+      "before": [
+        [
+          44,
+          56
+        ]
+      ],
+      "after": [
+        [
+          44,
+          56
+        ]
+      ]
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFD",
+      "source": "선택권이 있어서 두 번째 방법을 선택했다.",
+      "gold": [
+        [
+          107,
+          140
+        ]
+      ],
+      "before": [
+        [
+          107,
+          140
+        ]
+      ],
+      "after": [
+        [
+          107,
+          140
+        ]
+      ]
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFC",
+      "source": "원고를 검토한 뒤 수정본을 채택했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFD",
+      "source": "원고를 검토한 뒤 수정본을 채택했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFC",
+      "source": "눈이 녹자 자국이 없어졌다.",
+      "gold": [
+        [
+          24,
+          36
+        ]
+      ],
+      "before": [
+        [
+          24,
+          36
+        ]
+      ],
+      "after": [
+        [
+          24,
+          36
+        ]
+      ]
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFD",
+      "source": "눈이 녹자 자국이 없어졌다.",
+      "gold": [
+        [
+          54,
+          84
+        ]
+      ],
+      "before": [
+        [
+          54,
+          84
+        ]
+      ],
+      "after": [
+        [
+          54,
+          84
+        ]
+      ]
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFC",
+      "source": "기온이 내려가 물웅덩이가 얼어붙었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFD",
+      "source": "기온이 내려가 물웅덩이가 얼어붙었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFC",
+      "source": "치즈덮밥을 주문하고 치즈밥은 남겼다.",
+      "gold": [
+        [
+          0,
+          15
+        ]
+      ],
+      "before": [
+        [
+          0,
+          15
+        ]
+      ],
+      "after": [
+        [
+          0,
+          15
+        ],
+        [
+          29,
+          41
+        ]
+      ]
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFD",
+      "source": "치즈덮밥을 주문하고 치즈밥은 남겼다.",
+      "gold": [
+        [
+          0,
+          39
+        ]
+      ],
+      "before": [
+        [
+          0,
+          39
+        ]
+      ],
+      "after": [
+        [
+          0,
+          39
+        ],
+        [
+          68,
+          98
+        ]
+      ]
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFC",
+      "source": "치즈밥과 덮밥을 따로 주문했다.",
+      "gold": [],
+      "before": [],
+      "after": [
+        [
+          0,
+          12
+        ]
+      ]
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFD",
+      "source": "치즈밥과 덮밥을 따로 주문했다.",
+      "gold": [],
+      "before": [],
+      "after": [
+        [
+          0,
+          27
+        ]
+      ]
+    }
+  ],
+  "finalCandidate": [
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "먼지 떼가 창가에 붙을 때 창문을 닫는다.",
+      "gold": [
+        [
+          31,
+          34
+        ]
+      ],
+      "before": [
+        [
+          31,
+          34
+        ]
+      ],
+      "after": [
+        [
+          31,
+          34
+        ]
+      ]
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "먼지 떼가 창가에 붙을 때 창문을 닫는다.",
+      "gold": [
+        [
+          70,
+          76
+        ]
+      ],
+      "before": [
+        [
+          70,
+          76
+        ]
+      ],
+      "after": [
+        [
+          70,
+          76
+        ]
+      ]
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "새 떼가 지나가는 것을 보았다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "새 떼가 지나가는 것을 보았다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFC",
+      "source": "촬영용 대를 옆에 설치했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:때",
+      "normalization": "NFD",
+      "source": "촬영용 대를 옆에 설치했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "짐을 좀 옮겨 주세요.",
+      "gold": [
+        [
+          7,
+          10
+        ]
+      ],
+      "before": [
+        [
+          7,
+          10
+        ]
+      ],
+      "after": [
+        [
+          7,
+          10
+        ]
+      ]
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "짐을 좀 옮겨 주세요.",
+      "gold": [
+        [
+          19,
+          28
+        ]
+      ],
+      "before": [
+        [
+          19,
+          28
+        ]
+      ],
+      "after": [
+        [
+          19,
+          28
+        ]
+      ]
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "점 세 개를 종이에 찍었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "점 세 개를 종이에 찍었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFC",
+      "source": "잠이 깨면 먼저 얘기하자.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "adv:좀",
+      "normalization": "NFD",
+      "source": "잠이 깨면 먼저 얘기하자.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFC",
+      "source": "엿을 만드는 옛 방법을 배웠다.",
+      "gold": [
+        [
+          17,
+          20
+        ]
+      ],
+      "before": [
+        [
+          17,
+          20
+        ]
+      ],
+      "after": [
+        [
+          17,
+          20
+        ]
+      ]
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFD",
+      "source": "엿을 만드는 옛 방법을 배웠다.",
+      "gold": [
+        [
+          44,
+          53
+        ]
+      ],
+      "before": [
+        [
+          44,
+          53
+        ]
+      ],
+      "after": [
+        [
+          44,
+          53
+        ]
+      ]
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFC",
+      "source": "옆 길로 빠지면 옷 가게가 보인다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "det:옛",
+      "normalization": "NFD",
+      "source": "옆 길로 빠지면 옷 가게가 보인다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFC",
+      "source": "선택권이 있어서 두 번째 방법을 선택했다.",
+      "gold": [
+        [
+          44,
+          56
+        ]
+      ],
+      "before": [
+        [
+          44,
+          56
+        ]
+      ],
+      "after": [
+        [
+          44,
+          56
+        ]
+      ]
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFD",
+      "source": "선택권이 있어서 두 번째 방법을 선택했다.",
+      "gold": [
+        [
+          107,
+          140
+        ]
+      ],
+      "before": [
+        [
+          107,
+          140
+        ]
+      ],
+      "after": [
+        [
+          107,
+          140
+        ]
+      ]
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFC",
+      "source": "원고를 검토한 뒤 수정본을 채택했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:선택하다",
+      "normalization": "NFD",
+      "source": "원고를 검토한 뒤 수정본을 채택했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFC",
+      "source": "눈이 녹자 자국이 없어졌다.",
+      "gold": [
+        [
+          24,
+          36
+        ]
+      ],
+      "before": [
+        [
+          24,
+          36
+        ]
+      ],
+      "after": [
+        [
+          24,
+          36
+        ]
+      ]
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFD",
+      "source": "눈이 녹자 자국이 없어졌다.",
+      "gold": [
+        [
+          54,
+          84
+        ]
+      ],
+      "before": [
+        [
+          54,
+          84
+        ]
+      ],
+      "after": [
+        [
+          54,
+          84
+        ]
+      ]
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFC",
+      "source": "기온이 내려가 물웅덩이가 얼어붙었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "v:없어지다",
+      "normalization": "NFD",
+      "source": "기온이 내려가 물웅덩이가 얼어붙었다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFC",
+      "source": "치즈덮밥을 주문하고 치즈밥은 남겼다.",
+      "gold": [
+        [
+          0,
+          15
+        ]
+      ],
+      "before": [
+        [
+          0,
+          15
+        ]
+      ],
+      "after": [
+        [
+          0,
+          15
+        ]
+      ]
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFD",
+      "source": "치즈덮밥을 주문하고 치즈밥은 남겼다.",
+      "gold": [
+        [
+          0,
+          39
+        ]
+      ],
+      "before": [
+        [
+          0,
+          39
+        ]
+      ],
+      "after": [
+        [
+          0,
+          39
+        ]
+      ]
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFC",
+      "source": "치즈밥과 덮밥을 따로 주문했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "query": "n:치즈덮밥",
+      "normalization": "NFD",
+      "source": "치즈밥과 덮밥을 따로 주문했다.",
+      "gold": [],
+      "before": [],
+      "after": []
+    }
+  ]
+}

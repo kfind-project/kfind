@@ -574,6 +574,7 @@ fn run_kfind(
                 recovery.policy,
                 component_resource.clone(),
             );
+            let compilation_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
             let (matches, diagnostics, trace) = if recovery.trace {
                 let (matches, diagnostics, trace) = matcher.find_all_traced(&case.text);
                 (matches, diagnostics, Some(trace))
@@ -617,6 +618,7 @@ fn run_kfind(
             let mut row = json!({
                 "id": case.id,
                 "latency_ms": latency_ms,
+                "compilation_ms": compilation_ms,
                 "spans": spans,
                 "recoveries": recoveries,
                 "recovery_diagnostics": {
@@ -635,6 +637,7 @@ fn run_kfind(
                 })),
             });
             if let Some(trace) = trace {
+                row["recovery_plan_anchors"] = json!(matcher.recovery_anchor_count());
                 row["recovery_trace"] = json!(
                     trace
                         .into_iter()
