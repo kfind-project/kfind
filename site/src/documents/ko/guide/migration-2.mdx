@@ -13,6 +13,16 @@ printf '(괄호)\n' | kfind --literal '('
 
 Node.js와 브라우저에서는 `createKfind()`를 사용합니다. 반복 질의는 `await engine.compile(query, options)`으로 준비해 동기로 검색합니다. Rust에서도 `Engine::search`와 `Engine::compile`로 같은 정책을 실행합니다.
 
+1.1.0의 `new Kfind().compile(query).findAll(text)`는 2.0에서
+`await createKfind()`, `await engine.compile(query)`, `matcher.search(text).matches`로 옮깁니다.
+품사 옵션 `pos: 'verb'`는 질의 안의 `v:` 태그로 표현합니다. 기존 `boundary`의
+`token`과 `any`는 각각 `mode: 'exact'`와 `mode: 'broad'`로,
+`expand: 'derivation'`은 `derived: true`로 지정합니다.
+Node.js CommonJS에서는 비동기 함수 안에서 `await import('@kfind/kfind')`를 사용합니다.
+직접 리소스를 구성하는 경우 `require('@kfind/kfind/expert')`를 사용합니다.
+Rust의 1.1.0 형태 매처와 후보 계획을 사용하는 코드는 `kfind::expert::EngineExt`의
+`compile_morphology(query, &CompileOptions)`로 옮깁니다.
+
 ```javascript
 import { createKfind } from '@kfind/kfind';
 
@@ -28,6 +38,12 @@ try {
 ## 패키지와 리소스 [#resources]
 
 `@kfind/kfind`는 JavaScript API와 npm CLI를 제공합니다. 네이티브 바이너리와 외부 리소스는 같은 배포 버전을 사용합니다. 네이티브 설치는 `kfind --version`과 `kfind --check-data`로 점검합니다. 브라우저 번들러에서는 `@kfind/kfind/assets`에서 리소스 URL을 받습니다.
+
+CLI의 `--pos verb`는 질의 안의 `v:`, `--boundary token`은 `--exact`,
+`--boundary any`는 `--broad`, `--expand derivation`은 `--derived`로 옮깁니다.
+인용하지 않은 괄호는 질의 그룹입니다. 원문 괄호는 `--literal '('`로 검색합니다.
+CLI의 형태 검색에는 NFC·NFD의 정준 정규화가 적용됩니다. 1.1.0에서
+`--unicode-normalization none`으로 원문 문자열을 직접 비교하던 호출은 `--literal`로 옮깁니다.
 
 [리소스 프로파일](/reference/resources) · [Rust API](/reference/rust) · [JavaScript API](/reference/javascript)
 

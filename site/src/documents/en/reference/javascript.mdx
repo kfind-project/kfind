@@ -92,7 +92,8 @@ Prepare both policies with `await engine.compile('v:걷다', { fuzzy: true, prec
 
 ## Candidate retrieval [#candidate-plan]
 
-`matcher.candidatePlan()` returns a typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`, `contains`, `and`, and `or` conditions. `root` identifies the final condition, and children precede their parents. Retrieve candidates using the UTF-8 bytes of `contains.text`.
+Call `candidatePlan()` on a matcher prepared with `Kfind.compile()` from
+`@kfind/kfind/expert` to get a typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`, `contains`, `and`, and `or` conditions. `root` identifies the final condition, and children precede their parents. Retrieve candidates using the UTF-8 bytes of `contains.text`.
 
 Fetch the complete original text for each candidate ID from the same snapshot and pass it to `findAllWithDiagnostics`. Widen conditions to the full scope when the index cannot retrieve a required anchor.
 

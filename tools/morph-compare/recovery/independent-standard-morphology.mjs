@@ -3,9 +3,9 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const [binary, resourceDir] = process.argv.slice(2);
-assert(binary && resourceDir, "usage: node independent-standard-morphology.mjs KFIND RESOURCES");
-const fixture = new URL("independent-standard-morphology.jsonl", import.meta.url);
+const [binary, resourceDir, fixture = new URL("independent-standard-morphology.jsonl", import.meta.url)] =
+  process.argv.slice(2);
+assert(binary && resourceDir, "usage: node independent-standard-morphology.mjs KFIND RESOURCES [FIXTURE]");
 const policies = [["smart", []], ["precise", ["--precise"]],
   ["fuzzy", ["--fuzzy"]], ["combined", ["--fuzzy", "--precise"]]];
 const ids = new Set();

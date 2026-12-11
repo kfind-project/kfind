@@ -86,13 +86,14 @@ ID·revision을 연결합니다. 별개의 field를 이어 붙이면 원문에 �
 
 ```rust
 use kfind::{CompileOptions, Engine, ResourceBundle, SearchDiagnostics};
+use kfind::expert::EngineExt;
 
 let engine = Engine::with_resources(ResourceBundle {
     full_pos: Some(&full_pos_bytes),
     enriched_predicates: Some(&enriched_predicate_tsv),
     component: Some(component_bytes),
 })?;
-let matcher = engine.compile("권한 확인하다", &CompileOptions::default())?;
+let matcher = engine.compile_morphology("권한 확인하다", &CompileOptions::default())?;
 let plan = matcher.candidate_plan();
 let diagnostics = SearchDiagnostics::default();
 
@@ -114,7 +115,7 @@ let incomplete = diagnostics.structural_verification_incomplete();
 ## JavaScript와 TypeScript
 
 ```ts
-import { Kfind, type CandidatePlan } from "@kfind/kfind";
+import { Kfind, type CandidatePlan } from "@kfind/kfind/expert";
 
 // Prepare these assets when the service starts and reuse the engine across requests.
 const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });

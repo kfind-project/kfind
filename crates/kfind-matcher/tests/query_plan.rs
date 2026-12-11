@@ -4210,6 +4210,11 @@ fn recovery_keeps_possibility_subject_and_action_predicate_distinct() {
             RobustnessPolicy::Exploratory,
             Some(Arc::clone(&resource)),
         );
+        let without_recovery = RobustMatcher::new(
+            Arc::clone(&standard),
+            RobustnessPolicy::Off,
+            Some(Arc::clone(&resource)),
+        );
         for (index, (prefix, ending)) in [
             ("받을 수 ", "있도록"),
             ("먹을 수도 ", "있돋록"),
@@ -4231,11 +4236,17 @@ fn recovery_keeps_possibility_subject_and_action_predicate_distinct() {
                     "있".nfd().collect::<String>().len(),
                 ),
             ] {
-                let expected: Vec<_> = positions[index]
-                    .then_some((start..start + stem_len, start..start + len, index % 2 == 1))
-                    .into_iter()
-                    .collect();
-                let check = |matches: Vec<kfind_matcher::robust::RobustMatch>| {
+                let recovered = index % 2 == 1;
+                let check = |matches: Vec<kfind_matcher::robust::RobustMatch>, fuzzy| {
+                    let expected: Vec<_> = (positions[index] && (!recovered || fuzzy))
+                        .then_some((
+                            start..start + stem_len,
+                            start..start + len,
+                            start..start + len,
+                            recovered,
+                        ))
+                        .into_iter()
+                        .collect();
                     let spans: Vec<_> = matches
                         .iter()
                         .map(|hit| {
@@ -4253,15 +4264,23 @@ fn recovery_keeps_possibility_subject_and_action_predicate_distinct() {
                             (
                                 atom.core.clone(),
                                 atom.token.clone(),
+                                hit.matched.span.clone(),
                                 hit.recovery.is_some(),
                             )
                         })
                         .collect();
                     assert_eq!(spans, expected, "{query}: {text}");
                 };
-                check(matcher.find_all(text).0);
+                check(without_recovery.find_all(text).0, false);
+                check(matcher.find_all(text).0, true);
                 #[cfg(feature = "contextual-evidence")]
-                check(matcher.find_all_precision(text, None).unwrap().0);
+                {
+                    check(
+                        without_recovery.find_all_precision(text, None).unwrap().0,
+                        false,
+                    );
+                    check(matcher.find_all_precision(text, None).unwrap().0, true);
+                }
             }
         }
     }

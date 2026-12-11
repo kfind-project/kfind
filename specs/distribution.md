@@ -529,6 +529,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   Core tarball은 공통 데이터를 제공하고 Contextual tarball은 독립 WASM과 binding을 제공한다.
   Frame 자원은 별도로 로딩한다. Prerelease는 `next`, stable은 `latest` dist-tag로 게시한다.
   Prerelease 게시 전후 `latest` 값을 대조한다.
+  공개 registry의 패키지 메타데이터에서 dist-tag를 읽으므로 `next`만 있는 패키지도 조회한다.
+  초기 패키지 조회의 HTTP 404는 기존 `latest`가 없는 상태로 처리한다. 그 밖의 초기 조회
+  오류는 게시 전에 실행을 중단한다.
 - 두 npm 패키지의 GitHub Actions trusted publisher는 owner `kfind-project`, repository `kfind`,
   workflow `publish.yml`과 `npm publish` 권한으로 설정한다. GitHub OIDC와 provenance를 사용하며
   장기 npm publish token은 사용하지 않는다. 최초 등록에서 레지스트리에 이름이 없으면 scope의
@@ -723,8 +726,8 @@ artifact가 같으면 재사용하고, 내용이 다르면 덮어쓰지 않고 �
 
 Stable npm package는 `latest`, RC package는 `next` dist-tag로 게시한다. RC 게시 시 기존
 `latest`는 변경하지 않으며, 게시한 RC version이 `latest`를 가리키지 않는지 확인한다. 게시한
-package가 public registry에 나타날 때까지 제한된 횟수로 재조회하고 local tarball과 registry의
-`dist.shasum`이 같은지 확인한다. 이후 격리된 임시 directory에서 `npx`, `pnpm dlx`와 고정 Yarn
+  package와 대상 dist-tag가 public registry에 나타날 때까지 제한된 횟수로 재조회하고
+  tarball의 SHA-1과 SHA-512를 확인한다. 이후 격리된 임시 directory에서 `npx`, `pnpm dlx`와 고정 Yarn
 version의 `dlx`로 실행해 각 command의 성공 종료와 마지막 version output을 검증한다. Homebrew는
 formula PR의 전체 test-bot과 bottle artifact를 확인한 뒤 `pr-pull`을 실행하고 tap 반영까지 기다린다.
 Chocolatey는 공개 push까지 성공해야 한다.

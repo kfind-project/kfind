@@ -69,8 +69,11 @@ fn validate_endings(rules: &RuleSet, locations: &RuleLocations) -> Result<(), Da
     for rule in &rules.endings {
         validate_forms(source, &rule.id, &rule.forms, locations)?;
         validate_features(source, &rule.id, &rule.required, &rule.forbidden, locations)?;
-        let required = rule.required.iter().collect::<BTreeSet<_>>();
-        if let Some(conflict) = rule.forbidden.iter().find(|item| required.contains(item)) {
+        if let Some(conflict) = rule
+            .forbidden
+            .iter()
+            .find(|item| rule.required.contains(item))
+        {
             return Err(invalid_rule_value(
                 locations,
                 source,
@@ -165,7 +168,7 @@ fn validate_contractions(rules: &RuleSet, locations: &RuleLocations) -> Result<(
             ("right", rule.right.as_str()),
             ("result", rule.result.as_str()),
         ] {
-            require_nfc(source, locations.get(source, &rule.id).line, field, value)?;
+            require_rule_nfc(locations, source, &rule.id, field, value)?;
             if value.is_empty() {
                 return Err(invalid_rule_value(
                     locations,
@@ -250,12 +253,7 @@ fn validate_derivations(rules: &RuleSet, locations: &RuleLocations) -> Result<()
     let source = "data/rules/derivations.toml";
     let all_ids = rules.all_ids().collect::<BTreeSet<_>>();
     for rule in &rules.derivations {
-        require_nfc(
-            source,
-            locations.get(source, &rule.id).line,
-            "suffix",
-            &rule.suffix,
-        )?;
+        require_rule_nfc(locations, source, &rule.id, "suffix", &rule.suffix)?;
         if rule.suffix.is_empty() || rule.source_pos.is_empty() {
             return Err(invalid_rule_value(
                 locations,
@@ -423,11 +421,9 @@ fn validate_features(
         "special-o",
         "special-itda",
     ];
-    let known = KNOWN.iter().copied().collect::<BTreeSet<_>>();
     for (field, features) in [("required", required), ("forbidden", forbidden)] {
-        let mut seen = BTreeSet::new();
-        for feature in features {
-            if !known.contains(feature.as_str()) || !seen.insert(feature) {
+        for (index, feature) in features.iter().enumerate() {
+            if !KNOWN.contains(&feature.as_str()) || features[..index].contains(feature) {
                 return Err(invalid_rule_value(
                     locations,
                     source,
@@ -480,7 +476,7 @@ fn validate_forms(
     }
     let mut seen = BTreeSet::new();
     for form in forms {
-        require_nfc(source, locations.get(source, id).line, "forms", form)?;
+        require_rule_nfc(locations, source, id, "forms", form)?;
         if form.is_empty() || !seen.insert(form) {
             return Err(invalid_rule_value(
                 locations,
@@ -493,6 +489,19 @@ fn validate_forms(
         }
     }
     Ok(())
+}
+
+fn require_rule_nfc(
+    locations: &RuleLocations,
+    source: &str,
+    id: &str,
+    field: &str,
+    value: &str,
+) -> Result<(), DataError> {
+    require_nfc(source, None, field, value).map_err(|mut error| {
+        error.location = locations.get(source, id);
+        error
+    })
 }
 
 fn validate_graph<'a>(

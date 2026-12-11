@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -154,43 +152,28 @@ pub struct RuleSources<'a> {
     pub particles: &'a str,
 }
 
-#[derive(Debug, Default)]
-pub(super) struct RuleLocations {
-    by_id: BTreeMap<(String, String), SourceLocation>,
-}
+pub(super) struct RuleLocations<'a>(RuleSources<'a>);
 
-impl RuleLocations {
-    fn from_sources(sources: RuleSources<'_>) -> Self {
-        let mut locations = Self::default();
-        for (source, input) in [
-            ("data/rules/endings.toml", sources.endings),
-            ("data/rules/alternations.toml", sources.alternations),
-            ("data/rules/contractions.toml", sources.contractions),
-            ("data/rules/derivations.toml", sources.derivations),
-            ("data/rules/particles.toml", sources.particles),
-        ] {
-            for (index, line) in input.lines().enumerate() {
-                let trimmed = line.trim();
-                let Some(id) = trimmed
-                    .strip_prefix("id = \"")
-                    .and_then(|value| value.strip_suffix('"'))
-                else {
-                    continue;
-                };
-                locations
-                    .by_id
-                    .entry((source.to_owned(), id.to_owned()))
-                    .or_insert_with(|| SourceLocation::at_line(source, index + 1));
-            }
-        }
-        locations
-    }
-
+impl RuleLocations<'_> {
     pub(super) fn get(&self, source: &str, id: &str) -> SourceLocation {
-        self.by_id
-            .get(&(source.to_owned(), id.to_owned()))
-            .cloned()
-            .unwrap_or_else(|| SourceLocation::new(source))
+        let input = match source {
+            "data/rules/endings.toml" => self.0.endings,
+            "data/rules/alternations.toml" => self.0.alternations,
+            "data/rules/contractions.toml" => self.0.contractions,
+            "data/rules/derivations.toml" => self.0.derivations,
+            "data/rules/particles.toml" => self.0.particles,
+            _ => return SourceLocation::new(source),
+        };
+        let line = input.lines().position(|line| {
+            line.trim()
+                .strip_prefix("id = \"")
+                .and_then(|value| value.strip_suffix('"'))
+                == Some(id)
+        });
+        line.map_or_else(
+            || SourceLocation::new(source),
+            |index| SourceLocation::at_line(source, index + 1),
+        )
     }
 }
 
@@ -257,7 +240,6 @@ struct ParticlesFile {
 }
 
 pub fn parse_rule_set(sources: RuleSources<'_>) -> Result<RuleSet, DataError> {
-    let locations = RuleLocations::from_sources(sources);
     let endings_file: EndingsFile = parse_toml("data/rules/endings.toml", sources.endings)?;
     require_schema("data/rules/endings.toml", endings_file.schema_version)?;
     if endings_file.max_continuation_depth == 0 || endings_file.max_continuation_depth > 4 {
@@ -348,7 +330,7 @@ pub fn parse_rule_set(sources: RuleSources<'_>) -> Result<RuleSet, DataError> {
         derivations,
         particles: particles_file.particles,
     };
-    validate_rules(&rules, &locations)?;
+    validate_rules(&rules, &RuleLocations(sources))?;
     Ok(rules)
 }
 

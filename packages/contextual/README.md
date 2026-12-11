@@ -5,7 +5,7 @@
 사용할 수 있습니다.
 
 CI의 `contextual-npm` artifact에서 tarball을 받아
-`npm install /path/to/kfind-contextual-1.1.0.tgz`로 설치할 수 있습니다.
+`npm install /path/to/kfind-contextual-2.0.0.tgz`로 설치할 수 있습니다.
 
 ```js
 import { Kfind } from "@kfind/contextual";
@@ -22,6 +22,9 @@ try {
   engine.free();
 }
 ```
+
+Node.js CommonJS에서는 `const { Kfind } = require("@kfind/contextual");`로
+같은 엔진을 가져옵니다.
 
 통사 증거가 필요하면 같은 버전의 Compact Component 파일을 읽어
 `Kfind.withResources({ component })`로 초기화한 후

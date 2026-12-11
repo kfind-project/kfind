@@ -621,6 +621,22 @@ fn rule_parser_rejects_duplicate_and_unknown_rule_ids() {
 }
 
 #[test]
+fn rule_parser_locates_non_nfc_forms_on_the_rule_id_line() {
+    let endings = read("rules/endings.toml");
+    let extra_rule = "\n[[ending]]\nid = \"ending.non-nfc\"\ncategory = \"final\"\ninitial = \"consonant\"\nforms = [\"\\u110B\\u116D\"]\nnext = []\nterminal = true\n";
+    let error = parse_rule_set(RuleSources {
+        endings: &format!("{endings}{extra_rule}"),
+        alternations: &read("rules/alternations.toml"),
+        contractions: &read("rules/contractions.toml"),
+        derivations: &read("rules/derivations.toml"),
+        particles: &read("rules/particles.toml"),
+    })
+    .unwrap_err();
+    assert!(matches!(*error.kind, DataErrorKind::NonNfc { ref field, .. } if field == "forms"));
+    assert_eq!(error.location.line, Some(endings.lines().count() + 3));
+}
+
+#[test]
 fn rule_parser_rejects_unknown_features_and_nonterminal_leaves() {
     let endings = read("rules/endings.toml").replacen(
         "required = []",
