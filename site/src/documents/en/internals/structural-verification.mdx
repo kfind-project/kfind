@@ -34,9 +34,15 @@ Frame Precision adds [Korean Basic Dictionary patterns](/internals/resources#res
   legend="In ‘화가가 그린 아름다운 그림을 전시했다.’, 아름다운 modifies 그림, and 을 marks it as the object of 전시했다. The figure shows these two local relations."
 />
 
+### Particle and adnominal boundaries
+
+Explicit particle search checks whether the preceding part of a token is exclusively a bound predicate stem or a predicate-forming suffix. When the component resource supports an adnominal analysis of the full token, the particle interpretation at that position is discarded. The matcher verifies particles on independent nominals and quoted forms separately.
+
 ### Input recovery and range projection [#recovery]
 
 Exploratory runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
+
+A verified negative connective followed immediately on the same line by a compatible negative auxiliary supplies competing evidence for the unedited construction.
 
 Exploratory verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
 

@@ -1046,6 +1046,28 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_only_bound_predicate_stem(&self, text: &str) -> bool {
+        let mut bound = false;
+        let mut other = false;
+        self.resource
+            .common_prefix_positions(text.as_bytes(), |length, positions| {
+                if length != text.len() {
+                    return;
+                }
+                match positions {
+                    [pos]
+                        if pos.is_predicate_tag()
+                            || matches!(*pos, StructuralPos::XSV | StructuralPos::XSA) =>
+                    {
+                        bound = true;
+                    }
+                    _ => other = true,
+                }
+            });
+        bound && !other
+    }
+
+    #[must_use]
     pub fn has_adverb_topic_contraction(&self, adverb: &str, contracted: &str) -> bool {
         (has_exact_sequence(&self.resource, adverb, &[StructuralPos::MAG])
             || has_exact_sequence(&self.resource, adverb, &[StructuralPos::MAJ]))
@@ -1185,6 +1207,26 @@ impl ConstraintResolver {
         let terminal = |ending| ending != StructuralPos::EP;
         predicate_inflected_path(&self.resource, text, StructuralPos::is_predicate, terminal)
             || derived_inflected_path(&self.resource, text, |_| true, terminal)
+    }
+
+    #[must_use]
+    pub fn has_attested_negative_connective(&self, text: &str, pos: PredicatePos) -> bool {
+        matches!(text.chars().next_back(), Some('지' | '치'))
+            && (predicate_inflected_path(
+                &self.resource,
+                text,
+                |actual| structural_predicate_pos_matches(actual, pos),
+                |ending| ending == StructuralPos::EC,
+            ) || derived_inflected_path(
+                &self.resource,
+                text,
+                |derivation| match pos {
+                    PredicatePos::Verb => derivation == StructuralPos::XSV,
+                    PredicatePos::Adjective => derivation == StructuralPos::XSA,
+                    _ => false,
+                },
+                |ending| ending == StructuralPos::EC,
+            ))
     }
 
     #[must_use]

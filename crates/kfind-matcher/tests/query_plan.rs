@@ -4215,6 +4215,8 @@ fn negative_auxiliary_requires_a_possible_preceding_connective() {
         component_entry("세수", "NNG"),
         component_entry("깊", "VA"),
         component_entry("같", "VA"),
+        component_entry("은", "ETM"),
+        component_entry("는", "ETM"),
         component_entry("지", "EC"),
         component_entry("는", "JX"),
     ]);
@@ -5244,6 +5246,64 @@ fn untagged_search_preserves_lexical_matches_and_literal_fallback() {
 }
 
 #[test]
+fn smart_particle_distinguishes_a_bound_stem_from_a_written_host() {
+    use unicode_normalization::UnicodeNormalization;
+
+    let resource = component_resource_from_entries([
+        component_entry("같", "VA"),
+        component_expression_entry("같은", "VA+ETM", "같/VA/*+은/ETM/*"),
+        component_entry("나오", "VV"),
+        component_expression_entry("나오는", "VV+ETM", "나오/VV/*+는/ETM/*"),
+        component_entry("먹", "VV"),
+        component_entry("먹", "NNG"),
+        component_expression_entry("먹은", "VV+ETM", "먹/VV/*+은/ETM/*"),
+    ]);
+    let resolver = kfind_morph::ConstraintResolver::new(Arc::clone(&resource));
+    assert!(resolver.has_only_bound_predicate_stem("같"));
+    assert!(resolver.has_predicate_adnominal_analysis("같은"));
+    let matcher = compile_with_full_pos_and_resource(
+        "j:는",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (source, expected) in [
+        ("같은 길을 걷는다.", None),
+        ("나오는 사람이 있다.", None),
+        ("먹은 색이 진하다.", Some("은")),
+        ("‘같’은 동사에 붙지 않는다.", Some("은")),
+        ("API는 응답한다.", Some("는")),
+    ] {
+        for nfd in [false, true] {
+            let source = if nfd {
+                source.nfd().collect()
+            } else {
+                source.to_owned()
+            };
+            let expected = expected.map(|particle| {
+                if nfd {
+                    particle.nfd().collect::<String>()
+                } else {
+                    particle.to_owned()
+                }
+            });
+            let hits = matcher.find_all_with_meta(source.as_bytes());
+            let returned = hits
+                .iter()
+                .map(|matched| source[matched.span.clone()].to_owned())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                returned,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn smart_direct_particles_check_written_hosts_and_keep_original_offsets() {
     use unicode_normalization::UnicodeNormalization;
 
@@ -5390,7 +5450,7 @@ fn compile_with_lexicons_and_resource(
 ) -> MorphMatcher {
     let analyzer = LexiconQueryAnalyzer::new(lexicons);
     let plan = Arc::new(compile_query(query, &options, &analyzer).expect("query must compile"));
-    if plan.requires_component_resource() {
+    if plan.requires_component_resource() || plan.has_optional_component_programs() {
         MorphMatcher::with_component_resource(plan, resource)
             .expect("component-aware matcher must build")
     } else {

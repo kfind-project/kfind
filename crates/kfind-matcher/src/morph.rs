@@ -19,8 +19,8 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::SearchDiagnostics;
 use crate::boundary::{
-    accepts_requirements, is_boundary_after, is_boundary_before, is_sentence_end_after,
-    surrounding_token_span,
+    accepts_requirements, bounded_surrounding_token_span, is_boundary_after, is_boundary_before,
+    is_sentence_end_after, surrounding_token_span,
 };
 use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 
@@ -246,6 +246,26 @@ impl MorphMatcher {
             }
         });
         found
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn has_supported_negative_construction(
+        input: &str,
+        token: &str,
+        end: usize,
+        resolver: &ConstraintResolver,
+    ) -> bool {
+        use kfind_morph::PredicatePos;
+
+        token.ends_with(['지', '치'])
+            && context::next_word_on_line(input.as_bytes(), end).is_some_and(|(_, next)| {
+                [PredicatePos::Verb, PredicatePos::Adjective]
+                    .into_iter()
+                    .any(|pos| {
+                        candidate_execution::has_negative_auxiliary(&next, pos, Some(resolver))
+                            && resolver.has_attested_negative_connective(token, pos)
+                    })
+            })
     }
 
     #[cfg(feature = "robust")]
@@ -1885,6 +1905,19 @@ impl MorphMatcher {
                     && normalized_left
                         .ends_with(&form.surface[..form.surface.len() - normalized_anchor.len()])
             })
+        {
+            return false;
+        }
+
+        if let Some(resolver) = &self.constraint_resolver
+            && let Ok(word) =
+                bounded_surrounding_token_span(haystack, anchor_span.clone(), MAX_CONSUMPTION_BYTES)
+            && word.start < anchor_span.start
+            && word.end == anchor_span.end
+            && let Some(stem) = context::normalized_token(haystack, word.start..anchor_span.start)
+            && resolver.has_only_bound_predicate_stem(&stem)
+            && let Some(word) = context::normalized_token(haystack, word)
+            && resolver.has_predicate_adnominal_analysis(&word)
         {
             return false;
         }
