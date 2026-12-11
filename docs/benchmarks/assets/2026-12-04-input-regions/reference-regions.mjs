@@ -25,10 +25,18 @@ try {
     const options = { encoding: "utf8", input: transport === "stdin" ? source : undefined, maxBuffer: 128 * 1024 ** 2 };
     const samples = { baseline: [], candidate: [] };
     const coordinates = [];
+    const detailDigests = [];
     for (const [, binary, status] of builds) {
       const run = spawnSync(binary, ["--data-dir", resources, "--json", "--", query, target], options);
       assert.ifError(run.error);
       assert.equal(run.status, status, run.stderr);
+      if (status === 0) {
+        assert.equal(run.stderr, "");
+        detailDigests.push(digest(run.stdout.trimEnd().split("\n").map((line) => {
+          const { path, ...record } = JSON.parse(line);
+          return JSON.stringify(record);
+        }).join("\n")));
+      }
       coordinates.push(run.stdout.trimEnd().split("\n").map((line) => {
         const { absolute_byte_offset: offset, spans } = JSON.parse(line);
         const absolute = ({ start, end }) => [offset + start, offset + end];
@@ -40,7 +48,9 @@ try {
     }
     assert.equal(coordinates[0].length, 46_001);
     assert.deepEqual(coordinates[0], coordinates[1]);
-    for (let round = 0; round <= 5; round += 1) {
+    assert(detailDigests.every((digest) => digest === detailDigests[0]));
+    const rounds = process.env.KFIND_BENCH_DETAILS_ONLY ? 0 : 6;
+    for (let round = 0; round < rounds; round += 1) {
       for (const [label, binary, status] of round % 2 ? builds.toReversed() : builds) {
         const start = performance.now();
         const run = spawnSync("/usr/bin/time", ["-l", binary, "--data-dir", resources, "--count", "--", query, target], options);
@@ -52,9 +62,10 @@ try {
         if (round) samples[label].push({ ms, rss, status });
       }
     }
-    report.transports[transport] = { ranges: coordinates[1].length, coordinatesSha256: digest(coordinates[1].map((entry) => JSON.stringify(entry)).join("\n")), samples };
+    report.transports[transport] = { ranges: coordinates[1].length, coordinatesSha256: digest(coordinates[1].map((entry) => JSON.stringify(entry)).join("\n")), detailSha256: detailDigests.at(-1), samples };
   }
   assert.equal(report.transports.file.coordinatesSha256, report.transports.stdin.coordinatesSha256);
+  assert.equal(report.transports.file.detailSha256, report.transports.stdin.detailSha256);
   if (memoryPackage) {
     const { createKfind } = await import(pathToFileURL(join(memoryPackage, "node.js")));
     const engine = await createKfind();
@@ -90,4 +101,6 @@ try {
 } finally {
   rmSync(directory, { force: true, recursive: true });
 }
-console.log(JSON.stringify(report, null, 2));
+const json = JSON.stringify(report, null, 2);
+if (process.env.KFIND_BENCH_OUTPUT) writeFileSync(process.env.KFIND_BENCH_OUTPUT, `${json}\n`);
+console.log(json);

@@ -33,6 +33,7 @@ pub use self::projection::{
 };
 pub use self::scope::{InputScope, InputView};
 use kfind_query::RoutedMatch;
+pub(crate) use markdown::ProjectionAnchors;
 
 use crate::morph::MatchMetadata;
 use crate::{MatchLimitExceeded, MorphMatcher, SearchDiagnostics};
@@ -139,6 +140,7 @@ impl InputFormat {
                 false,
                 markdown::DEFAULT_PARSER_WORKSPACE,
                 None,
+                None,
                 &mut visit,
             ),
             Self::Prose => {
@@ -192,6 +194,7 @@ impl MorphMatcher {
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> bool {
         view.into()
+            .with_projection_anchors(self.projection_anchors)
             .visit_managed(
                 source,
                 self.plan().explicit_literal,
@@ -239,38 +242,39 @@ impl MorphMatcher {
         preserve_routes: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
-        view.visit_managed(
-            source,
-            self.plan().explicit_literal,
-            Some(diagnostics),
-            |region| {
-                if self.visit_matches_from(
-                    region.text().as_bytes(),
-                    region.logical_start_at_source(view.match_start()),
-                    metadata,
-                    diagnostics,
-                    preserve_routes,
-                    |matched, mut route, alternatives| {
-                        if route.is_empty() {
-                            route.extend(0..matched.atoms.len());
-                        }
-                        let mut hit = region.project_match(RoutedMatch {
-                            matched,
-                            query_atom_indices: route,
-                        });
-                        hit.alternatives = alternatives
-                            .into_iter()
-                            .map(|route| ProjectedAnalysis::from(region.project_match(route)))
-                            .collect();
-                        emit(hit)
-                    },
-                ) {
-                    ControlFlow::Continue(())
-                } else {
-                    ControlFlow::Break(())
-                }
-            },
-        )
-        .is_continue()
+        view.with_projection_anchors(self.projection_anchors)
+            .visit_managed(
+                source,
+                self.plan().explicit_literal,
+                Some(diagnostics),
+                |region| {
+                    if self.visit_matches_from(
+                        region.text().as_bytes(),
+                        region.logical_start_at_source(view.match_start()),
+                        metadata,
+                        diagnostics,
+                        preserve_routes,
+                        |matched, mut route, alternatives| {
+                            if route.is_empty() {
+                                route.extend(0..matched.atoms.len());
+                            }
+                            let mut hit = region.project_match(RoutedMatch {
+                                matched,
+                                query_atom_indices: route,
+                            });
+                            hit.alternatives = alternatives
+                                .into_iter()
+                                .map(|route| ProjectedAnalysis::from(region.project_match(route)))
+                                .collect();
+                            emit(hit)
+                        },
+                    ) {
+                        ControlFlow::Continue(())
+                    } else {
+                        ControlFlow::Break(())
+                    }
+                },
+            )
+            .is_continue()
     }
 }

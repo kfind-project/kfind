@@ -257,26 +257,16 @@ pub(super) fn search(
                     }
                     let prefix = &bytes[discarded..];
                     reference_markers.observe(prefix);
-                    let mut rest = inspect_remainder(
+                    let (rest, labels) = inspect_remainder(
                         &mut reader,
                         &mut buffer,
                         store.as_deref_mut(),
-                        position + pending,
+                        (prefix, position + pending),
                         &mut reference_markers,
-                        window.cancelled,
+                        &window,
                     )?;
-                    if reference_markers.found {
-                        let labels = super::references::collect(
-                            prefix.chain(&mut rest),
-                            window.limit,
-                            window.parser_space,
-                            window.auto,
-                            window.cancelled,
-                        )?
-                        .ok_or_else(|| exhausted(position, window.limit))?;
-                        previous_labels.push_str(&labels);
-                        rest.at = 0;
-                    }
+                    previous_labels
+                        .push_str(&labels.ok_or_else(|| exhausted(position, window.limit))?);
                     if previous_labels.is_empty() {
                         absence_confirmed = true;
                     } else {
@@ -477,38 +467,86 @@ fn inspect_remainder(
     reader: &mut impl Read,
     buffer: &mut [u8],
     store: Option<&mut SourceStore>,
-    offset: usize,
+    (prefix, offset): (&[u8], usize),
     markers: &mut ReferenceMarkers,
-    cancelled: Option<&AtomicBool>,
-) -> io::Result<Replay> {
+    window: &Window<'_>,
+) -> io::Result<(Replay, Option<String>)> {
     let mut temporary = SourceStore::default();
     let (store, start) = match store {
         Some(store) => (store, offset),
         None => (&mut temporary, 0),
     };
-    let mut end = start;
-    loop {
-        check_cancelled(cancelled)?;
-        let count = match reader.read(buffer) {
-            Ok(0) => break,
-            Ok(count) => count,
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(error),
-        };
-        let nul = memchr(0, &buffer[..count]);
-        let added = &buffer[..nul.map_or(count, |at| at + 1)];
-        markers.observe(added);
-        store.append(added)?;
-        end += added.len();
-        if nul.is_some() {
+    let mut spool = ReplaySpool {
+        reader,
+        store,
+        end: start,
+        complete: false,
+        cancelled: window.cancelled,
+    };
+    while !markers.found {
+        let count = spool.read(buffer)?;
+        if count == 0 {
+            markers.finish();
             break;
         }
+        markers.observe(&buffer[..count]);
     }
-    markers.finish();
-    Ok(Replay {
-        source: store.range(start..end),
-        at: 0,
-    })
+    let labels = if markers.found {
+        let saved = Replay {
+            source: spool.store.range(start..spool.end),
+            at: 0,
+        };
+        let labels = super::references::collect(
+            prefix.chain(saved).chain(&mut spool),
+            window.limit,
+            window.parser_space,
+            window.auto,
+            window.cancelled,
+        )?;
+        // Finish checking the decoder even if a reference region exceeded its workspace.
+        if labels.is_none() {
+            while spool.read(buffer)? != 0 {}
+        }
+        labels
+    } else {
+        Some(String::new())
+    };
+    Ok((
+        Replay {
+            source: spool.store.range(start..spool.end),
+            at: 0,
+        },
+        labels,
+    ))
+}
+
+struct ReplaySpool<'a, R> {
+    reader: &'a mut R,
+    store: &'a mut SourceStore,
+    end: usize,
+    complete: bool,
+    cancelled: Option<&'a AtomicBool>,
+}
+
+impl<R: Read> Read for ReplaySpool<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.complete || buffer.is_empty() {
+            return Ok(0);
+        }
+        let count = loop {
+            check_cancelled(self.cancelled)?;
+            match self.reader.read(buffer) {
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                result => break result?,
+            }
+        };
+        let nul = memchr(0, &buffer[..count]);
+        self.complete = count == 0 || nul.is_some();
+        let count = nul.map_or(count, |at| at + 1);
+        self.store.append(&buffer[..count])?;
+        self.end += count;
+        Ok(count)
+    }
 }
 
 #[cfg(test)]

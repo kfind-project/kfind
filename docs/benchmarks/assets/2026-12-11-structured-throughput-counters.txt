@@ -1,0 +1,96 @@
+target/throughput/natural-100mib.txt base auto
+577
+counter parse 3507 218700226
+counter parse-workspace-scan 5266 236464305
+counter checkpoint 1743 144601416
+counter comment-lexer 3299 207850266
+counter anchor-request 441353 225620625
+counter reference-marker 1356 104852847
+counter decode 1603 104852399
+counter replay-read 1346 88141586
+counter replay-write 1345 88140719
+counter auto-merge 1682 104846190
+target/throughput/natural-100mib.txt base text
+570
+counter parse 3392 218201870
+counter parse-workspace-scan 5086 236685430
+counter checkpoint 1729 144029541
+counter comment-lexer 0 0
+counter anchor-request 394997 99165437
+counter reference-marker 1356 104852847
+counter decode 1603 104852399
+counter replay-read 1346 88141586
+counter replay-write 1345 88140719
+counter auto-merge 0 0
+target/throughput/natural-100mib.txt candidate auto
+577
+counter parse 3507 218700226
+counter parse-workspace-scan 1837 24564564
+counter checkpoint 1743 144601416
+counter comment-lexer 3299 207850266
+counter anchor-request 441353 225620625
+counter reference-marker 1356 104852847
+counter decode 1604 104852399
+counter replay-read 1346 88141586
+counter replay-write 1346 88140719
+counter auto-merge 1682 104846190
+target/throughput/natural-100mib.txt candidate text
+570
+counter parse 3392 218201618
+counter parse-workspace-scan 1755 24562523
+counter checkpoint 1729 144029415
+counter comment-lexer 0 0
+counter anchor-request 394997 99165441
+counter reference-marker 1356 104852847
+counter decode 1604 104852399
+counter replay-read 1346 88141586
+counter replay-write 1346 88140719
+counter auto-merge 0 0
+target/throughput/natural-1gib.txt base auto
+5991
+counter parse 66996 3328463507
+counter parse-workspace-scan 120001 3357101265
+counter checkpoint 37182 1969084640
+counter comment-lexer 37127 2336126540
+counter anchor-request 6273425 2301050715
+counter reference-marker 16141 1073741360
+counter decode 16388 1073740912
+counter replay-read 32262 2114078118
+counter replay-write 16130 1057029232
+counter auto-merge 17180 1072599018
+target/throughput/natural-1gib.txt base text
+5861
+counter parse 65044 3323037706
+counter parse-workspace-scan 116832 3452695285
+counter checkpoint 36960 2188561888
+counter comment-lexer 0 0
+counter anchor-request 5564439 1007421694
+counter reference-marker 16141 1073741360
+counter decode 16388 1073740912
+counter replay-read 32276 2114078157
+counter replay-write 16130 1057029232
+counter auto-merge 0 0
+target/throughput/natural-1gib.txt candidate auto
+5991
+counter parse 66996 3328463507
+counter parse-workspace-scan 45103 37699368
+counter checkpoint 37182 1969084640
+counter comment-lexer 37127 2336126540
+counter anchor-request 6273427 2301050715
+counter reference-marker 5901 402715579
+counter decode 16389 1073740912
+counter replay-read 22022 1443046099
+counter replay-write 16131 1057029232
+counter auto-merge 17180 1072599018
+target/throughput/natural-1gib.txt candidate text
+5861
+counter parse 65044 3323032974
+counter parse-workspace-scan 43839 163739894
+counter checkpoint 36960 2188559522
+counter comment-lexer 0 0
+counter anchor-request 5564444 1007421727
+counter reference-marker 5901 402715579
+counter decode 16389 1073740912
+counter replay-read 22036 1443046138
+counter replay-write 16131 1057029232
+counter auto-merge 0 0

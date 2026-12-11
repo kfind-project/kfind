@@ -1,7 +1,10 @@
 use std::ops::ControlFlow;
 
 use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
-use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
+use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode, SearchMode as QueryMode};
+use kfind_data::{
+    COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
+};
 use kfind_sqlite::{IndexedStore, SearchMode, SearchOptions, VerifiedDocument};
 use rusqlite::Connection;
 use rusqlite::limits::Limit;
@@ -88,6 +91,38 @@ fn indexed_results_match_the_original_bytes_under_all_fallbacks() {
                 collect(&store, &matcher, SearchMode::Indexed),
                 original,
                 "{query}"
+            );
+        }
+    }
+
+    let component_entries = ["사과", "배", "길"].map(|surface| MecabSourceMorphologyEntry {
+        surface: surface.into(),
+        pos: "NNG".into(),
+        left_id: 0,
+        right_id: 0,
+        word_cost: 0,
+        analysis_type: "*".into(),
+        start_pos: "*".into(),
+        end_pos: "*".into(),
+        expression: "*".into(),
+    });
+    let component =
+        encode_component_resource(COMPONENT_RESOURCE_SOURCE_DIGEST, &component_entries).unwrap();
+    let component_engine = Engine::with_component_resource(component).unwrap();
+    for mode in [QueryMode::Smart, QueryMode::Exact, QueryMode::Broad] {
+        for max_gap in [1, 5] {
+            let matcher = component_engine
+                .compile_morphology(
+                    "(n:사과 | n:배) v:먹다 | (n:길 v:걷다)",
+                    &mode.compile_options(true, Some(max_gap)),
+                )
+                .unwrap();
+            let scanned = collect(&store, &matcher, SearchMode::Scan);
+            assert!(!scanned.is_empty(), "{mode:?} gap {max_gap}");
+            assert_eq!(
+                collect(&store, &matcher, SearchMode::Indexed),
+                scanned,
+                "{mode:?} gap {max_gap}",
             );
         }
     }

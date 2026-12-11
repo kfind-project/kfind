@@ -52,18 +52,29 @@ impl SentenceText {
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
         let text = region.slice(range.clone());
         let mut start = range.start;
-        if self.after_stop || text.contains(STOPS) || text.ends_with(CLOSERS) {
-            for (offset, ch) in text.char_indices() {
+        let first_stop = if self.after_stop {
+            Some(0)
+        } else {
+            text.find(STOPS)
+        };
+        let plain_end = first_stop.unwrap_or(text.len());
+        if let Some(last) = text[..plain_end]
+            .chars()
+            .rev()
+            .find(|ch| !CLOSERS.contains(ch))
+        {
+            self.observe(last);
+        }
+        if let Some(first_stop) = first_stop {
+            for (offset, ch) in text[first_stop..].char_indices() {
                 if ch.is_whitespace() && self.after_stop {
-                    let at = range.start + offset;
+                    let at = range.start + first_stop + offset;
                     region.source(start..at);
                     start = at + ch.len_utf8();
                     region.sentence_break(at..start);
                 }
                 self.observe(ch);
             }
-        } else if let Some(last) = text.chars().next_back() {
-            self.observe(last);
         }
         region.source(start..range.end);
     }

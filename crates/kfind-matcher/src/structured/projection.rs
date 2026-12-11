@@ -548,16 +548,28 @@ impl<'a> RegionBuilder<'a> {
 
     pub(super) fn source(&mut self, range: Range<usize>) {
         let mut start = range.start;
-        let mut whitespace = false;
+        let mut whitespace = None;
         for (offset, ch) in self.source[range.clone()].char_indices() {
             let at = range.start + offset;
-            if whitespace != ch.is_whitespace() {
-                self.push_run(start..at, whitespace);
+            if ch.is_whitespace() {
+                whitespace.get_or_insert(at);
+            } else if let Some(space) = whitespace.take()
+                && (space == start || &self.source[space..at] != " ")
+            {
+                if start < space {
+                    self.push(start..space, None);
+                }
+                self.space(space..at);
                 start = at;
-                whitespace = !whitespace;
             }
         }
-        self.push_run(start..range.end, whitespace);
+        let end = whitespace.unwrap_or(range.end);
+        if start < end {
+            self.push(start..end, None);
+        }
+        if end < range.end {
+            self.space(end..range.end);
+        }
     }
 
     pub(super) fn slice(&self, range: Range<usize>) -> &'a str {
@@ -591,17 +603,6 @@ impl<'a> RegionBuilder<'a> {
             self.space(range);
         } else {
             self.push(range, Some(text));
-        }
-    }
-
-    fn push_run(&mut self, range: Range<usize>, whitespace: bool) {
-        if range.is_empty() {
-            return;
-        }
-        if whitespace {
-            self.space(range);
-        } else {
-            self.push(range, None);
         }
     }
 
