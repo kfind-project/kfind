@@ -1,0 +1,4 @@
+{"id":"KL-fb-3-8","policy":"fuzzy","query":"v:되다","variant":"original","gold":[48,60],"before":{"core":[],"token":[]},"after":{"core":[[48,51]],"token":[[48,60]]}}
+{"id":"KL-fb-3-8","policy":"combined","query":"v:되다","variant":"original","gold":[48,60],"before":{"core":[],"token":[]},"after":{"core":[[48,51]],"token":[[48,60]]}}
+{"id":"KH-B200006-23-3470","policy":"fuzzy","query":"v:폐기하다","variant":"negative","gold":null,"before":{"core":[[70,79]],"token":[[70,82]]},"after":{"core":[],"token":[]}}
+{"id":"KH-B200006-23-3470","policy":"combined","query":"v:폐기하다","variant":"negative","gold":null,"before":{"core":[[70,79]],"token":[[70,82]]},"after":{"core":[],"token":[]}}
