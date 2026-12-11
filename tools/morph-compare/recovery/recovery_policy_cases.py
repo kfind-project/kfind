@@ -59,7 +59,21 @@ def main():
     for name in ("ksl", "fixtures", "kolla", "kolla_groups", "dubeolsik", "frontend", "toolkit", "slash"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--wikipedia", action="store_true")
+    parser.add_argument("--density", type=int)
     args = parser.parse_args()
+    if args.density is not None:
+        assert args.density > 0
+        for name, query, text, target in [
+            ("frequent", "adv:다", "다 끝났다. 배에 타. 모두 기다린다.", "다"),
+            ("similar-adverb", "adv:그대로", "그대로 두세요. 그래도 괜찮아요.", "그대로"),
+            ("compound", "n:치즈덮밥", "치즈덮밥을 주문하고 치즈밥은 남겼다.", "치즈덮밥을"),
+        ]:
+            step = len(text.encode()) + 1
+            gold = [[index * step, index * step + len(target.encode())]
+                    for index in range(args.density)]
+            emit("dense-recovery", name, query, "\n".join([text] * args.density), gold[0],
+                 gold_ranges=gold)
+        return
 
     for case, start, original, corrected in ksl_cases(args.ksl, args.fixtures, args.kolla):
         paired("ksl-202", case["sent_id"], case["query"], case["negative"], start, original,
