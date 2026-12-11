@@ -20,6 +20,8 @@ Node.js와 브라우저에서는 `createKfind()`를 사용합니다. 반복 질�
 `expand: 'derivation'`은 `derived: true`로 지정합니다.
 Node.js CommonJS에서는 비동기 함수 안에서 `await import('@kfind/kfind')`를 사용합니다.
 직접 리소스를 구성하는 경우 `require('@kfind/kfind/expert')`를 사용합니다.
+Rust의 1.1.0 형태 매처와 후보 계획을 사용하는 코드는 `kfind::expert::EngineExt`의
+`compile_morphology(query, &CompileOptions)`로 옮깁니다.
 
 ```javascript
 import { createKfind } from '@kfind/kfind';
@@ -40,6 +42,8 @@ try {
 CLI의 `--pos verb`는 질의 안의 `v:`, `--boundary token`은 `--exact`,
 `--boundary any`는 `--broad`, `--expand derivation`은 `--derived`로 옮깁니다.
 인용하지 않은 괄호는 질의 그룹입니다. 원문 괄호는 `--literal '('`로 검색합니다.
+CLI의 형태 검색에는 NFC·NFD의 정준 정규화가 적용됩니다. 1.1.0에서
+`--unicode-normalization none`으로 원문 문자열을 직접 비교하던 호출은 `--literal`로 옮깁니다.
 
 [리소스 프로파일](/reference/resources) · [Rust API](/reference/rust) · [JavaScript API](/reference/javascript)
 

@@ -19,6 +19,8 @@ Use a `v:` query tag for `pos: 'verb'`, `mode: 'exact'` for `boundary: 'token'`,
 `mode: 'broad'` for `boundary: 'any'`, and `derived: true` for `expand: 'derivation'`.
 In Node.js CommonJS, use `await import('@kfind/kfind')` inside an async function.
 Use `require('@kfind/kfind/expert')` to configure resources directly.
+For Rust code that uses the 1.1.0 morphology matcher and candidate plan, call
+`compile_morphology(query, &CompileOptions)` from `kfind::expert::EngineExt`.
 
 ```javascript
 import { createKfind } from '@kfind/kfind';
@@ -39,6 +41,8 @@ try {
 Replace CLI `--pos verb` with a `v:` query tag, `--boundary token` with `--exact`,
 `--boundary any` with `--broad`, and `--expand derivation` with `--derived`.
 Unquoted parentheses group query terms. Use `--literal '('` to search for a literal parenthesis.
+The CLI uses canonical NFC and NFD matching for morphology. When a 1.1.0 call used
+`--unicode-normalization none` to match a source substring verbatim, migrate it to `--literal`.
 
 [Resource profiles](/reference/resources) · [Rust API](/reference/rust) · [JavaScript API](/reference/javascript)
 
