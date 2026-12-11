@@ -1,0 +1,468 @@
+{
+  "targets": [
+    {
+      "id": "KH-A200056-32-2-2",
+      "query": "저",
+      "pos": "pronoun",
+      "target": [
+        0,
+        6
+      ]
+    },
+    {
+      "id": "KH-B200098-16-1-15",
+      "query": "아파트",
+      "pos": "noun",
+      "target": [
+        30,
+        39
+      ]
+    },
+    {
+      "id": "ARG-ENG_14_1_02_1",
+      "query": "주변",
+      "pos": "noun",
+      "target": [
+        43,
+        52
+      ]
+    },
+    {
+      "id": "KoLLA-1066",
+      "query": "다",
+      "pos": "adverb",
+      "target": [
+        14,
+        17
+      ]
+    }
+  ],
+  "results": {
+    "trace": [
+      {
+        "id": "KH-A200056-32-2-2",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "recovery_trace": [
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 3,
+              "start": 0
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          },
+          {
+            "stage": "AttestedSourceCompetition",
+            "rule_id": "hangul-typo.replace-jamo",
+            "anchor": {
+              "end": 3,
+              "start": 0
+            },
+            "raw_edit": {
+              "end": 3,
+              "start": 0
+            },
+            "raw_window": {
+              "end": 6,
+              "start": 0
+            },
+            "raw_candidate": null
+          }
+        ],
+        "spans": []
+      },
+      {
+        "id": "KH-B200098-16-1-15",
+        "recovery_diagnostics": {
+          "anchor_hits": 2,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "recovery_trace": [
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 33,
+              "start": 30
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          },
+          {
+            "stage": "AttestedSourceCompetition",
+            "rule_id": "hangul-typo.replace-jamo",
+            "anchor": {
+              "end": 33,
+              "start": 30
+            },
+            "raw_edit": {
+              "end": 36,
+              "start": 33
+            },
+            "raw_window": {
+              "end": 39,
+              "start": 30
+            },
+            "raw_candidate": null
+          },
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 39,
+              "start": 36
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          }
+        ],
+        "spans": []
+      },
+      {
+        "id": "ARG-ENG_14_1_02_1",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "recovery_trace": [
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 46,
+              "start": 43
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          },
+          {
+            "stage": "AttestedSourceCompetition",
+            "rule_id": "hangul-typo.replace-jamo",
+            "anchor": {
+              "end": 46,
+              "start": 43
+            },
+            "raw_edit": {
+              "end": 49,
+              "start": 46
+            },
+            "raw_window": {
+              "end": 52,
+              "start": 43
+            },
+            "raw_candidate": null
+          }
+        ],
+        "spans": []
+      },
+      {
+        "id": "KoLLA-1066",
+        "recovery_diagnostics": {
+          "anchor_hits": 3,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "recovery_trace": [
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 17,
+              "start": 14
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          },
+          {
+            "stage": "AttestedSourceCompetition",
+            "rule_id": "hangul-typo.replace-jamo",
+            "anchor": {
+              "end": 17,
+              "start": 14
+            },
+            "raw_edit": {
+              "end": 17,
+              "start": 14
+            },
+            "raw_window": {
+              "end": 17,
+              "start": 14
+            },
+            "raw_candidate": null
+          },
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 28,
+              "start": 25
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          },
+          {
+            "stage": "AttestedSourceCompetition",
+            "rule_id": "hangul-typo.replace-jamo",
+            "anchor": {
+              "end": 28,
+              "start": 25
+            },
+            "raw_edit": {
+              "end": 28,
+              "start": 25
+            },
+            "raw_window": {
+              "end": 40,
+              "start": 25
+            },
+            "raw_candidate": null
+          },
+          {
+            "stage": "Anchor",
+            "rule_id": null,
+            "anchor": {
+              "end": 40,
+              "start": 37
+            },
+            "raw_edit": null,
+            "raw_window": null,
+            "raw_candidate": null
+          }
+        ],
+        "spans": []
+      }
+    ],
+    "ablate-source": [
+      {
+        "id": "KH-A200056-32-2-2",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 6,
+            "byte_start": 0
+          }
+        ]
+      },
+      {
+        "id": "KH-B200098-16-1-15",
+        "recovery_diagnostics": {
+          "anchor_hits": 2,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 39,
+            "byte_start": 30
+          }
+        ]
+      },
+      {
+        "id": "ARG-ENG_14_1_02_1",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 52,
+            "byte_start": 43
+          }
+        ]
+      },
+      {
+        "id": "KoLLA-1066",
+        "recovery_diagnostics": {
+          "anchor_hits": 3,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 2,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 17,
+            "byte_start": 14
+          }
+        ]
+      }
+    ],
+    "ablate-local": [
+      {
+        "id": "KH-A200056-32-2-2",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "spans": []
+      },
+      {
+        "id": "KH-B200098-16-1-15",
+        "recovery_diagnostics": {
+          "anchor_hits": 2,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "spans": []
+      },
+      {
+        "id": "ARG-ENG_14_1_02_1",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "spans": []
+      },
+      {
+        "id": "KoLLA-1066",
+        "recovery_diagnostics": {
+          "anchor_hits": 3,
+          "competing_surface_windows": 1,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 0,
+          "window_rejections": 0
+        },
+        "spans": []
+      }
+    ],
+    "ablate-both": [
+      {
+        "id": "KH-A200056-32-2-2",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 6,
+            "byte_start": 0
+          }
+        ]
+      },
+      {
+        "id": "KH-B200098-16-1-15",
+        "recovery_diagnostics": {
+          "anchor_hits": 2,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 39,
+            "byte_start": 30
+          }
+        ]
+      },
+      {
+        "id": "ARG-ENG_14_1_02_1",
+        "recovery_diagnostics": {
+          "anchor_hits": 1,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 1,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 52,
+            "byte_start": 43
+          }
+        ]
+      },
+      {
+        "id": "KoLLA-1066",
+        "recovery_diagnostics": {
+          "anchor_hits": 3,
+          "competing_surface_windows": 0,
+          "contextual_window_rejections": 0,
+          "plan_limit_reached": false,
+          "spacing_context_unavailable": false,
+          "verification_attempts": 2,
+          "window_rejections": 0
+        },
+        "spans": [
+          {
+            "byte_end": 17,
+            "byte_start": 14
+          }
+        ]
+      }
+    ]
+  }
+}
