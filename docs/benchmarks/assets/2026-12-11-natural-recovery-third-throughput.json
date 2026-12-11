@@ -1,0 +1,214 @@
+[
+  {
+    "label": "baseline",
+    "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-third-base/tools/morph-compare/runner/target/release/morph-benchmark-runner",
+    "samples": [
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.06084875,
+        "casesPerSecond": 6627.530666403312,
+        "p95ms": 0.412833,
+        "latencyMs": {
+          "p50": 0.042416999999999996,
+          "p95": 0.412833,
+          "p99": 0.585
+        },
+        "compilationMs": {
+          "p50": 0.008,
+          "p95": 0.330292,
+          "p99": 0.342
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 9461,
+        "rss": 81625088
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.061043625,
+        "casesPerSecond": 6599.10104163245,
+        "p95ms": 0.41429200000000005,
+        "latencyMs": {
+          "p50": 0.043708000000000004,
+          "p95": 0.41429200000000005,
+          "p99": 0.5887089999999999
+        },
+        "compilationMs": {
+          "p50": 0.007958000000000002,
+          "p95": 0.331,
+          "p99": 0.34254100000000004
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 9461,
+        "rss": 81575936
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.060903833,
+        "casesPerSecond": 6670.243160749872,
+        "p95ms": 0.421958,
+        "latencyMs": {
+          "p50": 0.042917000000000004,
+          "p95": 0.421958,
+          "p99": 0.57925
+        },
+        "compilationMs": {
+          "p50": 0.008459,
+          "p95": 0.328333,
+          "p99": 0.34025
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 9461,
+        "rss": 81592320
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.060673292,
+        "casesPerSecond": 6609.957235020243,
+        "p95ms": 0.439542,
+        "latencyMs": {
+          "p50": 0.042667000000000004,
+          "p95": 0.439542,
+          "p99": 0.5792080000000001
+        },
+        "compilationMs": {
+          "p50": 0.007958000000000002,
+          "p95": 0.32766700000000004,
+          "p99": 0.336959
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 9461,
+        "rss": 81821696
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.061077042,
+        "casesPerSecond": 6619.379258402334,
+        "p95ms": 0.420292,
+        "latencyMs": {
+          "p50": 0.043167000000000004,
+          "p95": 0.420292,
+          "p99": 0.587458
+        },
+        "compilationMs": {
+          "p50": 0.008291999999999999,
+          "p95": 0.327833,
+          "p99": 0.34083399999999997
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 9461,
+        "rss": 81821696
+      }
+    ]
+  },
+  {
+    "label": "candidate",
+    "binary": "/Users/seokmin/Documents/projects/kfind/target/structured-recovery-quality-pr/tools/morph-compare/runner/target/release/morph-benchmark-runner",
+    "samples": [
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.060815125,
+        "casesPerSecond": 6283.093683341356,
+        "p95ms": 0.42125,
+        "latencyMs": {
+          "p50": 0.064125,
+          "p95": 0.42125,
+          "p99": 0.6072500000000001
+        },
+        "compilationMs": {
+          "p50": 0.008916,
+          "p95": 0.332875,
+          "p99": 0.34279200000000004
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 10926,
+        "rss": 81526784
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.060592833,
+        "casesPerSecond": 6265.297543121181,
+        "p95ms": 0.422625,
+        "latencyMs": {
+          "p50": 0.063833,
+          "p95": 0.422625,
+          "p99": 0.606125
+        },
+        "compilationMs": {
+          "p50": 0.008083,
+          "p95": 0.33216700000000005,
+          "p99": 0.341041
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 10926,
+        "rss": 81559552
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.061203333,
+        "casesPerSecond": 6279.815710843907,
+        "p95ms": 0.42125,
+        "latencyMs": {
+          "p50": 0.064583,
+          "p95": 0.42125,
+          "p99": 0.608
+        },
+        "compilationMs": {
+          "p50": 0.008457999999999999,
+          "p95": 0.33275,
+          "p99": 0.343833
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 10926,
+        "rss": 81575936
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.06071875,
+        "casesPerSecond": 6305.940822499952,
+        "p95ms": 0.42020799999999997,
+        "latencyMs": {
+          "p50": 0.063167,
+          "p95": 0.42020799999999997,
+          "p99": 0.601917
+        },
+        "compilationMs": {
+          "p50": 0.008457999999999999,
+          "p95": 0.33137500000000003,
+          "p99": 0.341375
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 10926,
+        "rss": 81592320
+      },
+      {
+        "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+        "cases": 2610,
+        "initializationSeconds": 0.060689958,
+        "casesPerSecond": 6288.598486872128,
+        "p95ms": 0.423375,
+        "latencyMs": {
+          "p50": 0.063959,
+          "p95": 0.423375,
+          "p99": 0.604875
+        },
+        "compilationMs": {
+          "p50": 0.008541,
+          "p95": 0.332417,
+          "p99": 0.344166
+        },
+        "anchorHits": 9773,
+        "verificationAttempts": 10926,
+        "rss": 81526784
+      }
+    ]
+  }
+]

@@ -44,6 +44,8 @@ For the Chungcheong regional ending `-유`, Exploratory checks the predicate inf
 
 Jamo recovery counts the two consonants in a final cluster individually. The final consonants in `잇습니다` and `있습니다` differ by one jamo. Changing either to the `ㄺ` in `읽습니다` takes more than one edit.
 
+For a one-syllable nominal, adverb, or determiner, query compilation can prepare one-jamo variants as anchors. Edits across adjacent syllables require exact surrounding syllables and a valid corrected form. Recovery of a missing syllable in a word-initial nominal requires at least three other syllables that match the canonical form and a valid particle chain.
+
 Core and token ranges are projected back through the edit and normalization. An inserted space maps to a zero-length source range. A match that crosses a removed space includes that space in the original. A result requires unambiguous boundary projection, and a standard match takes precedence for the same atom and range. When precision is enabled, the same Syntax or Frame judgment runs on a recovered window with neighboring context. [Policy combinations and usage](/guide/workflows) · [Playground](/playground)
 
 <TechnicalList
