@@ -3,12 +3,14 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { extname, join, resolve } from "node:path";
 
 const [baseline, candidate, resources, checkout] = process.argv.slice(2).map(value => resolve(value));
 assert(checkout, "usage: node structured-repository.mjs BASELINE CANDIDATE RESOURCES CHECKOUT");
-const roots = ["crates", "site/src/documents"];
-const glob = "*.{rs,md,mdx}";
+const roots = process.env.KFIND_BENCH_ROOTS?.split(",") ?? ["crates", "site/src/documents"];
+const extensions = process.env.KFIND_BENCH_EXTENSIONS?.split(",") ?? ["rs", "md", "mdx"];
+const queries = process.env.KFIND_BENCH_QUERIES?.split(",") ?? ["v:걷다", "n:파일"];
+const glob = extensions.length === 1 ? `*.${extensions[0]}` : `*.{${extensions.join(",")}}`;
 const env = { ...process.env, KFIND_DATA_DIR: resources };
 const revision = spawnSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" });
 assert.equal(revision.status, 0, revision.stderr);
@@ -46,9 +48,18 @@ try {
   assert.equal(unpack.status, 0, unpack.stderr.toString());
   const files = roots.flatMap(root => readdirSync(join(snapshot, root), {
     recursive: true, withFileTypes: true,
-  })).filter(file => file.isFile() && /\.(rs|md|mdx)$/.test(file.name));
-  const bytes = files.reduce((total, file) => total + statSync(join(file.parentPath, file.name)).size, 0);
-  for (const query of ["v:걷다", "n:파일"]) {
+  })).filter(file => file.isFile() && extensions.includes(extname(file.name).slice(1)));
+  const formats = Object.fromEntries(extensions.map(extension => [extension, { files: 0, bytes: 0 }]));
+  let bytes = 0;
+  for (const file of files) {
+    const size = statSync(join(file.parentPath, file.name)).size;
+    const format = formats[extname(file.name).slice(1)];
+    format.files += 1;
+    format.bytes += size;
+    bytes += size;
+  }
+  const archiveSha256 = createHash("sha256").update(archive.stdout).digest("hex");
+  for (const query of queries) {
     for (const threads of [1, 4]) {
       for (const mode of modes) {
         const samples = [[], []];
@@ -63,7 +74,8 @@ try {
         assert.equal(hashes.size, 1, `unstable count for ${mode}: ${query}`);
         const details = binaries.map(binary => search(binary, query, threads, mode, "--json"));
         assert.equal(details[0].sha256, details[1].sha256, `changed details for ${mode}: ${query}`);
-        console.log(JSON.stringify({ revision: revision.stdout.trim(), roots, glob, files: files.length, bytes, query, threads, mode, samples, details }));
+        console.log(JSON.stringify({ revision: revision.stdout.trim(), archiveSha256, roots, glob,
+          files: files.length, bytes, formats, query, threads, mode, samples, details }));
       }
     }
   }
