@@ -1,0 +1,24 @@
+{
+  "bytes": 6544706,
+  "sha256": "2557d9c02d9e1b77aa36c3c73859066b19deb7fbc8058486e262e035be03e232",
+  "transports": {
+    "file": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc",
+      "detailSha256": "eb1bf1aa07024ffe67588170d318ee50a8e14dd95e9d7b21324977f8d40f2d1a",
+      "samples": {
+        "baseline": [],
+        "candidate": []
+      }
+    },
+    "stdin": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc",
+      "detailSha256": "eb1bf1aa07024ffe67588170d318ee50a8e14dd95e9d7b21324977f8d40f2d1a",
+      "samples": {
+        "baseline": [],
+        "candidate": []
+      }
+    }
+  }
+}

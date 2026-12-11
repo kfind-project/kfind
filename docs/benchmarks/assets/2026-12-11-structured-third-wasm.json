@@ -1,0 +1,268 @@
+{
+  "throughput": {
+    "inputBytes": 1048576,
+    "inputSha256": "0851096bb1a16b81da05ee6b79b3dd09a1df54162ca57925e483a51e8787dcd7",
+    "output": {
+      "core": [
+        {
+          "raw": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              10.587375000000009,
+              10.500416999999999,
+              10.504750000000001,
+              10.622083000000003,
+              10.666124999999994
+            ]
+          },
+          "auto": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              19.307957999999985,
+              19.15700000000004,
+              18.448916999999994,
+              18.52045800000002,
+              18.069500000000005
+            ]
+          },
+          "text": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              11.58499999999998,
+              11.759834000000069,
+              11.829665999999975,
+              11.733334000000013,
+              11.49045799999999
+            ]
+          }
+        },
+        {
+          "raw": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              5.857917000000015,
+              5.808209000000005,
+              5.818292000000014,
+              5.813999999999993,
+              6.038166999999987
+            ]
+          },
+          "auto": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              16.13879099999997,
+              15.697625000000016,
+              15.602666999999997,
+              15.61054200000001,
+              14.599958000000015
+            ]
+          },
+          "text": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              10.799915999999996,
+              10.907042000000047,
+              10.912832999999978,
+              10.687542000000008,
+              10.716291999999953
+            ]
+          }
+        }
+      ],
+      "contextual": [
+        {
+          "raw": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              10.617249999999899,
+              10.502958000000035,
+              10.518208999999956,
+              10.534291999999937,
+              10.707916000000068
+            ]
+          },
+          "auto": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              19.54166699999996,
+              18.940917000000013,
+              18.851417000000083,
+              18.425666999999976,
+              18.025750000000016
+            ]
+          },
+          "text": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              11.530582999999979,
+              11.90037499999994,
+              11.84287500000005,
+              11.623416000000134,
+              11.533083000000033
+            ]
+          }
+        },
+        {
+          "raw": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              5.857958000000053,
+              5.835374999999999,
+              5.824041000000079,
+              5.7997910000000275,
+              6.019750000000045
+            ]
+          },
+          "auto": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              15.455332999999996,
+              15.503375000000005,
+              15.327249999999935,
+              15.621582999999987,
+              14.611249999999927
+            ]
+          },
+          "text": {
+            "sha256": "d0128a51f37713e99c9f8cfdf9d0f606f687f54b8a7b4455186fcb8aa7a3ea0b",
+            "count": 4,
+            "progress": {
+              "enumeration": "complete",
+              "verification": "complete",
+              "presentationLimited": false
+            },
+            "samples": [
+              10.78449999999998,
+              10.847208000000137,
+              10.929875000000038,
+              10.694000000000187,
+              10.777042000000165
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "linearMemory": {
+    "core": [
+      {
+        "raw": 5898240,
+        "auto": 12320768,
+        "text": 12320768
+      },
+      {
+        "raw": 5898240,
+        "auto": 12320768,
+        "text": 12320768
+      }
+    ],
+    "contextual": [
+      {
+        "raw": 5963776,
+        "auto": 12386304,
+        "text": 12386304
+      },
+      {
+        "raw": 5898240,
+        "auto": 12320768,
+        "text": 12320768
+      }
+    ]
+  },
+  "wasm": {
+    "baseline": {
+      "core": {
+        "bytes": 3976952,
+        "sha256": "5dcd9cd096d72854da3a9032d6ba54deba23b3667bb5d9765e40d02fbc0a7d9b"
+      },
+      "contextual": {
+        "bytes": 4018635,
+        "sha256": "9ff26b344f154f16b01f3b15391dac635c45a84fea6a1d55da27b5b7edbb81e3"
+      }
+    },
+    "candidate": {
+      "core": {
+        "bytes": 3926331,
+        "sha256": "6983ed0c872db9980b73e2502bd5f3b8fb7e851f8d48dcd93b91b1c579cd4e85"
+      },
+      "contextual": {
+        "bytes": 3967864,
+        "sha256": "8a098d0535524d345d14d35a3c542130a03f5dd187c5c0fcdd7a99981d9f30af"
+      }
+    }
+  },
+  "profile": {
+    "samples": 784,
+    "leafMicros": {
+      "runtime": 18686,
+      "js": 68353,
+      "wasm": 1107954
+    }
+  }
+}

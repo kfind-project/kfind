@@ -1,0 +1,854 @@
+{
+  "100mib-raw": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 2239,
+        "bytes": 126021928
+      },
+      "AnchorFrontier": {
+        "count": 3232,
+        "bytes": 119000327
+      },
+      "AnchorHit": {
+        "count": 1243,
+        "bytes": 6426
+      },
+      "CandidateVerification": {
+        "count": 2578,
+        "bytes": 12453
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ParserWorkspaceScan": {
+        "count": 0,
+        "bytes": 0
+      },
+      "Boundary": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CommentLexer": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AnchorRequest": {
+        "count": 2239,
+        "bytes": 126021928
+      },
+      "AnchorFrontier": {
+        "count": 3232,
+        "bytes": 119000327
+      },
+      "AnchorHit": {
+        "count": 1243,
+        "bytes": 6426
+      },
+      "CandidateVerification": {
+        "count": 2578,
+        "bytes": 12453
+      },
+      "ReferenceMarker": {
+        "count": 0,
+        "bytes": 0
+      },
+      "Decode": {
+        "count": 1602,
+        "bytes": 104852399
+      },
+      "ReplayRead": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReplayWrite": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AutoMerge": {
+        "count": 0,
+        "bytes": 0
+      },
+      "SearchEvent": {
+        "count": 0,
+        "bytes": 0
+      },
+      "StoreFileRead": {
+        "count": 0,
+        "bytes": 0
+      },
+      "StoreFileWrite": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogLookup": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogScreened": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReferenceCollectParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "RootBlockParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "DefinitionProbeParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "PresentationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryEvent": {
+        "count": 0,
+        "bytes": 0
+      },
+      "0.91": {
+        "count": null,
+        "bytes": null
+      },
+      "0.29": {
+        "count": null,
+        "bytes": null
+      },
+      "0.02": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "100mib-auto": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 267335,
+        "bytes": 164962096
+      },
+      "AnchorFrontier": {
+        "count": 269303,
+        "bytes": 157348906
+      },
+      "AnchorHit": {
+        "count": 2275,
+        "bytes": 11823
+      },
+      "CandidateVerification": {
+        "count": 5105,
+        "bytes": 24654
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 2208,
+        "bytes": 135562621
+      },
+      "ParserWorkspaceScan": {
+        "count": 1837,
+        "bytes": 24564564
+      },
+      "Boundary": {
+        "count": 1743,
+        "bytes": 144601416
+      },
+      "CommentLexer": {
+        "count": 3299,
+        "bytes": 207850266
+      },
+      "AnchorRequest": {
+        "count": 267335,
+        "bytes": 164962096
+      },
+      "AnchorFrontier": {
+        "count": 269303,
+        "bytes": 157348906
+      },
+      "AnchorHit": {
+        "count": 2275,
+        "bytes": 11823
+      },
+      "CandidateVerification": {
+        "count": 5105,
+        "bytes": 24654
+      },
+      "ReferenceMarker": {
+        "count": 1356,
+        "bytes": 104852847
+      },
+      "Decode": {
+        "count": 1604,
+        "bytes": 104852399
+      },
+      "ReplayRead": {
+        "count": 1346,
+        "bytes": 88141586
+      },
+      "ReplayWrite": {
+        "count": 1346,
+        "bytes": 88140719
+      },
+      "AutoMerge": {
+        "count": 1682,
+        "bytes": 104846190
+      },
+      "SearchEvent": {
+        "count": 7621219,
+        "bytes": 369501115
+      },
+      "StoreFileRead": {
+        "count": 1346,
+        "bytes": 88141586
+      },
+      "StoreFileWrite": {
+        "count": 1344,
+        "bytes": 88140719
+      },
+      "CatalogParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogLookup": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogScreened": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReferenceCollectParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "RootBlockParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "DefinitionProbeParser": {
+        "count": 50,
+        "bytes": 6050
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 423,
+        "bytes": 30712849
+      },
+      "PresentationParser": {
+        "count": 1735,
+        "bytes": 104843722
+      },
+      "BoundaryEvent": {
+        "count": 158925,
+        "bytes": 8035450
+      },
+      "1.33": {
+        "count": null,
+        "bytes": null
+      },
+      "1.29": {
+        "count": null,
+        "bytes": null
+      },
+      "0.04": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "100mib-text": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 264633,
+        "bytes": 38461355
+      },
+      "AnchorFrontier": {
+        "count": 265608,
+        "bytes": 38401246
+      },
+      "AnchorHit": {
+        "count": 1043,
+        "bytes": 5448
+      },
+      "CandidateVerification": {
+        "count": 2527,
+        "bytes": 12201
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 2075,
+        "bytes": 133626676
+      },
+      "ParserWorkspaceScan": {
+        "count": 1755,
+        "bytes": 24562523
+      },
+      "Boundary": {
+        "count": 1729,
+        "bytes": 144029415
+      },
+      "CommentLexer": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AnchorRequest": {
+        "count": 264633,
+        "bytes": 38461355
+      },
+      "AnchorFrontier": {
+        "count": 265608,
+        "bytes": 38401246
+      },
+      "AnchorHit": {
+        "count": 1043,
+        "bytes": 5448
+      },
+      "CandidateVerification": {
+        "count": 2527,
+        "bytes": 12201
+      },
+      "ReferenceMarker": {
+        "count": 1356,
+        "bytes": 104852847
+      },
+      "Decode": {
+        "count": 1604,
+        "bytes": 104852399
+      },
+      "ReplayRead": {
+        "count": 1346,
+        "bytes": 88141586
+      },
+      "ReplayWrite": {
+        "count": 1346,
+        "bytes": 88140719
+      },
+      "AutoMerge": {
+        "count": 0,
+        "bytes": 0
+      },
+      "SearchEvent": {
+        "count": 7621354,
+        "bytes": 369524243
+      },
+      "StoreFileRead": {
+        "count": 1346,
+        "bytes": 88141586
+      },
+      "StoreFileWrite": {
+        "count": 1344,
+        "bytes": 88140719
+      },
+      "CatalogParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogLookup": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogScreened": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReferenceCollectParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "RootBlockParser": {
+        "count": 1,
+        "bytes": 65536
+      },
+      "DefinitionProbeParser": {
+        "count": 50,
+        "bytes": 6050
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 391,
+        "bytes": 28703105
+      },
+      "PresentationParser": {
+        "count": 1633,
+        "bytes": 104851985
+      },
+      "BoundaryEvent": {
+        "count": 1875,
+        "bytes": 51000
+      },
+      "0.99": {
+        "count": null,
+        "bytes": null
+      },
+      "0.95": {
+        "count": null,
+        "bytes": null
+      },
+      "0.04": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "1gib-raw": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 22878,
+        "bytes": 1294951137
+      },
+      "AnchorFrontier": {
+        "count": 33194,
+        "bytes": 1225342432
+      },
+      "AnchorHit": {
+        "count": 12731,
+        "bytes": 66930
+      },
+      "CandidateVerification": {
+        "count": 26058,
+        "bytes": 126846
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ParserWorkspaceScan": {
+        "count": 0,
+        "bytes": 0
+      },
+      "Boundary": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CommentLexer": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AnchorRequest": {
+        "count": 22878,
+        "bytes": 1294951137
+      },
+      "AnchorFrontier": {
+        "count": 33194,
+        "bytes": 1225342432
+      },
+      "AnchorHit": {
+        "count": 12731,
+        "bytes": 66930
+      },
+      "CandidateVerification": {
+        "count": 26058,
+        "bytes": 126846
+      },
+      "ReferenceMarker": {
+        "count": 0,
+        "bytes": 0
+      },
+      "Decode": {
+        "count": 16387,
+        "bytes": 1073740912
+      },
+      "ReplayRead": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReplayWrite": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AutoMerge": {
+        "count": 0,
+        "bytes": 0
+      },
+      "SearchEvent": {
+        "count": 0,
+        "bytes": 0
+      },
+      "StoreFileRead": {
+        "count": 0,
+        "bytes": 0
+      },
+      "StoreFileWrite": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogLookup": {
+        "count": 0,
+        "bytes": 0
+      },
+      "CatalogScreened": {
+        "count": 0,
+        "bytes": 0
+      },
+      "ReferenceCollectParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "RootBlockParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "DefinitionProbeParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "PresentationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryEvent": {
+        "count": 0,
+        "bytes": 0
+      },
+      "2.43": {
+        "count": null,
+        "bytes": null
+      },
+      "2.34": {
+        "count": null,
+        "bytes": null
+      },
+      "0.09": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "1gib-auto": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 4238702,
+        "bytes": 1713230553
+      },
+      "AnchorFrontier": {
+        "count": 4259224,
+        "bytes": 1647968123
+      },
+      "AnchorHit": {
+        "count": 23479,
+        "bytes": 123882
+      },
+      "CandidateVerification": {
+        "count": 51835,
+        "bytes": 252342
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 31112,
+        "bytes": 1492102677
+      },
+      "ParserWorkspaceScan": {
+        "count": 38320,
+        "bytes": 36294460
+      },
+      "Boundary": {
+        "count": 37182,
+        "bytes": 1969084640
+      },
+      "CommentLexer": {
+        "count": 37127,
+        "bytes": 2336126540
+      },
+      "AnchorRequest": {
+        "count": 4238702,
+        "bytes": 1713230553
+      },
+      "AnchorFrontier": {
+        "count": 4259224,
+        "bytes": 1647968123
+      },
+      "AnchorHit": {
+        "count": 23479,
+        "bytes": 123882
+      },
+      "CandidateVerification": {
+        "count": 51835,
+        "bytes": 252342
+      },
+      "ReferenceMarker": {
+        "count": 5901,
+        "bytes": 402715579
+      },
+      "Decode": {
+        "count": 16389,
+        "bytes": 1073740912
+      },
+      "ReplayRead": {
+        "count": 22022,
+        "bytes": 1443046099
+      },
+      "ReplayWrite": {
+        "count": 16131,
+        "bytes": 1057029232
+      },
+      "AutoMerge": {
+        "count": 17180,
+        "bytes": 1072599018
+      },
+      "SearchEvent": {
+        "count": 71465272,
+        "bytes": 3327614861
+      },
+      "StoreFileRead": {
+        "count": 22022,
+        "bytes": 1443046099
+      },
+      "StoreFileWrite": {
+        "count": 16129,
+        "bytes": 1057029232
+      },
+      "CatalogParser": {
+        "count": 2,
+        "bytes": 1134
+      },
+      "CatalogLookup": {
+        "count": 7419748,
+        "bytes": 158987480
+      },
+      "CatalogScreened": {
+        "count": 5650820,
+        "bytes": 117015882
+      },
+      "ReferenceCollectParser": {
+        "count": 209,
+        "bytes": 13326458
+      },
+      "RootBlockParser": {
+        "count": 6558,
+        "bytes": 19343876
+      },
+      "DefinitionProbeParser": {
+        "count": 273,
+        "bytes": 25071
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 7987,
+        "bytes": 502809002
+      },
+      "PresentationParser": {
+        "count": 16083,
+        "bytes": 956597136
+      },
+      "BoundaryEvent": {
+        "count": 2001648,
+        "bytes": 104195365
+      },
+      "14.65": {
+        "count": null,
+        "bytes": null
+      },
+      "14.24": {
+        "count": null,
+        "bytes": null
+      },
+      "0.41": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "1gib-text": {
+    "baseline": {
+      "AnchorRequest": {
+        "count": 4162492,
+        "bytes": 427030062
+      },
+      "AnchorFrontier": {
+        "count": 4172542,
+        "bytes": 426555243
+      },
+      "AnchorHit": {
+        "count": 10644,
+        "bytes": 56448
+      },
+      "CandidateVerification": {
+        "count": 25344,
+        "bytes": 123480
+      }
+    },
+    "candidate": {
+      "Parser": {
+        "count": 29454,
+        "bytes": 1483492219
+      },
+      "ParserWorkspaceScan": {
+        "count": 37309,
+        "bytes": 162400901
+      },
+      "Boundary": {
+        "count": 36960,
+        "bytes": 2188559522
+      },
+      "CommentLexer": {
+        "count": 0,
+        "bytes": 0
+      },
+      "AnchorRequest": {
+        "count": 4162492,
+        "bytes": 427030062
+      },
+      "AnchorFrontier": {
+        "count": 4172542,
+        "bytes": 426555243
+      },
+      "AnchorHit": {
+        "count": 10644,
+        "bytes": 56448
+      },
+      "CandidateVerification": {
+        "count": 25344,
+        "bytes": 123480
+      },
+      "ReferenceMarker": {
+        "count": 5901,
+        "bytes": 402715579
+      },
+      "Decode": {
+        "count": 16389,
+        "bytes": 1073740912
+      },
+      "ReplayRead": {
+        "count": 22036,
+        "bytes": 1443046138
+      },
+      "ReplayWrite": {
+        "count": 16131,
+        "bytes": 1057029232
+      },
+      "AutoMerge": {
+        "count": 0,
+        "bytes": 0
+      },
+      "SearchEvent": {
+        "count": 70359119,
+        "bytes": 3280451399
+      },
+      "StoreFileRead": {
+        "count": 22036,
+        "bytes": 1443046138
+      },
+      "StoreFileWrite": {
+        "count": 16129,
+        "bytes": 1057029232
+      },
+      "CatalogParser": {
+        "count": 2,
+        "bytes": 1134
+      },
+      "CatalogLookup": {
+        "count": 7308824,
+        "bytes": 156606540
+      },
+      "CatalogScreened": {
+        "count": 5569005,
+        "bytes": 115282693
+      },
+      "ReferenceCollectParser": {
+        "count": 209,
+        "bytes": 13326458
+      },
+      "RootBlockParser": {
+        "count": 6538,
+        "bytes": 18033161
+      },
+      "DefinitionProbeParser": {
+        "count": 273,
+        "bytes": 25071
+      },
+      "InlineDestinationParser": {
+        "count": 0,
+        "bytes": 0
+      },
+      "BoundaryParser": {
+        "count": 7721,
+        "bytes": 508660130
+      },
+      "PresentationParser": {
+        "count": 14711,
+        "bytes": 943446265
+      },
+      "BoundaryEvent": {
+        "count": 1875,
+        "bytes": 51000
+      },
+      "11.01": {
+        "count": null,
+        "bytes": null
+      },
+      "10.53": {
+        "count": null,
+        "bytes": null
+      },
+      "0.41": {
+        "count": null,
+        "bytes": null
+      },
+      "": {
+        "count": 0,
+        "bytes": 0
+      }
+    }
+  }
+}

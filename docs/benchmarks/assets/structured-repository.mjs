@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const [baseline, candidate, resources, checkout] = process.argv.slice(2).map(value => resolve(value));
 assert(checkout, "usage: node structured-repository.mjs BASELINE CANDIDATE RESOURCES CHECKOUT");
@@ -11,13 +13,14 @@ const env = { ...process.env, KFIND_DATA_DIR: resources };
 const revision = spawnSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" });
 assert.equal(revision.status, 0, revision.stderr);
 const modes = ["raw", "auto", "text"];
+const snapshot = mkdtempSync(join(tmpdir(), "kfind-structured-repository-"));
 
 function search(binary, query, threads, mode, output) {
   const opts = ["--no-pager", "--no-ignore", "--glob", glob, "--threads", String(threads), output];
   if (mode !== "auto") opts.push(`--${mode}`);
   const started = performance.now();
   const result = spawnSync("/usr/bin/time", ["-lp", binary, ...opts, "--", query, ...roots], {
-    cwd: checkout, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+    cwd: snapshot, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
   });
   const ms = performance.now() - started;
   assert.ifError(result.error);
@@ -32,22 +35,38 @@ function search(binary, query, threads, mode, output) {
   };
 }
 
-for (const query of ["v:걷다", "n:파일"]) {
-  for (const threads of [1, 4]) {
-    for (const mode of modes) {
-      const samples = [[], []];
-      const binaries = [baseline, candidate];
-      for (let round = 0; round <= 5; round++) {
-        for (const index of round % 2 ? [1, 0] : [0, 1]) {
-          const result = search(binaries[index], query, threads, mode, "--count");
-          if (round) samples[index].push(result);
+try {
+  const archive = spawnSync("git", ["archive", "HEAD", ...roots], {
+    cwd: checkout, maxBuffer: 64 * 1024 * 1024,
+  });
+  assert.ifError(archive.error);
+  assert.equal(archive.status, 0, archive.stderr.toString());
+  const unpack = spawnSync("tar", ["-xf", "-", "-C", snapshot], { input: archive.stdout });
+  assert.ifError(unpack.error);
+  assert.equal(unpack.status, 0, unpack.stderr.toString());
+  const files = roots.flatMap(root => readdirSync(join(snapshot, root), {
+    recursive: true, withFileTypes: true,
+  })).filter(file => file.isFile() && /\.(rs|md|mdx)$/.test(file.name));
+  const bytes = files.reduce((total, file) => total + statSync(join(file.parentPath, file.name)).size, 0);
+  for (const query of ["v:걷다", "n:파일"]) {
+    for (const threads of [1, 4]) {
+      for (const mode of modes) {
+        const samples = [[], []];
+        const binaries = [baseline, candidate];
+        for (let round = 0; round <= 5; round++) {
+          for (const index of round % 2 ? [1, 0] : [0, 1]) {
+            const result = search(binaries[index], query, threads, mode, "--count");
+            if (round) samples[index].push(result);
+          }
         }
+        const hashes = new Set(samples.flat().map(row => row.sha256));
+        assert.equal(hashes.size, 1, `unstable count for ${mode}: ${query}`);
+        const details = binaries.map(binary => search(binary, query, threads, mode, "--json"));
+        assert.equal(details[0].sha256, details[1].sha256, `changed details for ${mode}: ${query}`);
+        console.log(JSON.stringify({ revision: revision.stdout.trim(), roots, glob, files: files.length, bytes, query, threads, mode, samples, details }));
       }
-      const hashes = new Set(samples.flat().map(row => row.sha256));
-      assert.equal(hashes.size, 1, `unstable count for ${mode}: ${query}`);
-      const details = binaries.map(binary => search(binary, query, threads, mode, "--json"));
-      assert.equal(details[0].sha256, details[1].sha256, `changed details for ${mode}: ${query}`);
-      console.log(JSON.stringify({ revision: revision.stdout.trim(), roots, glob, query, threads, mode, samples, details }));
     }
   }
+} finally {
+  rmSync(snapshot, { recursive: true, force: true });
 }
