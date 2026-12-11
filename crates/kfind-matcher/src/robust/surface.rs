@@ -298,7 +298,35 @@ fn is_lengthened_vowel(raw: &str, expected: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{RecoveryRule, jamo_difference};
+    use std::collections::BTreeMap;
+
+    use proptest::prelude::*;
+
+    use super::{RecoveryRule, jamo_difference, single_jamo_neighbors};
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(48))]
+
+        #[test]
+        fn generated_neighbors_cover_exactly_the_one_jamo_edits(
+            canonical in proptest::char::range('가', '힣')
+        ) {
+            let mut generated = BTreeMap::new();
+            let mut duplicates = 0;
+            let finished = single_jamo_neighbors(canonical, |observed, rule| {
+                duplicates += usize::from(generated.insert(observed, rule).is_some());
+                true
+            });
+            prop_assert!(finished);
+            prop_assert_eq!(duplicates, 0);
+            let expected = ('가'..='힣')
+                .filter_map(|observed| {
+                    jamo_difference(observed, canonical, false).map(|rule| (observed, rule))
+                })
+                .collect::<BTreeMap<_, _>>();
+            prop_assert_eq!(generated, expected);
+        }
+    }
 
     #[test]
     fn counts_edits_to_the_members_of_a_final_cluster() {
