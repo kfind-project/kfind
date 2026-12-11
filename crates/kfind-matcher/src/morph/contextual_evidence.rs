@@ -188,6 +188,7 @@ struct ContextualSentence<'a, 'b> {
     repeated_decisions: Option<Vec<CachedDecision>>,
     partial: bool,
     extended: bool,
+    terminal_clause: bool,
     right_boundary_observed: bool,
 }
 
@@ -612,6 +613,7 @@ impl MorphMatcher {
                                 && target.end <= span.end
                                 && observation.as_ref().is_ok_and(|analysis| {
                                     !analysis.partial
+                                        && !analysis.terminal_clause
                                         && (!analysis.extended || can_extend_frame_window())
                                 }) =>
                         {
@@ -637,6 +639,7 @@ impl MorphMatcher {
                             let (span, observation) = match (&span, cache.take()) {
                                 (Ok(span), Some((previous, Ok(mut sentence))))
                                     if !sentence.partial
+                                        && !sentence.terminal_clause
                                         && text[previous.clone()] == text[span.clone()] =>
                                 {
                                     sentence.window.relocate_identical_span(span.clone());
@@ -666,6 +669,29 @@ impl MorphMatcher {
                                             )
                                         }
                                         result => (result, false),
+                                    };
+                                    let mut clause_error = None;
+                                    let window = match window {
+                                        Err(
+                                            error @ (AnalysisWindowError::RawBytes { .. }
+                                            | AnalysisWindowError::NormalizedScalars {
+                                                ..
+                                            }),
+                                        ) if can_extend_frame_window()
+                                            && output != ContextualOutput::Evidence =>
+                                        {
+                                            if let Some(window) = partial::terminal_object_clause(
+                                                text,
+                                                matched.token.clone(),
+                                                EXTENDED_PRECISION_WINDOW_LIMITS,
+                                            ) {
+                                                clause_error = Some(error);
+                                                Ok(window)
+                                            } else {
+                                                Err(error)
+                                            }
+                                        }
+                                        other => other,
                                     };
                                     let (window, partial) = match window {
                                         Ok(window) => (window, false),
@@ -725,6 +751,9 @@ impl MorphMatcher {
                                             )
                                             .map_err(ContextualUnavailable::LocalStructure)?
                                         else {
+                                            if let Some(error) = clause_error {
+                                                return Err(ContextualUnavailable::Window(error));
+                                            }
                                             return Ok((
                                                 Vec::new(),
                                                 ContextualDisposition::Retain,
@@ -743,6 +772,15 @@ impl MorphMatcher {
                                             )
                                             .map_err(ContextualUnavailable::LocalStructure)
                                     };
+                                    if let Some(error) = clause_error {
+                                        let syntax = syntax.as_ref().map_err(|error| *error)?;
+                                        if !window
+                                            .normalized_span(matched.core.clone())
+                                            .is_some_and(|core| has_final_object(syntax, &core))
+                                        {
+                                            return Err(ContextualUnavailable::Window(error));
+                                        }
+                                    }
                                     let observation = syntax.map(|syntax| ContextualSentence {
                                         window,
                                         syntax,
@@ -750,6 +788,7 @@ impl MorphMatcher {
                                         repeated_decisions: None,
                                         partial,
                                         extended,
+                                        terminal_clause: clause_error.is_some(),
                                         right_boundary_observed,
                                     });
                                     (span, observation)
@@ -842,6 +881,7 @@ impl MorphMatcher {
                     }
                     if matches_only
                         && !sentence.partial
+                        && !sentence.terminal_clause
                         && matches!(
                             disposition,
                             ContextualDisposition::CompetingNominalAttribution
@@ -923,6 +963,17 @@ fn normalize_window(
         });
     }
     Ok(window)
+}
+
+fn has_final_object(syntax: &LocalSyntax<'_>, target: &Range<usize>) -> bool {
+    syntax.relations.iter().any(|edge| {
+        let predicate = &syntax.paths[edge.right];
+        edge.relation == SyntaxRelation::AccusativePredicate
+            && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+            && predicate.role == LocalSyntaxRole::Final
+            && predicate.token.start <= target.start
+            && target.end <= predicate.token.end
+    })
 }
 
 fn hard_sentence_break(ch: char) -> bool {
@@ -1025,12 +1076,7 @@ fn collect_alternatives(
         && (frames.is_none()
             || structural.is_some()
             || sentence.partial
-            || !syntax.relations.iter().any(|edge| {
-                edge.relation == SyntaxRelation::AccusativePredicate
-                    && edge.evidence == LocalSyntaxEvidence::MorphologySupported
-                    && syntax.paths[edge.right].role == LocalSyntaxRole::Final
-                    && covers_target(&syntax.paths[edge.right])
-            }))
+            || !has_final_object(syntax, normalized))
     {
         return (
             Vec::new(),

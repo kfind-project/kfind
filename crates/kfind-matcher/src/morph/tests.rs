@@ -407,6 +407,88 @@ fn frame_precision_extends_a_sentence_to_check_an_accusative_argument() {
     }
 }
 
+#[cfg(all(feature = "contextual-evidence", feature = "robust"))]
+#[test]
+fn frame_precision_uses_a_terminal_clause_with_a_verified_object() {
+    use kfind_data::PredicateFrames;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let entries = [
+        component_entry("부위", "NNG", 0),
+        component_entry("를", "JKO", 0),
+        component_expression_entry("특정했다", "VV+EP+EF", "특정하/VV/*+였/EP/*+다/EF/*", 0),
+        component_expression_entry("특정했다", "VA+EP+EF", "특정하/VA/*+였/EP/*+다/EF/*", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    let prefix = "검사관은 이전 증언과 점검 기록을 반복해서 대조하고".repeat(6);
+    for query in ["v:특정하다", "adj:특정하다"] {
+        let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
+        let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&resource)).unwrap();
+        for (clause, completes) in [
+            (", 부위를 특정했다.", true),
+            (" 부위를 특정했다.", false),
+            (", 특정했다.", false),
+            (", 부위를 특정했다 뒤의 말.", false),
+        ] {
+            let input = format!("{prefix}{clause}");
+            for text in [input.clone(), input.nfd().collect()] {
+                let (matches, status) = matcher
+                    .contextual_precision_with_status(
+                        &text,
+                        Some(&resolver),
+                        Some(&frames),
+                        None,
+                        None,
+                        &|_| true,
+                    )
+                    .unwrap();
+                if completes {
+                    let (expected, short_status) = matcher
+                        .contextual_precision_with_status(
+                            clause,
+                            Some(&resolver),
+                            Some(&frames),
+                            None,
+                            None,
+                            &|_| true,
+                        )
+                        .unwrap();
+                    assert_eq!(short_status, crate::SearchStatus::Complete);
+                    assert_eq!(status, crate::SearchStatus::Complete, "{query} {text}");
+                    let actual: Vec<String> = matches
+                        .iter()
+                        .map(|matched| text[matched.span.clone()].nfc().collect())
+                        .collect();
+                    let expected: Vec<&str> = expected
+                        .iter()
+                        .map(|matched| &clause[matched.span.clone()])
+                        .collect();
+                    assert_eq!(actual, expected, "{query} {text}");
+                    if query == "v:특정하다" {
+                        assert_eq!(actual, ["특정했다"]);
+                    }
+                } else {
+                    assert_eq!(
+                        status,
+                        crate::SearchStatus::VerificationLimit,
+                        "{query} {text}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 #[cfg(feature = "contextual-evidence")]
 #[test]
 fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
