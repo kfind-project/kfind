@@ -1,0 +1,57 @@
+{
+  "input": "/Users/seokmin/Documents/projects/kfind/target/structured-throughput/target/throughput/natural-1gib.txt",
+  "scope": "auto",
+  "query": "걷다",
+  "builds": [
+    {
+      "binary": "/Users/seokmin/Documents/projects/kfind/target/standard-recovery-projection/target/kfind-baseline",
+      "samples": [
+        {
+          "firstMs": 2493.51425,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2466.564875,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2465.9955420000006,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2466.8803750000006,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2515.660083999999,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        }
+      ]
+    },
+    {
+      "binary": "/Users/seokmin/Documents/projects/kfind/target/standard-recovery-projection/target/release/kfind",
+      "samples": [
+        {
+          "firstMs": 2497.6625000000004,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2473.5137080000004,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2494.825375000002,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2474.870834000001,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        },
+        {
+          "firstMs": 2481.595583000002,
+          "sha256": "b8d24c6c6abc588d35c9060bb0094e2f4aa3d2f49d2a1cf9625655f7c7222eee"
+        }
+      ]
+    }
+  ]
+}
