@@ -1,0 +1,3 @@
+{"id":"contract:neighbor:rPdirtjfgqnxj","query":"계약서","text":"날짜를 먼저 계약섫부터 추출한다.","gold":[17,32],"before":{"smart":[],"fuzzy":[],"precise":[],"combined":[]},"after":{"smart":[],"fuzzy":[[17,32]],"precise":[],"combined":[[17,32]]}}
+{"id":"solve:transpose:vnfdjsoTkeaus","query":"풀어내다","text":"앞 단계의 난제를 풀어내싿면 다음으로 넘어간다.","gold":[24,39],"before":{"smart":[],"fuzzy":[],"precise":[],"combined":[]},"after":{"smart":[],"fuzzy":[[24,39]],"precise":[],"combined":[[24,39]]}}
+{"id":"dry:missing:apakfmqlek","query":"메마르다","text":"관수 장치를 끄면 흙이 금세 메마르비다.","gold":[38,53],"before":{"smart":[],"fuzzy":[],"precise":[],"combined":[]},"after":{"smart":[],"fuzzy":[[38,53]],"precise":[],"combined":[[38,53]]}}

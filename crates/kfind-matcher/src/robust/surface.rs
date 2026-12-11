@@ -107,7 +107,14 @@ impl SurfaceBranch {
                     .next()
                     .filter(|&c| is_hangul_syllable(c))
                     .zip(replacement.chars().next())
-                    .and_then(|(observed, expected)| jamo_difference(observed, expected)),
+                    .and_then(|(observed, expected)| {
+                        jamo_difference(observed, expected).or_else(|| {
+                            // The exact syllables outside the edit constrain a two-jamo repair.
+                            (self.canonical.len() >= 3 * NFC_HANGUL_SYLLABLE_BYTES
+                                && two_jamo_difference(observed, expected))
+                            .then_some(RecoveryRule::ChangeTwoJamo)
+                        })
+                    }),
                 (SurfaceEdit::Syllable, 2)
                     if raw.strip_prefix(replacement) == Some(replacement) =>
                 {
@@ -180,6 +187,21 @@ fn jamo_difference(observed: char, canonical: char) -> Option<RecoveryRule> {
         }),
         _ => None,
     }
+}
+
+fn two_jamo_difference(observed: char, canonical: char) -> bool {
+    let [onset, vowel, coda] = hangul_components(observed);
+    let [expected_onset, expected_vowel, expected_coda] = hangul_components(canonical);
+    let leading = usize::from(onset != expected_onset) + usize::from(vowel != expected_vowel);
+    let trailing = match (final_cluster(coda), final_cluster(expected_coda)) {
+        _ if coda == expected_coda => 0,
+        (None, None) => 1,
+        (Some([a, b]), Some([x, y])) if a == x || b == y => 1,
+        (Some(cluster), None) if cluster.contains(&expected_coda) => 1,
+        (None, Some(cluster)) if cluster.contains(&coda) => 1,
+        _ => 2,
+    };
+    leading + trailing == 2
 }
 
 pub(super) fn final_cluster(coda: char) -> Option<[char; 2]> {

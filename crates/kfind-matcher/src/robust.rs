@@ -62,6 +62,7 @@ pub enum RecoveryRule {
     RegionalPoliteEnding,
     DubeolsikRepeatedEndingKeys,
     AspiratedPredicateEnding,
+    ChangeTwoJamo,
 }
 
 impl RecoveryRule {
@@ -89,6 +90,14 @@ impl RecoveryRule {
             Self::RegionalPoliteEnding => "regional-morphology.polite-ending",
             Self::DubeolsikRepeatedEndingKeys => "dubeolsik.repeated-ending-keys",
             Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
+            Self::ChangeTwoJamo => "hangul-typo.change-two-jamo",
+        }
+    }
+
+    const fn edit_cost(self) -> u8 {
+        match self {
+            Self::ChangeTwoJamo => 2,
+            _ => 1,
         }
     }
 }
@@ -927,7 +936,15 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
                         )
                     })
             })
-            && surface::has_nominal_copula_boundary(resource, repair.analysis(), span.end)
+            && repair.analysis()[span.clone()]
+                .chars()
+                .next_back()
+                .is_some_and(|last| {
+                    kfind_morph::verify_copula_surface_after_nominal(
+                        last,
+                        &repair.analysis()[span.end..],
+                    )
+                })
             && (!CHECK_SOURCE
                 || !surface::has_nominal_copula_boundary(resource, repair.source(), span.end))
     }
@@ -1036,6 +1053,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                 RecoveryRule::ReplaceJamo
                 | RecoveryRule::InsertJamo
                 | RecoveryRule::RemoveJamo
+                | RecoveryRule::ChangeTwoJamo
                 | RecoveryRule::DubeolsikMissingKey
                 | RecoveryRule::DubeolsikDuplicateKey
                 | RecoveryRule::DubeolsikExtraKey
@@ -1086,7 +1104,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         let evidence = || RecoveryEvidence {
             rule,
             supporting_rules: vec![rule],
-            edit_cost: 1,
+            edit_cost: rule.edit_cost(),
             raw_window: repair.raw_window(),
             raw_edit: repair.raw_edit(),
             analysis_edit: edit.clone(),
@@ -1134,13 +1152,18 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                         current.supporting_rules.insert(index, rule);
                     }
                     current.rule = current.rule.min(rule);
-                } else if (rule, repair.raw_edit().start, repair.analysis())
-                    < (
-                        current.rule,
-                        current.raw_edit.start,
-                        current.analysis_input.as_str(),
-                    )
-                {
+                    current.edit_cost = current.rule.edit_cost();
+                } else if (
+                    rule.edit_cost(),
+                    rule,
+                    repair.raw_edit().start,
+                    repair.analysis(),
+                ) < (
+                    current.edit_cost,
+                    current.rule,
+                    current.raw_edit.start,
+                    current.analysis_input.as_str(),
+                ) {
                     if workspace.as_deref_mut().is_some_and(|space| {
                         !space.replace(
                             retained_phrase_bytes(&previous.matched) + recovery_payload(current),
