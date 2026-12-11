@@ -1,12 +1,15 @@
+#[cfg(feature = "robust")]
 use std::borrow::Cow;
 
 use kfind_morph::{
-    ConstraintResolver, ParticleVerifier, PredicatePos, verify_copula_surface_after_nominal,
+    ConstraintResolver, ParticleVerifier, verify_copula_surface_after_nominal,
     verify_predicate_continuation,
 };
+#[cfg(feature = "robust")]
+use kfind_query::PhraseMatch;
 use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram, Origin,
-    PhraseMatch, QueryComposition,
+    QueryComposition,
 };
 
 use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_span};
