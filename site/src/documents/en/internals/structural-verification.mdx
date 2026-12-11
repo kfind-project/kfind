@@ -40,6 +40,8 @@ Exploratory runs standard search and uses exact anchors outside the edited porti
 
 Exploratory verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
 
+For past forms created by the contraction of `ㅚ + -었-`, Exploratory can verify a spelling that keeps the stem vowel in the contracted syllable. The query `v:되다` analyzes `됬습니다` as `됐습니다` and returns the original span.
+
 For the Chungcheong regional ending `-유`, Exploratory checks the predicate inflection with its standard counterpart `-요`. `v:자라다` returns the source token `자라지유` with evidence for the ending repair.
 
 Jamo recovery counts the two consonants in a final cluster individually. The final consonants in `잇습니다` and `있습니다` differ by one jamo. Changing either to the `ㄺ` in `읽습니다` takes more than one edit.
