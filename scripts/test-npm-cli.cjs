@@ -115,6 +115,38 @@ try {
   assert.equal(stdin.status, 0, stdin.stderr);
   assert.equal(stdin.stdout, "<stdin>:1:4:걸어\n");
 
+  const slowStdout = `
+    const stdout = process.stdout;
+    const write = stdout.write;
+    let blocked = false;
+    stdout.write = function (...args) {
+      if (blocked) throw new Error("stdout write before drain");
+      write.apply(this, args);
+      blocked = true;
+      setImmediate(() => {
+        blocked = false;
+        this.emit("drain");
+      });
+      return false;
+    };
+  `;
+  const backpressure = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(slowStdout)}`,
+      path.resolve(cliPath),
+      "--literal",
+      "걸어",
+    ],
+    { encoding: "utf8", input: "걸어 걸어\n걸어" },
+  );
+  assert.equal(backpressure.status, 0, backpressure.stderr);
+  assert.equal(
+    backpressure.stdout,
+    "<stdin>:1:1:걸어\n<stdin>:1:4:걸어\n<stdin>:2:1:걸어\n",
+  );
+
   const legacyInput = Buffer.from("b4d9bdc320b0c9beee20bab8c0da2e0d0a", "hex");
   for (const encoding of ["auto", "cp949", "euc-kr", "windows-949"]) {
     const encoded = execute(

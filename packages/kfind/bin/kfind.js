@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { once } from "node:events";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
@@ -242,7 +243,7 @@ function displayPath(absolutePath) {
   return localPath.split(sep).join("/");
 }
 
-function writeMatches(path, text, matches, json, inputEncoding) {
+async function writeMatches(path, text, matches, json, inputEncoding) {
   if (matches.length === 0) return 0;
   // The matcher enumerates nondecreasing source offsets, including overlaps.
   let line = 1;
@@ -256,9 +257,8 @@ function writeMatches(path, text, matches, json, inputEncoding) {
     }
     const column = match.start - lineStart + 1;
     const surface = text.slice(match.start, match.end);
-    if (json) {
-      process.stdout.write(
-        `${JSON.stringify({
+    const record = json
+      ? JSON.stringify({
           path,
           line,
           column,
@@ -266,13 +266,10 @@ function writeMatches(path, text, matches, json, inputEncoding) {
           inputEncoding,
           offsetUnit: "utf16-code-units",
           ...match,
-        })}\n`,
-      );
-    } else {
-      const printableSurface = surface
-        .replaceAll("\r", "\\r")
-        .replaceAll("\n", "\\n");
-      process.stdout.write(`${path}:${line}:${column}:${printableSurface}\n`);
+        })
+      : `${path}:${line}:${column}:${surface.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`;
+    if (!process.stdout.write(`${record}\n`)) {
+      await once(process.stdout, "drain");
     }
   }
   return matches.length;
@@ -349,7 +346,7 @@ async function runSearch(command) {
       const decoded = await readText(readStandardInput, "<stdin>");
       if (decoded !== undefined) {
         const { text, encoding } = decoded;
-        matchCount += writeMatches(
+        matchCount += await writeMatches(
           "<stdin>",
           text,
           findMatches(text),
@@ -363,7 +360,7 @@ async function runSearch(command) {
       const decoded = await readText(() => readFile(file), path);
       if (decoded !== undefined) {
         const { text, encoding } = decoded;
-        matchCount += writeMatches(
+        matchCount += await writeMatches(
           path,
           text,
           findMatches(text, file),
