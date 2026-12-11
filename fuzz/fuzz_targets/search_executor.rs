@@ -1,5 +1,6 @@
 #![no_main]
 
+use std::borrow::Cow;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -18,10 +19,15 @@ fuzz_target!(|data: &[u8]| {
     let after_context = data.get(1).map_or(0, |byte| usize::from(byte % 3));
     let channel_capacity = data.get(2).map_or(1, |byte| usize::from(byte % 4));
     let capture_records = data.get(3).is_none_or(|byte| byte & 1 == 0);
-    let input = &data[data.len().min(4)..];
+    let bytes = &data[data.len().min(4)..];
+    let input = if let Some(variation) = bytes.strip_prefix(b"structured:") {
+        Cow::Owned(structured_document(variation))
+    } else {
+        Cow::Borrowed(bytes)
+    };
 
     let unspecified = execute(
-        input,
+        &input,
         before_context,
         after_context,
         channel_capacity,
@@ -29,7 +35,7 @@ fuzz_target!(|data: &[u8]| {
         ResultOrder::Unspecified,
     );
     let ordered = execute(
-        input,
+        &input,
         before_context,
         after_context,
         channel_capacity,
@@ -88,6 +94,33 @@ fuzz_target!(|data: &[u8]| {
     }
 });
 
+fn structured_document(variation: &[u8]) -> Vec<u8> {
+    const DECODER_REGION: usize = 16 * 1024 * 1024;
+    let layout = variation.first().copied().unwrap_or_default();
+    let shift = variation.get(1).map_or(0, |&byte| usize::from(byte));
+    let newline = if layout & 1 == 0 { "\n" } else { "\r\n" };
+    let label = if layout & 2 == 0 {
+        "안내"
+    } else {
+        "Straße 길 안내"
+    };
+    let mut source = newline.repeat(shift);
+    source.push_str(&format!("[**걸**][{label}]었다.{newline}{newline}"));
+    let varied = [
+        "일반 문장의 표시만 처리합니다.",
+        "**강조**와 `코드`를 표시합니다.",
+        "<!-- [안내]: /hidden -->",
+        "* [참조][미확인]과 원문을 확인합니다.",
+    ];
+    let body = varied[usize::from((layout >> 2) & 3)];
+    let paragraph = format!("{body}{newline}{newline}");
+    source.push_str(&paragraph.repeat(DECODER_REGION / paragraph.len() + 2));
+    source.push_str(&format!(
+        "[{label}]: /guide{newline}[**걸**][{label}]었다.{newline}"
+    ));
+    source.into_bytes()
+}
+
 fn execute(
     input: &[u8],
     before_context: usize,
@@ -106,6 +139,7 @@ fn execute(
             before_context,
             after_context,
             capture_records,
+            capture_details: capture_records,
             ..InputOptions::default()
         },
         execution: ExecutionOptions {
