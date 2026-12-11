@@ -1041,6 +1041,44 @@ fn short_jamo_recovery_checks_original_words_and_keeps_the_particle_span() {
 }
 
 #[test]
+fn attested_negative_construction_competes_with_a_repaired_predicate() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("포기", "NNG"),
+                component_entry("표기", "NNG"),
+                component_entry("하", "XSV"),
+                component_entry("지", "EC"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let matcher = engine
+        .compile_robust(
+            "v:포기하다",
+            &CompileOptions::default(),
+            RobustnessPolicy::Exploratory,
+        )
+        .unwrap();
+    assert!(
+        matcher
+            .find_all("이름을 표기하지 말아 주세요.")
+            .0
+            .is_empty()
+    );
+    let source = "실패해도 포키하지 않겠다.";
+    let (hits, _) = matcher.find_all(source);
+    assert_eq!(
+        hits.iter()
+            .map(|hit| &source[hit.matched.span.clone()])
+            .collect::<Vec<_>>(),
+        ["포키하지"],
+    );
+}
+
+#[test]
 fn compound_surface_edits_are_verified_as_complete_words() {
     let engine = Engine::with_component_resource(
         encode_component_resource(

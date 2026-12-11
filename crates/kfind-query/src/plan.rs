@@ -47,11 +47,18 @@ impl QueryPlan {
     #[must_use]
     pub fn has_optional_component_programs(&self) -> bool {
         self.atoms.iter().any(|atom| {
-            atom.boundary == BoundaryPolicy::Any
-                && atom
-                    .programs
-                    .iter()
-                    .any(CandidateProgram::uses_optional_component)
+            (atom.boundary == BoundaryPolicy::Smart
+                && atom.programs.iter().any(|program| {
+                    matches!(
+                        program.consumption,
+                        CandidateConsumption::DirectParticleHost { .. }
+                    )
+                }))
+                || atom.boundary == BoundaryPolicy::Any
+                    && atom
+                        .programs
+                        .iter()
+                        .any(CandidateProgram::uses_optional_component)
         })
     }
 }

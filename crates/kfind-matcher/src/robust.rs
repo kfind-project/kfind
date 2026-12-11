@@ -544,8 +544,16 @@ impl RobustMatcher {
                         {
                             return *result;
                         }
-                        let result =
-                            matcher.has_attested_competing_surface(resource, window.normalized());
+                        let result = matcher
+                            .has_attested_competing_surface(resource, window.normalized())
+                            || source_resolver.as_ref().is_some_and(|resolver| {
+                                MorphMatcher::has_supported_negative_construction(
+                                    input,
+                                    window.normalized(),
+                                    raw.end,
+                                    resolver,
+                                )
+                            });
                         last_source_competition = Some((raw, result));
                         result
                     })
