@@ -163,9 +163,9 @@ pub struct ProjectedConstruction {
 
 /// One independent logical search region and its physical coordinate map.
 pub struct LogicalRegion<'a> {
-    text: Cow<'a, str>,
-    runs: Vec<SourceMapping>,
-    identity_start: usize,
+    text: &'a str,
+    runs: Cow<'a, [SourceMapping]>,
+    source_offset: usize,
 }
 
 /// Correspondence between logical and physical UTF-8 byte ranges.
@@ -181,9 +181,10 @@ impl<'a> LogicalRegion<'a> {
     pub(super) fn logical_start_at_source(&self, start: usize) -> usize {
         if self.runs.is_empty() {
             return start
-                .saturating_sub(self.identity_start)
+                .saturating_sub(self.source_offset)
                 .min(self.text.len());
         }
+        let start = start.saturating_sub(self.source_offset);
         let index = self.runs.partition_point(|run| run.source.end <= start);
         let Some(run) = self.runs.get(index) else {
             return self.text.len();
@@ -200,16 +201,16 @@ impl<'a> LogicalRegion<'a> {
     pub(super) fn identity(text: &'a str, start: usize) -> Self {
         profile::record(Stage::IdentityRegion, text.len());
         Self {
-            text: Cow::Borrowed(text),
-            runs: Vec::new(),
-            identity_start: start,
+            text,
+            runs: Cow::Borrowed(&[]),
+            source_offset: start,
         }
     }
 
     pub(super) fn around_gap(text: &'a str, suffix: usize, omitted: usize) -> Self {
         Self {
-            text: Cow::Borrowed(text),
-            runs: vec![
+            text,
+            runs: Cow::Owned(vec![
                 SourceMapping {
                     logical: 0..suffix,
                     source: 0..suffix,
@@ -220,31 +221,34 @@ impl<'a> LogicalRegion<'a> {
                     source: suffix + omitted..text.len() + omitted,
                     verbatim: true,
                 },
-            ],
-            identity_start: 0,
+            ]),
+            source_offset: 0,
         }
     }
 
     pub fn text(&self) -> &str {
-        &self.text
+        self.text
     }
 
     pub(super) fn shift_source(&mut self, offset: usize) {
-        self.identity_start += offset;
-        for run in &mut self.runs {
-            run.source.start += offset;
-            run.source.end += offset;
-        }
+        self.source_offset += offset;
     }
 
     /// Visits map entries in increasing logical and source order.
     pub fn mappings(&self) -> impl Iterator<Item = SourceMapping> + '_ {
         let identity = self.runs.is_empty().then(|| SourceMapping {
             logical: 0..self.text.len(),
-            source: self.identity_start..self.identity_start + self.text.len(),
+            source: 0..self.text.len(),
             verbatim: true,
         });
-        identity.into_iter().chain(self.runs.iter().cloned())
+        identity
+            .into_iter()
+            .chain(self.runs.iter().cloned())
+            .map(|mut run| {
+                run.source.start += self.source_offset;
+                run.source.end += self.source_offset;
+                run
+            })
     }
 
     /// Projects a logical UTF-8 byte range to ordered physical byte ranges.
@@ -263,11 +267,7 @@ impl<'a> LogicalRegion<'a> {
     /// Rebases an inner transformation while retaining holes from both maps.
     pub(super) fn compose<'b>(&self, mut inner: LogicalRegion<'b>) -> LogicalRegion<'b> {
         if self.runs.is_empty() {
-            inner.identity_start += self.identity_start;
-            for run in &mut inner.runs {
-                run.source.start += self.identity_start;
-                run.source.end += self.identity_start;
-            }
+            inner.shift_source(self.source_offset);
             return inner;
         }
         let mut runs = Vec::new();
@@ -293,16 +293,19 @@ impl<'a> LogicalRegion<'a> {
                 runs.push(SourceMapping {
                     logical: logical_start..logical_start + (end - start),
                     source: if outer.verbatim {
-                        outer.source.start + (start - outer.logical.start)
-                            ..outer.source.start + (end - outer.logical.start)
+                        let start_at = outer.source.start + self.source_offset;
+                        start_at + (start - outer.logical.start)
+                            ..start_at + (end - outer.logical.start)
                     } else {
-                        outer.source.clone()
+                        outer.source.start + self.source_offset
+                            ..outer.source.end + self.source_offset
                     },
                     verbatim: outer.verbatim,
                 });
             }
         }
-        inner.runs = runs;
+        inner.runs = Cow::Owned(runs);
+        inner.source_offset = 0;
         inner
     }
 
@@ -457,7 +460,7 @@ impl<'a> LogicalRegion<'a> {
 
     pub(super) fn cover(&self, logical: Range<usize>) -> Range<usize> {
         if self.runs.is_empty() {
-            return logical.start + self.identity_start..logical.end + self.identity_start;
+            return logical.start + self.source_offset..logical.end + self.source_offset;
         }
         if logical.is_empty() {
             return self.project(logical).0;
@@ -478,13 +481,13 @@ impl<'a> LogicalRegion<'a> {
         } else {
             last.source.end
         };
-        start..end
+        start + self.source_offset..end + self.source_offset
     }
 
     fn project(&self, logical: Range<usize>) -> (Range<usize>, Vec<Range<usize>>) {
         if self.runs.is_empty() {
             return (
-                logical.start + self.identity_start..logical.end + self.identity_start,
+                logical.start + self.source_offset..logical.end + self.source_offset,
                 Vec::new(),
             );
         }
@@ -497,18 +500,20 @@ impl<'a> LogicalRegion<'a> {
                 Some(run) => run.source.start,
                 None => self.runs.last().expect("nonempty runs").source.end,
             };
+            let position = position + self.source_offset;
             return (position..position, Vec::new());
         }
         let mut pieces = self.runs[index..]
             .iter()
             .take_while(|run| run.logical.start < logical.end)
             .map(|run| {
+                let source = run.source.start + self.source_offset;
                 if !run.verbatim {
-                    return run.source.clone();
+                    return source..run.source.end + self.source_offset;
                 }
                 let start = run.logical.start.max(logical.start) - run.logical.start;
                 let end = run.logical.end.min(logical.end) - run.logical.start;
-                run.source.start + start..run.source.start + end
+                source + start..source + end
             });
         let mut current = pieces.next().expect("nonempty ranges intersect a run");
         let cover_start = current.start;
@@ -701,7 +706,7 @@ impl<'a> RegionBuilder<'a> {
 
     pub(super) fn flush<B>(
         &mut self,
-        visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
+        visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         self.space = None;
         self.sentence_break = false;
@@ -715,11 +720,14 @@ impl<'a> RegionBuilder<'a> {
             return ControlFlow::Continue(());
         }
         profile::record(Stage::OwnedRegion, self.text.len());
-        visit(LogicalRegion {
-            text: Cow::Owned(std::mem::take(&mut self.text)),
-            runs: std::mem::take(&mut self.runs),
-            identity_start: 0,
-        })
+        let control = visit(LogicalRegion {
+            text: &self.text,
+            runs: Cow::Borrowed(&self.runs),
+            source_offset: 0,
+        });
+        self.text.clear();
+        self.runs.clear();
+        control
     }
 }
 
