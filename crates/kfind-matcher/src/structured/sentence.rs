@@ -50,33 +50,25 @@ impl SentenceText {
     }
 
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
-        let text = region.slice(range.clone());
-        let mut start = range.start;
-        let first_stop = if self.after_stop {
-            Some(0)
-        } else {
-            text.find(STOPS)
-        };
-        let plain_end = first_stop.unwrap_or(text.len());
-        if let Some(last) = text[..plain_end]
-            .chars()
-            .rev()
-            .find(|ch| !CLOSERS.contains(ch))
-        {
-            self.observe(last);
-        }
-        if let Some(first_stop) = first_stop {
-            for (offset, ch) in text[first_stop..].char_indices() {
-                if ch.is_whitespace() && self.after_stop {
-                    let at = range.start + first_stop + offset;
-                    region.source(start..at);
-                    start = at + ch.len_utf8();
-                    region.sentence_break(at..start);
+        region.source_with_gaps(range, |word, followed_by_gap| {
+            let mut significant = word.chars().rev().filter(|ch| !CLOSERS.contains(ch));
+            if let Some(last) = significant.next() {
+                if STOPS.contains(&last) {
+                    let before_stops = significant.find(|ch| !STOPS.contains(ch));
+                    self.after_stop =
+                        before_stops.map_or(self.after_word || self.after_stop, is_sentence_word);
+                    self.after_word = false;
+                } else {
+                    self.observe(last);
                 }
-                self.observe(ch);
             }
-        }
-        region.source(start..range.end);
+            if followed_by_gap {
+                self.after_word = false;
+                std::mem::take(&mut self.after_stop)
+            } else {
+                false
+            }
+        });
     }
 
     pub(super) fn replacement(
@@ -111,5 +103,58 @@ impl SentenceText {
         }
         self.after_stop = STOPS.contains(&ch) && (self.after_word || self.after_stop);
         self.after_word = is_sentence_word(ch);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+    use std::ops::ControlFlow;
+
+    use super::{RegionBuilder, SentenceText};
+
+    proptest! {
+        #[test]
+        fn joint_scan_preserves_sentence_text_and_mappings(
+            pieces in prop::collection::vec(
+                prop_oneof![Just("가나다"), Just("가"), Just("!?"), Just("。“"),
+                            Just("！」"), Just("  "), Just("\r\n"), Just("\u{2007}"),
+                            Just("\t"), Just("a"), Just("1"), Just(".’"), Just("<")],
+                1..48,
+            ),
+            erased in any::<u8>(),
+        ) {
+            let source = pieces.concat();
+            let mut reference = RegionBuilder::new(&source);
+            let mut actual = RegionBuilder::new(&source);
+            let mut slow = SentenceText::default();
+            let mut fast = SentenceText::default();
+            let mut base = 0;
+            for (index, piece) in pieces.into_iter().enumerate() {
+                let end = base + piece.len();
+                if index % 8 != usize::from(erased % 8) {
+                    let mut start = base;
+                    for (offset, ch) in piece.char_indices() {
+                        if ch.is_whitespace() && slow.after_stop {
+                            let at = base + offset;
+                            reference.source(start..at);
+                            start = at + ch.len_utf8();
+                            reference.sentence_break(at..start);
+                        }
+                        slow.observe(ch);
+                    }
+                    reference.source(start..end);
+                    fast.source(&mut actual, base..end);
+                    prop_assert_eq!((fast.after_word, fast.after_stop), (slow.after_word, slow.after_stop));
+                }
+                base = end;
+            }
+            let snapshot = |region: super::super::LogicalRegion<'_>| {
+                (region.text().to_owned(), region.mappings().collect::<Vec<_>>())
+            };
+            let expected = reference.flush(&mut |region| ControlFlow::Break(snapshot(region)));
+            let observed = actual.flush(&mut |region| ControlFlow::Break(snapshot(region)));
+            prop_assert_eq!(observed, expected);
+        }
     }
 }
