@@ -46,6 +46,7 @@ impl InputScope {
             preserve_plain_lines: self == Self::Auto,
             reference_definitions_absent: false,
             reference_catalog: None,
+            projection_anchors: None,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -68,6 +69,7 @@ pub struct InputView<'references> {
     preserve_plain_lines: bool,
     reference_definitions_absent: bool,
     reference_catalog: Option<&'references markdown::ReferenceCatalog<'references>>,
+    projection_anchors: Option<markdown::ProjectionAnchors>,
     line_local: bool,
     offset: usize,
     match_start: usize,
@@ -88,6 +90,7 @@ impl From<InputFormat> for InputView<'_> {
             preserve_plain_lines: false,
             reference_definitions_absent: false,
             reference_catalog: None,
+            projection_anchors: None,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -100,6 +103,15 @@ impl From<InputFormat> for InputView<'_> {
 }
 
 impl<'references> InputView<'references> {
+    pub(super) fn with_projection_anchors(
+        self,
+        anchors: Option<markdown::ProjectionAnchors>,
+    ) -> Self {
+        Self {
+            projection_anchors: anchors,
+            ..self
+        }
+    }
     /// Supplies reference definitions established over the decoded source.
     #[doc(hidden)]
     pub fn with_reference_catalog<'catalog>(
@@ -664,6 +676,7 @@ impl<'references> InputView<'references> {
                 self.preserve_plain_lines,
                 self.reference_definitions_absent,
                 self.reference_catalog,
+                self.projection_anchors,
                 &mut visit,
             )
         } else if self.format == InputFormat::Markdown {
@@ -673,6 +686,7 @@ impl<'references> InputView<'references> {
                 self.preserve_plain_lines,
                 self.parser_workspace,
                 self.reference_catalog,
+                self.projection_anchors,
                 &mut visit,
             )
         } else if matches!(self.format, InputFormat::Raw | InputFormat::Prose) {

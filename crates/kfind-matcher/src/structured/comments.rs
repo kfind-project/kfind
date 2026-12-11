@@ -468,6 +468,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
                     false,
                     workspace,
                     None,
+                    None,
                     &mut |region| visit(body.compose(region)),
                 )
             })

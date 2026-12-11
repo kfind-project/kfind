@@ -72,6 +72,7 @@ pub struct MorphMatcher {
     plan: Arc<QueryPlan>,
     anchor_engine: AnchorEngine,
     anchor_programs: AnchorPrograms,
+    pub(crate) projection_anchors: Option<crate::structured::ProjectionAnchors>,
     fused_copula_anchor: Option<usize>,
     max_anchor_end_from_token_start: usize,
     is_line_local: bool,
@@ -153,6 +154,11 @@ impl MorphMatcher {
 
         let (anchors, anchor_programs, fused_copula_anchor) =
             unique_anchors(&plan, constraint_resolver.is_some());
+        let projection_anchors = if !plan.explicit_literal && fused_copula_anchor.is_none() {
+            crate::structured::ProjectionAnchors::from_anchors(&anchors)
+        } else {
+            None
+        };
         let mut max_anchor_end_from_token_start =
             anchors.iter().map(|anchor| anchor.len()).max().unwrap_or(0);
         if fused_copula_anchor.is_some() {
@@ -186,6 +192,7 @@ impl MorphMatcher {
             plan,
             anchor_engine,
             anchor_programs,
+            projection_anchors,
             fused_copula_anchor,
             max_anchor_end_from_token_start,
             is_line_local,
