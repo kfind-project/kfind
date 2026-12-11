@@ -236,7 +236,7 @@ impl<'a> LogicalRegion<'a> {
 
     /// Visits map entries in increasing logical and source order.
     pub fn mappings(&self) -> impl Iterator<Item = SourceMapping> + '_ {
-        let identity = self.runs.is_empty().then(|| SourceMapping {
+        let identity = self.runs.is_empty().then_some(SourceMapping {
             logical: 0..self.text.len(),
             source: 0..self.text.len(),
             verbatim: true,
