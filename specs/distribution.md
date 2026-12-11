@@ -535,8 +535,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - 두 npm 패키지의 GitHub Actions trusted publisher는 owner `kfind-project`, repository `kfind`,
   workflow `publish.yml`과 `npm publish` 권한으로 설정한다. GitHub OIDC와 provenance를 사용하며
   장기 npm publish token은 사용하지 않는다. 최초 등록에서 레지스트리에 이름이 없으면 scope의
-  게시 권한자가 승인된 `npm stage publish`로 별도 초기 등록 산출물을 스테이징해 이름을 만든 다음
-  Trusted Publisher를 설정한다. 릴리스 revision의 tarball은 workflow에서 게시한다.
+  게시 권한자가 게시 승인 후 릴리스와 다른 버전의 초기 등록 산출물을 스테이징한다. npm이
+  공개 placeholder `0.0.0-stage`를 만들면 Trusted Publisher를 설정한다. 스테이징된 버전도
+  버전 번호를 점유하므로 릴리스 버전은 Publish workflow에서 게시한다. [2.0.0 게시 절차](../docs/releases/2.0.0-operations.md)
   [npm 스테이징](https://docs.npmjs.com/staged-publishing/) · [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - 일부 패키지만 게시됐다면 실패 원인을 해소한 뒤 같은 Git tag로 Publish workflow를 다시 실행한다.
   이미 등록된 버전의 SHA-1, SHA-512 무결성 및 dist-tag를 확인하고 미게시 패키지만 게시한다.
