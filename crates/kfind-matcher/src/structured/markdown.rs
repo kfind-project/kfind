@@ -463,7 +463,7 @@ fn visit<'source, B>(
     references: References<'_, '_>,
     preserve_plain_lines: bool,
     anchors: Option<ProjectionAnchors>,
-    visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
+    visit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     profile::parser(Stage::PresentationParser, source.len());
     let parser = Parser::new_with_broken_link_callback(
@@ -774,7 +774,7 @@ fn visit_code_lines<'source, B>(
     region: &mut RegionBuilder<'source>,
     range: Range<usize>,
     indentation: usize,
-    mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
+    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut start = range.start;
     for line in region.slice(range).split_inclusive('\n') {
@@ -798,7 +798,7 @@ fn visit_events<'source, B>(
     events: impl IntoIterator<Item = (Event<'source>, Range<usize>)>,
     preserve_plain_lines: bool,
     anchors: Option<ProjectionAnchors>,
-    mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
+    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = RegionBuilder::new(source);
     let mut sentence = SentenceText::default();

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 288" role="img" aria-labelledby="title desc">
+  <title id="title">복구 정책별 품질과 처리 비용</title>
+  <desc id="desc">KSL 202건의 계약 범위 재현율과 지정 범위 정밀도, 두벌식 2,610건의 p95를 비교합니다.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #1c2635; font-variant-numeric: tabular-nums; }
+    .title { font-size: 22px; font-weight: 700; }
+    .heading { font-size: 16px; font-weight: 650; }
+    .label, .note { font-size: 13px; }
+  </style>
+  <rect width="900" height="288" fill="#fafbfd"/>
+  <text x="32" y="39" class="title">복구 정책별 품질과 처리 비용</text>
+  <g transform="translate(32 0)">
+    <text x="0" y="81" class="heading">KSL 계약 범위 재현율</text>
+    <text x="1" y="132" class="label">A</text>
+    <rect x="24" y="117" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="117" width="84.6" height="18" rx="2" fill="#215a89"/>
+    <text x="187" y="132" class="label">55.0%</text>
+    <text x="1" y="169" class="label">B</text>
+    <rect x="24" y="154" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="154" width="92.2" height="18" rx="2" fill="#7162a5"/>
+    <text x="187" y="169" class="label">59.9%</text>
+    <text x="1" y="206" class="label">C</text>
+    <rect x="24" y="191" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="191" width="129.6" height="18" rx="2" fill="#40735b"/>
+    <text x="187" y="206" class="label">84.2%</text>
+  </g>
+
+  <g transform="translate(321 0)">
+    <text x="0" y="81" class="heading">KSL 지정 범위 정밀도</text>
+    <text x="1" y="132" class="label">A</text>
+    <rect x="24" y="117" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="117" width="130.5" height="18" rx="2" fill="#215a89"/>
+    <text x="187" y="132" class="label">84.7%</text>
+    <text x="1" y="169" class="label">B</text>
+    <rect x="24" y="154" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="154" width="131.2" height="18" rx="2" fill="#7162a5"/>
+    <text x="187" y="169" class="label">85.2%</text>
+    <text x="1" y="206" class="label">C</text>
+    <rect x="24" y="191" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="191" width="134.9" height="18" rx="2" fill="#40735b"/>
+    <text x="187" y="206" class="label">87.6%</text>
+  </g>
+
+  <g transform="translate(610 0)">
+    <text x="0" y="81" class="heading">두벌식 사례 지연 p95</text>
+    <text x="1" y="132" class="label">A</text>
+    <rect x="24" y="117" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="117" width="130.9" height="18" rx="2" fill="#215a89"/>
+    <text x="187" y="132" class="label">0.425 ms</text>
+    <text x="1" y="169" class="label">B</text>
+    <rect x="24" y="154" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="154" width="132.5" height="18" rx="2" fill="#7162a5"/>
+    <text x="187" y="169" class="label">0.430 ms</text>
+    <text x="1" y="206" class="label">C</text>
+    <rect x="24" y="191" width="154" height="18" rx="2" fill="#e6eaf0"/>
+    <rect x="24" y="191" width="128.1" height="18" rx="2" fill="#40735b"/>
+    <text x="187" y="206" class="label">0.416 ms</text>
+  </g>
+  <text x="32" y="253" class="note">A 공개 Fuzzy　 B 국소 문법 근거 사용　 C 사전 원문 경쟁 해제</text>
+</svg>

@@ -18,6 +18,8 @@ kfind --broad --json 'n:사용자 v:검증하다' src
 
 `--fuzzy`는 Smart와 `--exact`의 두벌식 오류와 비표준 표기를 복구합니다. `--precise`는 Smart·`--exact`·`--broad`의 후보를 통사 근거로 검증합니다. `--broad --fuzzy`를 지정하면 질의 컴파일에서 오류를 반환합니다. 구와 괄호 대안은 각 질의 단위를 검증한 뒤 결합합니다. 네이티브 CLI의 `--precise`는 데이터 경로에 `krdict.kfpf`가 있으면 문형을 함께 사용합니다.
 
+성분 리소스로 가능성 구문을 확인하면 `받을 수 있도록`의 `있도록`을 `adj:있다`로 검색합니다. `--fuzzy`도 앞 구문이 보존된 `받을 수 있돋록`에 같은 품사 조건을 적용합니다.
+
 ```bash
 kfind --fuzzy 안내소 docs
 kfind --precise 살다 docs

@@ -18,6 +18,8 @@ kfind --broad --json 'n:사용자 v:검증하다' src
 
 `--fuzzy` recovers Dubeolsik keystroke errors and nonstandard spelling in Smart and `--exact` queries. `--precise` verifies Smart, `--exact`, and `--broad` candidates with local syntax evidence. `--broad --fuzzy` returns a compilation error. Phrases and grouped alternatives join the verified query atoms. The native CLI also uses predicate frames with `--precise` when `krdict.kfpf` is installed in its data path.
 
+When the component resource confirms an expression of possibility, `adj:있다` finds `있도록` in `받을 수 있도록`. `--fuzzy` applies the same part-of-speech constraint to `받을 수 있돋록` when the preceding construction is intact.
+
 ```bash
 kfind --fuzzy 안내소 docs
 kfind --precise 살다 docs

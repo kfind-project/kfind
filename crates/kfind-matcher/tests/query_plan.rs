@@ -4160,6 +4160,114 @@ fn possibility_subject_keeps_independent_itda_roles() {
 }
 
 #[test]
+#[cfg(feature = "robust")]
+fn recovery_keeps_possibility_subject_and_action_predicate_distinct() {
+    use kfind_matcher::robust::{RobustMatcher, RobustnessPolicy};
+
+    let resource = component_resource_from_entries([
+        component_entry("받을", "VV+ETM"),
+        component_entry("먹을", "VV+ETM"),
+        component_entry("있", "VV"),
+        component_entry("있", "VA"),
+        component_entry("도록", "EC"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: [DataFinePos::Vv, DataFinePos::Va]
+            .into_iter()
+            .map(|pos| PredicateRecord {
+                lemma: "있다".to_owned(),
+                pos,
+                alternation: DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, positions) in [
+        ("v:있다", [false, false, true, true]),
+        ("adj:있다", [true, true, true, true]),
+        ("있다", [true, true, true, true]),
+    ] {
+        let standard = Arc::new(compile_with_lexicons_and_resource(
+            query,
+            options.clone(),
+            Arc::clone(&lexicons),
+            Arc::clone(&resource),
+        ));
+        let matcher = RobustMatcher::new(
+            Arc::clone(&standard),
+            RobustnessPolicy::Exploratory,
+            Some(Arc::clone(&resource)),
+        );
+        for (index, (prefix, ending)) in [
+            ("받을 수 ", "있도록"),
+            ("먹을 수도 ", "있돋록"),
+            ("잠시 그 자리에 ", "있도록"),
+            ("잠시 그 자리에 ", "있돋록"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let suffix = " 안내하세요.";
+            let source = format!("{prefix}{ending}{suffix}");
+            let nfd: String = source.nfd().collect();
+            for (text, start, len, stem_len) in [
+                (source.as_str(), prefix.len(), ending.len(), "있".len()),
+                (
+                    nfd.as_str(),
+                    prefix.nfd().collect::<String>().len(),
+                    ending.nfd().collect::<String>().len(),
+                    "있".nfd().collect::<String>().len(),
+                ),
+            ] {
+                let expected: Vec<_> = positions[index]
+                    .then_some((start..start + stem_len, start..start + len, index % 2 == 1))
+                    .into_iter()
+                    .collect();
+                let check = |matches: Vec<kfind_matcher::robust::RobustMatch>| {
+                    let spans: Vec<_> = matches
+                        .iter()
+                        .map(|hit| {
+                            let [atom] = hit.matched.atoms.as_slice() else {
+                                panic!("expected one atom");
+                            };
+                            if index < 2 {
+                                assert!(atom.origins.iter().all(|origin| {
+                                    standard.plan().atoms[0].analyses
+                                        [usize::from(origin.analysis_index)]
+                                    .coarse_pos
+                                        == CoarsePos::Adjective
+                                }));
+                            }
+                            (
+                                atom.core.clone(),
+                                atom.token.clone(),
+                                hit.recovery.is_some(),
+                            )
+                        })
+                        .collect();
+                    assert_eq!(spans, expected, "{query}: {text}");
+                };
+                check(matcher.find_all(text).0);
+                #[cfg(feature = "contextual-evidence")]
+                check(matcher.find_all_precision(text, None).unwrap().0);
+            }
+        }
+    }
+}
+
+#[test]
 fn speculative_auxiliary_requires_a_predicate_host() {
     let resource = component_resource_from_entries([
         component_entry("찬", "VA+ETM"),

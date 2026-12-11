@@ -268,7 +268,21 @@ impl RobustMatcher {
             Option<&mut RecoveryWorkspace>,
         ),
     ) -> Result<Refinement, ContextualQueryError> {
-        let window = match contextual_window(input, evidence) {
+        let possibility_start = if evidence.raw_edit.start >= candidate.span.start
+            && let [query] = self.matcher.plan().atoms.as_slice()
+            && let [atom] = candidate.atoms.as_slice()
+            && atom.origins.iter().any(|origin| {
+                query.analyses[usize::from(origin.analysis_index)]
+                    .lemma
+                    .as_ref()
+                    == "있다"
+            }) {
+            self.matcher
+                .possibility_subject_start(input.as_bytes(), candidate.span.start)
+        } else {
+            None
+        };
+        let window = match contextual_window(input, evidence, possibility_start) {
             Ok(window) => window,
             Err(error) => {
                 return Ok(Refinement::Unavailable(
@@ -392,6 +406,7 @@ impl RobustMatcher {
 fn contextual_window<'a>(
     input: &'a str,
     evidence: &RecoveryEvidence,
+    possibility_start: Option<usize>,
 ) -> Result<AnalysisWindowRef<'a>, AnalysisWindowError> {
     let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
     let raw = evidence.raw_window.clone();
@@ -407,8 +422,9 @@ fn contextual_window<'a>(
         AdjacentTokenDirection::Next,
         limits.max_raw_bytes,
     )?;
-    let range =
-        previous.map_or(raw.start, |side| side.start)..next.map_or(raw.end, |side| side.end);
+    let start = previous.map_or(raw.start, |side| side.start);
+    let range = possibility_start.map_or(start, |subject| start.min(subject))
+        ..next.map_or(raw.end, |side| side.end);
     if range.len() > limits.max_raw_bytes {
         return Err(AnalysisWindowError::RawBytes {
             minimum: range.len(),

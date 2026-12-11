@@ -589,6 +589,7 @@ fn run_kfind(
             };
             let latency_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
             let mut spans = Vec::with_capacity(matches.len());
+            let mut cores = Vec::with_capacity(matches.len());
             let mut recoveries = Vec::new();
             for result in matches {
                 let span = Span {
@@ -612,6 +613,10 @@ fn run_kfind(
                         continue;
                     }
                 }
+                cores.extend(result.matched.atoms.iter().map(|atom| Span {
+                    byte_start: atom.core.start,
+                    byte_end: atom.core.end,
+                }));
                 spans.push(span);
             }
             let canonical_work = recovery.shadow.then(|| matcher.canonical_work(&case.text));
@@ -620,6 +625,7 @@ fn run_kfind(
                 "latency_ms": latency_ms,
                 "compilation_ms": compilation_ms,
                 "spans": spans,
+                "cores": cores,
                 "recoveries": recoveries,
                 "recovery_diagnostics": {
                     "anchor_hits": diagnostics.anchor_hits,
@@ -995,6 +1001,7 @@ fn parse_pos(value: &str) -> Result<CoarsePos> {
         "adjective" => CoarsePos::Adjective,
         "determiner" => CoarsePos::Determiner,
         "adverb" => CoarsePos::Adverb,
+        "particle" => CoarsePos::Particle,
         other => bail!("unsupported POS {other:?}"),
     })
 }

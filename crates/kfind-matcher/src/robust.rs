@@ -14,6 +14,7 @@ mod spacing;
 mod surface;
 mod trace;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
@@ -1145,6 +1146,21 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             record(RecoveryTraceStage::EditSupport, None);
             continue;
         }
+        let analysis_match = match repair.raw_span(span.clone()) {
+            Some(raw) if repair.raw_edit().start >= raw.start => {
+                let Some(matched) = matcher.verify_recovered_possibility_subject(
+                    site.input.as_bytes(),
+                    raw.start,
+                    analysis_match,
+                ) else {
+                    record(RecoveryTraceStage::QueryMatch, Some(&raw));
+                    continue;
+                };
+                matched
+            }
+            _ => Cow::Borrowed(analysis_match),
+        };
+        let analysis_match = analysis_match.as_ref();
         let Some(matched) = project_match(repair, analysis_match, rule) else {
             record(RecoveryTraceStage::SourceProjection, None);
             continue;
