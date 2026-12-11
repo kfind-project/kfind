@@ -1,6 +1,7 @@
 export function createSearchEngine(engine, SearchPreparation, load) {
   const resources = new Map();
   let closed = false;
+  let resourceLoads;
 
   function checkOpen() {
     if (closed) throw new Error("kfind search engine has been freed");
@@ -10,13 +11,18 @@ export function createSearchEngine(engine, SearchPreparation, load) {
     const existing = resources.get(resource);
     if (existing) return existing;
     const request = Promise.resolve()
-      .then(() => load(resource))
+      .then(() => {
+        checkOpen();
+        resourceLoads ??= new AbortController();
+        return load(resource, resourceLoads.signal);
+      })
       .then((bytes) => {
         checkOpen();
         engine.installSearchResource(resource, bytes);
       })
       .catch((error) => {
         resources.delete(resource);
+        checkOpen();
         throw error;
       });
     resources.set(resource, request);
@@ -59,6 +65,7 @@ export function createSearchEngine(engine, SearchPreparation, load) {
     free() {
       if (!closed) {
         closed = true;
+        resourceLoads?.abort();
         resources.clear();
         engine.free();
       }

@@ -7,8 +7,8 @@ import {
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
 
-async function fetchResource(url) {
-  const response = await fetch(url);
+async function fetchResource(url, signal) {
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`kfind resource ${url.pathname}: HTTP ${response.status}`);
   }
@@ -22,8 +22,8 @@ export async function createKfind() {
     component: componentResourceFileUrl,
     predicateFrames: predicateFramesFileUrl,
   };
-  return createSearchEngine(new Kfind(), SearchPreparation, async (resource) => {
-    const response = await fetchResource(urls[resource]);
+  return createSearchEngine(new Kfind(), SearchPreparation, async (resource, signal) => {
+    const response = await fetchResource(urls[resource], signal);
     return new Uint8Array(await response.arrayBuffer());
   });
 }

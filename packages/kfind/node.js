@@ -15,5 +15,7 @@ export async function createKfind() {
     component: componentResourceFileUrl,
     predicateFrames: predicateFramesFileUrl,
   };
-  return createSearchEngine(new Kfind(), SearchPreparation, (resource) => readFile(urls[resource]));
+  return createSearchEngine(new Kfind(), SearchPreparation, (resource, signal) =>
+    readFile(urls[resource], { signal }),
+  );
 }
