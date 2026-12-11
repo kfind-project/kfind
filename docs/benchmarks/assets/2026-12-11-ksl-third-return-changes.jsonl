@@ -1,6 +1,5 @@
 {"id":"KH-B200008-4-3525","query":"n:때","variant":"original","raw":[107,113],"contract":[107,113],"contractScope":"token","before":{"core":[[66,69],[128,131],[202,205]],"token":[[66,72],[128,134],[202,208]]},"after":{"core":[[66,69],[107,110],[128,131],[202,205]],"token":[[66,72],[107,113],[128,134],[202,208]]}}
 {"id":"KH-B200069-31-2-13","query":"v:선택하다","variant":"original","raw":[83,92],"contract":[83,92],"contractScope":"token","before":{"core":[],"token":[]},"after":{"core":[[83,92]],"token":[[83,92]]}}
-{"id":"KH-A100050-18-2-6","query":"n:비빔밥","variant":"original","raw":[0,9],"contract":[0,9],"contractScope":"token","before":{"core":[],"token":[]},"after":{"core":[[0,6]],"token":[[0,9]]}}
 {"id":"KL-fb-2-9","query":"adv:좀","variant":"original","raw":[34,37],"contract":[34,37],"contractScope":"token","before":{"core":[],"token":[]},"after":{"core":[[34,37]],"token":[[34,37]]}}
 {"id":"ARG-CHN_8_1_03","query":"v:없어지다","variant":"original","raw":[90,99],"contract":[90,99],"contractScope":"token","before":{"core":[],"token":[]},"after":{"core":[[90,99]],"token":[[90,99]]}}
 {"id":"KL-fb-11-5","query":"n:아버지","variant":"original","raw":[7,22],"contract":[7,22],"contractScope":"token","before":{"core":[],"token":[]},"after":{"core":[[7,16]],"token":[[7,22]]}}
