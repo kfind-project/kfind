@@ -204,6 +204,30 @@ impl RobustPlan {
                     limited = true;
                     break;
                 }
+                if matches!(
+                    program.consumption,
+                    CandidateConsumption::PredicateContinuation {
+                        continuation: ContinuationState::Past,
+                        ..
+                    }
+                ) && program.origins.iter().any(|origin| {
+                    matches!(origin.rule_path.as_slice(), [.., contraction, past]
+                        if contraction.as_str() == "contraction.oe-eo"
+                            && past.as_str() == "ending.past")
+                }) && let Some((offset, ending)) = anchor.char_indices().next_back()
+                    && let [onset, 'ᅫ', 'ᆻ'] = hangul_components(ending)
+                {
+                    let observed = [onset, 'ᅬ', 'ᆻ'].into_iter().nfc().collect::<String>();
+                    if !registry.add_edit(
+                        anchor,
+                        offset..anchor.len(),
+                        &observed,
+                        RecoveryRule::ReplaceJamo,
+                    ) {
+                        limited = true;
+                        break;
+                    }
+                }
                 surfaces.insert(anchor);
             }
             if !limited {
