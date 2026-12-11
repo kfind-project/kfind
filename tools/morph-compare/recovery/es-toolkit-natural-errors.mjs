@@ -4,9 +4,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const [binary, resources, checkout] = process.argv.slice(2).map(path => resolve(path));
-assert(checkout, "usage: node es-toolkit-natural-errors.mjs KFIND RESOURCES ES_TOOLKIT_CHECKOUT");
-const cases = readFileSync(new URL("es-toolkit-natural-errors.jsonl", import.meta.url), "utf8")
+const [binary, resources, checkout, fixture] = process.argv.slice(2).map(path => resolve(path));
+assert(checkout, "usage: node es-toolkit-natural-errors.mjs KFIND RESOURCES CHECKOUT [FIXTURE]");
+const cases = readFileSync(fixture ?? new URL("es-toolkit-natural-errors.jsonl", import.meta.url), "utf8")
   .trim().split("\n").map(line => JSON.parse(line));
 const git = (...args) => execFileSync("git", args, { cwd: checkout, encoding: "utf8" });
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
