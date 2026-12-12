@@ -30,7 +30,7 @@ Records sent to the pager include display columns for match and highlight bounda
 
 ## npm CLI [#npm-cli]
 
-The npm CLI passes each decoded file or stdin stream to WASM as a string. It feeds large UTF-16 inputs to the same decoder in chunks, preserving surrogate pairs split across chunk boundaries. Memory use depends on the input buffer, JavaScript string, WASM search workspace, and returned matches.
+For physical `--literal` searches, the npm CLI decodes files and stdin in chunks and emits confirmed matches in order. Matches spanning chunks or lines retain their original coordinates. For ASCII literal queries with automatic encoding and JSON output, the CLI keeps the ASCII prefix in a temporary file until it determines the encoding. Morphological and comment searches pass the full decoded source to WASM as a string.
 If decoded text exceeds the Node.js string length limit, the CLI reports the limit and exits with code 2.
 
 npm text coordinates use one-based physical lines and UTF-16 columns. A `--json` record contains path, line, column, start, end, surface, atoms, inputEncoding, and offsetUnit.

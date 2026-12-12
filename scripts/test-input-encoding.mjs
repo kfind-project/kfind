@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decodeInput, inputEncoding } from "../packages/kfind/bin/encoding.js";
+import {
+  decodeInput as decodeBuffered,
+  streamInput,
+  inputEncoding,
+} from "../packages/kfind/bin/encoding.js";
+
+function* chunks(bytes, width) {
+  for (let start = 0; start < bytes.length; start += width) {
+    yield bytes.subarray(start, start + width);
+  }
+}
+
+async function decodeInput(bytes, encoding = "auto", width = 64 * 1024) {
+  const parts = [];
+  const selected = await streamInput(chunks(bytes, width), encoding, (part) => {
+    parts.push(part);
+    return true;
+  });
+  const streamed = { text: parts.join(""), encoding: selected };
+  assert.deepEqual(streamed, decodeBuffered(bytes, encoding));
+  return streamed;
+}
 
 const text = "뷁 똠 길을 걸었다.\r\n사용자가 검증했다.\n";
 const legacy = Buffer.from(
@@ -16,12 +37,37 @@ for (const [encoding, bytes, bom] of [
   ["utf-16be", be, Buffer.from([0xfe, 0xff])],
   ["cp949", legacy, Buffer.alloc(0)],
 ]) {
-  assert.equal(decodeInput(bytes, encoding).text, text);
-  assert.equal(decodeInput(Buffer.concat([bom, bytes]), encoding).text, text);
-  assert.equal(decodeInput(Buffer.concat([bom, bytes])).text, text);
+  for (const width of [1, 2, 3, 7]) {
+    assert.equal((await decodeInput(bytes, encoding, width)).text, text);
+    assert.equal(
+      (await decodeInput(Buffer.concat([bom, bytes]), encoding, width)).text,
+      text,
+    );
+    assert.equal(
+      (await decodeInput(Buffer.concat([bom, bytes]), "auto", width)).text,
+      text,
+    );
+  }
 }
+for (const encoding of ["utf-8", "utf-16le", "utf-16be"]) {
+  const expected = "🙂\ufeff검증";
+  const bytes = Buffer.from(
+    "\ufeff" + expected,
+    encoding === "utf-8" ? "utf8" : "utf16le",
+  );
+  if (encoding === "utf-16be") bytes.swap16();
+  assert.deepEqual(await decodeInput(bytes, "auto", 1), {
+    text: expected,
+    encoding,
+  });
+}
+const interiorBom = "ascii\ufeff🙂";
+assert.equal(
+  (await decodeInput(Buffer.from(interiorBom), "auto", 1)).text,
+  interiorBom,
+);
 for (const alias of ["cp949", "euc-kr", "windows-949"]) {
-  assert.equal(decodeInput(legacy, inputEncoding(alias)).text, text);
+  assert.equal((await decodeInput(legacy, inputEncoding(alias))).text, text);
 }
 assert.throws(() => inputEncoding("latin1"));
 for (const [text, hex] of [
@@ -30,13 +76,13 @@ for (const [text, hex] of [
   ["캐시를 검증했다.", "c4b3bdc3b8a620b0cbc1f5c7dfb4d92e"],
   ["트리를 검증했다.", "c6aeb8aeb8a620b0cbc1f5c7dfb4d92e"],
 ]) {
-  assert.equal(decodeInput(Buffer.from(hex, "hex")).text, text);
+  assert.equal((await decodeInput(Buffer.from(hex, "hex"))).text, text);
 }
-assert.equal(decodeInput(Buffer.from("¡")).text, "¡");
-assert.equal(decodeInput(Buffer.from("ASCII")).text, "ASCII");
+assert.equal((await decodeInput(Buffer.from("¡"))).text, "¡");
+assert.equal((await decodeInput(Buffer.from("ASCII"))).text, "ASCII");
 const ascii = "a".repeat(128 * 1024 + 7);
 assert.equal(
-  decodeInput(Buffer.concat([Buffer.from(ascii), legacy])).text,
+  (await decodeInput(Buffer.concat([Buffer.from(ascii), legacy]))).text,
   ascii + text,
 );
 const fixture = new URL(
@@ -50,11 +96,11 @@ for (const line of readFileSync(fixture, "utf8").trimEnd().split("\n")) {
       Buffer.from(prefix),
       Buffer.from(hex, "hex"),
     ]);
-    assert.deepEqual(decodeInput(original), {
+    assert.deepEqual(await decodeInput(original), {
       text: prefix + expected,
       encoding: "cp949",
     });
-    assert.deepEqual(decodeInput(Buffer.from(prefix + expected)), {
+    assert.deepEqual(await decodeInput(Buffer.from(prefix + expected)), {
       text: prefix + expected,
       encoding: "utf-8",
     });
@@ -67,25 +113,33 @@ const overlappingPrefix = Buffer.concat([
   overlappingLead,
   Buffer.alloc(8192 - overlappingLead.length - 2, 0x20),
 ]);
-assert.equal(decodeInput(overlappingPrefix).encoding, "utf-8");
+assert.equal((await decodeInput(overlappingPrefix)).encoding, "utf-8");
 assert.equal(
-  decodeInput(Buffer.concat([overlappingPrefix, syllables])).encoding,
+  (await decodeInput(Buffer.concat([overlappingPrefix, syllables]), "auto", 3))
+    .encoding,
   "cp949",
 );
-const outsideProbe = Buffer.concat([overlappingPrefix, Buffer.from("  "), syllables]);
-assert.throws(() => decodeInput(outsideProbe), /utf-8/u);
-assert.match(decodeInput(outsideProbe, "cp949").text, /^靜　.*가각$/u);
+const outsideProbe = Buffer.concat([
+  overlappingPrefix,
+  Buffer.from("  "),
+  syllables,
+]);
+await assert.rejects(decodeInput(outsideProbe), /utf-8/u);
+assert.match((await decodeInput(outsideProbe, "cp949")).text, /^靜　.*가각$/u);
 const spaces = Buffer.alloc(8192 - symbol.length - 2, 0x20);
-assert.deepEqual(decodeInput(Buffer.concat([symbol, spaces, syllables])), {
-  text: "※" + " ".repeat(spaces.length) + "가각",
-  encoding: "cp949",
-});
+assert.deepEqual(
+  await decodeInput(Buffer.concat([symbol, spaces, syllables])),
+  {
+    text: "※" + " ".repeat(spaces.length) + "가각",
+    encoding: "cp949",
+  },
+);
 for (const insufficient of [
   Buffer.concat([symbol, spaces, Buffer.from(" "), syllables]),
   Buffer.from("a1d8ff20b0a1", "hex"), // Malformed CP949 before the Hangul evidence.
   symbol,
 ]) {
-  assert.throws(() => decodeInput(insufficient), /--encoding/u);
+  await assert.rejects(decodeInput(insufficient), /--encoding/u);
 }
 for (const [encoding, bytes] of [
   ["auto", Buffer.from([0xff, 0x20])],
@@ -95,7 +149,8 @@ for (const [encoding, bytes] of [
   ["utf-16le", Buffer.from([0x61])],
   ["auto", Buffer.concat([Buffer.from("가"), Buffer.from([0xff])])],
 ]) {
-  assert.throws(() => decodeInput(bytes, encoding));
+  await assert.rejects(decodeInput(bytes, encoding, 1));
+  assert.throws(() => decodeBuffered(bytes, encoding));
 }
 for (const encoding of ["utf-16le", "utf-16be"]) {
   // An emoji straddles the decoder's chunk boundary after a BOM and ASCII.
@@ -103,17 +158,20 @@ for (const encoding of ["utf-16le", "utf-16be"]) {
   const expected = filler + "🙂\r\n검증";
   const encoded = Buffer.from("\ufeff" + expected, "utf16le");
   if (encoding === "utf-16be") encoded.swap16();
-  assert.deepEqual(decodeInput(encoded), { text: expected, encoding });
+  assert.deepEqual(await decodeInput(encoded), { text: expected, encoding });
   // Truncating just after the leading surrogate must fail on the final flush.
   const truncated = encoded.subarray(0, 16 * 1024 * 1024);
-  assert.throws(() => decodeInput(truncated), new RegExp(encoding, "u"));
+  await assert.rejects(decodeInput(truncated), new RegExp(encoding, "u"));
   const afterBoundary = encoded.subarray(0, 16 * 1024 * 1024 + 1);
-  assert.throws(() => decodeInput(afterBoundary), new RegExp(encoding, "u"));
+  await assert.rejects(decodeInput(afterBoundary), new RegExp(encoding, "u"));
 }
 const decoder = globalThis.TextDecoder;
-const capacityError = Object.assign(new Error("Cannot create a longer string"), {
-  code: "ERR_STRING_TOO_LONG",
-});
+const capacityError = Object.assign(
+  new Error("Cannot create a longer string"),
+  {
+    code: "ERR_STRING_TOO_LONG",
+  },
+);
 try {
   // Reproduce the runtime error without allocating a maximum-length string in CI.
   globalThis.TextDecoder = class extends decoder {
@@ -121,15 +179,15 @@ try {
       throw capacityError;
     }
   };
-  assert.throws(
-    () => decodeInput(Buffer.from("UTF-8"), "utf-8"),
+  await assert.rejects(
+    decodeInput(Buffer.from("UTF-8"), "utf-8"),
     (error) => error === capacityError,
   );
 } finally {
   globalThis.TextDecoder = decoder;
 }
-assert.throws(
-  () => decodeInput(Buffer.from([0x80]), "utf-8"),
+await assert.rejects(
+  decodeInput(Buffer.from([0x80]), "utf-8"),
   /올바르지 않은 utf-8/u,
 );
 console.log("입력 인코딩 검증 통과");

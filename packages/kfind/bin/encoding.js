@@ -1,4 +1,4 @@
-import { isUtf8 } from "node:buffer";
+import { isAscii, isUtf8 } from "node:buffer";
 
 import iconv from "iconv-lite";
 
@@ -11,8 +11,8 @@ const aliases = new Map([
   ["euc-kr", "cp949"],
   ["windows-949", "cp949"],
 ]);
-const utf16ChunkBytes = 16 * 1024 * 1024;
 const ambiguousPrefixBytes = 8 * 1024;
+const utf16ChunkBytes = 16 * 1024 * 1024;
 const hangul = /[\uac00-\ud7a3]/u;
 
 export function inputEncoding(value) {
@@ -23,30 +23,35 @@ export function inputEncoding(value) {
   return encoding;
 }
 
-function decode(bytes, encoding) {
+function createDecoder(encoding) {
   if (encoding === "cp949") {
-    const text = iconv.decode(bytes, "cp949");
-    if (text.includes("\ufffd")) {
-      throw new Error("올바르지 않은 cp949 입력입니다.");
+    const decoder = iconv.getDecoder(encoding);
+    function strict(text) {
+      if (text.includes("\ufffd")) {
+        throw new Error("올바르지 않은 cp949 입력입니다.");
+      }
+      return text;
     }
-    return text;
+    return {
+      write: (bytes) => strict(decoder.write(bytes)),
+      finish: () => strict(decoder.end() ?? ""),
+    };
   }
-  const decoder = new TextDecoder(encoding, { fatal: true });
-  if (encoding === "utf-8" || bytes.length <= utf16ChunkBytes) {
-    return decoder.decode(bytes);
+  // The input adapter removes only the BOM at the beginning of the input.
+  const decoder = new TextDecoder(encoding, { fatal: true, ignoreBOM: true });
+  function decode(bytes, stream) {
+    try {
+      return decoder.decode(bytes, { stream });
+    } catch (error) {
+      if (error?.code !== "ERR_ENCODING_INVALID_ENCODED_DATA") throw error;
+      throw new Error(`올바르지 않은 ${encoding} 입력입니다.`);
+    }
   }
-  // Some Node versions reject a single large UTF-16 input to TextDecoder.
-  // Keep the decoder state across chunks so split surrogate pairs stay valid.
-  const chunks = [];
-  for (let start = 0; start < bytes.length; start += utf16ChunkBytes) {
-    chunks.push(
-      decoder.decode(bytes.subarray(start, start + utf16ChunkBytes), {
-        stream: true,
-      }),
-    );
-  }
-  chunks.push(decoder.decode());
-  return chunks.join("");
+  return {
+    write: (bytes) => decode(bytes, true),
+    finish: () => decode(undefined, false),
+    single: (bytes) => decode(bytes, false),
+  };
 }
 
 function bomEncoding(bytes) {
@@ -69,18 +74,15 @@ function validUtf8(bytes, stream = false) {
   }
 }
 
-function detect(bytes) {
-  const start = bytes.findIndex((byte) => byte >= 0x80);
-  if (start === -1) return "utf-8";
-  const lead = bytes[start];
+function detect(prefix) {
+  const lead = prefix[0];
   const length =
     lead >= 0xf0 && lead <= 0xf4 ? 4 : lead >= 0xe0 && lead <= 0xef ? 3 : 2;
-  const startsWithUtf8 = validUtf8(bytes.subarray(start, start + length));
+  const startsWithUtf8 = validUtf8(prefix.subarray(0, length));
   const startsWithWideUtf8 = startsWithUtf8 && length > 2;
-  const prefix = bytes.subarray(start, start + ambiguousPrefixBytes);
   const last = prefix.length < ambiguousPrefixBytes;
   if (startsWithWideUtf8 && validUtf8(prefix, !last)) return "utf-8";
-  const legacy = iconv.decode(bytes.subarray(start, start + 2), "cp949");
+  const legacy = iconv.decode(prefix.subarray(0, 2), "cp949");
   if (!legacy.includes("\ufffd")) {
     if (!startsWithUtf8 && hangul.test(legacy)) return "cp949";
     if (!startsWithWideUtf8 && validUtf8(prefix, !last)) return "utf-8";
@@ -98,16 +100,117 @@ function detect(bytes) {
   throw new Error("입력 인코딩을 판별할 수 없습니다. --encoding을 지정하세요.");
 }
 
-export function decodeInput(bytes, requested = "auto") {
+function resolveBom(bytes, requested) {
   const bom = bomEncoding(bytes);
   if (bom && requested !== "auto" && requested !== bom) {
     throw new Error("BOM과 지정한 입력 인코딩이 일치하지 않습니다.");
   }
-  const encoding = requested === "auto" ? (bom ?? detect(bytes)) : requested;
-  try {
-    return { text: decode(bytes, encoding), encoding };
-  } catch (error) {
-    if (error?.code !== "ERR_ENCODING_INVALID_ENCODED_DATA") throw error;
-    throw new Error(`올바르지 않은 ${encoding} 입력입니다.`);
+  return {
+    encoding: bom ?? (requested === "auto" ? undefined : requested),
+    size: bom === "utf-8" ? 3 : bom ? 2 : 0,
+  };
+}
+
+export function decodeInput(bytes, requested = "auto") {
+  const header = resolveBom(bytes, requested);
+  const start = header.encoding ? -1 : bytes.findIndex((byte) => byte >= 0x80);
+  const encoding =
+    header.encoding ??
+    (start === -1
+      ? "utf-8"
+      : detect(bytes.subarray(start, start + ambiguousPrefixBytes)));
+  const decoder = createDecoder(encoding);
+  const width = encoding.startsWith("utf-16") ? utf16ChunkBytes : bytes.length;
+  const source = bytes.subarray(header.size);
+  if (decoder.single && source.length <= width) {
+    return { text: decoder.single(source), encoding };
   }
+  const text = [];
+  for (let at = header.size; at < bytes.length; at += width) {
+    text.push(decoder.write(bytes.subarray(at, at + width)));
+  }
+  text.push(decoder.finish());
+  return { text: text.join(""), encoding };
+}
+
+export async function streamInput(chunks, requested, consume) {
+  let decoded = [];
+  const header = Buffer.alloc(3);
+  let headerLength = 0;
+  let headerRead = false;
+  let probe;
+  let probeLength = 0;
+  let encoding;
+  let decoder;
+
+  function append(text) {
+    if (text.length > 0) decoded.push(text);
+  }
+
+  function receive() {
+    if (decoded.length === 0) return true;
+    const text = decoded.length === 1 ? decoded[0] : decoded.join("");
+    decoded = [];
+    return consume(text, encoding);
+  }
+
+  function select(selected) {
+    encoding = selected;
+    decoder = createDecoder(encoding);
+  }
+
+  function decodeChunk(bytes) {
+    if (bytes.length === 0) return;
+    if (!decoder) {
+      if (!probe) {
+        if (isAscii(bytes)) {
+          append(bytes.toString("latin1"));
+          return;
+        }
+        const start = bytes.findIndex((byte) => byte >= 0x80);
+        append(bytes.toString("latin1", 0, start));
+        bytes = bytes.subarray(start);
+        probe = Buffer.allocUnsafe(ambiguousPrefixBytes);
+      }
+      const take = Math.min(bytes.length, probe.length - probeLength);
+      bytes.copy(probe, probeLength, 0, take);
+      probeLength += take;
+      if (probeLength < probe.length) return;
+      select(detect(probe));
+      append(decoder.write(probe));
+      probe = undefined;
+      bytes = bytes.subarray(take);
+    }
+    if (bytes.length > 0) append(decoder.write(bytes));
+  }
+
+  function decodeHeader() {
+    const bytes = header.subarray(0, headerLength);
+    const selected = resolveBom(bytes, requested);
+    if (selected.encoding) select(selected.encoding);
+    decodeChunk(bytes.subarray(selected.size));
+    headerRead = true;
+  }
+
+  for await (const chunk of chunks) {
+    let start = 0;
+    if (!headerRead) {
+      start = Math.min(chunk.length, header.length - headerLength);
+      chunk.copy(header, headerLength, 0, start);
+      headerLength += start;
+      if (headerLength < header.length) continue;
+      decodeHeader();
+    }
+    decodeChunk(chunk.subarray(start));
+    if (!(await receive())) return undefined;
+  }
+  if (!headerRead) decodeHeader();
+  if (probe) {
+    const prefix = probe.subarray(0, probeLength);
+    select(detect(prefix));
+    append(decoder.write(prefix));
+  }
+  if (decoder) append(decoder.finish());
+  encoding ??= "utf-8";
+  return (await receive()) ? encoding : undefined;
 }

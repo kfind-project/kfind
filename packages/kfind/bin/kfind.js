@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 
 import { once } from "node:events";
+import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 import { createKfind } from "../node.js";
 import { decodeInput, inputEncoding } from "./encoding.js";
+import { searchLiteral } from "./literal.js";
 
 const packageRoot = new URL("../", import.meta.url);
 const packageMetadataUrl = new URL("package.json", packageRoot);
 const excludedDirectoryNames = new Set([".git", "node_modules", "target"]);
 
+let stdoutError;
 process.stdout.on("error", (error) => {
-  if (error.code === "EPIPE") {
-    process.exit(0);
-  }
-  throw error;
+  stdoutError = error;
 });
 
 class UsageError extends Error {}
@@ -243,19 +243,47 @@ function displayPath(absolutePath) {
   return localPath.split(sep).join("/");
 }
 
-async function writeMatches(path, text, matches, json, inputEncoding) {
-  if (matches.length === 0) return 0;
+function shiftLiteralMatch(match, offset) {
+  const shift = ({ start, end }) => ({
+    start: start + offset,
+    end: end + offset,
+  });
+  return {
+    ...match,
+    ...shift(match),
+    atoms: match.atoms.map((atom) => ({
+      ...atom,
+      core: shift(atom.core),
+      token: shift(atom.token),
+    })),
+  };
+}
+
+async function writeMatches(
+  path,
+  text,
+  matches,
+  json,
+  inputEncoding,
+  position,
+) {
+  if (!position && matches.length === 0) return 0;
   // The matcher enumerates nondecreasing source offsets, including overlaps.
-  let line = 1;
-  let lineStart = 0;
+  const offset = position?.offset ?? 0;
+  let line = position?.line ?? 1;
+  let lineStart = position?.lineStart ?? 0;
   let nextBreak = text.indexOf("\n");
-  for (const match of matches) {
-    while (nextBreak !== -1 && nextBreak < match.start) {
+  function advance(to) {
+    while (nextBreak !== -1 && nextBreak < to) {
       line += 1;
-      lineStart = nextBreak + 1;
-      nextBreak = text.indexOf("\n", lineStart);
+      lineStart = offset + nextBreak + 1;
+      nextBreak = text.indexOf("\n", nextBreak + 1);
     }
-    const column = match.start - lineStart + 1;
+  }
+  let count = 0;
+  for (const match of matches) {
+    advance(match.start);
+    const column = offset + match.start - lineStart + 1;
     const surface = text.slice(match.start, match.end);
     const record = json
       ? JSON.stringify({
@@ -265,14 +293,22 @@ async function writeMatches(path, text, matches, json, inputEncoding) {
           surface,
           inputEncoding,
           offsetUnit: "utf16-code-units",
-          ...match,
+          ...(offset === 0 ? match : shiftLiteralMatch(match, offset)),
         })
       : `${path}:${line}:${column}:${surface.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`;
+    if (stdoutError) throw stdoutError;
     if (!process.stdout.write(`${record}\n`)) {
       await once(process.stdout, "drain");
     }
+    count += 1;
   }
-  return matches.length;
+  if (position) {
+    advance(position.consumed);
+    position.offset += position.consumed;
+    position.line = line;
+    position.lineStart = lineStart;
+  }
+  return count;
 }
 
 async function compileMatcher(query, options) {
@@ -288,9 +324,7 @@ async function compileMatcher(query, options) {
 
 async function readStandardInput() {
   const chunks = [];
-  for await (const chunk of process.stdin) {
-    chunks.push(chunk);
-  }
+  for await (const chunk of process.stdin) chunks.push(chunk);
   return Buffer.concat(chunks);
 }
 
@@ -305,11 +339,14 @@ async function runSearch(command) {
     incomplete = true;
     process.stderr.write(`kfind: ${path}: ${error.message}\n`);
   }
+  function reportBinary(path) {
+    process.stderr.write(`kfind: binary file skipped: ${path}\n`);
+  }
   async function readText(readBytes, path) {
     try {
       const decoded = decodeInput(await readBytes(), command.encoding);
       if (decoded.text.includes("\0")) {
-        process.stderr.write(`kfind: binary file skipped: ${path}\n`);
+        reportBinary(path);
         return undefined;
       }
       return decoded;
@@ -337,37 +374,48 @@ async function runSearch(command) {
     return result.matches;
   }
 
+  async function searchSource(path, file = "") {
+    const write = (text, matches, encoding, position) =>
+      writeMatches(path, text, matches, command.json, encoding, position);
+    if (
+      command.searchOptions.mode === "literal" &&
+      command.scope !== "comments"
+    ) {
+      try {
+        matchCount += await searchLiteral(
+          file ? createReadStream(file) : process.stdin,
+          command,
+          (text) => findMatches(text, file),
+          write,
+          () => reportBinary(path),
+        );
+      } catch (error) {
+        if (error === stdoutError || error?.code === "EPIPE") throw error;
+        reportInputError(path, error);
+      }
+      return;
+    }
+    const decoded = await readText(
+      file ? () => readFile(file) : readStandardInput,
+      path,
+    );
+    if (decoded) {
+      matchCount += await write(
+        decoded.text,
+        findMatches(decoded.text, file),
+        decoded.encoding,
+      );
+    }
+  }
+
   try {
     const { files, stdinRequested } = await collectSources(
       command.paths,
       reportInputError,
     );
-    if (stdinRequested) {
-      const decoded = await readText(readStandardInput, "<stdin>");
-      if (decoded !== undefined) {
-        const { text, encoding } = decoded;
-        matchCount += await writeMatches(
-          "<stdin>",
-          text,
-          findMatches(text),
-          command.json,
-          encoding,
-        );
-      }
-    }
+    if (stdinRequested) await searchSource("<stdin>");
     for (const file of files) {
-      const path = displayPath(file);
-      const decoded = await readText(() => readFile(file), path);
-      if (decoded !== undefined) {
-        const { text, encoding } = decoded;
-        matchCount += await writeMatches(
-          path,
-          text,
-          findMatches(text, file),
-          command.json,
-          encoding,
-        );
-      }
+      await searchSource(displayPath(file), file);
     }
   } finally {
     matcher.free();
@@ -391,6 +439,7 @@ async function main() {
     }
     return await runSearch(command);
   } catch (error) {
+    if (error?.code === "EPIPE") return 0;
     if (error instanceof UsageError) {
       process.stderr.write(`kfind: ${error.message}\n\n${usage()}`);
     } else {

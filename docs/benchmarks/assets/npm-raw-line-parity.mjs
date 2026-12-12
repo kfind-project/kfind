@@ -1,0 +1,91 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [entry] = process.argv.slice(2);
+const { createKfind } = await import(pathToFileURL(resolve(entry)));
+const engine = await createKfind();
+const matchers = new Map();
+const positions = {
+  noun: "n",
+  verb: "v",
+  adjective: "adj",
+  particle: "j",
+  adverb: "adv",
+  copula: "cop",
+  pronoun: "pro",
+  determiner: "det",
+  numeral: "num",
+  bound_noun: "n",
+};
+const options = { scope: "raw", details: true };
+let tested = 0;
+let mismatch = 0;
+let skipped = 0;
+
+function spans(result, offset) {
+  return result.matches.map(({ start, end, atoms }) => [
+    start + offset,
+    end + offset,
+    atoms.map(({ core, token }) => [
+      core.start + offset,
+      core.end + offset,
+      token.start + offset,
+      token.end + offset,
+    ]),
+  ]);
+}
+
+try {
+  for (const file of ["morphology_cases.tsv", "ud_morphology_cases.tsv"]) {
+    const [header, ...records] = readFileSync(`data/fixtures/${file}`, "utf8")
+      .trimEnd()
+      .split("\n");
+    const columns = header.split("\t");
+    for (const record of records) {
+      const fields = record.split("\t");
+      const pos = positions[fields[columns.indexOf("pos")]];
+      const lemma = fields[columns.indexOf("query")];
+      const text = fields[columns.indexOf("text")];
+      if (!pos || !lemma || !text) {
+        skipped += 1;
+        continue;
+      }
+      const query = `${pos}:${lemma}`;
+      if (!matchers.has(query)) {
+        try {
+          matchers.set(query, await engine.compile(query));
+        } catch {
+          matchers.set(query, undefined);
+        }
+      }
+      const matcher = matchers.get(query);
+      if (!matcher) {
+        skipped += 1;
+        continue;
+      }
+      for (const { index } of text.matchAll(/ /gu)) {
+        const head = `${text.slice(0, index)}\n`;
+        const tail = text.slice(index + 1);
+        const whole = spans(matcher.search(head + tail, options), 0);
+        const split = [
+          ...spans(matcher.search(head, options), 0),
+          ...spans(matcher.search(tail, options), head.length),
+        ];
+        tested += 1;
+        if (JSON.stringify(whole) !== JSON.stringify(split)) {
+          mismatch += 1;
+          console.log(
+            JSON.stringify({ file, query, text: head + tail, whole, split }),
+          );
+        }
+      }
+    }
+  }
+  console.log(
+    JSON.stringify({ tested, mismatch, skipped, queries: matchers.size }),
+  );
+} finally {
+  for (const matcher of matchers.values()) matcher?.free();
+  engine.free();
+}
