@@ -24,4 +24,6 @@ The 128 MiB encoded-resource limit is checked first. Lengths and offsets are val
 
 A native engine owns validated resources and reuses them across matchers. JavaScript callers pass bytes explicitly through `withResources` or `loadComponentResource`.
 
+The playground's advanced search worker shares one lexicon and component resource across Syntax and Frame searches. It loads predicate frames on the first Frame search and reuses them for subsequent Frame queries in that worker.
+
 A replacement is applied atomically only after all validation completes. A failure preserves the existing state.

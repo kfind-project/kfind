@@ -185,7 +185,8 @@ async function restoreComponentResourceCandidate({
     });
   }
 
-  const migrationResponse = response.clone();
+  const migrated = cachedRequest.url !== currentRequest.url;
+  const migrationResponse = migrated ? response.clone() : undefined;
   const bytes = new Uint8Array(await response.arrayBuffer());
   signal?.throwIfAborted();
 
@@ -203,9 +204,7 @@ async function restoreComponentResourceCandidate({
     });
   }
 
-  const migrated = cachedRequest.url !== currentRequest.url;
-
-  if (migrated) {
+  if (migrationResponse !== undefined) {
     await cache.put(currentRequest, migrationResponse);
   }
 

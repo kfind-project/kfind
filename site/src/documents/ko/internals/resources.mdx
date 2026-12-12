@@ -24,4 +24,6 @@ Encoded 구성 요소 리소스는 먼저 128 MiB 상한을 검사합니다. 길
 
 Native engine은 검증된 리소스를 소유하고 matcher 사이에서 재사용합니다. JavaScript는 `withResources` 또는 `loadComponentResource`로 byte 배열을 명시적으로 전달합니다.
 
+플레이그라운드의 고급 검색 Worker는 Syntax와 Frame 검색에서 같은 사전과 구성 요소를 사용합니다. 문형은 첫 Frame 검색에서 적재하며, 해당 Worker의 후속 Frame 질의에서 재사용합니다.
+
 새 byte 배열의 모든 검증이 끝난 뒤 한 번에 교체합니다. 검증에 실패하면 기존 상태를 보존합니다.
