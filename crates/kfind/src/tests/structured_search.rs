@@ -51,6 +51,83 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
 }
 
 #[test]
+fn dependent_contractions_report_unavailable_preceding_context() {
+    let full_pos = encode_pos_lexicon(&collect_pos_entries(&LexiconData {
+        nominals: ["것", "거"]
+            .map(|lemma| NominalRecord {
+                lemma: lemma.to_owned(),
+                pos: DataFinePos::Nnb,
+                flags: Default::default(),
+                overrides: Vec::new(),
+            })
+            .into(),
+        ..LexiconData::default()
+    }))
+    .unwrap();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("읽은", "VV+ETM"),
+            component_entry("건", "NNB+JX"),
+            component_entry("걸", "NNB+JKO"),
+        ],
+    )
+    .unwrap();
+    let engine = Engine::with_full_pos_and_component(&full_pos, component).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        ..SourceOptions::default()
+    };
+    for query in ["n:것", "n:거"] {
+        let matcher = engine
+            .compile(query, SearchQueryOptions::default())
+            .unwrap();
+        for (surface, tail) in [("건", " 맞다."), ("걸", " 보았다.")] {
+            let complete = format!("읽은 {surface}{tail}");
+            let result = matcher.search(&complete, raw);
+            let [matched] = result.matches.as_slice() else {
+                panic!("expected a contraction for {query} in {complete}");
+            };
+            assert_eq!(&complete[matched.routed.matched.span.clone()], surface);
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+
+            let unrelated = format!("읽은. {surface}{tail}");
+            let result = matcher.search(&unrelated, raw);
+            assert!(result.matches.is_empty());
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+
+            let long_gap = " ".repeat(300);
+            let source = format!("읽은{long_gap}{surface}{tail}\n{complete}");
+            let result = matcher.search(&source, raw);
+            let [matched] = result.matches.as_slice() else {
+                panic!("expected the verified contraction for {query} after the long window");
+            };
+            assert_eq!(
+                matched.routed.matched.span.start,
+                source.rfind(surface).unwrap()
+            );
+            assert_eq!(result.progress.verification, SearchStatus::Partial);
+        }
+    }
+
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("읽은", "VV+ETM"),
+            component_entry("건", "NNB+JX"),
+        ],
+    )
+    .unwrap();
+    let engine = Engine::with_full_pos_and_component(&full_pos, component).unwrap();
+    let source = format!("읽은{}걸 보았다.", " ".repeat(300));
+    let result = engine
+        .search(&source, "n:것", SearchQueryOptions::default(), raw)
+        .unwrap();
+    assert!(result.matches.is_empty());
+    assert_eq!(result.progress.verification, SearchStatus::Complete);
+}
+
+#[test]
 fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let query = "n:사용자 v:검증하다";

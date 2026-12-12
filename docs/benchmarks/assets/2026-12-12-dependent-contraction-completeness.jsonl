@@ -1,0 +1,55 @@
+{"artifact":"baseline","sha256":"7b494e0bc7a6e28070dcc6ff9d36ea46d2dfd05bdeb3698e846b840c96c006d5"}
+{"artifact":"candidate","sha256":"dd9d2939e917d6fef8fc49efb7853ff74e4c7af85cc088d8206351804c067f02"}
+{"artifact":"wasm","sha256":"9dc0052655e8fe3ff026ce2ea9ca45eac5fa5318f82b947e539ef67052d9a726"}
+{"id":"regular","query":"n:것","normalization":"NFC","clause":"건 맞다.","spans":[{"core":[7,10],"token":[7,10],"rules":[["contraction.dependent-topic-geot"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:것","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:것","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:것","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:것","normalization":"NFC","clause":"건 맞다.","spans":[{"core":[325,328],"token":[325,328],"rules":[["contraction.dependent-topic-geot"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:것","normalization":"NFD","clause":"건 맞다.","spans":[{"core":[19,28],"token":[19,28],"rules":[["contraction.dependent-topic-geot"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:것","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:것","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:것","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:것","normalization":"NFD","clause":"건 맞다.","spans":[{"core":[364,373],"token":[364,373],"rules":[["contraction.dependent-topic-geot"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:것","normalization":"NFC","clause":"걸 보았다.","spans":[{"core":[7,10],"token":[7,10],"rules":[["contraction.dependent-object-geot"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:것","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:것","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:것","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:것","normalization":"NFC","clause":"걸 보았다.","spans":[{"core":[328,331],"token":[328,331],"rules":[["contraction.dependent-object-geot"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:것","normalization":"NFD","clause":"걸 보았다.","spans":[{"core":[19,28],"token":[19,28],"rules":[["contraction.dependent-object-geot"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:것","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:것","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:것","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:것","normalization":"NFD","clause":"걸 보았다.","spans":[{"core":[370,379],"token":[370,379],"rules":[["contraction.dependent-object-geot"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:거","normalization":"NFC","clause":"건 맞다.","spans":[{"core":[7,10],"token":[7,10],"rules":[["contraction.nominal-topic-neun"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:거","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:거","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:거","normalization":"NFC","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:거","normalization":"NFC","clause":"건 맞다.","spans":[{"core":[325,328],"token":[325,328],"rules":[["contraction.nominal-topic-neun"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:거","normalization":"NFD","clause":"건 맞다.","spans":[{"core":[19,28],"token":[19,28],"rules":[["contraction.nominal-topic-neun"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:거","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:거","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:거","normalization":"NFD","clause":"건 맞다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:거","normalization":"NFD","clause":"건 맞다.","spans":[{"core":[364,373],"token":[364,373],"rules":[["contraction.nominal-topic-neun"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:거","normalization":"NFC","clause":"걸 보았다.","spans":[{"core":[7,10],"token":[7,10],"rules":[["contraction.dependent-object-geo"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:거","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:거","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:거","normalization":"NFC","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:거","normalization":"NFC","clause":"걸 보았다.","spans":[{"core":[328,331],"token":[328,331],"rules":[["contraction.dependent-object-geo"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"id":"regular","query":"n:거","normalization":"NFD","clause":"걸 보았다.","spans":[{"core":[19,28],"token":[19,28],"rules":[["contraction.dependent-object-geo"]]}],"baselineStatus":0,"candidateStatus":0,"wasmPartial":false}
+{"id":"long-gap","query":"n:거","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"long-token","query":"n:거","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":2,"wasmPartial":true}
+{"id":"sentence-boundary","query":"n:거","normalization":"NFD","clause":"걸 보았다.","spans":[],"baselineStatus":1,"candidateStatus":1,"wasmPartial":false}
+{"id":"retained-match","query":"n:거","normalization":"NFD","clause":"걸 보았다.","spans":[{"core":[370,379],"token":[370,379],"rules":[["contraction.dependent-object-geo"]]}],"baselineStatus":0,"candidateStatus":2,"wasmPartial":true}
+{"tag":"baseline","run":0,"elapsedMs":251.1839170000003,"peakRssBytes":66322432,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":0,"elapsedMs":255.21979199999987,"peakRssBytes":66502656,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":1,"elapsedMs":252.2823330000001,"peakRssBytes":66469888,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"baseline","run":1,"elapsedMs":249.17670799999996,"peakRssBytes":66387968,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"baseline","run":2,"elapsedMs":266.2092079999993,"peakRssBytes":66207744,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":2,"elapsedMs":251.52033299999948,"peakRssBytes":66535424,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":3,"elapsedMs":254.44458300000042,"peakRssBytes":66469888,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"baseline","run":3,"elapsedMs":245.51741599999968,"peakRssBytes":66191360,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"baseline","run":4,"elapsedMs":249.2065419999999,"peakRssBytes":66191360,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":4,"elapsedMs":250.14400000000023,"peakRssBytes":66404352,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"candidate","run":5,"elapsedMs":252.32887500000015,"peakRssBytes":66502656,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}
+{"tag":"baseline","run":5,"elapsedMs":245.79929100000027,"peakRssBytes":66371584,"count":131072,"inputBytes":6815744,"inputSha256":"e74a5f426c6a7e47a3e6f1ee7864f134d8530d872b6e9b1cf621236a8dc39483"}

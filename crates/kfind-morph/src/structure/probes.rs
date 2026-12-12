@@ -2775,21 +2775,46 @@ impl ConstraintResolver {
         object: bool,
         node_limit: usize,
     ) -> bool {
+        self.has_dependent_noun_particle_contraction_surface(text, object)
+            && self
+                .check_dependent_noun_particle_contraction_context(previous, node_limit)
+                .unwrap_or(false)
+    }
+
+    #[doc(hidden)]
+    #[must_use]
+    pub fn has_dependent_noun_particle_contraction_surface(
+        &self,
+        text: &str,
+        object: bool,
+    ) -> bool {
         let particle = if object {
             StructuralPos::JKO
         } else {
             StructuralPos::JX
         };
         has_exact_sequence(&self.resource, text, &[StructuralPos::NNB, particle])
-            && (super::lexical::complete_predicate_adnominal_path(&self.resource, previous)
-                || super::lexical::complete_derived_adnominal_path(&self.resource, previous)
-                || EdgeGraph::collect(&self.resource, previous, node_limit).is_ok_and(|graph| {
-                    crate::structure::paths::predicate::has_attached_auxiliary_path_ending_in(
-                        previous.len(),
-                        &graph,
-                        |pos| pos == StructuralPos::ETM,
-                    )
-                }))
+    }
+
+    #[doc(hidden)]
+    pub fn check_dependent_noun_particle_contraction_context(
+        &self,
+        previous: &str,
+        node_limit: usize,
+    ) -> Result<bool, ConstraintUnavailable> {
+        if super::lexical::complete_predicate_adnominal_path(&self.resource, previous)
+            || super::lexical::complete_derived_adnominal_path(&self.resource, previous)
+        {
+            return Ok(true);
+        }
+        let graph = EdgeGraph::collect(&self.resource, previous, node_limit)?;
+        Ok(
+            crate::structure::paths::predicate::has_attached_auxiliary_path_ending_in(
+                previous.len(),
+                &graph,
+                |pos| pos == StructuralPos::ETM,
+            ),
+        )
     }
 
     #[must_use]

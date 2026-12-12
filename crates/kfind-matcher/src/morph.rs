@@ -934,21 +934,33 @@ impl MorphMatcher {
                 rule.as_str(),
                 "contraction.dependent-object-geo" | "contraction.dependent-object-geot"
             );
-            return self.accepts_token_boundary(haystack, &candidate.verified, branch)
-                && context::normalized_token(haystack, candidate.anchor.clone()).is_some_and(
-                    |token| {
-                        context::previous_word(haystack, candidate.anchor.start).is_some_and(
-                            |previous| {
-                                resolver.has_dependent_noun_particle_contraction(
-                                    &previous,
-                                    &token,
-                                    object,
-                                    DEFAULT_LATTICE_NODE_LIMIT,
-                                )
-                            },
-                        )
-                    },
-                );
+            if !self.accepts_token_boundary(haystack, &candidate.verified, branch) {
+                return false;
+            }
+            let Some(token) = context::normalized_token(haystack, candidate.anchor.clone()) else {
+                return false;
+            };
+            if !resolver.has_dependent_noun_particle_contraction_surface(&token, object) {
+                return false;
+            }
+            let previous =
+                match context::checked_previous_word_with_start(haystack, candidate.anchor.start) {
+                    Ok(Some((_, previous))) => previous,
+                    Ok(None) => return false,
+                    Err(_) => {
+                        structural_cache.record_unavailable();
+                        return false;
+                    }
+                };
+            return resolver
+                .check_dependent_noun_particle_contraction_context(
+                    &previous,
+                    DEFAULT_LATTICE_NODE_LIMIT,
+                )
+                .unwrap_or_else(|_| {
+                    structural_cache.record_unavailable();
+                    false
+                });
         }
         if branch.consumption.composes_copula_host() {
             return patterns
