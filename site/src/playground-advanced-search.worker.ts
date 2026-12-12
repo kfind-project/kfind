@@ -62,11 +62,13 @@ async function createEngine(id: number): Promise<Kfind> {
   }
 }
 
-function prepareFrames(engine: Kfind, id: number): Promise<void> {
+async function prepareFrames(engine: Kfind, id: number): Promise<void> {
   if (framesPromise === undefined) {
     reply({ id, loading: SearchLoadingStep.Frame });
     framesPromise = loadFrames()
-      .then((frames) => engine.installSearchResource('predicateFrames', frames))
+      .then((frames) => {
+        engine.installSearchResource('predicateFrames', frames);
+      })
       .catch((error: unknown) => {
         framesPromise = undefined;
         throw error;
@@ -83,7 +85,9 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
     throw error;
   });
   const engine = await enginePromise;
-  if (useFrames) await prepareFrames(engine, id);
+  if (useFrames) {
+    await prepareFrames(engine, id);
+  }
 
   const startedAt = performance.now();
   const matcher = useFrames
