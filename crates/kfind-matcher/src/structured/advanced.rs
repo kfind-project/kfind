@@ -27,6 +27,13 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    pub(super) fn skips_recovery(&self) -> bool {
+        match &self.matcher {
+            AdvancedMatcher::Single(matcher) => matcher.skips_recovery(),
+            AdvancedMatcher::Compound(matcher) => matcher.skips_recovery(),
+        }
+    }
+
     pub(super) fn retains_compound_candidates(&self) -> bool {
         let AdvancedMatcher::Compound(matcher) = &self.matcher else {
             return false;

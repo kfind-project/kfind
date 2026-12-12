@@ -197,7 +197,7 @@ impl SearchMatcher {
     /// Returns a document-level necessary condition over the original UTF-8 bytes.
     ///
     /// Use the same source scope when verifying candidates with this matcher.
-    /// Projected morphology, Fuzzy and Precise searches admit every document.
+    /// Projected morphology and Fuzzy searches admit every document.
     #[must_use]
     pub fn candidate_plan(&self, options: SourceOptions<'_>) -> CandidatePlan<'_> {
         self.program

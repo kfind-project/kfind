@@ -264,6 +264,10 @@ impl RecoveryPlanState {
 }
 
 impl RobustMatcher {
+    pub(crate) fn skips_recovery(&self) -> bool {
+        matches!(self.recovery, RecoveryPlanState::Skipped)
+    }
+
     pub(crate) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         if let RecoveryPlanState::Ready(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors

@@ -9,7 +9,7 @@ use serde_json::json;
 
 use super::{NAME, connect, ms};
 
-pub(super) fn read(path: &str, repeats: usize) -> Result<(), Box<dyn Error>> {
+pub(super) fn read(path: &str, repeats: usize, precise: bool) -> Result<(), Box<dyn Error>> {
     let db = connect(path)?;
     let index = SourceIndex::open(&db, NAME)?;
     let engine = Engine::new()?;
@@ -18,14 +18,23 @@ pub(super) fn read(path: &str, repeats: usize) -> Result<(), Box<dyn Error>> {
         details: true,
         ..SourceOptions::default()
     };
-    for (query, mode) in [
-        ("kfind-rare-probe", SearchMode::Literal),
-        ("API", SearchMode::Exact),
-        ("(n:권한 | n:사용자) v:확인하다", SearchMode::Exact),
-        ("v:하다", SearchMode::Exact),
-    ] {
+    let workloads = if precise {
+        &[
+            ("v:검증하다", SearchMode::Exact),
+            ("(n:권한 | n:사용자) v:확인하다", SearchMode::Exact),
+        ][..]
+    } else {
+        &[
+            ("kfind-rare-probe", SearchMode::Literal),
+            ("API", SearchMode::Exact),
+            ("(n:권한 | n:사용자) v:확인하다", SearchMode::Exact),
+            ("v:하다", SearchMode::Exact),
+        ][..]
+    };
+    for &(query, mode) in workloads {
         let query_options = SearchQueryOptions {
             mode,
+            precise,
             ..SearchQueryOptions::default()
         };
         let paths = ["scan", "expert", "public"];

@@ -63,8 +63,9 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 
 준비한 매처의 `candidate_plan`(`candidatePlan`)은 같은 원문 범위에서 일치할 수
 있는 문서의 필요조건을 반환한다. Raw 형태 검색과 Literal은 활성 원문 앵커를
-사용한다. 표현 투영, Fuzzy 또는 Precise를 실행하는 경우에는 전체 범위 조건을
-반환한다. 후보의 원문 전체를 같은 매처의 `search` 또는 `visit_matches`로 검증한다.
+사용한다. Raw에서 Precise만 사용하는 경우에도 같은 앵커가 필요하다. 표현 투영이나
+Fuzzy를 실행하면 전체 범위 조건을 반환한다. 후보의 원문 전체를 같은 매처의
+`search` 또는 `visit_matches`로 검증한다.
 
 ### Rust 엔진과 리소스
 

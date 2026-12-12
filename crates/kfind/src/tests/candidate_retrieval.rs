@@ -115,6 +115,52 @@ fn public_fuzzy_plan_includes_recovery_without_a_standard_anchor() {
     assert_eq!(fuzzy.candidate_plan(raw).nodes(), &[CandidateExpr::All]);
 }
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn raw_precise_search_uses_standard_anchors_for_single_and_grouped_queries() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..SourceOptions::default()
+    };
+    let exact = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        ..SearchQueryOptions::default()
+    };
+    for query in ["v:검증하다", "(n:권한 | n:사용자) v:검증하다"] {
+        let standard = engine.compile(query, exact).unwrap();
+        let precise = engine
+            .compile(
+                query,
+                SearchQueryOptions {
+                    precise: true,
+                    ..exact
+                },
+            )
+            .unwrap();
+        let plan = precise.candidate_plan(raw);
+        assert_eq!(plan.nodes(), standard.candidate_plan(raw).nodes());
+        assert!(!plan.accepts("사용자가 걸었다.".as_bytes()));
+        for source in ["권한을 검증했다.", "권한을 검증했다.", "사용자를 검증했다."]
+        {
+            assert!(plan.accepts(source.as_bytes()));
+            let found = precise.search(source, raw);
+            assert_eq!(found.matches.len(), 1);
+            assert!(found.progress.precision_profile.is_some());
+        }
+        let text = SourceOptions {
+            scope: InputScope::Text,
+            ..raw
+        };
+        let projected = "권한을 검**증**했다.";
+        assert!(!plan.accepts(projected.as_bytes()));
+        let found = precise.search(projected, text);
+        assert_eq!(found.matches.len(), 1);
+        assert_eq!(precise.candidate_plan(text).nodes(), &[CandidateExpr::All]);
+    }
+}
+
 #[test]
 fn grouped_conditions_share_prefixes_and_keep_alternative_paths() {
     let matcher = Engine::new()

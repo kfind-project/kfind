@@ -46,6 +46,10 @@ On 1 GiB, Raw and Auto returned 5,991 matching lines and 6,603 distinct core ran
   alt="Raw Literal and Smart throughput on 100 MiB and 1 GiB of Korean Wikipedia text"
 />
 
+### SQLite candidate retrieval [#sqlite-candidates]
+
+A Raw Precise phrase query selected 259 candidates from 10,000 Kubernetes text rows. Indexed and direct searches returned the same 20 detailed spans. Median end-to-end latency was 31.570 ms for direct scanning and 4.267 ms for indexed search. The benchmarks also compare scanning for queries with many candidates. [Precise search measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-12-sqlite-precise-candidates.md) · [Measurements by candidate density](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-12-sqlite-public-candidate-plan.md)
+
 ## Distribution size and statistics [#statistics]
 
 Distribution assets include WASM, Full POS, components, enriched predicates, and frames. The [artifact size report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#배포-산출물-크기) records original and compressed sizes in bytes.

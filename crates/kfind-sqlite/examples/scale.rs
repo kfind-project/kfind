@@ -40,13 +40,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         [command, path, repeats, scope] if command == "read" => {
             read(path, repeats.parse()?, scope.parse()?)?
         }
-        [command, path, repeats] if command == "public" => public::read(path, repeats.parse()?)?,
+        [command, path, repeats] if matches!(command.as_str(), "public" | "public-precise") => {
+            public::read(path, repeats.parse()?, command == "public-precise")?
+        }
         [command, path, workers, rounds] if command == "parallel" => {
             parallel(path, workers.parse()?, rounds.parse()?)?
         }
         _ => {
             return Err(
-                "usage: scale build PATH | read PATH REPEATS SCOPE | public PATH REPEATS | parallel PATH WORKERS ROUNDS"
+                "usage: scale build PATH | read PATH REPEATS SCOPE | public[-precise] PATH REPEATS | parallel PATH WORKERS ROUNDS"
                     .into(),
             );
         }
