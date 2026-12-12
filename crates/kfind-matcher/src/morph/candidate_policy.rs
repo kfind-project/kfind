@@ -9,7 +9,7 @@ use kfind_morph::{
 use kfind_query::PhraseMatch;
 use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram, Origin,
-    QueryComposition,
+    PronounContractions, QueryComposition,
 };
 
 use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_span};
@@ -21,6 +21,71 @@ use super::{
 
 mod competing_analyses;
 mod punctuated_particle;
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct ProgramPolicy {
+    pub(super) pronoun_context: Option<PronounContext>,
+    checks_possibility_subject: bool,
+    attested_saisiot_component: bool,
+}
+
+impl ProgramPolicy {
+    pub(super) fn prepare(
+        program: &CandidateProgram,
+        atom: &AtomPlan,
+        contractions: PronounContractions,
+    ) -> Self {
+        Self {
+            pronoun_context: PronounContext::select(
+                contractions,
+                atom.boundary,
+                program.decision.is_structural(),
+            ),
+            checks_possibility_subject: program.checks_possibility_subject(atom),
+            attested_saisiot_component: program.is_attested_saisiot_component(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PronounContext {
+    Attributive,
+    Topic,
+    Object,
+}
+
+impl PronounContext {
+    fn select(
+        contractions: PronounContractions,
+        boundary: BoundaryPolicy,
+        structural: bool,
+    ) -> Option<Self> {
+        let priority = match boundary {
+            BoundaryPolicy::Any => [Self::Topic, Self::Object, Self::Attributive],
+            _ if structural => [Self::Attributive, Self::Topic, Self::Object],
+            _ => return None,
+        };
+        priority.into_iter().find(|context| match context {
+            Self::Attributive => contractions.attributive,
+            Self::Topic => contractions.topic,
+            Self::Object => contractions.object,
+        })
+    }
+
+    pub(super) fn accepts(
+        self,
+        haystack: &[u8],
+        candidate: &ExecutedCandidate,
+        resolver: &ConstraintResolver,
+    ) -> bool {
+        let span = &candidate.verified.token;
+        match self {
+            Self::Attributive => context::accepts_attributive_pronoun(haystack, span, resolver),
+            Self::Topic => context::accepts_pronoun_topic(haystack, span, resolver),
+            Self::Object => context::accepts_pronoun_object(haystack, span, resolver),
+        }
+    }
+}
 
 impl MorphMatcher {
     pub(crate) fn possibility_subject_start(&self, haystack: &[u8], start: usize) -> Option<usize> {
@@ -71,10 +136,11 @@ impl MorphMatcher {
         candidate: &mut ExecutedCandidate,
         branch: &CandidateProgram,
         atom: &AtomPlan,
+        policy: ProgramPolicy,
         structural_cache: &mut StructuralCache<'a>,
     ) -> bool {
         let boundary = atom.boundary;
-        if branch.is_attested_saisiot_component() {
+        if policy.attested_saisiot_component {
             let accepted = is_boundary_before(haystack, candidate.anchor.start)
                 && (is_boundary_after(haystack, candidate.consumed.end) || {
                     let whole = surrounding_token_span(haystack, candidate.anchor.clone());
@@ -116,20 +182,13 @@ impl MorphMatcher {
                 self.accepts_nominal_copula_ending(haystack, candidate, branch, resolver, &[])
             });
         }
-        if boundary == BoundaryPolicy::Any && branch.is_pronoun_topic_contraction() {
-            return self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                context::accepts_pronoun_topic(haystack, &candidate.verified.token, resolver)
-            });
-        }
-        if boundary == BoundaryPolicy::Any && branch.is_pronoun_object_contraction() {
-            return self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                context::accepts_pronoun_object(haystack, &candidate.verified.token, resolver)
-            });
-        }
-        if boundary == BoundaryPolicy::Any && branch.is_attributive_pronoun_contraction() {
-            return self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                context::accepts_attributive_pronoun(haystack, &candidate.verified.token, resolver)
-            });
+        if boundary == BoundaryPolicy::Any
+            && let Some(pronoun) = policy.pronoun_context
+        {
+            return self
+                .constraint_resolver
+                .as_ref()
+                .is_some_and(|resolver| pronoun.accepts(haystack, candidate, resolver));
         }
         if boundary == BoundaryPolicy::Any && branch.consumption.composes_copula_host() {
             return is_boundary_before(haystack, candidate.consumed.start)
@@ -197,7 +256,7 @@ impl MorphMatcher {
         {
             return false;
         }
-        if branch.checks_possibility_subject(atom)
+        if policy.checks_possibility_subject
             && self
                 .possibility_subject_start(haystack, candidate.verified.token.start)
                 .is_some()
@@ -356,9 +415,13 @@ impl MorphMatcher {
                 self.accepts_token_boundary(haystack, &candidate.verified, branch)
                     || self.accepts_boundary_adnominal_interrogative(haystack, candidate, branch)
             }
-            CandidateDecision::Structural(_) => {
-                self.accepts_structural(haystack, candidate, branch, structural_cache)
-            }
+            CandidateDecision::Structural(_) => self.accepts_structural(
+                haystack,
+                candidate,
+                branch,
+                policy.pronoun_context,
+                structural_cache,
+            ),
         };
         if accepted
             && boundary == BoundaryPolicy::Any
@@ -549,4 +612,46 @@ fn verifies_directive(stem: &str, ending: &str, accepts_rule: impl FnOnce(&str) 
             matched.consumed_bytes == ending.len()
                 && matches!(matched.rule_path.as_slice(), [rule] if accepts_rule(rule.as_str()))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merged_pronoun_origins_use_the_priority_of_each_verification_path() {
+        let all = PronounContractions {
+            attributive: true,
+            topic: true,
+            object: true,
+        };
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Any, false),
+            Some(PronounContext::Topic)
+        );
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Smart, true),
+            Some(PronounContext::Attributive)
+        );
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Smart, false),
+            None
+        );
+        let without_topic = PronounContractions {
+            topic: false,
+            ..all
+        };
+        assert_eq!(
+            PronounContext::select(without_topic, BoundaryPolicy::Any, false),
+            Some(PronounContext::Object)
+        );
+        let without_attributive = PronounContractions {
+            attributive: false,
+            ..all
+        };
+        assert_eq!(
+            PronounContext::select(without_attributive, BoundaryPolicy::Smart, true),
+            Some(PronounContext::Topic)
+        );
+    }
 }

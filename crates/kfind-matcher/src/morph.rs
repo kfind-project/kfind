@@ -39,6 +39,7 @@ mod phrase;
 pub(crate) mod streaming_phrase;
 mod trailing;
 
+use candidate_policy::{ProgramPolicy, PronounContext};
 pub use candidate_retrieval::{CandidateExpr, CandidatePlan};
 pub use candidates::LocalAnalysisCandidate;
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
@@ -614,6 +615,7 @@ impl MorphMatcher {
                     &mut candidate,
                     branch,
                     atom,
+                    branch_ref.policy,
                     &mut structural_cache,
                 ) {
                     if matches!(&branch.decision, CandidateDecision::Structural(_)) {
@@ -668,12 +670,10 @@ impl MorphMatcher {
                 if branch_ref.atom_index != 0 {
                     continue;
                 }
-                let branch = &self.plan.atoms[0].programs[branch_ref.program_index];
                 let Some(candidate) = self.execute_program_with_metadata(
                     haystack,
                     &hit,
-                    branch,
-                    &self.plan.atoms[0],
+                    branch_ref,
                     metadata,
                     structural_cache,
                 ) else {
@@ -803,6 +803,7 @@ impl MorphMatcher {
         haystack: &'a [u8],
         candidate: &mut ExecutedCandidate,
         branch: &CandidateProgram,
+        pronoun_context: Option<PronounContext>,
         structural_cache: &mut StructuralCache<'a>,
     ) -> bool {
         let Some(resolver) = self.constraint_resolver.as_ref() else {
@@ -834,18 +835,8 @@ impl MorphMatcher {
         {
             return true;
         }
-        if branch.is_attributive_pronoun_contraction() {
-            return context::accepts_attributive_pronoun(
-                haystack,
-                &candidate.verified.token,
-                resolver,
-            );
-        }
-        if branch.is_pronoun_topic_contraction() {
-            return context::accepts_pronoun_topic(haystack, &candidate.verified.token, resolver);
-        }
-        if branch.is_pronoun_object_contraction() {
-            return context::accepts_pronoun_object(haystack, &candidate.verified.token, resolver);
+        if let Some(pronoun) = pronoun_context {
+            return pronoun.accepts(haystack, candidate, resolver);
         }
         if matches!(branch.consumption, CandidateConsumption::Anchor)
             && !branch.origins.is_empty()
@@ -2322,6 +2313,7 @@ impl ExecutedCandidate {
 struct ProgramRef {
     atom_index: usize,
     program_index: usize,
+    policy: ProgramPolicy,
 }
 
 #[derive(Debug)]
@@ -2348,19 +2340,20 @@ fn unique_anchors(
     let mut fused_count = 0;
     for (atom_index, atom) in plan.atoms.iter().enumerate() {
         for (program_index, branch) in atom.programs.iter().enumerate() {
+            let contractions = branch.pronoun_contractions();
             if !has_component
                 && (branch.consumption.composes_copula_host()
-                    || branch.is_attributive_pronoun_contraction()
-                    || branch.is_pronoun_object_contraction()
+                    || contractions.attributive
+                    || contractions.object
                     || (atom.boundary == BoundaryPolicy::Any
-                        && (branch.is_pronoun_topic_contraction()
-                            || branch.is_dependent_nominal_copula_ending())))
+                        && (contractions.topic || branch.is_dependent_nominal_copula_ending())))
             {
                 continue;
             }
             let program = ProgramRef {
                 atom_index,
                 program_index,
+                policy: ProgramPolicy::prepare(branch, atom, contractions),
             };
             if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding) {
                 links.push((None, program));
@@ -2392,7 +2385,8 @@ fn unique_anchors(
     let mut programs = vec![
         ProgramRef {
             atom_index: 0,
-            program_index: 0
+            program_index: 0,
+            policy: ProgramPolicy::default(),
         };
         links.len()
     ];

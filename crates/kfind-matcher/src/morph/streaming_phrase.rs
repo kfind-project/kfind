@@ -416,8 +416,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
                 if let Some(span) = self.matcher.execute_program_with_metadata(
                     self.haystack,
                     &hit,
-                    branch,
-                    atom,
+                    branch_ref,
                     self.metadata,
                     &mut self.structural_cache,
                 ) {
