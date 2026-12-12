@@ -13,9 +13,10 @@ use super::{
     SearchRecord, SourceStore, decoder, raw,
 };
 
-pub(in crate::input) fn multiline_literal<'a>(
+pub(in crate::input) fn literal_needle<'a>(
     matcher: &'a SearchProgram,
     view: InputView<'_>,
+    existence_only: bool,
 ) -> Option<&'a [u8]> {
     let plan = matcher.standard().plan();
     if matcher.is_advanced() || plan.graph.is_some() || !view.uses_raw_source(plan.explicit_literal)
@@ -31,7 +32,7 @@ pub(in crate::input) fn multiline_literal<'a>(
     let CandidateDecision::Boundary(boundary) = &program.decision else {
         return None;
     };
-    (program.anchor.contains(&b'\n')
+    ((existence_only || program.anchor.contains(&b'\n'))
         && program.core_mapping == CoreMapping::WholeAnchor
         && program.consumption == CandidateConsumption::Anchor
         && !boundary.require_left
@@ -50,6 +51,7 @@ pub(super) fn search(
     mut result: FileSearchResult,
 ) -> Result<FileSearchResult, InputSearchError> {
     let finder = memmem::Finder::new(needle);
+    let multiline = needle.contains(&b'\n');
     let mut state = BatchState::default();
     let mut previous_match_line = None;
     let mut store = options.capture_records.then(SourceStore::default);
@@ -73,14 +75,15 @@ pub(super) fn search(
             if options.capture_records {
                 continue;
             }
-            line += memchr_iter(b'\n', &source[scan_from..start]).count();
-            if previous_match_line.is_none_or(|previous: usize| line > previous + 1) {
-                result.matching_lines += 1;
-            }
             if options.stop_after_first_match {
+                result.matching_lines = 1;
                 result.progress.enumeration = SearchEnumeration::Limited;
                 stopped.set(true);
                 return PrefixAction::Stop;
+            }
+            line += memchr_iter(b'\n', &source[scan_from..start]).count();
+            if previous_match_line.is_none_or(|previous: usize| line > previous + 1) {
+                result.matching_lines += 1;
             }
             let end_line = line + memchr_iter(b'\n', &source[start..end - 1]).count();
             previous_match_line = Some(end_line);
@@ -131,7 +134,7 @@ pub(super) fn search(
             if let Err(error) = state.advance_capture(batch, store.as_deref_mut()) {
                 return PrefixAction::Error(error.into());
             }
-        } else {
+        } else if !options.stop_after_first_match {
             state.position.lines = line + memchr_iter(b'\n', &source[scan_from..consumed]).count();
         }
         if consumed == 0 {
@@ -147,7 +150,7 @@ pub(super) fn search(
             limit: decoder_bytes,
             incremental: true,
             intra_line: true,
-            probe_bytes: if options.stop_after_first_match {
+            probe_bytes: if options.stop_after_first_match && multiline {
                 needle.len()
             } else {
                 SOURCE_CHUNK_BYTES
@@ -158,12 +161,20 @@ pub(super) fn search(
             cancelled: None,
         },
         store.as_mut(),
-        |prefix, _, offset, store, _| process(prefix.bytes(), offset, true, store),
+        |prefix, line_end, offset, store, _| {
+            let bytes = prefix.bytes();
+            if !multiline && line_end != 0 {
+                process(&bytes[..line_end], offset, false, store)
+            } else {
+                process(bytes, offset, true, store)
+            }
+        },
     )?;
     if !stopped.get() {
-        let initial_binary = tail
-            .binary_offset
-            .is_some_and(|offset| offset < SOURCE_CHUNK_BYTES as u64);
+        let initial_binary = multiline
+            && tail
+                .binary_offset
+                .is_some_and(|offset| offset < SOURCE_CHUNK_BYTES as u64);
         if !initial_binary
             && let PrefixAction::Error(error) =
                 process(&tail.bytes, tail.offset, false, store.as_mut())
@@ -172,7 +183,9 @@ pub(super) fn search(
         }
         if let Some(offset) = tail.binary_offset {
             result.binary_byte_offset = Some(offset);
-            result.progress.enumeration = SearchEnumeration::Stopped;
+            if multiline || !stopped.get() {
+                result.progress.enumeration = SearchEnumeration::Stopped;
+            }
         }
     }
     state.check_record_workspace()?;
