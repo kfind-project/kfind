@@ -32,7 +32,7 @@ Records sent to the pager include display columns for match and highlight bounda
 
 For physical `--literal` searches, the npm CLI decodes files and stdin in chunks and emits confirmed matches in order. Matches spanning chunks or lines retain their original coordinates. For ASCII literal queries with automatic encoding and JSON output, the CLI keeps the ASCII prefix in a temporary file until it determines the encoding.
 
-Morphological searches pass the full decoded source to WASM as a string and emit confirmed matches in order. The CLI bounds queued output according to stdout's buffer size. It waits when the consumer falls behind and stops searching when the output pipe closes.
+For morphological searches, the CLI decodes stdin as chunks arrive. It passes the full decoded source to WASM as a string and emits confirmed matches in order. The CLI bounds queued output according to stdout's buffer size. It waits when the consumer falls behind and stops searching when the output pipe closes.
 If decoded text exceeds the Node.js string length limit, the CLI reports the limit and exits with code 2.
 
 npm text coordinates use one-based physical lines and UTF-16 columns. A `--json` record contains path, line, column, start, end, surface, atoms, inputEncoding, and offsetUnit.

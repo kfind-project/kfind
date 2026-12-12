@@ -198,3 +198,12 @@ export async function streamInput(chunks, requested, consume) {
   encoding ??= "utf-8";
   return (await receive()) ? encoding : undefined;
 }
+
+export async function decodeInputStream(chunks, requested) {
+  const decoded = [];
+  const encoding = await streamInput(chunks, requested, (text) => {
+    decoded.push(text);
+    return true;
+  });
+  return { text: decoded.join(""), encoding };
+}

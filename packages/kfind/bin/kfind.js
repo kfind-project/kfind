@@ -339,12 +339,6 @@ async function compileMatcher(query, options) {
   }
 }
 
-async function readStandardInput() {
-  const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
-  return Buffer.concat(chunks);
-}
-
 async function runSearch(command, outputWorker) {
   const { engine, matcher } = await compileMatcher(
     command.query,
@@ -352,7 +346,7 @@ async function runSearch(command, outputWorker) {
   );
   let matchCount = 0;
   let incomplete = false;
-  let decodeInput;
+  let inputDecoder;
   const diagnose = outputWorker?.diagnose ?? ((message) => process.stderr.write(message));
   function reportInputError(path, error) {
     incomplete = true;
@@ -361,10 +355,12 @@ async function runSearch(command, outputWorker) {
   function reportBinary(path) {
     diagnose(`kfind: binary file skipped: ${path}\n`);
   }
-  async function readText(readBytes, path) {
+  async function readText(file, path) {
     try {
-      decodeInput ??= (await import("./encoding.js")).decodeInput;
-      const decoded = decodeInput(await readBytes(), command.encoding);
+      inputDecoder ??= await import("./encoding.js");
+      const decoded = file
+        ? inputDecoder.decodeInput(await readFile(file), command.encoding)
+        : await inputDecoder.decodeInputStream(process.stdin, command.encoding);
       if (decoded.text.includes("\0")) {
         reportBinary(path);
         return undefined;
@@ -421,10 +417,7 @@ async function runSearch(command, outputWorker) {
       }
       return;
     }
-    const decoded = await readText(
-      file ? () => readFile(file) : readStandardInput,
-      path,
-    );
+    const decoded = await readText(file, path);
     if (decoded) {
       if (outputWorker) {
         const output = matchOutput(path, decoded.text, command.json, decoded.encoding);

@@ -135,6 +135,31 @@ try {
   assert.match(validAfterError.stderr, /a-invalid\.txt/u);
   assert.match(validAfterError.stdout, /input\.txt:1:7:걸어/u);
 
+  // A malformed final byte invalidates the entire stdin document, even with an earlier hit.
+  const malformedStdin = execute(
+    [
+      "--raw",
+      "--encoding",
+      "utf-8",
+      "v:걷다",
+      "-",
+      path.join(fixtureDirectory, "input.txt"),
+    ],
+    {
+      input: Buffer.concat([
+        Buffer.from("걸었다.\n" + "a".repeat(128 * 1024)),
+        Buffer.from([0xff]),
+      ]),
+    },
+  );
+  assert.equal(malformedStdin.status, 2);
+  assert.match(
+    malformedStdin.stderr,
+    /<stdin>: 올바르지 않은 utf-8 입력입니다\./u,
+  );
+  assert.doesNotMatch(malformedStdin.stdout, /<stdin>/u);
+  assert.match(malformedStdin.stdout, /input\.txt:1:7:걸어/u);
+
   const slowStdout = `
     const stdout = process.stdout;
     const write = stdout.write;
