@@ -23,7 +23,9 @@ export async function searchLiteral(chunks, command, search, write, binary) {
       return;
     }
     // Every returned literal consumes its entire, nonoverlapping source span.
-    const matches = search(source);
+    // Literal compilation uses the physical substring without normalization.
+    // A window without that substring needs no WASM input or result allocation.
+    const matches = source.includes(command.query) ? search(source) : [];
     frontier = Math.max(frontier, matches.at(-1)?.end ?? 0);
     // The retained window starts at a Unicode scalar boundary.
     const boundary = source.charCodeAt(frontier);
