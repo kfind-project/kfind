@@ -146,10 +146,16 @@ impl SearchProgram {
     /// Derives a necessary condition over the physical source for the selected view.
     #[must_use]
     pub fn candidate_plan(&self, view: InputView) -> CandidatePlan<'_> {
-        // Explicit literals search physical bytes even inside a selected comment.
-        if !self.is_advanced()
-            && (self.standard.plan().explicit_literal || view.uses_raw_source(false))
+        #[cfg(feature = "robust")]
+        if self
+            .advanced
+            .as_ref()
+            .is_some_and(|advanced| !advanced.skips_recovery())
         {
+            return CandidatePlan::all();
+        }
+        // Explicit literals search physical bytes even inside a selected comment.
+        if self.standard.plan().explicit_literal || view.uses_raw_source(false) {
             self.standard.candidate_plan()
         } else {
             CandidatePlan::all()

@@ -40,7 +40,6 @@ pub(super) enum Verification<'a> {
 }
 
 impl CompoundSearch {
-    #[cfg(feature = "contextual-evidence")]
     pub(super) fn skips_recovery(&self) -> bool {
         self.atoms.iter().all(|slot| match slot {
             AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.skips_recovery(),

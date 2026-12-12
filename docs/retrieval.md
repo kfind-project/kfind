@@ -34,7 +34,8 @@ Full POS를 포함한 npm 빌드에서는 세 asset을 같은 패키지에서 �
 공개 `SearchMatcher`는 Rust의 `candidate_plan(source_options)`과 JavaScript의
 `candidatePlan(sourceOptions)`에서 같은 의미의 조건 그래프를 제공합니다. 검색에
 사용할 `scope`를 함께 지정합니다. 형태 검색의 Raw 범위와 물리적 Literal 검색은
-원문 앵커 조건을 사용합니다. 표현 투영이나 Fuzzy, Precise를 사용하는 검색은 전체
+원문 앵커 조건을 사용합니다. Raw의 Precise도 같은 앵커를 사용합니다.
+표현 투영이나 Fuzzy를 사용하는 검색은 전체
 조건을 반환합니다. 마크업이 앵커를 나누거나 복구가 다른 원문 표기와 일치할 수 있습니다.
 형태 분석 전용 expert 매처의 인자 없는 계획은 물리적 원문 검증에 적용합니다.
 

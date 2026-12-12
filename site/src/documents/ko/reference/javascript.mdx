@@ -95,7 +95,7 @@ try {
 `engine.compile()`로 준비한 매처에서 `candidatePlan(sourceOptions)`을 호출해
 TypeScript의 `CandidatePlan`을 받습니다. `version: 1`의 `nodes`는 `all`, `none`, `contains`, `and`, `or` 조건을 담으며 `root`가 최종 조건을 가리킵니다. 자식 노드는 부모보다 앞에 있습니다. `contains.text`의 UTF-8 바이트를 기준으로 후보를 조회합니다.
 
-표준 Raw와 Literal은 앵커를 사용합니다. 형태 검색의 표현 투영, Fuzzy, Precise는 전체 범위를 후보로 삼습니다. 같은 snapshot에서 후보의 원문 전체를 읽고 같은 매처의 `search`에 동일한 원문 옵션을 전달합니다.
+Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 적용됩니다. 형태 검색의 표현 투영과 Fuzzy는 전체 범위를 후보로 삼습니다. 같은 snapshot에서 후보의 원문 전체를 읽고 같은 매처의 `search`에 동일한 원문 옵션을 전달합니다.
 
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)

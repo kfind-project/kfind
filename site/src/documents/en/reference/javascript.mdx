@@ -95,7 +95,7 @@ Prepare both policies with `await engine.compile('v:걷다', { fuzzy: true, prec
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a
 typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`, `contains`, `and`, and `or` conditions. `root` identifies the final condition, and children precede their parents. Retrieve candidates using the UTF-8 bytes of `contains.text`.
 
-Standard Raw and Literal searches use anchors. Morphology with presentation projection, Fuzzy, and Precise use the entire scope as candidates. Fetch the complete original text from the same snapshot and pass it to the same matcher's `search` method with the same source options.
+Raw and Literal searches use anchors, including Precise in Raw scope. Morphology with presentation projection and Fuzzy use the entire scope as candidates. Fetch the complete original text from the same snapshot and pass it to the same matcher's `search` method with the same source options.
 
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite example](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)

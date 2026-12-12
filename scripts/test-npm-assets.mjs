@@ -87,6 +87,14 @@ try {
     const checked = await lazy.search("검증했다.", "v:검증하다", precise);
     assert.equal(checked.matches.length, 1);
     assert.equal(checked.progress.precisionProfile, "syntax-and-frames");
+    const preciseMatcher = await lazy.compile("v:검증하다", precise);
+    try {
+      const raw = preciseMatcher.candidatePlan({ scope: "raw" });
+      assert.ok(raw.nodes.some(({ kind }) => kind === "contains"));
+      assert.deepEqual(preciseMatcher.candidatePlan().nodes, [{ kind: "all" }]);
+    } finally {
+      preciseMatcher.free();
+    }
     await rm(component);
     await rm(frames);
     assert.deepEqual(await lazy.search("검증했다.", "v:검증하다", precise), checked);

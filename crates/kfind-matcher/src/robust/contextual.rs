@@ -76,10 +76,6 @@ enum Refinement {
 }
 
 impl RobustMatcher {
-    pub(crate) fn skips_recovery(&self) -> bool {
-        matches!(self.recovery, super::RecoveryPlanState::Skipped)
-    }
-
     pub(crate) fn canonical_precision_resolver(&self) -> Option<ConstraintResolver> {
         self.component
             .as_ref()
