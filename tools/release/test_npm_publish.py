@@ -48,6 +48,7 @@ curl() {
 npm() {
   case "$1" in
     publish)
+      [[ "${NODE_AUTH_TOKEN:-}" == "$NPM_PUBLISH_TOKEN" ]] || return 98
       local file=$2 tag=${!#}
       local package
       package=$(tar -xOf "$file" package/package.json | jq -r .name)
@@ -59,6 +60,7 @@ npm() {
       touch "${package##*/}.published"
       ;;
     view)
+      [[ "${NODE_AUTH_TOKEN:-}" != release-npm-test ]] || return 98
       local package=${3%@"$VERSION"}
       local name=${package##*/}
       case "$4" in
@@ -116,6 +118,7 @@ class NpmPublishTest(unittest.TestCase):
             "VERSION": version, "PRERELEASE": str(prerelease).lower(),
             "NEW_PACKAGE": "true", "ERROR_CODE": "", "ERROR_PACKAGE": "",
             "DIFFERENT": "", "DELAYS": "", "FAIL_PUBLISH": "", "WRONG_TAG": "",
+            "NPM_PUBLISH_TOKEN": "",
         } | scenario
         return subprocess.run(
             ["bash", "-e", "-o", "pipefail", "-c", MOCK_REGISTRY + self.script],
@@ -130,6 +133,11 @@ class NpmPublishTest(unittest.TestCase):
         result = self.run_publish(DELAYS="contextual")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Waiting for @kfind/contextual", result.stdout)
+        self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
+
+    def test_first_publish_token_is_available_only_to_publish(self):
+        result = self.run_publish(NPM_PUBLISH_TOKEN="release-npm-test")
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
 
     def test_registered_placeholder_can_publish_stable_and_rerun(self):

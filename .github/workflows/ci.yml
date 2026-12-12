@@ -221,6 +221,12 @@ jobs:
         run: >-
           cargo +stable test --locked --package kfind-cli
           --features structured-profile --test locale_cli --test structured
+      - name: Verify the crates.io package set
+        if: runner.os == 'Linux'
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          version=$(python3 tools/release/release.py current-version)
+          RUSTUP_TOOLCHAIN=1.97.0 python3 tools/release/crates_publish.py "$version"
       - name: Test the NIKL classifier
         run: cargo +stable test --manifest-path tools/nikl-lexicon/classifier/Cargo.toml --locked
       - name: Test the morphology runner
