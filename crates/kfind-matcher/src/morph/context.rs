@@ -564,19 +564,29 @@ pub(super) fn previous_word_on_line(bytes: &[u8], at: usize) -> Option<(usize, C
 }
 
 pub(super) fn previous_word_with_start(bytes: &[u8], at: usize) -> Option<(usize, Cow<'_, str>)> {
-    let span = adjacent_token_span(
+    checked_previous_word_with_start(bytes, at).ok().flatten()
+}
+
+pub(super) fn checked_previous_word_with_start(
+    bytes: &[u8],
+    at: usize,
+) -> Result<Option<(usize, Cow<'_, str>)>, crate::AnalysisWindowError> {
+    let Some(span) = checked_adjacent_token_span(
         bytes,
         at,
         Direction::Previous,
         DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
-    )
-    .ok()??;
-    let separator = std::str::from_utf8(bytes.get(span.end..at)?).ok()?;
+    )?
+    else {
+        return Ok(None);
+    };
+    let separator = std::str::from_utf8(&bytes[span.end..at])
+        .map_err(|_| crate::AnalysisWindowError::InvalidUtf8)?;
     if !separator.chars().all(char::is_whitespace) {
-        return None;
+        return Ok(None);
     }
     let start = span.start;
-    normalized_token(bytes, span).map(|word| (start, word))
+    Ok(normalized_token(bytes, span).map(|word| (start, word)))
 }
 
 pub(super) fn next_word(bytes: &[u8], at: usize) -> Option<Cow<'_, str>> {

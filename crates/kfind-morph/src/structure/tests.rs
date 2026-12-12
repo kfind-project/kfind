@@ -5296,6 +5296,28 @@ fn ambiguous_incomplete_particle_suffix_uses_bounded_reachability() {
 }
 
 #[test]
+fn dependent_noun_particle_contraction_distinguishes_missing_graph_evidence() {
+    let resolver = resolver_from_entries([atomic("읽은", "VV+ETM"), atomic("가", "VV")]);
+    // A zero-node budget exercises the unavailable graph outcome without obscuring
+    // evidence already carried by a complete, dictionary-attested adnominal.
+    assert_eq!(
+        resolver.check_dependent_noun_particle_contraction_context("읽은", 0),
+        Ok(true)
+    );
+    assert!(matches!(
+        resolver.check_dependent_noun_particle_contraction_context("가", 0),
+        Err(ConstraintUnavailable::NodeLimit {
+            actual: 1..,
+            limit: 0
+        })
+    ));
+    assert_eq!(
+        resolver.check_dependent_noun_particle_contraction_context("가", 16),
+        Ok(false)
+    );
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_path_requires_each_typed_segment() {
     let resolver = resolver();
 
