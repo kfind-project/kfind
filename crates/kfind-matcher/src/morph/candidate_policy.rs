@@ -87,48 +87,6 @@ impl PronounContext {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn merged_pronoun_origins_use_the_priority_of_each_verification_path() {
-        let all = PronounContractions {
-            attributive: true,
-            topic: true,
-            object: true,
-        };
-        assert_eq!(
-            PronounContext::select(all, BoundaryPolicy::Any, false),
-            Some(PronounContext::Topic)
-        );
-        assert_eq!(
-            PronounContext::select(all, BoundaryPolicy::Smart, true),
-            Some(PronounContext::Attributive)
-        );
-        assert_eq!(
-            PronounContext::select(all, BoundaryPolicy::Smart, false),
-            None
-        );
-        let without_topic = PronounContractions {
-            topic: false,
-            ..all
-        };
-        assert_eq!(
-            PronounContext::select(without_topic, BoundaryPolicy::Any, false),
-            Some(PronounContext::Object)
-        );
-        let without_attributive = PronounContractions {
-            attributive: false,
-            ..all
-        };
-        assert_eq!(
-            PronounContext::select(without_attributive, BoundaryPolicy::Smart, true),
-            Some(PronounContext::Topic)
-        );
-    }
-}
-
 impl MorphMatcher {
     pub(crate) fn possibility_subject_start(&self, haystack: &[u8], start: usize) -> Option<usize> {
         if !is_boundary_before(haystack, start) {
@@ -654,4 +612,46 @@ fn verifies_directive(stem: &str, ending: &str, accepts_rule: impl FnOnce(&str) 
             matched.consumed_bytes == ending.len()
                 && matches!(matched.rule_path.as_slice(), [rule] if accepts_rule(rule.as_str()))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merged_pronoun_origins_use_the_priority_of_each_verification_path() {
+        let all = PronounContractions {
+            attributive: true,
+            topic: true,
+            object: true,
+        };
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Any, false),
+            Some(PronounContext::Topic)
+        );
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Smart, true),
+            Some(PronounContext::Attributive)
+        );
+        assert_eq!(
+            PronounContext::select(all, BoundaryPolicy::Smart, false),
+            None
+        );
+        let without_topic = PronounContractions {
+            topic: false,
+            ..all
+        };
+        assert_eq!(
+            PronounContext::select(without_topic, BoundaryPolicy::Any, false),
+            Some(PronounContext::Object)
+        );
+        let without_attributive = PronounContractions {
+            attributive: false,
+            ..all
+        };
+        assert_eq!(
+            PronounContext::select(without_attributive, BoundaryPolicy::Smart, true),
+            Some(PronounContext::Topic)
+        );
+    }
 }
