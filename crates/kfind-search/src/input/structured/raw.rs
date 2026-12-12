@@ -135,6 +135,26 @@ pub(super) fn capture_advanced_prefix(
     starts: Range<usize>,
     capture: Capture<'_>,
 ) -> (bool, usize) {
+    capture_advanced_window(
+        matcher,
+        bytes,
+        bytes.as_bytes(),
+        format,
+        starts,
+        true,
+        capture,
+    )
+}
+
+pub(super) fn capture_advanced_window(
+    matcher: &SearchProgram,
+    source: &str,
+    display: &[u8],
+    format: InputView,
+    starts: Range<usize>,
+    more: bool,
+    capture: Capture<'_>,
+) -> (bool, usize) {
     let offset = capture.state.position.bytes;
     let frontier = offset + starts.end;
     let lower = offset + starts.start;
@@ -144,7 +164,7 @@ pub(super) fn capture_advanced_prefix(
     let consumes_phrase = plan.atoms.len() > 1 || plan.graph.is_some();
     let format = format.at(offset).with_raw_match_start(lower);
     let mut next = frontier;
-    let finished = capture.matches(bytes.as_bytes(), true, &diagnostics, |records| {
+    let finished = capture.matches(display, more, &diagnostics, |records| {
         let mut consumer_open = true;
         let mut visit = |matched: ProjectedMatch| {
             if matched.routed.matched.span.start >= frontier {
@@ -157,9 +177,9 @@ pub(super) fn capture_advanced_prefix(
             consumer_open
         };
         let (_, status) = if details {
-            matcher.visit_source_matches(bytes, format, &diagnostics, true, &mut visit)
+            matcher.visit_source_matches(source, format, &diagnostics, true, &mut visit)
         } else {
-            matcher.visit_matches(bytes, format, &diagnostics, &mut visit)
+            matcher.visit_matches(source, format, &diagnostics, &mut visit)
         };
         (consumer_open, status)
     });
@@ -173,21 +193,39 @@ pub(super) fn capture(
     more: bool,
     capture: Capture<'_>,
 ) -> (bool, usize) {
+    let mut position = 0;
+    let lines = bytes.split_inclusive(|&byte| byte == b'\n').map(|line| {
+        let start = position;
+        position += line.len();
+        (start, line.strip_suffix(b"\n").unwrap_or(line))
+    });
+    capture_standard_windows(matcher, bytes, lines, starts, more, capture)
+}
+
+pub(super) fn capture_standard_windows<'a>(
+    matcher: &SearchProgram,
+    display: &[u8],
+    windows: impl IntoIterator<Item = (usize, &'a [u8])>,
+    starts: Range<usize>,
+    more: bool,
+    capture: Capture<'_>,
+) -> (bool, usize) {
     let at = starts.start;
     let frontier = starts.end;
     let offset = capture.state.position.bytes;
     let options = capture.options;
-    let diagnostics = if frontier < bytes.len() {
+    let diagnostics = if frontier < display.len() {
         SearchDiagnostics::with_verification_starts(starts)
     } else {
         SearchDiagnostics::default()
     };
     let mut next = frontier;
-    let finished = capture.matches(bytes, more, &diagnostics, |records| {
-        let mut position = 0;
-        for line in bytes.split_inclusive(|&byte| byte == b'\n') {
+    let finished = capture.matches(display, more, &diagnostics, |records| {
+        for (position, line_text) in windows {
+            if position >= frontier {
+                break;
+            }
             let relative_start = at.saturating_sub(position);
-            let line_text = line.strip_suffix(b"\n").unwrap_or(line);
             let mut settled = true;
             matcher.standard().visit_raw_matches_from(
                 line_text,
@@ -228,11 +266,82 @@ pub(super) fn capture(
             if !settled {
                 return (false, SearchStatus::Complete);
             }
-            position += line.len();
         }
         (true, SearchStatus::Complete)
     });
     (finished, next)
+}
+
+pub(super) fn summarize_context(
+    matcher: &SearchProgram,
+    source: &[u8],
+    starts: Range<usize>,
+    settled_line: bool,
+    position: &mut BatchPosition,
+    options: InputOptions,
+    result: &mut FileSearchResult,
+) -> Result<(bool, usize), super::InputSearchError> {
+    let offset = position.bytes;
+    let mut next = starts.end;
+    let mut counted_until = if position.tail_line == OpenLine::Counted {
+        physical_line_end(source, starts.start)
+    } else {
+        0
+    };
+    let diagnostics =
+        SearchDiagnostics::with_verification_starts(offset + starts.start..offset + starts.end);
+    let mut stop = false;
+    let single_open_line = memchr::memchr(b'\n', source).is_none() && !matcher.is_advanced();
+    let mut observe = |matched: Range<usize>| {
+        let start = matched.start - offset;
+        if start >= starts.end {
+            return false;
+        }
+        next = next.max(matched.end - offset);
+        if start >= counted_until {
+            result.matching_lines += 1;
+            counted_until = physical_line_end(source, start);
+        }
+        stop = options.stop_after_first_match;
+        !stop && !single_open_line
+    };
+    let status = if matcher.is_advanced() {
+        let text = std::str::from_utf8(source)
+            .map_err(|error| super::InputSearchError::Encoding(error.to_string()))?;
+        let view = InputView::from(InputFormat::Raw)
+            .at(offset)
+            .with_raw_match_start(offset + starts.start);
+        matcher.visit_spans(text, view, &diagnostics, observe).1
+    } else {
+        matcher.visit_standard_raw_spans_from(source, starts.start, &diagnostics, |span| {
+            observe(offset + span.start..offset + span.end)
+        });
+        SearchStatus::Complete
+    };
+    position.tail_line = if counted_until > starts.end {
+        OpenLine::Counted
+    } else {
+        OpenLine::Unmatched
+    };
+    let status = if diagnostics.structural_verification_incomplete() {
+        status.max(SearchStatus::Partial)
+    } else {
+        status
+    };
+    if settled_line || stop {
+        let status = status.max(std::mem::take(&mut position.pending_verification));
+        result.progress.observe_verification(status, &diagnostics);
+    } else {
+        position.pending_verification = position.pending_verification.max(status);
+    }
+    if stop {
+        result.progress.enumeration = SearchEnumeration::Limited;
+    }
+    Ok((!stop, next))
+}
+
+fn physical_line_end(source: &[u8], at: usize) -> usize {
+    memchr::memchr(b'\n', &source[at..]).map_or(source.len() + 1, |end| at + end + 1)
 }
 
 pub(super) fn shifted(mut route: RoutedMatch, offset: usize) -> RoutedMatch {

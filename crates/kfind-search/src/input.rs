@@ -491,6 +491,98 @@ mod tests {
     }
 
     #[test]
+    fn raw_wrapped_ending_preserves_scope_and_physical_coordinates() {
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Raw),
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        for (query, token) in [("v:들리다", "들릴락"), ("v:녹다", "녹을락")] {
+            let program = matcher(query);
+            assert!(program.uses_wrapped_context());
+            for (separator, crosses) in [
+                ("\n", true),
+                ("\r\n", true),
+                ("\n\t ", true),
+                ("\n\n", false),
+                ("\n \t\n", false),
+                ("\r\n \t\r\n", false),
+            ] {
+                // Put the first physical line's terminator at or just beyond the
+                // decoder read boundary, then keep enough following data to stream.
+                let prefix = "x".repeat(source::SOURCE_CHUNK_BYTES - 1 - token.len() - 1);
+                let text = format!(
+                    "{prefix} {token}{separator}말락 했다.\n{}",
+                    "끝\n".repeat(170)
+                );
+                let expected = crosses.then_some(token);
+                let output = search_reader(&program, "-".into(), text.as_bytes(), options).unwrap();
+                let summary = search_reader(
+                    &program,
+                    "-".into(),
+                    text.as_bytes(),
+                    InputOptions {
+                        capture_records: false,
+                        ..options
+                    },
+                )
+                .unwrap();
+                assert_eq!(
+                    output.matching_lines,
+                    u64::from(expected.is_some()),
+                    "{query} {separator:?}"
+                );
+                assert_eq!(
+                    output.matching_lines, summary.matching_lines,
+                    "{query} {separator:?}"
+                );
+                assert_eq!(output.progress, summary.progress);
+                if let Some(expected) = expected {
+                    let [SearchRecord::Line(line)] = output.records.as_slice() else {
+                        panic!("expected one physical record for {query} {separator:?}");
+                    };
+                    assert_eq!(line.absolute_byte_offset, 0);
+                    assert_eq!(line.line_number, Some(1));
+                    assert_eq!(
+                        line.matches[0].span,
+                        prefix.len() + 1..prefix.len() + 1 + expected.len()
+                    );
+                    assert_eq!(&text[line.matches[0].span.clone()], expected);
+                }
+            }
+        }
+        let text = "들릴락\n말락 했다.";
+        let phrase = matcher("v:들리다 v:하다");
+        assert!(phrase.uses_wrapped_context());
+        let output = search_reader(&phrase, "-".into(), text.as_bytes(), options).unwrap();
+        assert!(!output.has_match());
+
+        let verb = matcher("v:들리다");
+        for (tail, expected) in [(" 했다.", true), ("하라고 말했다.", false)] {
+            // The bounded suffix view ends exactly at the end of “말락”.
+            let source = format!("파도가 들릴락\n{}말락{tail}", " ".repeat(246));
+            let output = search_reader(&verb, "-".into(), source.as_bytes(), options).unwrap();
+            assert_eq!(output.has_match(), expected, "{tail}");
+        }
+        let source = format!("파도가 들릴락\n말락 했다.\n{}", "설명\n".repeat(50_000));
+        let mut input = io::Cursor::new(source.as_bytes());
+        let quiet = search_reader(
+            &verb,
+            "-".into(),
+            &mut input,
+            InputOptions {
+                capture_records: false,
+                stop_after_first_match: true,
+                ..options
+            },
+        )
+        .unwrap();
+        assert_eq!(quiet.matching_lines, 1);
+        assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+        assert!(input.position() < source.len() as u64);
+    }
+
+    #[test]
     fn raw_recovery_stops_reading_after_the_first_match_for_quiet_search() {
         let matcher = recovery_matcher();
         let input = "답이 아니다면 고친다.\n".repeat(8_192).into_bytes();
