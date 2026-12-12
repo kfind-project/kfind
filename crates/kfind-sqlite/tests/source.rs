@@ -1,7 +1,10 @@
 use std::ops::ControlFlow;
 
 use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
-use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
+use kfind::{
+    BoundaryPolicy, CompileOptions, Engine, InputScope, NormalizationMode, SearchMode,
+    SearchQueryOptions, SourceOptions,
+};
 use kfind_sqlite::{
     SourceIndex, SourceIndexSpec, VerifiedDocument, register_source_index_writer, verify_rows,
 };
@@ -235,6 +238,98 @@ fn nested_set_conditions_and_sql_limits_preserve_scoped_results() {
     assert_eq!(run(&db, &matcher, Some(&index), "body", 10), expected);
     db.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_SQL_LENGTH, old)
         .unwrap();
+}
+
+#[test]
+fn public_search_matches_scanned_rows_after_scope_aware_candidate_selection() {
+    let mut db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "PRAGMA recursive_triggers=ON;
+         CREATE TABLE documents(id INTEGER PRIMARY KEY, body TEXT);",
+    )
+    .unwrap();
+    let parts = [
+        "권한을 ",
+        "사용자를 ",
+        "확인하고 ",
+        "검증했다.",
+        "검**증**했다.",
+        "🙂",
+    ];
+    for bits in 0..(1 << parts.len()) {
+        let body = parts
+            .iter()
+            .enumerate()
+            .filter_map(|(i, part)| (bits & (1 << i) != 0).then_some(*part))
+            .collect::<String>();
+        db.execute("INSERT INTO documents VALUES (?1, ?2)", (bits, body))
+            .unwrap();
+    }
+    SourceIndex::create(
+        &mut db,
+        SourceIndexSpec {
+            name: "public",
+            table: "documents",
+            id: "id",
+            text: "body",
+        },
+    )
+    .unwrap();
+    let index = SourceIndex::open(&db, "public").unwrap();
+    let engine = Engine::new().unwrap();
+    let matcher = engine
+        .compile(
+            "(n:권한 | n:사용자) v:검증하다",
+            SearchQueryOptions {
+                mode: SearchMode::Exact,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+
+    for scope in [InputScope::Raw, InputScope::Auto, InputScope::Text] {
+        let options = SourceOptions {
+            scope,
+            details: true,
+            ..SourceOptions::default()
+        };
+        let candidate = index
+            .candidate_ids(&matcher.candidate_plan(options))
+            .unwrap();
+        let select = |filter: Option<&kfind_sqlite::CandidateIds>| {
+            let predicate =
+                filter.map_or_else(String::new, |ids| format!(" WHERE id IN ({})", ids.sql()));
+            let mut statement = db
+                .prepare(&format!(
+                    "SELECT id, body FROM documents{predicate} ORDER BY id"
+                ))
+                .unwrap();
+            let mut rows = statement
+                .query(params_from_iter(
+                    filter.into_iter().flat_map(|ids| ids.parameters()),
+                ))
+                .unwrap();
+            let mut matches = Vec::new();
+            let mut candidates = 0;
+            while let Some(row) = rows.next().unwrap() {
+                candidates += 1;
+                let result = matcher.search(row.get_ref(1).unwrap().as_str().unwrap(), options);
+                if !result.matches.is_empty() {
+                    matches.push((
+                        row.get::<_, i64>(0).unwrap(),
+                        result.matches,
+                        result.progress,
+                    ));
+                }
+            }
+            (candidates, matches)
+        };
+        let (count, matches) = select(candidate.as_ref());
+        let (scanned, expected) = select(None);
+        assert!(!expected.is_empty());
+        assert_eq!(matches, expected, "{scope:?}");
+        assert_eq!(count < scanned, scope == InputScope::Raw);
+    }
 }
 
 #[test]

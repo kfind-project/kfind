@@ -9,7 +9,7 @@ use kfind_data::PredicateFrames;
 use super::advanced::AdvancedSearch;
 use super::{ComponentRequirement, InputView, ProjectedMatch, SearchFeatures, markdown};
 use crate::morph::MatchMetadata;
-use crate::{MorphMatcher, MorphMatcherBuildError, SearchDiagnostics, SearchStatus};
+use crate::{CandidatePlan, MorphMatcher, MorphMatcherBuildError, SearchDiagnostics, SearchStatus};
 use kfind_query::QueryPlan;
 
 /// A prepared search shared by source and file entry points.
@@ -141,6 +141,19 @@ impl SearchProgram {
     #[must_use]
     pub fn standard(&self) -> &MorphMatcher {
         &self.standard
+    }
+
+    /// Derives a necessary condition over the physical source for the selected view.
+    #[must_use]
+    pub fn candidate_plan(&self, view: InputView) -> CandidatePlan<'_> {
+        // Explicit literals search physical bytes even inside a selected comment.
+        if !self.is_advanced()
+            && (self.standard.plan().explicit_literal || view.uses_raw_source(false))
+        {
+            self.standard.candidate_plan()
+        } else {
+            CandidatePlan::all()
+        }
     }
 
     #[must_use]

@@ -61,6 +61,11 @@ Rust는 UTF-8 바이트, JavaScript는 UTF-16 코드 단위를 사용한다.
 Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다.
 질의 전체를 원문의 물리적 문자열과 비교한다.
 
+준비한 매처의 `candidate_plan`(`candidatePlan`)은 같은 원문 범위에서 일치할 수
+있는 문서의 필요조건을 반환한다. Raw 형태 검색과 Literal은 활성 원문 앵커를
+사용한다. 표현 투영, Fuzzy 또는 Precise를 실행하는 경우에는 전체 범위 조건을
+반환한다. 후보의 원문 전체를 같은 매처의 `search` 또는 `visit_matches`로 검증한다.
+
 ### Rust 엔진과 리소스
 
 Rust의 `Engine::new()`는 내장 사전 프로파일을 초기화한다. Full POS, 보강 용언,

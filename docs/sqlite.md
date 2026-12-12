@@ -163,6 +163,13 @@ let status = verify_rows(&mut rows, &matcher, None, |document| {
 원문 조회 단계에서 같은 ID와 field를 중복 제거합니다. 검증 후 결과를 제한하거나
 정렬하며, 여러 페이지가 같은 데이터에 속해야 하면 읽기 transaction에서 유지합니다.
 
+공개 `Engine::compile`에서 준비한 `SearchMatcher`도 이 SQL에 연결할 수 있습니다.
+`index.candidate_ids(&matcher.candidate_plan(source_options))?`로 후보를 얻고
+조회한 각 원문을 `matcher.search(body, source_options)`로 검증합니다. 반환된
+`SearchProgress`를 문서별로 확인할 수 있습니다. 표준 Raw와 Literal은 앵커를
+사용합니다. 형태 검색의 표현 투영이나 Fuzzy, Precise를 선택하면 후보 제한이
+`None`이므로 서비스의 전체 조회 범위를 검증합니다.
+
 ## 설치와 실행 경계
 
 | 방식 | 설치와 필요한 권한 |

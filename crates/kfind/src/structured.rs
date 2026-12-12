@@ -9,7 +9,8 @@ pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
 pub use kfind_matcher::structured::{SearchEnumeration, SearchProgress};
 
 use crate::{
-    CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher, SearchDiagnostics,
+    CandidatePlan, CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher,
+    SearchDiagnostics,
 };
 
 /// Selects the search behavior shared by one-shot and prepared queries.
@@ -193,6 +194,16 @@ pub struct SearchMatcher {
 }
 
 impl SearchMatcher {
+    /// Returns a document-level necessary condition over the original UTF-8 bytes.
+    ///
+    /// Use the same source scope when verifying candidates with this matcher.
+    /// Projected morphology, Fuzzy and Precise searches admit every document.
+    #[must_use]
+    pub fn candidate_plan(&self, options: SourceOptions<'_>) -> CandidatePlan<'_> {
+        self.program
+            .candidate_plan(options.scope.for_extension(options.extension))
+    }
+
     /// Looks up the query analysis referenced by a detailed match origin.
     #[must_use]
     pub fn analysis(

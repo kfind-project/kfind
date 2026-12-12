@@ -31,8 +31,14 @@ Full POS를 포함한 npm 빌드에서는 세 asset을 같은 패키지에서 �
 
 ## 후보 조회 계약
 
-Rust의 `matcher.candidate_plan()`과 JavaScript의 `matcher.candidatePlan()`은
-같은 의미의 조건 그래프를 제공합니다. 노드를 번호 순서대로 처리하면 각
+공개 `SearchMatcher`는 Rust의 `candidate_plan(source_options)`과 JavaScript의
+`candidatePlan(sourceOptions)`에서 같은 의미의 조건 그래프를 제공합니다. 검색에
+사용할 `scope`를 함께 지정합니다. 형태 검색의 Raw 범위와 물리적 Literal 검색은
+원문 앵커 조건을 사용합니다. 표현 투영이나 Fuzzy, Precise를 사용하는 검색은 전체
+조건을 반환합니다. 마크업이 앵커를 나누거나 복구가 다른 원문 표기와 일치할 수 있습니다.
+형태 분석 전용 expert 매처의 인자 없는 계획은 물리적 원문 검증에 적용합니다.
+
+노드를 번호 순서대로 처리하면 각
 `And`와 `Or`의 자식은 이미 처리한 노드입니다. 마지막에 root를 읽습니다.
 
 | 조건 | 조회 의미 |
@@ -85,27 +91,25 @@ ID·revision을 연결합니다. 별개의 field를 이어 붙이면 원문에 �
 ## Rust
 
 ```rust
-use kfind::{CompileOptions, Engine, ResourceBundle, SearchDiagnostics};
-use kfind::expert::EngineExt;
+use kfind::{Engine, InputScope, ResourceBundle, SearchQueryOptions, SourceOptions};
 
 let engine = Engine::with_resources(ResourceBundle {
     full_pos: Some(&full_pos_bytes),
     enriched_predicates: Some(&enriched_predicate_tsv),
     component: Some(component_bytes),
 })?;
-let matcher = engine.compile_morphology("권한 확인하다", &CompileOptions::default())?;
-let plan = matcher.candidate_plan();
-let diagnostics = SearchDiagnostics::default();
+let matcher = engine.compile("권한 확인하다", SearchQueryOptions::default())?;
+let options = SourceOptions { scope: InputScope::Raw, details: true, ..Default::default() };
+let plan = matcher.candidate_plan(options);
 
 // retrieve와 load는 caller가 정의하며 같은 snapshot을 공유합니다.
 for id in index.retrieve(&plan, snapshot)? {
     let original = documents.load(id, snapshot)?;
-    let hits = matcher.find_all_with_routes_with_diagnostics(&original, &diagnostics);
-    if !hits.is_empty() {
-        results.push((id, hits));
+    let result = matcher.search(&original, options);
+    if !result.matches.is_empty() {
+        results.push((id, result));
     }
 }
-let incomplete = diagnostics.structural_verification_incomplete();
 ```
 
 `CandidatePlan::accepts`는 원문 bytes에서 조건을 평가하는 메모리 참조 구현입니다.
@@ -115,19 +119,18 @@ let incomplete = diagnostics.structural_verification_incomplete();
 ## JavaScript와 TypeScript
 
 ```ts
-import { Kfind, type CandidatePlan } from "@kfind/kfind/expert";
+import { createKfind, type CandidatePlan, type SourceOptions } from "@kfind/kfind";
 
-// Prepare these assets when the service starts and reuse the engine across requests.
-const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });
+const engine = await createKfind();
 try {
-  const matcher = engine.compile("권한 확인하다");
+  const matcher = await engine.compile("권한 확인하다");
   try {
-    const plan: CandidatePlan = matcher.candidatePlan();
+    const options: SourceOptions = { scope: "raw", details: true };
+    const plan: CandidatePlan = matcher.candidatePlan(options);
     for await (const id of index.retrieve(plan, scope, snapshot)) {
       const document = await documents.load(id, scope, snapshot);
-      const result = matcher.findAllWithDiagnostics(document.body);
-      structuralVerificationIncomplete ||= result.structuralVerificationIncomplete;
-      if (result.matches.length > 0) results.push({ id, matches: result.matches });
+      const result = matcher.search(document.body, options);
+      if (result.matches.length > 0) results.push({ id, result });
     }
   } finally {
     matcher.free();

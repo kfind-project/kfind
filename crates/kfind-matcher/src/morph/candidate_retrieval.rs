@@ -31,6 +31,12 @@ pub struct CandidatePlan<'matcher> {
 }
 
 impl<'matcher> CandidatePlan<'matcher> {
+    pub(crate) fn all() -> Self {
+        Self {
+            nodes: vec![CandidateExpr::All],
+        }
+    }
+
     /// Returns nodes in dependency order. Children are indices into this slice.
     #[must_use]
     pub fn nodes(&self) -> &[CandidateExpr<'matcher>] {
