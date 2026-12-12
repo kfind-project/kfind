@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   decodeInput as decodeBuffered,
-  streamInput,
+  decodeInputStream,
   inputEncoding,
 } from "../packages/kfind/bin/encoding.js";
 
@@ -13,12 +13,7 @@ function* chunks(bytes, width) {
 }
 
 async function decodeInput(bytes, encoding = "auto", width = 64 * 1024) {
-  const parts = [];
-  const selected = await streamInput(chunks(bytes, width), encoding, (part) => {
-    parts.push(part);
-    return true;
-  });
-  const streamed = { text: parts.join(""), encoding: selected };
+  const streamed = await decodeInputStream(chunks(bytes, width), encoding);
   assert.deepEqual(streamed, decodeBuffered(bytes, encoding));
   return streamed;
 }
