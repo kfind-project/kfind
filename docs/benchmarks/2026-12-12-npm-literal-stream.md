@@ -81,6 +81,14 @@ Native·npm은 UTF-8·CP949·UTF-16LE·UTF-16BE 각각에서 단일·여러 줄�
 별도 자동 검증에서 EOF 전에 출력을 받은 뒤 손상 입력을 보내 종료 2를 확인했고,
 stdout 소비자를 닫으면 stdin이 열린 상태에서 CLI가 종료되는 것을 확인했다.
 
+2,800,476 B Markdown에서 순서 구와 괄호 대안 질의를 Raw·Auto·Text의 파일·stdin으로
+실행했다. Native와 npm은 12개 조합에서 atom의 core/token 좌표와 종료 상태가 같았다.
+이 비교는 이 입력과 질의의 형태·구조 결과에 적용된다.
+
+```sh
+node docs/benchmarks/assets/npm-scoped-parity.mjs NATIVE_CLI RESOURCE_DIR CANDIDATE_CLI
+```
+
 같은 npm으로 `npm pack --dry-run --ignore-scripts --json`을 실행한 압축 크기는
 14,980,884 → 14,983,932 B, 압축 해제 크기는 47,541,373 → 47,548,673 B였다.
 기본 검색 자료와 WASM을 같은 바이트로 비교했다.
