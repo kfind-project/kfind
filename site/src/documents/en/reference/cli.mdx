@@ -71,7 +71,7 @@ Default search combines matches from the entire source, including code, link des
 
 Auto counts runs of spaces, tabs, and nonbreaking spaces as one space in local presentation search. A plain paragraph with neither a format hint nor Markdown formatting keeps its line boundaries. Adding a separate paragraph or comment preserves the matches in existing regions.
 
-Raw phrase searches join terms within a physical line. An individual inflection such as `들릴락 말락` can use the next word as evidence across one LF or CRLF. A blank line, including a line containing only whitespace, ends that context. The match extends through `들릴락`.
+Raw phrase terms can join when the gap between them stays within a physical line. An individual inflection such as `들릴락 말락` can use the next word as evidence across one LF or CRLF. A blank line, including a line containing only whitespace, ends that context. The match extends through `들릴락`.
 
 Emphasis and links can occur inside a word. The visible characters remain adjacent, so `v:검증하다` finds `검증**했다**`. Line breaks and indentation count as one space within a paragraph or a run of standalone line comments. Paragraphs, list items, table cells, independent comments, and individual code block lines form separate search regions. Phrase matching stops at sentence punctuation followed by whitespace, including punctuation inside closing quotes or parentheses.
 
