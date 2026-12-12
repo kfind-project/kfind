@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use kfind_data::DataFinePos;
+use kfind_morph::predicate::rejects_unfused_report_connective;
 use kfind_morph::{
     ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleMatch,
     ParticleVerifier, PredicatePos, PredicateStemClass, RuleId, is_syntax_line_break,
@@ -916,13 +917,7 @@ fn stem_accepts_ending(
     {
         return false;
     }
-    if pos.is_action()
-        && suffix == "답시고"
-        && !matches!(
-            base_state,
-            kfind_morph::ContinuationState::Past | kfind_morph::ContinuationState::Future
-        )
-    {
+    if rejects_unfused_report_connective(pos, base_state, suffix) {
         return false;
     }
     let declarative_continuation = ["다면", "다며", "다면서", "다니", "다는데", "다지"]

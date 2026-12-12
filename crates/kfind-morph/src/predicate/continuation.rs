@@ -14,6 +14,7 @@ pub(super) use hao::{
     HAO_ENDINGS, HAO_U, HONORIFIC_HAO_AFTER_ACTION, HONORIFIC_HAO_ENDINGS, SOSEO,
 };
 pub(super) use reo::is_copula_reo_ending;
+pub use report::rejects_unfused_report_connective;
 
 pub(crate) fn has_complete_resultative_inflection(text: &str) -> bool {
     auxiliary::verify_resultative(0, text)
@@ -51,22 +52,6 @@ const COLLOQUIAL_GU: Suffix = suffix("구", &["ending.connective-go"]);
 const DAM: Suffix = suffix("담", &["ending.self-question-dam"]);
 const NAM: Suffix = suffix("남", &["ending.self-question-nam"]);
 const NEUNDAM: Suffix = suffix("는담", &["ending.self-question-dam"]);
-macro_rules! dap_endings {
-    ($prefix:literal $(, $prior:literal)*) => {
-        &[
-            suffix(concat!($prefix, "답니다"), &[$($prior,)* "ending.formal-report-dap"]),
-            suffix(concat!($prefix, "답니까"), &[$($prior,)* "ending.formal-report-dap"]),
-            suffix(concat!($prefix, "답시고"), &[$($prior,)* "ending.connective-dapsigo"]),
-        ]
-    };
-}
-
-const DAP_ENDINGS: &[Suffix] = dap_endings!("");
-const NEUNDAP_ENDINGS: &[Suffix] = dap_endings!("는");
-const SIDAP_ENDINGS: &[Suffix] = dap_endings!("시", "ending.honorific");
-const SINDAP_ENDINGS: &[Suffix] = dap_endings!("신", "ending.honorific");
-const SYEOTDAP_ENDINGS: &[Suffix] = dap_endings!("셨", "ending.honorific", "ending.past");
-const SIGETDAP_ENDINGS: &[Suffix] = dap_endings!("시겠", "ending.honorific", "ending.future");
 pub(super) const HONORIFIC_DAM: Suffix =
     suffix("시담", &["ending.honorific", "ending.self-question-dam"]);
 const HONORIFIC_NDAM: Suffix = suffix("신담", &["ending.honorific", "ending.self-question-dam"]);
@@ -1859,36 +1844,7 @@ fn verify_simple_continuation(
         ContinuationState::RieulFinal => RIEUL_FINAL,
         ContinuationState::BieupFinal => BIEUP_FINAL,
         ContinuationState::Prospective => PROSPECTIVE,
-        ContinuationState::ReportEnding
-            if pos.is_action()
-                && following.starts_with(['세', '람'])
-                && anchor
-                    .chars()
-                    .next_back()
-                    .is_some_and(|last| !has_final(last)) =>
-        {
-            &[PROPOSITIVE_SE, PROPOSITIVE_SENA, DIRECTIVE_RAM]
-        }
-        ContinuationState::ReportEnding
-            if pos.is_action() && following.starts_with(DANDA.surface) =>
-        {
-            &[DANDA]
-        }
-        ContinuationState::ReportEnding if pos.is_action() && following.starts_with('답') => {
-            if following.starts_with("답시고") && !anchor.chars().next_back().is_some_and(has_final)
-            {
-                return None;
-            }
-            DAP_ENDINGS
-        }
-        ContinuationState::ReportEnding
-            if pos.is_action()
-                && following.starts_with('담')
-                && anchor.chars().next_back().is_some_and(has_final) =>
-        {
-            &[DAM]
-        }
-        ContinuationState::ReportEnding => return None,
+        ContinuationState::ReportEnding => report::fused_ending_candidates(pos, anchor, following)?,
     };
     if let Some(continuation) = humble::verify(state, pos, anchor, following) {
         return Some(continuation);
@@ -2903,33 +2859,14 @@ fn verify_simple_continuation(
             &["ending.honorific", "ending.connective-doe"],
         )],
         ContinuationState::StemEnding
-            if pos.is_action()
-                && following.starts_with("는답")
-                && anchor
-                    .chars()
-                    .next_back()
-                    .is_some_and(|last| has_final(last) && !has_rieul_final(last)) =>
+        | ContinuationState::Past
+        | ContinuationState::Future
+        | ContinuationState::Eu
+            if let Some(endings) =
+                report::formal_ending_candidates(state, pos, anchor, following) =>
         {
-            NEUNDAP_ENDINGS
+            endings
         }
-        ContinuationState::StemEnding
-            if (matches!(
-                pos,
-                PredicatePos::Adjective | PredicatePos::AuxiliaryAdjective
-            ) || (pos.is_action() && anchor == "있"))
-                && following.starts_with('답') =>
-        {
-            DAP_ENDINGS
-        }
-        ContinuationState::Past | ContinuationState::Future if following.starts_with('답') => {
-            DAP_ENDINGS
-        }
-        ContinuationState::Eu if pos.is_action() && following.starts_with("신답") => {
-            SINDAP_ENDINGS
-        }
-        ContinuationState::Eu if following.starts_with("시답") => SIDAP_ENDINGS,
-        ContinuationState::Eu if following.starts_with("셨답") => SYEOTDAP_ENDINGS,
-        ContinuationState::Eu if following.starts_with("시겠답") => SIGETDAP_ENDINGS,
         ContinuationState::StemEnding | ContinuationState::Eu
             if pos == PredicatePos::Adjective
                 && anchor
@@ -3621,7 +3558,7 @@ fn verify_simple_continuation(
             let Some(tail) = following.strip_prefix(suffix.surface) else {
                 return false;
             };
-            let dapsigo = suffix.rules.last() == Some(&"ending.connective-dapsigo");
+            let dapsigo = suffix.rules.last() == Some(&report::DAPSIGO_RULE);
             let requires_token_end = matches!(
                 suffix.rules.last().copied(),
                 Some(
@@ -3744,10 +3681,9 @@ fn verify_simple_continuation(
                 && (suffix.rules.last() != Some(&"ending.imperative-rieuljieoda")
                     || pos.is_action()
                     || pos == PredicatePos::Copula)
-                && !(dapsigo
-                    && state == ContinuationState::StemEnding
-                    && pos.is_action()
-                    && suffix.surface == "답시고")
+                && (!dapsigo
+                    || state != ContinuationState::StemEnding
+                    || !rejects_unfused_report_connective(pos, state, suffix.surface))
                 && (!requires_token_end
                     || !tail
                         .chars()
