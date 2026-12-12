@@ -5,19 +5,25 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
+import {
+  isMainThread,
+  parentPort,
+  workerData,
+} from "node:worker_threads";
 
-import { createKfind } from "../node.js";
-import { decodeInput, inputEncoding } from "./encoding.js";
-import { searchLiteral } from "./literal.js";
+import { inputEncoding } from "./encoding-name.js";
+import { runOutputWorker, workerOutput } from "./worker-output.js";
 
 const packageRoot = new URL("../", import.meta.url);
 const packageMetadataUrl = new URL("package.json", packageRoot);
 const excludedDirectoryNames = new Set([".git", "node_modules", "target"]);
 
 let stdoutError;
-process.stdout.on("error", (error) => {
-  stdoutError = error;
-});
+if (isMainThread) {
+  process.stdout.on("error", (error) => {
+    stdoutError = error;
+  });
+}
 
 class UsageError extends Error {}
 
@@ -196,9 +202,9 @@ async function collectDirectory(root, directory, files, reportError) {
   }
 }
 
-async function collectSources(paths, reportError) {
+async function collectSources(paths, reportError, stdinIsTTY) {
   const requested =
-    paths.length > 0 ? paths : process.stdin.isTTY ? ["."] : ["-"];
+    paths.length > 0 ? paths : stdinIsTTY ? ["."] : ["-"];
   const files = new Set();
   let stdinRequested = false;
 
@@ -259,15 +265,13 @@ function shiftLiteralMatch(match, offset) {
   };
 }
 
-async function writeMatches(
+function matchOutput(
   path,
   text,
-  matches,
   json,
   inputEncoding,
   position,
 ) {
-  if (!position && matches.length === 0) return 0;
   // The matcher enumerates nondecreasing source offsets, including overlaps.
   const offset = position?.offset ?? 0;
   let line = position?.line ?? 1;
@@ -280,8 +284,7 @@ async function writeMatches(
       nextBreak = text.indexOf("\n", nextBreak + 1);
     }
   }
-  let count = 0;
-  for (const match of matches) {
+  function format(match) {
     advance(match.start);
     const column = offset + match.start - lineStart + 1;
     const surface = text.slice(match.start, match.end);
@@ -296,22 +299,36 @@ async function writeMatches(
           ...(offset === 0 ? match : shiftLiteralMatch(match, offset)),
         })
       : `${path}:${line}:${column}:${surface.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`;
+    return `${record}\n`;
+  }
+  function finish() {
+    if (position) {
+      advance(position.consumed);
+      position.offset += position.consumed;
+      position.line = line;
+      position.lineStart = lineStart;
+    }
+  }
+  return { format, finish };
+}
+
+async function writeMatches(path, text, matches, json, encoding, position) {
+  if (!position && matches.length === 0) return 0;
+  const output = matchOutput(path, text, json, encoding, position);
+  let count = 0;
+  for (const match of matches) {
     if (stdoutError) throw stdoutError;
-    if (!process.stdout.write(`${record}\n`)) {
+    if (!process.stdout.write(output.format(match))) {
       await once(process.stdout, "drain");
     }
     count += 1;
   }
-  if (position) {
-    advance(position.consumed);
-    position.offset += position.consumed;
-    position.line = line;
-    position.lineStart = lineStart;
-  }
+  output.finish();
   return count;
 }
 
 async function compileMatcher(query, options) {
+  const { createKfind } = await import("../node.js");
   const engine = await createKfind();
   try {
     const matcher = await engine.compile(query, options);
@@ -328,22 +345,25 @@ async function readStandardInput() {
   return Buffer.concat(chunks);
 }
 
-async function runSearch(command) {
+async function runSearch(command, outputWorker) {
   const { engine, matcher } = await compileMatcher(
     command.query,
     command.searchOptions,
   );
   let matchCount = 0;
   let incomplete = false;
+  let decodeInput;
+  const diagnose = outputWorker?.diagnose ?? ((message) => process.stderr.write(message));
   function reportInputError(path, error) {
     incomplete = true;
-    process.stderr.write(`kfind: ${path}: ${error.message}\n`);
+    diagnose(`kfind: ${path}: ${error.message}\n`);
   }
   function reportBinary(path) {
-    process.stderr.write(`kfind: binary file skipped: ${path}\n`);
+    diagnose(`kfind: binary file skipped: ${path}\n`);
   }
   async function readText(readBytes, path) {
     try {
+      decodeInput ??= (await import("./encoding.js")).decodeInput;
       const decoded = decodeInput(await readBytes(), command.encoding);
       if (decoded.text.includes("\0")) {
         reportBinary(path);
@@ -355,22 +375,27 @@ async function runSearch(command) {
       return undefined;
     }
   }
-  function findMatches(text, file = "") {
-    const extension = extname(file).slice(1);
-    const result = matcher.search(text, {
+  function sourceOptions(file) {
+    return {
       scope: command.scope ?? "auto",
-      extension,
+      extension: extname(file).slice(1),
       details: command.json,
-    });
-    if (result.progress.presentationLimited) {
+    };
+  }
+  function reportProgress(progress, file) {
+    if (progress.presentationLimited) {
       incomplete = true;
-      process.stderr.write(`kfind: ${file || "<stdin>"}: presentation-limit\n`);
+      diagnose(`kfind: ${file || "<stdin>"}: presentation-limit\n`);
     }
-    const verification = result.progress.verification;
+    const verification = progress.verification;
     if (verification !== "complete") {
       incomplete = true;
-      process.stderr.write(`kfind: ${file || "<stdin>"}: ${verification}\n`);
+      diagnose(`kfind: ${file || "<stdin>"}: ${verification}\n`);
     }
+  }
+  function findMatches(text, file) {
+    const result = matcher.search(text, sourceOptions(file));
+    reportProgress(result.progress, file);
     return result.matches;
   }
 
@@ -382,6 +407,7 @@ async function runSearch(command) {
       command.scope !== "comments"
     ) {
       try {
+        const { searchLiteral } = await import("./literal.js");
         matchCount += await searchLiteral(
           file ? createReadStream(file) : process.stdin,
           command,
@@ -400,11 +426,22 @@ async function runSearch(command) {
       path,
     );
     if (decoded) {
-      matchCount += await write(
-        decoded.text,
-        findMatches(decoded.text, file),
-        decoded.encoding,
-      );
+      if (outputWorker) {
+        const output = matchOutput(path, decoded.text, command.json, decoded.encoding);
+        const progress = matcher.visitMatches(decoded.text, (match) => {
+          outputWorker.emit(output.format(match));
+          matchCount += 1;
+          return true;
+        }, sourceOptions(file));
+        outputWorker.flush();
+        reportProgress(progress, file);
+      } else {
+        matchCount += await write(
+          decoded.text,
+          findMatches(decoded.text, file),
+          decoded.encoding,
+        );
+      }
     }
   }
 
@@ -412,8 +449,12 @@ async function runSearch(command) {
     const { files, stdinRequested } = await collectSources(
       command.paths,
       reportInputError,
+      outputWorker?.stdinIsTTY ?? process.stdin.isTTY,
     );
-    if (stdinRequested) await searchSource("<stdin>");
+    if (stdinRequested) {
+      outputWorker?.startStdin();
+      await searchSource("<stdin>");
+    }
     for (const file of files) {
       await searchSource(displayPath(file), file);
     }
@@ -437,7 +478,14 @@ async function main() {
       process.stdout.write(`${metadata.version}\n`);
       return 0;
     }
-    return await runSearch(command);
+    if (command.searchOptions.mode === "literal") return await runSearch(command);
+    const result = await runOutputWorker(
+      new URL(import.meta.url),
+      command,
+      () => stdoutError,
+    );
+    if (result.kind === "usage-error") throw new UsageError(result.message);
+    return result.code;
   } catch (error) {
     if (error?.code === "EPIPE") return 0;
     if (error instanceof UsageError) {
@@ -450,4 +498,15 @@ async function main() {
   }
 }
 
-process.exitCode = await main();
+if (isMainThread) {
+  process.exitCode = await main();
+} else {
+  const output = workerOutput(parentPort, workerData);
+  try {
+    const code = await runSearch(workerData.command, output);
+    parentPort.postMessage({ kind: "result", code });
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    parentPort.postMessage({ kind: "usage-error", message: error.message });
+  }
+}

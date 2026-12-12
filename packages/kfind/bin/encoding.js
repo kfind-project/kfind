@@ -2,26 +2,10 @@ import { isAscii, isUtf8 } from "node:buffer";
 
 import iconv from "iconv-lite";
 
-const aliases = new Map([
-  ["auto", "auto"],
-  ["utf-8", "utf-8"],
-  ["utf-16le", "utf-16le"],
-  ["utf-16be", "utf-16be"],
-  ["cp949", "cp949"],
-  ["euc-kr", "cp949"],
-  ["windows-949", "cp949"],
-]);
+export { inputEncoding } from "./encoding-name.js";
 const ambiguousPrefixBytes = 8 * 1024;
 const utf16ChunkBytes = 16 * 1024 * 1024;
 const hangul = /[\uac00-\ud7a3]/u;
-
-export function inputEncoding(value) {
-  const encoding = aliases.get(value);
-  if (encoding === undefined) {
-    throw new Error(`알 수 없는 입력 인코딩입니다: ${value}`);
-  }
-  return encoding;
-}
 
 function createDecoder(encoding) {
   if (encoding === "cp949") {

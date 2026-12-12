@@ -15,7 +15,7 @@ Both CLIs accept `--encoding auto|utf-8|utf-16le|utf-16be|cp949`. `euc-kr` and `
 
 The default `auto` checks UTF-8 and UTF-16 BOMs first. Without a BOM, detection starts at the first non-ASCII character. The first UTF-8 character can also be part of a CP949 byte sequence, so detection checks up to 8 KiB for valid UTF-8 and CP949 Hangul syllables. UTF-8 takes priority when the inspected prefix is valid in both encodings. Specify the encoding for legacy input without Hangul evidence in the inspected prefix and for UTF-16 without a BOM.
 
-Native decoding is incremental; npm loads the complete input. Malformed bytes and truncated final characters produce an input error and exit status 2 without replacement. Early termination does not validate unread suffixes. Binary detection checks decoded NUL characters.
+Native decoding and physical Literal searches in npm decode incrementally. Morphological searches and Literal searches scoped to comments in npm decode the entire input. Malformed bytes and truncated final characters produce an input error and exit status 2. Early termination does not validate unread suffixes. Binary detection checks decoded NUL characters.
 
 Coordinates refer to decoded source rather than physical file bytes. BOMs are excluded and CRLF is preserved. Native offsets use UTF-8 bytes; npm uses UTF-16 code units. JSON Lines on stdout remains UTF-8 for CP949 input. PowerShell 5.1 may transcode `>` redirection and text pipelines; use a byte-preserving tool or explicit UTF-8 settings.
 
@@ -30,7 +30,9 @@ Records sent to the pager include display columns for match and highlight bounda
 
 ## npm CLI [#npm-cli]
 
-For physical `--literal` searches, the npm CLI decodes files and stdin in chunks and emits confirmed matches in order. Matches spanning chunks or lines retain their original coordinates. For ASCII literal queries with automatic encoding and JSON output, the CLI keeps the ASCII prefix in a temporary file until it determines the encoding. Morphological and comment searches pass the full decoded source to WASM as a string.
+For physical `--literal` searches, the npm CLI decodes files and stdin in chunks and emits confirmed matches in order. Matches spanning chunks or lines retain their original coordinates. For ASCII literal queries with automatic encoding and JSON output, the CLI keeps the ASCII prefix in a temporary file until it determines the encoding.
+
+Morphological searches pass the full decoded source to WASM as a string and emit confirmed matches in order. The CLI bounds queued output according to stdout's buffer size. It waits when the consumer falls behind and stops searching when the output pipe closes.
 If decoded text exceeds the Node.js string length limit, the CLI reports the limit and exits with code 2.
 
 npm text coordinates use one-based physical lines and UTF-16 columns. A `--json` record contains path, line, column, start, end, surface, atoms, inputEncoding, and offsetUnit.
