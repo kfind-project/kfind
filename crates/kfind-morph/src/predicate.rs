@@ -21,7 +21,7 @@ pub(crate) use continuation::has_resultative_vowel_connective;
 pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};
 
 pub use continuation::{
-    PredicateContinuationMatch, verify_predicate_continuation,
+    PredicateContinuationMatch, rejects_unfused_report_connective, verify_predicate_continuation,
     verify_predicate_continuation_with_prefinal_context,
 };
 

@@ -1,7 +1,99 @@
-use super::{PredicateContinuationMatch, verify_simple_continuation};
+use super::{
+    DAM, DANDA, DIRECTIVE_RAM, PROPOSITIVE_SE, PROPOSITIVE_SENA, PredicateContinuationMatch,
+    Suffix, suffix, verify_simple_continuation,
+};
 use crate::{ContinuationState, PredicatePos, RuleId, has_final, has_rieul_final};
 
 const REPORT_CONTRACTION: &str = "ending.report-contraction";
+pub(super) const DAPSIGO_RULE: &str = "ending.connective-dapsigo";
+
+macro_rules! dap_endings {
+    ($prefix:literal $(, $prior:literal)*) => {
+        &[
+            suffix(concat!($prefix, "답니다"), &[$($prior,)* "ending.formal-report-dap"]),
+            suffix(concat!($prefix, "답니까"), &[$($prior,)* "ending.formal-report-dap"]),
+            suffix(concat!($prefix, "답시고"), &[$($prior,)* DAPSIGO_RULE]),
+        ]
+    };
+}
+
+const DAP_ENDINGS: &[Suffix] = dap_endings!("");
+const NEUNDAP_ENDINGS: &[Suffix] = dap_endings!("는");
+const SIDAP_ENDINGS: &[Suffix] = dap_endings!("시", "ending.honorific");
+const SINDAP_ENDINGS: &[Suffix] = dap_endings!("신", "ending.honorific");
+const SYEOTDAP_ENDINGS: &[Suffix] = dap_endings!("셨", "ending.honorific", "ending.past");
+const SIGETDAP_ENDINGS: &[Suffix] = dap_endings!("시겠", "ending.honorific", "ending.future");
+
+/// Rejects a bare action-verb connective without a fused declarative or a past/future anchor.
+#[doc(hidden)]
+#[must_use]
+pub fn rejects_unfused_report_connective(
+    pos: PredicatePos,
+    state: ContinuationState,
+    suffix: &str,
+) -> bool {
+    suffix == "답시고"
+        && pos.is_action()
+        && !matches!(state, ContinuationState::Past | ContinuationState::Future)
+}
+
+pub(super) fn fused_ending_candidates(
+    pos: PredicatePos,
+    anchor: &str,
+    following: &str,
+) -> Option<&'static [Suffix]> {
+    if !pos.is_action() {
+        return None;
+    }
+    let last = anchor.chars().next_back();
+    match following.chars().next()? {
+        '세' | '람' if last.is_some_and(|last| !has_final(last)) => {
+            Some(&[PROPOSITIVE_SE, PROPOSITIVE_SENA, DIRECTIVE_RAM])
+        }
+        '단' if following.starts_with(DANDA.surface) => Some(&[DANDA]),
+        // The connective needs the fused present-declarative coda on this branch.
+        '답' if !following.starts_with("답시고") || last.is_some_and(has_final) => {
+            Some(DAP_ENDINGS)
+        }
+        '담' if last.is_some_and(has_final) => Some(&[DAM]),
+        _ => None,
+    }
+}
+
+pub(super) fn formal_ending_candidates(
+    state: ContinuationState,
+    pos: PredicatePos,
+    anchor: &str,
+    following: &str,
+) -> Option<&'static [Suffix]> {
+    use ContinuationState::{Eu, Future, Past, StemEnding};
+    match (state, following.chars().next()?) {
+        (StemEnding, '는')
+            if following.starts_with("는답")
+                && pos.is_action()
+                && anchor
+                    .chars()
+                    .next_back()
+                    .is_some_and(|last| has_final(last) && !has_rieul_final(last)) =>
+        {
+            Some(NEUNDAP_ENDINGS)
+        }
+        (StemEnding, '답')
+            if matches!(
+                pos,
+                PredicatePos::Adjective | PredicatePos::AuxiliaryAdjective
+            ) || (pos.is_action() && anchor == "있") =>
+        {
+            Some(DAP_ENDINGS)
+        }
+        (Past | Future, '답') => Some(DAP_ENDINGS),
+        (Eu, '신') if pos.is_action() && following.starts_with("신답") => Some(SINDAP_ENDINGS),
+        (Eu, '시') if following.starts_with("시답") => Some(SIDAP_ENDINGS),
+        (Eu, '셨') if following.starts_with("셨답") => Some(SYEOTDAP_ENDINGS),
+        (Eu, '시') if following.starts_with("시겠답") => Some(SIGETDAP_ENDINGS),
+        _ => None,
+    }
+}
 
 pub(super) fn verify(
     state: ContinuationState,
@@ -196,4 +288,76 @@ fn honorific_prefix(state: ContinuationState, pos: PredicatePos, following: &str
         }
     }
     ("", following)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ContinuationState::{Eu, Future, Past, ReportEnding, StemEnding};
+    use PredicatePos::{Adjective, Verb};
+
+    #[test]
+    fn formal_reporting_forms_preserve_allomorphs_and_prefinal_rules() {
+        let rows: &[(ContinuationState, PredicatePos, &str, &str, &[&str])] = &[
+            (ReportEnding, Verb, "산", "", &[]),
+            (ReportEnding, Verb, "쉰", "", &[]),
+            (StemEnding, Verb, "읽", "는", &[]),
+            (StemEnding, Verb, "찾", "는", &[]),
+            (StemEnding, Adjective, "춥", "", &[]),
+            (Past, Verb, "갔", "", &[]),
+            (Future, Verb, "가겠", "", &[]),
+            (Eu, Verb, "읽으", "시", &["ending.honorific"]),
+            (Eu, Verb, "가", "신", &["ending.honorific"]),
+            (Eu, Verb, "읽으", "셨", &["ending.honorific", "ending.past"]),
+            (
+                Eu,
+                Verb,
+                "읽으",
+                "시겠",
+                &["ending.honorific", "ending.future"],
+            ),
+        ];
+        for &(state, pos, anchor, prefix, prefinals) in rows {
+            for (form, rule) in [
+                ("답니다", "ending.formal-report-dap"),
+                ("답니까", "ending.formal-report-dap"),
+                ("답시고", DAPSIGO_RULE),
+            ] {
+                let suffix = format!("{prefix}{form}");
+                let following = format!("{suffix}!");
+                let verified = verify_simple_continuation(state, pos, anchor, &following)
+                    .expect("a complete reporting suffix");
+                assert_eq!(verified.consumed_bytes, suffix.len(), "{anchor}{following}");
+                assert_eq!(verified.token_end, anchor.len() + suffix.len());
+                assert!(
+                    verified
+                        .rule_path
+                        .iter()
+                        .map(RuleId::as_str)
+                        .eq(prefinals.iter().copied().chain(std::iter::once(rule))),
+                    "{anchor}{following}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn reporting_connective_requires_attachment_and_a_token_boundary() {
+        for (state, pos, anchor, following) in [
+            (ReportEnding, Verb, "쉬", "답시고 불을 켰다."),
+            (StemEnding, Verb, "살", "는답시고 집을 구했다."),
+            (StemEnding, Verb, "있", "답시고 누웠다."),
+            (Past, Verb, "갔", "답시고는 돌아왔다."),
+            (Eu, Adjective, "춥", "신답시고 외투를 입었다."),
+        ] {
+            let matched = verify_simple_continuation(state, pos, anchor, following);
+            assert!(
+                matched.is_none_or(|matched| matched
+                    .rule_path
+                    .iter()
+                    .all(|rule| { rule.as_str() != DAPSIGO_RULE })),
+                "{anchor}{following}"
+            );
+        }
+    }
 }
