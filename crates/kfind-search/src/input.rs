@@ -2570,7 +2570,7 @@ mod tests {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let plan = kfind_query::compile_literal_query("권한\r\n검증", &analyzer).unwrap();
         let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
-        assert!(structured::multiline_literal(&program, InputFormat::Raw.into()).is_some());
+        assert!(structured::literal_needle(&program, InputFormat::Raw.into(), false).is_some());
         let path = PathBuf::from("multiline.txt");
         let options = InputOptions {
             before_context: 2,
@@ -2632,6 +2632,53 @@ mod tests {
         .unwrap();
         assert_eq!(quiet.matching_lines, 1);
         assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+    }
+
+    #[test]
+    fn quiet_literal_matches_across_a_read_boundary_and_stops_before_eof() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = kfind_query::compile_literal_query("희귀표식", &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let options = InputOptions {
+            encoding: InputEncoding::Utf8,
+            capture_records: false,
+            stop_after_first_match: true,
+            ..InputOptions::default()
+        };
+        let prefix = format!("앞\n{}", "x".repeat(source::SOURCE_CHUNK_BYTES - 6));
+        let found = search_reader(
+            &program,
+            PathBuf::from("source.txt"),
+            TailReadError(std::io::Cursor::new(
+                format!("{prefix}희귀표식\n").into_bytes(),
+            )),
+            options,
+        )
+        .unwrap();
+        assert_eq!(found.matching_lines, 1);
+        assert!(found.records.is_empty());
+        assert_eq!(found.progress.enumeration, SearchEnumeration::Limited);
+
+        let missing = search_reader(
+            &program,
+            PathBuf::from("source.txt"),
+            format!("{prefix}희귀\n표식").as_bytes(),
+            options,
+        )
+        .unwrap();
+        assert!(!missing.has_match());
+        assert_eq!(missing.progress.enumeration, SearchEnumeration::Complete);
+
+        let binary_tail = search_reader(
+            &program,
+            PathBuf::from("source.txt"),
+            "희귀표식\n\0".as_bytes(),
+            options,
+        )
+        .unwrap();
+        assert_eq!(binary_tail.matching_lines, 1);
+        assert_eq!(binary_tail.binary_byte_offset, Some(13));
+        assert_eq!(binary_tail.progress.enumeration, SearchEnumeration::Limited);
     }
 
     #[test]

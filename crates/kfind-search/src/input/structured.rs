@@ -24,7 +24,7 @@ mod raw;
 mod references;
 
 use self::lines::{LineCheckpoints, LineOffsets};
-pub(super) use self::literal::multiline_literal;
+pub(super) use self::literal::literal_needle;
 use crate::record_memory::projected_bytes;
 
 impl InputFormatSelection {
@@ -62,7 +62,8 @@ pub(super) fn search(
             matcher.precision_profile(),
         ),
     };
-    if let Some(needle) = multiline_literal(matcher, format) {
+    let existence_only = options.stop_after_first_match && !options.capture_records;
+    if let Some(needle) = literal_needle(matcher, format, existence_only) {
         return literal::search(
             matcher,
             needle,
