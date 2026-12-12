@@ -17,7 +17,8 @@ import { PrecisionPolicy } from './playground-search-options';
 declare const __KFIND_PREDICATE_FRAMES_SHA256__: string;
 
 let wasmPromise: ReturnType<typeof init> | undefined;
-let loadedEngine: { engine: Promise<Kfind>; useFrames: boolean } | undefined;
+let enginePromise: Promise<Kfind> | undefined;
+let framesPromise: Promise<void> | undefined;
 
 function reply(response: AdvancedSearchResponse): void {
   self.postMessage(response);
@@ -39,7 +40,7 @@ async function loadFrames(): Promise<Uint8Array> {
   return new Uint8Array(bytes);
 }
 
-async function createEngine(id: number, useFrames: boolean): Promise<Kfind> {
+async function createEngine(id: number): Promise<Kfind> {
   if (wasmPromise === undefined) {
     reply({ id, loading: SearchLoadingStep.Engine });
     wasmPromise = init({ module_or_path: wasmUrl }).catch((error: unknown) => {
@@ -54,10 +55,6 @@ async function createEngine(id: number, useFrames: boolean): Promise<Kfind> {
     if ((await restoreComponentResource(engine)) === null) {
       await loadComponentResource(engine);
     }
-    if (useFrames) {
-      reply({ id, loading: SearchLoadingStep.Frame });
-      engine.installSearchResource('predicateFrames', await loadFrames());
-    }
     return engine;
   } catch (error) {
     engine.free();
@@ -65,35 +62,33 @@ async function createEngine(id: number, useFrames: boolean): Promise<Kfind> {
   }
 }
 
-function isCurrentEngine(pending: Promise<Kfind>): boolean {
-  return loadedEngine?.engine === pending;
+function prepareFrames(engine: Kfind, id: number): Promise<void> {
+  if (framesPromise === undefined) {
+    reply({ id, loading: SearchLoadingStep.Frame });
+    framesPromise = loadFrames()
+      .then((frames) => engine.installSearchResource('predicateFrames', frames))
+      .catch((error: unknown) => {
+        framesPromise = undefined;
+        throw error;
+      });
+  }
+  return framesPromise;
 }
 
 async function search(request: AdvancedSearchRequest): Promise<void> {
   const { id, query, text, options, source, precision } = request;
   const useFrames = precision === PrecisionPolicy.Frame;
-  if (loadedEngine?.useFrames !== useFrames) {
-    const previous = loadedEngine?.engine;
-    const pending = (async () => {
-      const priorEngine = await previous;
-      priorEngine?.free();
-      return createEngine(id, useFrames);
-    })().catch((error: unknown) => {
-      if (isCurrentEngine(pending)) {
-        loadedEngine = undefined;
-      }
-      throw error;
-    });
-    loadedEngine = { engine: pending, useFrames };
-  }
-  const pending = loadedEngine.engine;
-  const engine = await pending;
-  if (!isCurrentEngine(pending)) {
-    return;
-  }
+  enginePromise ??= createEngine(id).catch((error: unknown) => {
+    enginePromise = undefined;
+    throw error;
+  });
+  const engine = await enginePromise;
+  if (useFrames) await prepareFrames(engine, id);
 
   const startedAt = performance.now();
-  const matcher = engine.compileSearch(query, options);
+  const matcher = useFrames
+    ? engine.compileSearch(query, options)
+    : engine.compileSyntaxSearch(query, options);
   try {
     reply({
       id,

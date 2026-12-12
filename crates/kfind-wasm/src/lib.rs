@@ -186,6 +186,14 @@ pub struct Kfind {
     inner: Engine,
 }
 
+#[cfg(feature = "contextual-evidence")]
+#[wasm_bindgen(typescript_custom_section)]
+const SYNTAX_SEARCH_TYPES: &str = r#"
+export interface Kfind {
+  compileSyntaxSearch(query: string, options?: SearchQueryOptions): SearchMatcher;
+}
+"#;
+
 #[wasm_bindgen]
 impl Kfind {
     #[wasm_bindgen(constructor)]
@@ -294,6 +302,19 @@ impl Kfind {
     pub fn compile_search(&self, query: &str, options: JsValue) -> Result<SearchMatcher, JsValue> {
         let options = JsSearchOptions::parse(options, false)?;
         self.compile_search_options(query, &options)
+    }
+
+    #[cfg(feature = "contextual-evidence")]
+    #[wasm_bindgen(js_name = compileSyntaxSearch, skip_typescript)]
+    pub fn compile_syntax_search(
+        &self,
+        query: &str,
+        options: JsValue,
+    ) -> Result<SearchMatcher, JsValue> {
+        let options = JsSearchOptions::parse(options, false)?;
+        kfind::expert::compile_syntax_search(&self.inner, query, options.query_options())
+            .map(|inner| SearchMatcher { inner })
+            .map_err(compile_search_error)
     }
 
     #[wasm_bindgen(skip_typescript)]

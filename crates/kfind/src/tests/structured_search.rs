@@ -1629,6 +1629,11 @@ fn prepared_precision_uses_its_original_resource_profile() {
         Some(PrecisionProfile::SyntaxAndFrames)
     );
     assert_eq!(framed.matches, first.matches);
+    let shared_syntax = crate::expert::compile_syntax_search(&engine, query, options)
+        .unwrap()
+        .search(source, SourceOptions::default());
+    assert_eq!(shared_syntax.matches, first.matches);
+    assert_eq!(shared_syntax.progress, first.progress);
     // A bad replacement must preserve the engine's installed profile.
     assert!(matches!(
         engine.load_predicate_frames(&[]),

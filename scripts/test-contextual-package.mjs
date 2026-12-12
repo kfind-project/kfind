@@ -43,6 +43,21 @@ if (mode !== "core") {
   nominal.free();
 
   const frameBytes = readFileSync(framesPath);
+  const searchOptions = { precise: true };
+  const sourceOptions = { scope: "raw", details: true };
+  const syntaxBefore = engine.compileSearch("v:먹다", searchOptions);
+  engine.installSearchResource("predicateFrames", frameBytes);
+  const framed = engine.compileSearch("v:먹다", searchOptions);
+  const sharedSyntax = engine.compileSyntaxSearch("v:먹다", searchOptions);
+  for (const source of original) {
+    const expected = syntaxBefore.search(source, sourceOptions);
+    assert.equal(expected.progress.precisionProfile, "syntax");
+    assert.deepEqual(sharedSyntax.search(source, sourceOptions), expected);
+    assert.equal(framed.search(source, sourceOptions).progress.precisionProfile, "syntax-and-frames");
+  }
+  syntaxBefore.free();
+  sharedSyntax.free();
+  framed.free();
   // A frame-mode call without a resource must report that missing input.
   assert.throws(() => matcher.findAll(text), /PredicateFrameResource is required/);
   const resource = new PredicateFrameResource(frameBytes);

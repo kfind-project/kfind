@@ -41,6 +41,17 @@ pub fn prepare_search_query(
     engine.prepare_search_query(query, options)
 }
 
+/// Compiles Precise searches using syntax evidence while sharing the engine's lexicons and component.
+pub fn compile_syntax_search(
+    engine: &Engine,
+    query: &str,
+    options: SearchQueryOptions,
+) -> Result<crate::SearchMatcher, SearchCompileError> {
+    engine
+        .prepare_search_query(query, options)?
+        .compile_with_frames(engine, None)
+}
+
 /// Opt-in constructors for caller-assembled lexicons.
 pub trait EngineExt: Sized {
     /// Creates an engine from caller-configured lexicons.

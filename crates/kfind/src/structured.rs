@@ -9,7 +9,8 @@ pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
 pub use kfind_matcher::structured::{SearchEnumeration, SearchProgress};
 
 use crate::{
-    CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher, SearchDiagnostics,
+    CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher, PredicateFrames,
+    SearchDiagnostics,
 };
 
 /// Selects the search behavior shared by one-shot and prepared queries.
@@ -98,6 +99,19 @@ impl PreparedSearchQuery {
 
     /// Compiles with the component resource installed in the supplied engine.
     pub fn compile(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
+        let frames = if self.uses_predicate_frames() {
+            engine.predicate_frames.clone()
+        } else {
+            None
+        };
+        self.compile_with_frames(engine, frames)
+    }
+
+    pub(crate) fn compile_with_frames(
+        self,
+        engine: &Engine,
+        frames: Option<Arc<PredicateFrames>>,
+    ) -> Result<SearchMatcher, SearchCompileError> {
         if engine.component_resource.is_none()
             && self.component_requirement() == ComponentRequirement::Required
         {
@@ -105,11 +119,6 @@ impl PreparedSearchQuery {
                 CompileMatcherError::ComponentResourceRequired,
             ));
         }
-        let frames = if self.uses_predicate_frames() {
-            engine.predicate_frames.clone()
-        } else {
-            None
-        };
         let program = SearchProgram::compile(
             self.plan,
             engine.component_resource.clone(),

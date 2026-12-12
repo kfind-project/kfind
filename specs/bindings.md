@@ -66,6 +66,8 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 Rust의 `Engine::new()`는 내장 사전 프로파일을 초기화한다. Full POS, 보강 용언,
 성분 리소스를 함께 쓰려면 `Engine::with_resources(ResourceBundle)`로 구성한다.
 `Engine::load_predicate_frames`는 이후에 컴파일할 Precise 질의에 문형을 설치한다.
+`expert::compile_syntax_search`와 Contextual WASM의 `compileSyntaxSearch`는 같은 엔진을
+공유하며 해당 질의를 통사 정책으로 컴파일한다.
 리소스는 검증이 끝난 뒤 엔진에 설치하며 동일 엔진에서 컴파일한 매처가 공유한다.
 
 ```rust
