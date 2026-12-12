@@ -243,9 +243,16 @@ impl Windows<'_, '_> {
                 break (len, len, window);
             }
             if let Some(end) = window.get(at..).and_then(|tail| tail.rfind('\n')) {
-                let end = at + end + 1;
-                self.read_end = self.window_start + end;
-                break (end, end, window);
+                let complete_line_end = at + end + 1;
+                let end = self
+                    .program
+                    .settled_raw_line_end(window.as_bytes(), complete_line_end);
+                if end > at {
+                    if !self.program.uses_wrapped_context() {
+                        self.read_end = self.window_start + end;
+                    }
+                    break (end, end, window);
+                }
             }
             let bounds = if self.program.is_advanced() {
                 self.program.advanced_raw_frontier(&window, at)

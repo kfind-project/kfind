@@ -134,11 +134,15 @@ impl MorphMatcher {
                 {
                     return None;
                 }
+                let verification_tail = kfind_morph::predicate::without_unfinished_wrapped_context(
+                    &consumption_following,
+                    || is_boundary_after(haystack, hit.span.end + following.len()),
+                );
                 let matched = verify_predicate_continuation_with_prefinal_context(
                     *continuation,
                     *pos,
                     &consumption_anchor,
-                    &consumption_following,
+                    verification_tail,
                     || {
                         !branch.decision.is_structural()
                             || is_boundary_before(haystack, core.start)

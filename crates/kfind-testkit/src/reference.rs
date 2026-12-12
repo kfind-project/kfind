@@ -3726,10 +3726,7 @@ fn reference_simple_continuation(
                         .starts_with(|ch: char| ch.is_whitespace() && ch != '\r' && ch != '\n'))
                 && (suffix.rules.last() != Some(&"ending.near-rieulrak")
                     || (pos.is_action()
-                        && following[suffix.surface.len()..]
-                            .strip_prefix(char::is_whitespace)
-                            .and_then(|tail| tail.trim_start().strip_prefix("말락"))
-                            .is_some_and(|tail| !tail.starts_with(is_reference_token_character))))
+                        && reference_has_separate_malrak(&following[suffix.surface.len()..])))
                 && ((!matches!(
                     suffix.rules.last().copied(),
                     Some(
@@ -4232,6 +4229,21 @@ fn accepts_boundaries(
                 .chars()
                 .next()
                 .is_none_or(|character| !is_reference_token_character(character)))
+}
+
+fn reference_has_separate_malrak(tail: &str) -> bool {
+    let word = tail.trim_start();
+    let separator = &tail[..tail.len() - word.len()];
+    !separator.is_empty()
+        && separator
+            .replace("\r\n", "\n")
+            .chars()
+            .filter(|ch| matches!(ch, '\r' | '\n' | '\u{2028}' | '\u{2029}'))
+            .count()
+            <= 1
+        && word
+            .strip_prefix("말락")
+            .is_some_and(|rest| !rest.starts_with(is_reference_token_character))
 }
 
 fn is_reference_token_character(character: char) -> bool {

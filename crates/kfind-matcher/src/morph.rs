@@ -77,6 +77,7 @@ pub struct MorphMatcher {
     fused_copula_anchor: Option<usize>,
     max_anchor_end_from_token_start: usize,
     is_line_local: bool,
+    uses_wrapped_context: bool,
     particle_verifier: ParticleVerifier,
     constraint_resolver: Option<ConstraintResolver>,
     prepared_exact_tokens: PreparedExactTokenGraphs,
@@ -167,6 +168,11 @@ impl MorphMatcher {
                 max_anchor_end_from_token_start.max(MAX_CONSUMPTION_BYTES);
         }
         let is_line_local = anchors.iter().all(|anchor| !anchor.contains(&b'\n'));
+        let uses_wrapped_context = plan.atoms.iter().flat_map(|atom| &atom.programs).any(|branch| {
+            matches!(branch.consumption,
+                CandidateConsumption::PredicateContinuation { continuation, pos, .. }
+                    if kfind_morph::predicate::predicate_continuation_uses_wrapped_context(continuation, pos))
+        });
         let anchor_engine = AnchorEngine::from_unique_anchors(
             &anchors,
             AnchorBuildLimits {
@@ -197,6 +203,7 @@ impl MorphMatcher {
             fused_copula_anchor,
             max_anchor_end_from_token_start,
             is_line_local,
+            uses_wrapped_context,
             particle_verifier,
             constraint_resolver,
             prepared_exact_tokens,
@@ -221,6 +228,10 @@ impl MorphMatcher {
 
     pub(crate) fn has_source_anchor(&self, source: &[u8]) -> bool {
         self.anchor_hits(source, 0).next().is_some()
+    }
+
+    pub(crate) fn wrapped_context_bytes(&self) -> Option<usize> {
+        self.uses_wrapped_context.then_some(MAX_CONSUMPTION_BYTES)
     }
 
     #[cfg(feature = "robust")]

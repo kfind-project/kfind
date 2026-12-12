@@ -96,6 +96,7 @@ pub(super) fn search(
     );
     let stream_raw = format.uses_raw_source(matcher.standard().plan().explicit_literal)
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
+    let wrapped_raw = stream_raw && matcher.uses_wrapped_context();
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let capture_raw = raw_bytes && options.capture_records;
     let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
@@ -127,6 +128,71 @@ pub(super) fn search(
         };
         state.position.bytes = offset;
         let at = state.position.raw_start.saturating_sub(offset);
+        if wrapped_raw {
+            let bytes = if matcher.is_advanced() && decoded.text().is_none() {
+                match std::str::from_utf8(bytes) {
+                    Ok(_) => bytes,
+                    Err(error) if error.error_len().is_none() => &bytes[..error.valid_up_to()],
+                    Err(error) => {
+                        return PrefixAction::Error(InputSearchError::Encoding(error.to_string()));
+                    }
+                }
+            } else {
+                bytes
+            };
+            let settled = matcher.settled_raw_line_end(bytes, line_end);
+            let (discard, frontier, display_end) = if settled != 0 {
+                (settled, settled, settled)
+            } else {
+                let bounds = if matcher.is_advanced() {
+                    matcher.advanced_raw_frontier(
+                        std::str::from_utf8(bytes).expect("advanced prefix uses UTF-8"),
+                        at,
+                    )
+                } else {
+                    matcher.standard_raw_frontier(bytes, at)
+                };
+                let Some(bounds) = bounds else {
+                    return PrefixAction::Keep;
+                };
+                // A closed but unsettled line must stay open for ordered capture.
+                let display_end = if line_end == 0 {
+                    bytes.len()
+                } else {
+                    line_end - 1
+                };
+                (bounds.start, bounds.end, display_end)
+            };
+            let starts = at.min(frontier)..frontier;
+            let (finished, next) = match search_raw_context(
+                matcher,
+                (bytes, &bytes[..display_end], starts, true),
+                options,
+                &mut state,
+                store.as_deref(),
+                &mut emit,
+                &mut result,
+            ) {
+                Ok(outcome) => outcome,
+                Err(error) => return PrefixAction::Error(error),
+            };
+            if !finished {
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            state.position.raw_start = offset + next;
+            if raw_bytes
+                && !options.capture_records
+                && line_end == 0
+                && state.position.tail_line == OpenLine::Counted
+            {
+                return PrefixAction::SkipLine;
+            }
+            if let Err(error) = state.advance_capture(&bytes[..discard], store) {
+                return PrefixAction::Error(error.into());
+            }
+            return PrefixAction::Discard(discard);
+        }
         if capture_raw {
             let (batch, discard, frontier) = if line_end != 0 {
                 (&bytes[..line_end], line_end, line_end)
@@ -686,6 +752,28 @@ pub(super) fn search(
             state.position.pending_verification = Default::default();
         }
     }
+    if wrapped_raw {
+        search_raw_context(
+            matcher,
+            (
+                &bytes,
+                &bytes,
+                state
+                    .position
+                    .raw_start
+                    .saturating_sub(offset)
+                    .min(bytes.len())..bytes.len(),
+                false,
+            ),
+            options,
+            &mut state,
+            store.as_ref(),
+            &mut emit,
+            &mut result,
+        )?;
+        state.check_record_workspace()?;
+        return Ok(result);
+    }
     if capture_raw {
         raw::capture(
             matcher,
@@ -786,6 +874,57 @@ pub(super) fn search(
     );
     state.check_record_workspace()?;
     Ok(result)
+}
+
+fn search_raw_context(
+    matcher: &SearchProgram,
+    (source, display, starts, more): (&[u8], &[u8], Range<usize>, bool),
+    options: InputOptions,
+    state: &mut BatchState,
+    store: Option<&SourceStore>,
+    emit: &mut dyn FnMut(SearchRecord) -> bool,
+    result: &mut FileSearchResult,
+) -> Result<(bool, usize), InputSearchError> {
+    if !options.capture_records {
+        return raw::summarize_context(
+            matcher,
+            source,
+            starts,
+            !more || display.ends_with(b"\n"),
+            &mut state.position,
+            options,
+            result,
+        );
+    }
+    let capture = Capture {
+        options,
+        state,
+        store: store.expect("record capture retains decoded source"),
+        emit,
+        result,
+    };
+    if matcher.is_advanced() {
+        let text = std::str::from_utf8(source)
+            .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
+        Ok(raw::capture_advanced_window(
+            matcher,
+            text,
+            display,
+            InputFormat::Raw.into(),
+            starts,
+            more,
+            capture,
+        ))
+    } else {
+        Ok(raw::capture_standard_windows(
+            matcher,
+            display,
+            [(0, source)],
+            starts,
+            more,
+            capture,
+        ))
+    }
 }
 
 #[derive(Default)]

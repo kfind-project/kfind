@@ -143,6 +143,26 @@ impl SearchProgram {
         &self.standard
     }
 
+    /// Whether Raw boundary decisions can need the following physical line.
+    #[must_use]
+    pub fn uses_wrapped_context(&self) -> bool {
+        self.standard.wrapped_context_bytes().is_some()
+    }
+
+    /// The last complete line whose continuation context is available.
+    #[must_use]
+    pub fn settled_raw_line_end(&self, source: &[u8], complete_line_end: usize) -> usize {
+        let Some(halo) = self.standard.wrapped_context_bytes() else {
+            return complete_line_end;
+        };
+        if complete_line_end == 0 || source.len() - complete_line_end >= halo {
+            return complete_line_end;
+        }
+        // The last complete line supplies the previous line's entire following
+        // word or the second break in a blank-line separator.
+        memchr::memrchr(b'\n', &source[..complete_line_end - 1]).map_or(0, |end| end + 1)
+    }
+
     /// Derives a necessary condition over the physical source for the selected view.
     #[must_use]
     pub fn candidate_plan(&self, view: InputView) -> CandidatePlan<'_> {
@@ -377,20 +397,18 @@ impl SearchProgram {
     pub fn visit_standard_raw_spans_from(
         &self,
         source: &[u8],
-        mut at: usize,
+        at: usize,
         diagnostics: &SearchDiagnostics,
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> bool {
-        while let Some(span) = self
-            .standard
-            .find_span_at_with_diagnostics(source, at, diagnostics)
-        {
-            at = span.end;
-            if !emit(span) {
-                return false;
-            }
-        }
-        true
+        self.standard.visit_matches_from(
+            source,
+            at,
+            MatchMetadata::SpanOnly,
+            diagnostics,
+            false,
+            |matched, _, _| emit(matched.span),
+        )
     }
 
     pub fn visit_matches(

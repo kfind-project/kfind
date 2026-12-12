@@ -3839,12 +3839,58 @@ fn declarative_suffix(following: &str) -> Option<&'static Suffix> {
     }
 }
 
+const MALRAK: &str = "말락";
+
 fn has_separate_malrak(tail: &str) -> bool {
-    tail.starts_with(char::is_whitespace)
-        && tail
-            .trim_start()
-            .strip_prefix("말락")
+    let word = tail.trim_start();
+    if word.len() == tail.len()
+        || !word
+            .strip_prefix(MALRAK)
             .is_some_and(|rest| !rest.starts_with(|ch: char| ch.is_alphanumeric() || ch == '_'))
+    {
+        return false;
+    }
+    let separator = &tail[..tail.len() - word.len()];
+    let mut previous = None;
+    let mut line_breaks = 0;
+    for ch in separator.chars() {
+        if crate::is_syntax_line_break(ch) && !(ch == '\n' && previous == Some('\r')) {
+            line_breaks += 1;
+            if line_breaks == 2 {
+                return false;
+            }
+        }
+        previous = Some(ch);
+    }
+    true
+}
+
+/// Removes an incomplete contextual word from a bounded continuation view.
+#[doc(hidden)]
+#[must_use]
+pub fn without_unfinished_wrapped_context(
+    following: &str,
+    ends_at_word_boundary: impl FnOnce() -> bool,
+) -> &str {
+    match following.strip_suffix(MALRAK) {
+        Some(before) if before.ends_with(char::is_whitespace) && !ends_at_word_boundary() => before,
+        _ => following,
+    }
+}
+
+/// Indicates a continuation that can inspect a following word across a physical line.
+#[doc(hidden)]
+#[must_use]
+pub const fn predicate_continuation_uses_wrapped_context(
+    state: ContinuationState,
+    pos: PredicatePos,
+) -> bool {
+    // These states carry the -(으)ㄹ락 suffix family.
+    pos.is_action()
+        && matches!(
+            state,
+            ContinuationState::RieulFinal | ContinuationState::Past | ContinuationState::Eu
+        )
 }
 
 fn matched(anchor_len: usize, suffix: Option<&Suffix>) -> PredicateContinuationMatch {
@@ -3941,6 +3987,41 @@ mod tests {
                 )
                 .is_none()
             );
+        }
+    }
+
+    #[test]
+    fn near_rieulrak_forms_allow_one_line_break_before_the_following_word() {
+        for (state, anchor, suffix) in [
+            (ContinuationState::RieulFinal, "들릴", "락"),
+            (ContinuationState::Past, "녹았", "을락"),
+            (ContinuationState::Eu, "읽으", "실락"),
+            (ContinuationState::Eu, "읽으", "셨을락"),
+        ] {
+            for (space, matches) in [
+                (" ", true),
+                ("\n", true),
+                ("\r\n", true),
+                ("\n \t", true),
+                ("\n\n", false),
+                ("\n \t\n", false),
+                ("\r\n \t\r\n", false),
+            ] {
+                let following = format!("{suffix}{space}말락 했다.");
+                let result =
+                    verify_predicate_continuation(state, PredicatePos::Verb, anchor, &following)
+                        .filter(|result| {
+                            result
+                                .rule_path
+                                .iter()
+                                .any(|rule| rule.as_str() == "ending.near-rieulrak")
+                        });
+                assert_eq!(
+                    result.map(|result| result.consumed_bytes),
+                    matches.then_some(suffix.len()),
+                    "{anchor}{following}"
+                );
+            }
         }
     }
 
