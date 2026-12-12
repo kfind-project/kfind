@@ -110,9 +110,9 @@ component asset을 직접 서빙할 수 있습니다. MIME, cache, CORS와 버�
 
 ## 데이터베이스와 외부 인덱스
 
-Rust의 `candidate_plan()`과 JavaScript의 `candidatePlan()`으로 원문 인덱스에서
-형태 검색 후보를 선별할 수 있습니다. 인덱스는 원문 문자열을 저장하고, 최종
-일치·span·provenance는 같은 matcher로 후보 원문을 검증해 얻습니다.
+Rust와 JavaScript의 `SearchMatcher`는 검색 범위에 맞는 원문 인덱스 후보 계획을
+제공합니다. 인덱스는 원문 문자열을 저장하고, 최종 일치·span·provenance는 같은
+매처로 후보 원문을 검증해 얻습니다.
 SQLite에서는 기존 연결의 SQL 함수로 직접 검색하거나 1–3 gram 참조 인덱스로
 후보를 좁힐 수 있습니다.
 

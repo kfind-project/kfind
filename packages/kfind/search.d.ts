@@ -6,6 +6,7 @@ import type {
 } from "./generated/kfind.js";
 
 export type {
+  CandidatePlan,
   Match,
   MatchAtom,
   MatchOrigin,

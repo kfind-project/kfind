@@ -103,6 +103,11 @@ try {
   const query = "n:사용자 v:검증하다";
   const matcher = await engine.compile(query);
   try {
+    const rawPlan = matcher.candidatePlan({ scope: "raw" });
+    assert.equal(rawPlan.version, 1);
+    assert.equal(rawPlan.nodes[rawPlan.root].kind, "and");
+    assert.deepEqual(matcher.candidatePlan().nodes, [{ kind: "all" }]);
+
     const result = await engine.search(source, query, { limit: 1 });
     assert.deepEqual(result, matcher.search(source, { limit: 1 }));
     assert.equal(source.slice(result.matches[0].start, result.matches[0].end), "사용자의 입력을 검증했다");

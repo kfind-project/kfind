@@ -31,6 +31,6 @@ pub use options::{
 pub use phrase::{PhraseMatch, RoutedMatch, join_phrase_spans};
 pub use plan::{
     AtomPlan, BoundaryProof, CandidateConsumption, CandidateDecision, CandidateLeftContext,
-    CandidateProgram, CoreMapping, Origin, QueryDiagnostic, QueryPlan, StructuralConstraint,
-    VerifiedSpan,
+    CandidateProgram, CoreMapping, Origin, PronounContractions, QueryDiagnostic, QueryPlan,
+    StructuralConstraint, VerifiedSpan,
 };

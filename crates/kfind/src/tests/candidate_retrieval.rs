@@ -1,11 +1,119 @@
 use crate::expert::{EngineExt, Lexicons};
-use crate::{BoundaryPolicy, CandidateExpr, CompileOptions, Engine, ExpandMode, SearchDiagnostics};
+use crate::{
+    BoundaryPolicy, CandidateExpr, CompileOptions, Engine, ExpandMode, InputScope,
+    SearchDiagnostics, SearchMode, SearchQueryOptions, SourceOptions,
+};
 use kfind_data::{
     DataFinePos, LexiconData, NominalRecord, collect_pos_entries, encode_pos_lexicon,
     parse_user_lexicon_toml,
 };
 
 use super::component_resource;
+
+#[test]
+fn public_candidate_plan_preserves_physical_and_projected_matches() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..SourceOptions::default()
+    };
+    let exact = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        ..SearchQueryOptions::default()
+    };
+    let query = "(n:권한 | n:사용자) v:검증하다";
+    let matcher = engine.compile(query, exact).unwrap();
+    let physical = matcher.candidate_plan(raw);
+    assert!(!physical.accepts("사용자가 걸었다.".as_bytes()));
+    for source in ["권한을 검증했다.", "권한을 검증했다.", "사용자를 검증했다."]
+    {
+        assert_eq!(matcher.search(source, raw).matches.len(), 1, "{source}");
+        assert!(physical.accepts(source.as_bytes()), "{source}");
+    }
+
+    let source = "권한을 검**증**했다.";
+    assert!(!physical.accepts(source.as_bytes()));
+    for scope in [InputScope::Auto, InputScope::Text, InputScope::Comments] {
+        let options = SourceOptions {
+            scope,
+            extension: "rs",
+            ..raw
+        };
+        let input = if scope == InputScope::Comments {
+            "// 권한을 검**증**했다."
+        } else {
+            source
+        };
+        assert_eq!(matcher.search(input, options).matches.len(), 1, "{scope:?}");
+        assert_eq!(
+            matcher.candidate_plan(options).nodes(),
+            &[CandidateExpr::All]
+        );
+    }
+
+    let literal = engine
+        .compile(
+            "검**증**",
+            SearchQueryOptions {
+                mode: SearchMode::Literal,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    for scope in [
+        InputScope::Auto,
+        InputScope::Text,
+        InputScope::Comments,
+        InputScope::Raw,
+    ] {
+        let options = SourceOptions {
+            scope,
+            extension: "rs",
+            ..raw
+        };
+        let plan = literal.candidate_plan(options);
+        let input = "// 권한을 검**증**했다.";
+        assert_eq!(literal.search(input, options).matches.len(), 1, "{scope:?}");
+        assert!(plan.accepts(input.as_bytes()));
+        assert!(!plan.accepts("검증을 마쳤다.".as_bytes()));
+    }
+}
+
+#[cfg(feature = "robust")]
+#[test]
+fn public_fuzzy_plan_includes_recovery_without_a_standard_anchor() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let query = "n:안내소";
+    let exact = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        ..SearchQueryOptions::default()
+    };
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        ..SourceOptions::default()
+    };
+    let source = "아낸소에서 기다렸다.";
+    assert!(
+        !engine
+            .compile(query, exact)
+            .unwrap()
+            .candidate_plan(raw)
+            .accepts(source.as_bytes())
+    );
+    let fuzzy = engine
+        .compile(
+            query,
+            SearchQueryOptions {
+                fuzzy: true,
+                ..exact
+            },
+        )
+        .unwrap();
+    let result = fuzzy.search(source, raw);
+    assert!(result.matches.iter().any(|hit| hit.recovered));
+    assert_eq!(fuzzy.candidate_plan(raw).nodes(), &[CandidateExpr::All]);
+}
 
 #[test]
 fn grouped_conditions_share_prefixes_and_keep_alternative_paths() {

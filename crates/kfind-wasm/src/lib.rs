@@ -439,6 +439,12 @@ pub struct SearchMatcher {
 
 #[wasm_bindgen]
 impl SearchMatcher {
+    #[wasm_bindgen(js_name = candidatePlan, skip_typescript)]
+    pub fn candidate_plan(&self, options: JsValue) -> Result<JsValue, JsError> {
+        let options = JsSourceOptions::parse(options)?;
+        candidate_retrieval::serialize(&self.inner.candidate_plan(options.source_options()))
+    }
+
     #[wasm_bindgen(skip_typescript)]
     pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
         self.search_source(text, &JsSourceOptions::parse(options)?)
@@ -633,6 +639,7 @@ export interface Matcher {
 }
 
 export interface SearchMatcher {
+  candidatePlan(options?: SourceOptions): CandidatePlan;
   search(text: string, options?: SourceOptions): ScopedSearchResult;
   searchFirst(text: string, options?: Omit<SourceOptions, "limit">): ScopedSearchResult;
   visitMatches(text: string, emit: (match: Match) => boolean | void, options?: SourceOptions): SearchProgress;
