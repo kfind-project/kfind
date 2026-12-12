@@ -9,8 +9,8 @@ use kfind_morph::{
     verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
-    AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateLeftContext, CandidateProgram,
-    CoreMapping, NormalizationMode, Origin, VerifiedSpan,
+    BoundaryPolicy, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping,
+    NormalizationMode, Origin, VerifiedSpan,
 };
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
@@ -21,8 +21,8 @@ use crate::boundary::{
 };
 
 use super::{
-    ExecutedCandidate, MAX_CONSUMPTION_BYTES, MatchMetadata, MorphMatcher, StructuralCache,
-    context, has_nominal_component_before_copula, is_numeric_unit_prefix,
+    ExecutedCandidate, MAX_CONSUMPTION_BYTES, MatchMetadata, MorphMatcher, ProgramRef,
+    StructuralCache, context, has_nominal_component_before_copula, is_numeric_unit_prefix,
     source_aligned_compound_predicate_position, valid_utf8_prefix, valid_utf8_suffix,
 };
 
@@ -31,11 +31,12 @@ impl MorphMatcher {
         &self,
         haystack: &'a [u8],
         hit: &AnchorHit,
-        branch: &CandidateProgram,
-        atom: &AtomPlan,
+        program: &ProgramRef,
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<VerifiedSpan> {
+        let atom = &self.plan.atoms[program.atom_index];
+        let branch = &atom.programs[program.program_index];
         let mut candidate = self.execute_program_without_decision(
             haystack,
             hit,
@@ -44,7 +45,14 @@ impl MorphMatcher {
             metadata,
             structural_cache,
         )?;
-        if !self.accepts_program(haystack, &mut candidate, branch, atom, structural_cache) {
+        if !self.accepts_program(
+            haystack,
+            &mut candidate,
+            branch,
+            atom,
+            program.policy,
+            structural_cache,
+        ) {
             return None;
         }
         let mut verified = candidate.verified;

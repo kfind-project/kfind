@@ -217,6 +217,10 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
 - matcher는 program을 실행해 얻은 실제 core·anchor·consumed span과 bounded 주변 token
   span을 resolver에 직접 전달한다. 별도 후보 범위 정책이나 corpus 분석 결과로 같은
   span을 다시 추론하지 않는다.
+- matcher는 앵커를 준비할 때 program 출처에서 대명사 축약, 사이시옷 성분과 가능성
+  주어 구문에 적용할 검증을 정한다. 대명사 축약의 여러 출처가 한 program에 합쳐지면
+  `any`는 주제형·목적형·관형형, `smart`의 구조 검증은 관형형·주제형·목적형 순으로
+  적용할 문맥 검증을 고른다. 문맥 근거는 실제 후보의 원문 범위에서 확인한다.
 - 구조 판정이 필요한 `smart` program은 어휘, 세부 품사, continuation DFA, component
   capability와 인접 token 제약으로 이루어진 `QueryMorphPattern` 합집을 소유한다.
   전체 token 표면형 registry나 corpus 단어 denylist를 query 제약으로 사용하지 않는다.
