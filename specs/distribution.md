@@ -533,11 +533,12 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   초기 패키지 조회의 HTTP 404는 기존 `latest`가 없는 상태로 처리한다. 그 밖의 초기 조회
   오류는 게시 전에 실행을 중단한다.
 - 두 npm 패키지의 GitHub Actions trusted publisher는 owner `kfind-project`, repository `kfind`,
-  workflow `publish.yml`과 `npm publish` 권한으로 설정한다. GitHub OIDC와 provenance를 사용하며
-  장기 npm publish token은 사용하지 않는다. 최초 등록에서 레지스트리에 이름이 없으면 scope의
-  게시 권한자가 게시 승인 후 릴리스와 다른 버전의 초기 등록 산출물을 스테이징한다. npm이
-  공개 placeholder `0.0.0-stage`를 만들면 Trusted Publisher를 설정한다. 스테이징된 버전도
-  버전 번호를 점유하므로 릴리스 버전은 Publish workflow에서 게시한다. [2.0.0 게시 절차](../docs/releases/2.0.0-operations.md)
+  workflow `publish.yml`과 `npm publish` 권한으로 설정한다. GitHub OIDC와 provenance를 사용한다.
+  최초 게시에 필요한 경우 Publish의 게시 단계에만 `NPM_TOKEN`을 제공한다. 이 토큰에는
+  `@kfind` scope의 게시 권한과 자동 게시에 필요한 2FA 우회 설정이 필요하다.
+  승인된 릴리스 tarball을 워크플로에서 게시한 뒤 신규 패키지의 Trusted Publisher를 설정한다.
+  최초 등록을 스테이징으로 준비하는 경우에는 정식 릴리스와 별도 버전을 사용한다.
+  [2.0.0 게시 절차](../docs/releases/2.0.0-operations.md)
   [npm 스테이징](https://docs.npmjs.com/staged-publishing/) · [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - 일부 패키지만 게시됐다면 실패 원인을 해소한 뒤 같은 Git tag로 Publish workflow를 다시 실행한다.
   이미 등록된 버전의 SHA-1, SHA-512 무결성 및 dist-tag를 확인하고 미게시 패키지만 게시한다.
@@ -686,6 +687,14 @@ checksum이 같으면 성공으로 처리하며, 아직 게시되지 않았으�
 Repository secret `CHOCOLATEY_API_KEY`가 없으면 게시 성공으로 처리하지 않고 실패한다.
 
 ### 21.5 릴리스 자동화
+
+Publish 워크플로는 GitHub Release의 정확한 tag를 검증한 뒤 선택한 채널을 게시한다.
+`dry_run`은 npm·Chocolatey·crates.io 산출물의 사전 검증에 사용한다.
+crates.io에는 Rust 라이브러리 `kfind`, 실행 파일 `kfind-cli`와 두 패키지가 의존하는
+`kfind-data`, `kfind-matcher`, `kfind-morph`, `kfind-query`, `kfind-search`를 같은
+버전으로 게시한다. release 작업은 Rust의 외부 include 입력과 관련 고지를 각 Cargo
+산출물에 넣고 Cargo의 분리 빌드로 확인한다. registry에 이미 있는 버전은 SHA-256을
+대조하며, 신규 등록에 쓰는 `CRATES_IO_TOKEN`에는 새 crate의 게시 권한이 필요하다.
 
 Release와 Publish는 GitHub Actions의 수동 workflow로 분리한다.
 모든 외부 GitHub Action은 전체 commit SHA에 고정하며 CI가 workflow의 action ref를 검사한다.

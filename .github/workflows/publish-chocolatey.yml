@@ -6,15 +6,21 @@ on:
       version:
         required: true
         type: string
+      dry_run:
+        type: boolean
+        default: false
     secrets:
       CHOCOLATEY_API_KEY:
-        required: true
+        required: false
   workflow_dispatch:
     inputs:
       version:
         description: Exact GitHub Release version, with or without the v prefix
         required: true
         type: string
+      dry_run:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,18 +31,15 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     env:
-      CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+      DRY_RUN: ${{ inputs.dry_run }}
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Validate credentials and prepare the release package
+      - name: Prepare the release package
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) {
-            throw 'CHOCOLATEY_API_KEY is required.'
-          }
           if ($env:RELEASE_VERSION.StartsWith('v')) {
             $env:RELEASE_VERSION = $env:RELEASE_VERSION.Substring(1)
             Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_VERSION=$env:RELEASE_VERSION"
@@ -93,10 +96,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) {
               throw "Chocolatey package creation failed with exit code $LASTEXITCODE."
             }
-            gh release upload $tag $package `
-              --repo $env:GITHUB_REPOSITORY
-            if ($LASTEXITCODE -ne 0) {
-              throw "Chocolatey package was not attached to release $tag."
+            if ($env:DRY_RUN -ne 'true') {
+              gh release upload $tag $package `
+                --repo $env:GITHUB_REPOSITORY
+              if ($LASTEXITCODE -ne 0) {
+                throw "Chocolatey package was not attached to release $tag."
+              }
             }
           }
           if (-not (Test-Path -LiteralPath $package -PathType Leaf)) {
@@ -155,9 +160,14 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_OUTPUT -Value "exists=$($exists.ToString().ToLowerInvariant())"
       - name: Publish to the Chocolatey Community Repository
-        if: steps.registry.outputs.exists != 'true'
+        if: '!inputs.dry_run && steps.registry.outputs.exists != ''true'''
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         shell: pwsh
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) {
+            throw 'CHOCOLATEY_API_KEY is required.'
+          }
           $registryUri = "https://community.chocolatey.org/api/v2/package/kfind/$env:PACKAGE_VERSION"
           $registryPackage = [System.IO.Path]::GetFullPath("dist/registry-kfind.$env:PACKAGE_VERSION.nupkg")
           $releaseHash = (Get-FileHash $env:PACKAGE_PATH -Algorithm SHA256).Hash
