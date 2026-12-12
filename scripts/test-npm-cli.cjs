@@ -115,6 +115,25 @@ try {
   });
   assert.equal(stdin.status, 0, stdin.stderr);
   assert.equal(stdin.stdout, "<stdin>:1:4:걸어\n");
+  const duplicateStdin = execute(["v:걷다", "-", "-"], { input: "걸었다.\n" });
+  assert.equal(duplicateStdin.status, 2);
+  assert.equal(duplicateStdin.stdout, "");
+  assert.match(duplicateStdin.stderr, /표준 입력은 한 번만 지정할 수 있습니다\./u);
+  assert.match(duplicateStdin.stderr, /사용법:/u);
+
+  const malformed = path.join(fixtureDirectory, "a-invalid.txt");
+  fs.writeFileSync(malformed, Buffer.from([0xff]));
+  const validAfterError = execute([
+    "--encoding",
+    "utf-8",
+    "v:걷다",
+    malformed,
+    path.join(fixtureDirectory, "input.txt"),
+  ]);
+  fs.unlinkSync(malformed);
+  assert.equal(validAfterError.status, 2);
+  assert.match(validAfterError.stderr, /a-invalid\.txt/u);
+  assert.match(validAfterError.stdout, /input\.txt:1:7:걸어/u);
 
   const slowStdout = `
     const stdout = process.stdout;
@@ -147,6 +166,20 @@ try {
     backpressure.stdout,
     "<stdin>:1:1:걸어\n<stdin>:1:4:걸어\n<stdin>:2:1:걸어\n",
   );
+  const workerBackpressure = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(slowStdout)}`,
+      path.resolve(cliPath),
+      "--exact",
+      "--raw",
+      "v:걷다",
+    ],
+    { encoding: "utf8", input: "걸어 걸어\n걸어", timeout: 10_000 },
+  );
+  assert.equal(workerBackpressure.status, 0, workerBackpressure.stderr);
+  assert.equal(workerBackpressure.stdout, backpressure.stdout);
 
   const legacyInput = Buffer.from("b4d9bdc320b0c9beee20bab8c0da2e0d0a", "hex");
   for (const encoding of ["auto", "cp949", "euc-kr", "windows-949"]) {
@@ -464,8 +497,36 @@ async function testConsumerCancellation() {
   }
 }
 
+async function testMorphologyConsumerCancellation() {
+  const child = spawn(
+    process.execPath,
+    [path.resolve(cliPath), "--exact", "--raw", "--json", "v:걷다"],
+    { stdio: ["pipe", "pipe", "pipe"] },
+  );
+  const close = once(child, "close");
+  const diagnostics = [];
+  child.stderr.on("data", (chunk) => diagnostics.push(chunk));
+  child.stdout.setEncoding("utf8");
+  const timeout = setTimeout(() => child.kill(), 10_000);
+  try {
+    child.stdin.end("걸었다.\n".repeat(10_000));
+    let output = "";
+    for await (const chunk of child.stdout) {
+      output += chunk;
+      if (output.includes("\n")) break;
+    }
+    assert.equal(JSON.parse(output.split("\n")[0]).surface, "걸었다");
+    assert.deepEqual(await close, [0, null]);
+    assert.equal(Buffer.concat(diagnostics).length, 0);
+  } finally {
+    clearTimeout(timeout);
+    child.kill();
+  }
+}
+
 testOutputBeforeEof()
   .then(testConsumerCancellation)
+  .then(testMorphologyConsumerCancellation)
   .catch((error) => {
     console.error(error);
     process.exitCode = 1;
