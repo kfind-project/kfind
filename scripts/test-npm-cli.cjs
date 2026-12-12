@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
+const { once } = require("node:events");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -171,6 +172,77 @@ try {
   assert.equal(invalidEncoding.status, 2);
   assert.equal(invalidEncoding.stdout, "");
 
+  const overlap = "a".repeat(65535) + "aaa";
+  const overlapping = execute(
+    ["--encoding", "utf-8", "--json", "--literal", "aa"],
+    {
+      input: overlap,
+      maxBuffer: 24 * 1024 * 1024,
+    },
+  );
+  assert.equal(overlapping.status, 0, overlapping.stderr);
+  const overlapHits = overlapping.stdout.trimEnd().split("\n");
+  assert.equal(overlapHits.length, overlap.length / 2);
+  assert.equal(JSON.parse(overlapHits.at(-1)).start, overlap.length - 2);
+
+  for (const [encoding, fillerBytes, encode, query] of [
+    ["utf-8", 65535, (line) => Buffer.from(line), "🙂\r\n걸어"],
+    ["utf-16le", 32767, (line) => Buffer.from(line, "utf16le"), "🙂\r\n걸어"],
+    [
+      "utf-16be",
+      32767,
+      (line) => Buffer.from(line, "utf16le").swap16(),
+      "🙂\r\n걸어",
+    ],
+    [
+      "cp949",
+      65535,
+      () => Buffer.from("b0c9beee0d0ab0c9beee", "hex"),
+      "걸어\r\n걸어",
+    ],
+  ]) {
+    const filler = "a".repeat(fillerBytes);
+    const encoded = encoding.startsWith("utf-16")
+      ? encode(filler + query)
+      : Buffer.concat([Buffer.from(filler), encode(query)]);
+    const file = path.join(fixtureDirectory, "boundary.txt");
+    fs.writeFileSync(file, encoded);
+    const flags = ["--encoding", encoding, "--json", "--literal", query];
+    for (const result of [
+      execute(flags, { input: encoded }),
+      execute([...flags, file]),
+    ]) {
+      assert.equal(result.status, 0, result.stderr);
+      const hit = JSON.parse(result.stdout);
+      assert.deepEqual(
+        [hit.start, hit.end, hit.line, hit.column, hit.surface],
+        [
+          filler.length,
+          filler.length + query.length,
+          1,
+          filler.length + 1,
+          query,
+        ],
+      );
+      assert.deepEqual(hit.atoms[0].core, { start: hit.start, end: hit.end });
+      assert.deepEqual(hit.atoms[0].token, { start: hit.start, end: hit.end });
+    }
+  }
+
+  const asciiPrefix = Buffer.from("hit\n" + " ".repeat(2 * 65536));
+  for (const [tail, encoding] of [
+    [Buffer.alloc(0), "utf-8"],
+    [legacyInput, "cp949"],
+  ]) {
+    const result = execute(["--json", "--literal", "hit"], {
+      input: Buffer.concat([asciiPrefix, tail]),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const hit = JSON.parse(result.stdout);
+    assert.equal(hit.inputEncoding, encoding);
+    assert.equal(hit.start, 0);
+  }
+
   const literal = 'n:("걷다" |  \\길)';
   const literalCharacters = execute(
     ["--literal", "--text", "--json", literal],
@@ -338,3 +410,63 @@ try {
 } finally {
   fs.rmSync(fixtureDirectory, { force: true, recursive: true });
 }
+
+async function testOutputBeforeEof() {
+  const child = spawn(
+    process.execPath,
+    [path.resolve(cliPath), "--encoding", "utf-8", "--literal", "걸어"],
+    {
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
+  const diagnostics = [];
+  child.stderr.on("data", (chunk) => diagnostics.push(chunk));
+  const close = once(child, "close");
+  const timeout = setTimeout(() => child.kill(), 10_000);
+  try {
+    child.stdin.write("걸어\n");
+    // A producer can wait for a match while its input stream remains open.
+    const output = await Promise.race([once(child.stdout, "data"), close]);
+    assert.equal(output[0].toString(), "<stdin>:1:1:걸어\n");
+    child.stdin.end(Buffer.from([0xff]));
+    assert.deepEqual(await close, [2, null]);
+    assert.match(
+      Buffer.concat(diagnostics).toString(),
+      /올바르지 않은 utf-8 입력/u,
+    );
+  } finally {
+    clearTimeout(timeout);
+    child.kill();
+  }
+}
+
+async function testConsumerCancellation() {
+  const child = spawn(
+    process.execPath,
+    [path.resolve(cliPath), "--encoding", "utf-8", "--literal", "걸어"],
+    {
+      stdio: ["pipe", "pipe", "inherit"],
+    },
+  );
+  const close = once(child, "close");
+  const timeout = setTimeout(() => child.kill(), 10_000);
+  try {
+    child.stdin.write("걸어\n");
+    const output = await Promise.race([once(child.stdout, "data"), close]);
+    assert.equal(output[0].toString(), "<stdin>:1:1:걸어\n");
+    child.stdout.destroy();
+    child.stdin.write("걸어\n".repeat(1000));
+    // The CLI exits after losing its consumer even with stdin still open.
+    assert.deepEqual(await close, [0, null]);
+  } finally {
+    clearTimeout(timeout);
+    child.kill();
+  }
+}
+
+testOutputBeforeEof()
+  .then(testConsumerCancellation)
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

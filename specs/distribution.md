@@ -490,8 +490,10 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   받는다. Rust 검색 프로그램의 질의 컴파일과 원문 범위 검색을 실행한다.
   path가 없고 stdin이 TTY면 현재 디렉터리를, stdin이 pipe면 stdin을 검색한다.
   디렉터리는 결정적인 경로 순서로 재귀 순회하며 `.git`, `node_modules`,
-  `target`과 site build 산출물은 기본 제외한다. symlink는 따라가지 않는다. UTF-8 text만
-  검색하고 NUL이 있거나 UTF-8 decode에 실패한 파일은 진단 뒤 건너뛴다.
+  `target`과 site build 산출물은 기본 제외한다. symlink는 따라가지 않는다. UTF-8, CP949,
+  UTF-16LE, UTF-16BE 입력을 지원한다. `--literal`의 물리 원문 검색은 입력을 청크 단위로
+  디코딩하고 확정된 결과부터 출력한다. 인코딩 판별, 진단과 좌표는
+  [CLI 계약](cli.md#13-인코딩과-바이너리-정책)을 따른다.
 - npm CLI query는 native CLI와 같은 [6절](query-language.md) 문법을 사용한다. 도움말은 공백 phrase와 `|`
   disjunction을 구분하고, shell이 `|`를 pipe로 해석하지 않도록 query 전체를 따옴표로 묶는
   예시를 제공한다.
