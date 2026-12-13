@@ -8,6 +8,9 @@ const [binary, resourceDir, fixture = new URL("independent-standard-morphology.j
 assert(binary && resourceDir, "usage: node independent-standard-morphology.mjs KFIND RESOURCES [FIXTURE]");
 const policies = [["smart", []], ["precise", ["--precise"]],
   ["fuzzy", ["--fuzzy"]], ["combined", ["--fuzzy", "--precise"]]];
+if (process.argv[5] === "--fuzzy-recall") {
+  policies.push(["recall", ["--fuzzy-recall"]], ["recall-precise", ["--fuzzy-recall", "--precise"]]);
+}
 const ids = new Set();
 for (const line of readFileSync(fixture === "-" ? 0 : fixture, "utf8").trimEnd().split("\n")) {
   const { id, marked, query, scope, ...origin } = JSON.parse(line);

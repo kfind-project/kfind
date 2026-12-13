@@ -27,7 +27,8 @@ try {
   for (let round = 0; round <= 5; round++) {
     for (const build of round % 2 ? builds.toReversed() : builds) {
       const run = spawnSync("/usr/bin/time", ["-lp", build.binary, "robustness", "full-pos",
-        "exploratory", fixture, reportPath], { env, encoding: "utf8" });
+        build.label === "candidate" ? process.argv[6] ?? "exploratory" : "exploratory",
+        fixture, reportPath], { env, encoding: "utf8" });
       assert.ifError(run.error);
       assert.equal(run.status, 0, run.stderr);
       const { fixture_sha256, initialization_seconds, evaluation_seconds, results } =
