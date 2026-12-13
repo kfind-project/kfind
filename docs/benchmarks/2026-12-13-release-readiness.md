@@ -37,6 +37,18 @@ macOS 26.6.2 arm64, Rust 1.97.0, Node 26.15.0, pnpm 10.33.0을 사용했다.
 | 문형 | `3416d1f17761dc0d8a5c8215dc0890257553b73abcefbd5af3959173f13b4e83` |
 | 보강 용언 | `c4e0a5923dcae8e6980a9d9c88413e173d22969e5b7ead5fd07fb73cdf653a03` |
 
+[Linux CI](https://github.com/kfind-project/kfind/actions/runs/49106679145)의
+`f5a18114e778cfff753688a9b6082a70843e2ee3`에서 Core만 설치한 경우,
+Contextual만 설치한 경우와 두 패키지를 함께 설치한 경우를 검사했다.
+TypeScript의 소유권 검사와 Vite SPA·SSR 빌드를 통과했다.
+`gh api repos/kfind-project/kfind/actions/artifacts/16673451452/zip`으로 받은
+ZIP의 SHA-256은 Actions가 제공한
+`5fa442d453386f102c23f3cabced2352d31fe2497c581202bc113b8c7c388c0e`와 같았다.
+내부의 Contextual tgz는 `6f73d2096163bc91030c675e9f46ddaf44a6d41411974d61272e75be0ad2a8a4`,
+WASM은 `e0d260dfaa1a6b6c4bcf17645e3712d1b33aa24d08319ce9d6d71726760d99e0`이다.
+동봉한 문형 데이터의 해시는 위 표와 같았다. CI 보존 기간이 지난 뒤에는
+`scripts/check-contextual-package.sh`로 다시 생성할 수 있다.
+
 [실행 명령](2026-12-13-search-stability.md#실행-계약-대조)의 테스트 경로를
 위와 같이 지정했다. 워크스페이스 1001개, SQLite 12개, 전체 기능 207개,
 Python 98개가 통과했다. 구성 간 중복이 있다. Raw 1097개 질의의
