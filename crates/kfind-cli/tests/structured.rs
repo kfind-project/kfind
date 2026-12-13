@@ -135,6 +135,41 @@ fn structured_summary_counts_physical_lines_and_stops_after_a_hit() {
 }
 
 #[test]
+fn auto_keeps_sentence_matches_after_a_complete_decoder_batch() {
+    let resources = component_fixture();
+    for count in [0, 1, 16_384] {
+        let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
+        let prefix = "a.\n\n".repeat(count);
+        write!(file, "{prefix}산을 보았다. 길을 걸었다.").unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .arg("--data-dir")
+            .arg(resources.path())
+            .args(["--embedded", "--json", "(길|산) 걷다"])
+            .arg(file.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let record: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(record["absolute_byte_offset"], prefix.len());
+        let tokens: Vec<_> = record["spans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|atom| atom["token"].clone())
+            .collect();
+        let mut expected = vec![json!({"start":0,"end":6}), json!({"start":25,"end":34})];
+        if count != 0 {
+            expected.extend([json!({"start":18,"end":24}), json!({"start":25,"end":34})]);
+        }
+        assert_eq!(tokens, expected, "{count}");
+    }
+}
+
+#[test]
 fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
     // The Smart phrase requires a component profile even when the POS lexicon is embedded.
     let resources = component_fixture();

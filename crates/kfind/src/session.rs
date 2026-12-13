@@ -245,6 +245,7 @@ impl SearchSession {
                 (end, end, end, view)
             };
             let window = &source[..end];
+            let view = view.with_preceding_line(!raw && self.offset != 0);
             let diagnostics = SearchDiagnostics::with_verification_starts(self.at..frontier);
             let mut next = frontier;
             let consumes = raw && self.program.consumes_raw_span();

@@ -340,6 +340,40 @@ for (const [query, policy] of [
   prepared.free();
 }
 
+// Discarding earlier lines must not turn the last line of an Auto document
+// into a standalone input. Raw and presentation phrases can overlap.
+for (const fuzzy of [false, true]) {
+  const phrase = engine.compileSearch("(길|산) 걷다", { fuzzy });
+  const options = { scope: "auto", details: true };
+  const tail = "산을 걸엇다. 길을 걸었다.";
+  for (const prefix of ["", "앞 문장.\n\n", "// 주석.\r\n\r\n"]) {
+    const session = phrase.session(4096, options);
+    const hits = [];
+    const collect = (m) => hits.push(m);
+    try {
+      session.push(prefix, false, collect);
+      const progress = session.push(tail, true, collect);
+      assert.deepEqual(
+        { matches: hits, progress },
+        phrase.search(prefix + tail, options),
+      );
+      const spans = hits.map((m) => [
+        m.start - prefix.length,
+        m.end - prefix.length,
+      ]);
+      const expected = [[0, 14]];
+      if (prefix) {
+        if (fuzzy) expected.unshift([0, 6]);
+        expected.push([8, 14]);
+      }
+      assert.deepEqual(spans, expected);
+    } finally {
+      session.free();
+    }
+  }
+  phrase.free();
+}
+
 // A late reference resolves a split predicate. The definition inside the
 // fenced block must stay invisible, including when the fence spans chunks.
 const replayMatcher = engine.compileSearch("걷다", {});
