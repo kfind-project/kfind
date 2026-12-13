@@ -684,6 +684,11 @@ impl RobustMatcher {
                             if anchor.start == 0
                                 && trailing_jamo_window_start != Some(hit.span.start)
                                 && let Some(edit) = surface::trailing_compatibility_jamo(text)
+                                    .or_else(|| {
+                                        plan.predicate_ending_variants
+                                            .then(|| surface::internal_jamo_run(text))
+                                            .flatten()
+                                    })
                             {
                                 trailing_jamo_window_start = Some(hit.span.start);
                                 if edit.len() == 'ㄱ'.len_utf8() {
@@ -695,9 +700,10 @@ impl RobustMatcher {
                                         EditTarget::Match,
                                     );
                                 } else if plan.predicate_ending_variants {
+                                    let separator = if edit.end == text.len() { "" } else { " " };
                                     verify(
                                         edit,
-                                        "",
+                                        separator,
                                         RecoveryRule::RemoveJamo,
                                         None,
                                         EditTarget::PredicateEnding,
@@ -1192,7 +1198,12 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             }
             (EditTarget::PredicateEnding, _) => {
                 span.start == 0
-                    && span.end == repair.analysis().len()
+                    && span.end
+                        == if rule == RecoveryRule::RemoveJamo {
+                            edit.start
+                        } else {
+                            repair.analysis().len()
+                        }
                     && analysis_match.atoms.iter().any(|atom| {
                         atom.core.end <= edit.start
                             && (rule != RecoveryRule::RemoveJamo || atom.core.end < edit.start)

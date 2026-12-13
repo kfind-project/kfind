@@ -38,6 +38,14 @@ pub(super) fn trailing_compatibility_jamo(text: &str) -> Option<Range<usize>> {
         .then_some(boundary..text.len())
 }
 
+pub(super) fn internal_jamo_run(text: &str) -> Option<Range<usize>> {
+    let start = text.find(|c| matches!(c, 'ㄱ'..='ㅣ'))?;
+    let mut tail = text[start..].char_indices();
+    let (_, first) = tail.next()?;
+    let (end, next) = tail.find(|&(_, c)| c != first)?;
+    (end > first.len_utf8() && is_hangul_syllable(next)).then_some(start..start + end)
+}
+
 pub(super) fn has_nominal_copula_boundary(
     resource: &ComponentResource,
     text: &str,

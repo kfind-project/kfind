@@ -282,7 +282,7 @@ fn repeated_jamo_delimit_inflected_predicates() {
                 RobustnessPolicy::Exploratory,
             )
             .unwrap();
-        let text = format!("{surface}{suffix} 다음");
+        let text = format!("{surface}{suffix}최곱니다");
         let (matches, _) = matcher.find_all(&text);
         let [found] = matches.as_slice() else {
             panic!("{text}: {matches:?}")
@@ -293,7 +293,7 @@ fn repeated_jamo_delimit_inflected_predicates() {
             found.recovery.as_ref().unwrap().raw_edit,
             surface.len()..surface.len() + suffix.len()
         );
-        for ending in ["ㅠ", "ㅜㅠ", "ㅋㅋ가"] {
+        for ending in ["ㅠ", "ㅜㅠ", "ㅋ가"] {
             assert!(matcher.find_all(&format!("{surface}{ending}")).0.is_empty());
         }
     }
