@@ -3,7 +3,7 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::ops::Range;
 
-use unicode_normalization::char::decompose_canonical;
+use unicode_normalization::char::{canonical_combining_class, decompose_canonical};
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc, is_nfc_quick};
 
 use crate::boundary::bounded_surrounding_token_span;
@@ -294,7 +294,7 @@ fn normalized_boundary(
 
 fn stable_normalized_boundaries(raw: &str, normalized: &str) -> Vec<(usize, usize)> {
     aligned_hangul_boundaries(raw, normalized)
-        .unwrap_or_else(|| normalized_prefix_boundaries(raw, normalized))
+        .unwrap_or_else(|| normalized_segment_boundaries(raw, normalized))
 }
 
 fn aligned_hangul_boundaries(raw: &str, normalized: &str) -> Option<Vec<(usize, usize)>> {
@@ -323,6 +323,38 @@ fn aligned_hangul_boundaries(raw: &str, normalized: &str) -> Option<Vec<(usize, 
     Some(boundaries)
 }
 
+fn normalized_segment_boundaries(raw: &str, normalized: &str) -> Vec<(usize, usize)> {
+    let mut boundaries = Vec::with_capacity(raw.chars().count() + 1);
+    boundaries.push((0, 0));
+    let (mut raw_base, mut nfc_base) = (0, 0);
+    for (at, ch) in raw.char_indices() {
+        // A starter blocks canonical reordering. A composition across this
+        // boundary (including Hangul) would have changed the preceding prefix.
+        let &(stable, end) = boundaries.last().unwrap();
+        if end == at && at != 0 {
+            let mut first = None;
+            decompose_canonical(ch, |part| {
+                first.get_or_insert(part);
+            });
+            if first.is_some_and(|part| canonical_combining_class(part) == 0) {
+                raw_base = at;
+                nfc_base = stable;
+            }
+        }
+        let raw_end = at + ch.len_utf8();
+        let mut offset = nfc_base;
+        if raw[raw_base..raw_end].nfc().all(|part| {
+            let matches = normalized[offset..].starts_with(part);
+            offset += part.len_utf8();
+            matches
+        }) {
+            boundaries.push((offset, raw_end));
+        }
+    }
+    boundaries
+}
+
+#[cfg(test)]
 fn normalized_prefix_boundaries(raw: &str, normalized: &str) -> Vec<(usize, usize)> {
     let mut boundaries = Vec::with_capacity(raw.chars().count().saturating_add(1));
     boundaries.push((0, 0));
@@ -492,6 +524,15 @@ mod tests {
     }
 
     proptest! {
+        #[test]
+        fn mixed_combining_sequences_preserve_every_prefix(
+            chars in prop::collection::vec(prop::sample::select(vec!['ᄀ','ᅡ','ᆨ','각','a','é','\u{300}','\u{301}','\u{315}','\u{327}','\u{344}','\u{9c7}','\u{9be}','\u{f73}']),0..64)
+        ) {
+            let raw=chars.into_iter().collect::<String>();
+            let normalized=raw.nfc().collect::<String>();
+            prop_assert_eq!(normalized_segment_boundaries(&raw,&normalized),normalized_prefix_boundaries(&raw,&normalized));
+        }
+
         #[test]
         fn nfc_status_and_scalar_count_match_the_normalized_reference(
             characters in prop::collection::vec(any::<char>(), 0..64)
