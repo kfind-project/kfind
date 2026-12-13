@@ -93,7 +93,7 @@ pub enum AgentArg {
     group(ArgGroup::new("integration_mode").args(["init", "uninstall"]))
 )]
 pub struct Args {
-    /// Korean lemma, `|` alternatives, short phrase, or tagged query.
+    /// Korean lemma, `|` alternatives, short phrase, or tagged query. Groups nest up to 256 levels.
     #[arg(required_unless_present_any = ["init", "uninstall", "check_data", "agent_hook"])]
     pub query: Option<String>,
 

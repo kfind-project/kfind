@@ -24,6 +24,23 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 Hosts can support replay for large Markdown inputs that depend on later definitions. After each push, check `session.take_replay_prefix()`. If it returns a string, save that prefix and all subsequent input. Feed the saved text in order to `session.scan_references(text, eof)`, then pass the same text through `push` again.
 
+## Input windows and result collection [#streaming]
+
+`Matcher::visit_routed_matches(input, &diagnostics, visit)` passes each match and its selected query route in order. If the callback returns `false`, enumeration stops and the method returns `false`.
+
+Keep `pending_bytes()` plus the UTF-8 length of the next chunk within the input window. `try_push` and `try_scan_references` return `SessionError` for a closed session (`Closed`), protocol errors (`ScanNotRequested`, `ScanPending`), capacity limits (`InputWindow`, `ReferenceWindow`, `ReferenceParser`) or position overflow (`PositionOverflow`). `push` and `scan_references` return the same errors as strings.
+
+In `kfind-search`, `InputSearcher` provides `search_path_stream` for paths and `search_reader_stream` for readers. Return `false` from the callback to stop enumeration.
+
+```rust
+let result = searcher.search_reader_stream(&program, path, reader, |record| {
+    consume(record);
+    true
+})?;
+```
+
+`search_reader_limit(&program, path, reader, limit)` returns `CollectionError::MatchLimit { limit }` for excess matches or `CollectionError::Input` for input failures. Budget memory for collected results and any data retained by the callback.
+
 ## Candidate retrieval [#candidate-plan]
 
 `SearchMatcher::candidate_plan(source_options)` provides byte-sequence conditions for selecting candidates from an external index. Raw and Literal searches use anchors, including Precise in Raw scope. Raw Fuzzy queries can use required literal terms in a phrase. Projected morphology and Fuzzy queries without required anchors admit every document. Fetch the original text from the same snapshot and verify it with the same matcher and source options.

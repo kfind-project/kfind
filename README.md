@@ -66,7 +66,8 @@ Rust 1.97 이상에서는 현재 source를 설치할 수 있습니다.
 cargo install --locked --path crates/kfind-cli
 ```
 
-JavaScript와 TypeScript에서 이 소스의 2.0 패키지를 쓰려면 저장소에서 WASM과 npm
+JavaScript와 TypeScript에서는 `npm install @kfind/kfind`로 설치합니다.
+소스에서 직접 빌드하려면 저장소에서 WASM과 npm
 배포물을 빌드합니다. 생성한 tarball을 사용할 프로젝트에 설치합니다.
 
 ```sh
@@ -111,6 +112,14 @@ bundler에서 content hash가 붙은 same-origin 정적 asset URL로 변환되�
 설치 package의 `file:` URL이 됩니다. SPA와 Node.js 서버 모두 같은 package 버전의
 component asset을 직접 서빙할 수 있습니다. MIME, cache, CORS와 버전 교체 절차는
 [resource 참조](https://kfind.pages.dev/reference/resources#npm-assets)에 정리되어 있습니다.
+
+## 대용량 입력과 결과 처리
+
+Rust의 `kfind-search`에서 `InputSearcher::search_reader_stream`으로 레코드를 하나씩 처리하거나
+`search_reader_limit`으로 수집할 일치 수를 제한할 수 있습니다. 상한을 넘으면
+`CollectionError::MatchLimit`을 반환합니다. 직접 입력을 나눠 전달하는 호스트는
+[검색 세션](https://kfind.pages.dev/reference/rust#streaming)의 입력 창과 Markdown 참조 재생 절차를 따릅니다.
+입력 창과 별도로 최종 결과를 보관할 메모리와 재생용 저장 공간이 필요합니다.
 
 ## 데이터베이스와 외부 인덱스
 

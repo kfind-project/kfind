@@ -15,8 +15,8 @@ const HELP_TEMPLATE_KOREAN: &str =
 const HELP_TEXT: &[(&str, &str, &str)] = &[
     (
         "query",
-        "Korean lemma, `|` alternatives, short phrase, or tagged query.",
-        "한국어 표제어, `|` 대안, 짧은 구 또는 품사 태그 쿼리.",
+        "Korean lemma, `|` alternatives, short phrase, or tagged query. Groups nest up to 256 levels.",
+        "한국어 표제어, `|` 대안, 짧은 구 또는 품사 태그 쿼리. 괄호는 256단계까지 중첩할 수 있습니다.",
     ),
     (
         "paths",

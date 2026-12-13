@@ -96,6 +96,8 @@ Absolute UTF-16 positions, lines and columns support the JavaScript safe integer
 
 Hosts can support replay for large Markdown inputs that depend on later definitions. After each push, check `session.takeReplayPrefix()`. If it returns a string, save that prefix and all subsequent input. Feed the saved text in order to `session.scanReferences(text, eof)`, then pass the same text through `push` again.
 
+Preserve the original text and order during both passes. Chunk boundaries may change. The first definition wins, including definitions in earlier windows. The host owns replay storage.
+
 ## Candidate retrieval [#candidate-plan]
 
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a

@@ -20,6 +20,11 @@ const executionPages = [
       ['candidate-programs', '후보 program', 'Candidate programs'],
       ['local-verification', '국소 검증', 'Local verification'],
       ['phrase-spans', '구 span', 'Phrase spans'],
+      [
+        'reference-storage',
+        'Markdown 링크와 저장 공간',
+        'Markdown references and storage',
+      ],
       ['parallel-output', '병렬 출력', 'Parallel output'],
       ['execution-surfaces', '실행 surface', 'Execution surfaces'],
     ],
