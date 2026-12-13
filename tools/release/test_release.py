@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -18,6 +19,35 @@ SPEC.loader.exec_module(release)
 
 
 class ReleaseVersionTest(unittest.TestCase):
+    @patch.object(release, "refresh_lockfiles")
+    def test_patch_updates_packaged_and_site_installation_examples(self, refresh) -> None:
+        current = release.workspace_version()
+        target = release.next_version([f"v{current}"], "patch", False)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            guides = [
+                Path(f"site/src/documents/{locale}/guide/installation.mdx")
+                for locale in ("ko", "en")
+            ]
+            for path in {
+                Path("Cargo.toml"),
+                Path("tools/morph-compare/runner/Cargo.toml"),
+                *release.CURRENT_VERSION_FILES,
+                *guides,
+            }:
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(release.REPOSITORY_ROOT / path, root / path)
+
+            release.set_version(target, root)
+
+            for path in [Path("README.md"), Path("packages/kfind/README.md"), *guides]:
+                with self.subTest(path=path):
+                    self.assertIn(
+                        f"kfind-kfind-{target}.tgz",
+                        (root / path).read_text(encoding="utf-8"),
+                    )
+            refresh.assert_called_once_with(root)
+
     @patch.object(release, "refresh_lockfiles")
     def test_set_version_preserves_dependency_requirements(self, refresh) -> None:
         with tempfile.TemporaryDirectory() as directory:

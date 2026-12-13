@@ -3,8 +3,8 @@
 WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 패키지입니다.
 
-2.0 소스 빌드는 저장소의 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)를
-따라 패키지 tarball을 만든 뒤 설치합니다.
+소스에서 빌드할 때는 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)에
+따라 패키지를 만든 뒤 `npm install /path/to/kfind-kfind-2.0.0.tgz`로 설치합니다.
 
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다.
 `await engine.search()`와 `await engine.compile()`은 질의에 필요한 자료를 자동으로
