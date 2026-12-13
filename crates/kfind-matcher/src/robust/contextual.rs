@@ -76,37 +76,28 @@ enum Refinement {
 }
 
 impl RobustMatcher {
-    pub(crate) fn canonical_precision_resolver(&self) -> Option<ConstraintResolver> {
-        self.component
-            .as_ref()
-            .cloned()
-            .map(ConstraintResolver::new)
-    }
-
     pub(crate) fn canonical_candidate_verifier<'a>(
         &'a self,
         text: &'a str,
-        resolver: Option<&'a ConstraintResolver>,
         frames: Option<&'a PredicateFrames>,
     ) -> Result<
         impl FnMut(&kfind_query::VerifiedSpan) -> (bool, RecoverySearchStatus) + 'a,
         ContextualQueryError,
     > {
         self.matcher
-            .contextual_candidate_verifier(text, resolver, frames)
+            .contextual_candidate_verifier(text, self.resolver.as_ref(), frames)
     }
 
     pub(crate) fn canonical_candidate_observer<'a>(
         &'a self,
         text: &'a str,
-        resolver: Option<&'a ConstraintResolver>,
         frames: Option<&'a PredicateFrames>,
     ) -> Result<
         impl FnMut(&kfind_query::VerifiedSpan) -> PrecisionObservation + 'a,
         ContextualQueryError,
     > {
         self.matcher
-            .contextual_candidate_observer(text, resolver, frames)
+            .contextual_candidate_observer(text, self.resolver.as_ref(), frames)
     }
 
     pub(crate) fn visit_canonical_precision(
@@ -120,10 +111,9 @@ impl RobustMatcher {
         if !self.skips_recovery() {
             return None;
         }
-        let resolver = self.canonical_precision_resolver();
         Some(self.matcher.visit_contextual_precision(
             input,
-            resolver.as_ref(),
+            self.resolver.as_ref(),
             frames,
             details,
             observe_status,
@@ -166,10 +156,6 @@ impl RobustMatcher {
         observe_status: &impl Fn(usize) -> bool,
         mut workspace: Option<&mut RecoveryWorkspace>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
-        let resolver = self
-            .component
-            .as_ref()
-            .map(|resource| ConstraintResolver::new(resource.clone()));
         let (mut details, canonical_details) = match evidence {
             PrecisionEvidence::None => (None, false),
             PrecisionEvidence::All(observations) => (Some(observations), true),
@@ -177,7 +163,7 @@ impl RobustMatcher {
         };
         let (canonical, precision_status) = self.matcher.contextual_precision_with_status(
             input,
-            resolver.as_ref(),
+            self.resolver.as_ref(),
             frames,
             candidates,
             if canonical_details {
@@ -220,7 +206,7 @@ impl RobustMatcher {
                 input,
                 &mut candidate.matched,
                 evidence,
-                resolver.as_ref(),
+                self.resolver.as_ref(),
                 frames,
                 (observation.as_mut(), workspace.as_deref_mut()),
             )? {

@@ -156,28 +156,13 @@ impl CompoundSearch {
                         if let Verification::Precise(frames) = verification
                             && self.skips_recovery()
                         {
-                            let resolvers = self
+                            let verifiers = self
                                 .atoms
                                 .iter()
                                 .map(|slot| match slot {
                                     AtomSlot::Own(AtomSearch::Advanced(matcher)) => {
-                                        matcher.canonical_precision_resolver()
+                                        matcher.canonical_candidate_verifier(text, frames).map(Some)
                                     }
-                                    _ => None,
-                                })
-                                .collect::<Vec<_>>();
-                            let verifiers = self
-                                .atoms
-                                .iter()
-                                .zip(&resolvers)
-                                .map(|(slot, resolver)| match slot {
-                                    AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher
-                                        .canonical_candidate_verifier(
-                                            text,
-                                            resolver.as_ref(),
-                                            frames,
-                                        )
-                                        .map(Some),
                                     _ => Ok(None),
                                 })
                                 .collect::<Result<Vec<_>, _>>();
@@ -189,14 +174,9 @@ impl CompoundSearch {
                                 .then(|| {
                                     self.atoms
                                         .iter()
-                                        .zip(&resolvers)
-                                        .map(|(slot, resolver)| match slot {
+                                        .map(|slot| match slot {
                                             AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher
-                                                .canonical_candidate_observer(
-                                                    text,
-                                                    resolver.as_ref(),
-                                                    frames,
-                                                )
+                                                .canonical_candidate_observer(text, frames)
                                                 .map(Some),
                                             _ => Ok(None),
                                         })
@@ -288,31 +268,13 @@ impl CompoundSearch {
                             _ => None,
                         };
                         #[cfg(feature = "contextual-evidence")]
-                        let resolvers = frames.map(|_| {
-                            self.atoms
-                                .iter()
-                                .map(|slot| match slot {
-                                    AtomSlot::Own(AtomSearch::Advanced(matcher)) => {
-                                        matcher.canonical_precision_resolver()
-                                    }
-                                    _ => None,
-                                })
-                                .collect::<Vec<_>>()
-                        });
-                        #[cfg(feature = "contextual-evidence")]
                         let observers = frames
-                            .zip(resolvers.as_ref())
-                            .map(|(frames, resolvers)| {
+                            .map(|frames| {
                                 self.atoms
                                     .iter()
-                                    .zip(resolvers)
-                                    .map(|(slot, resolver)| match slot {
+                                    .map(|slot| match slot {
                                         AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher
-                                            .canonical_candidate_observer(
-                                                text,
-                                                resolver.as_ref(),
-                                                frames,
-                                            )
+                                            .canonical_candidate_observer(text, frames)
                                             .map(Some),
                                         _ => Ok(None),
                                     })
