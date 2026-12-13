@@ -25,17 +25,19 @@ impl SearchMatcher {
 pub struct SearchSession {
     inner: kfind::SearchSession,
     matcher: RustSearchMatcher,
-    offset: usize,
-    line: usize,
-    column: usize,
+    offset: u64,
+    line: u64,
+    column: u64,
 }
 
-fn advance(text: &str, line: &mut usize, column: &mut usize) {
+const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+
+fn advance(text: &str, line: &mut u64, column: &mut u64) {
     if let Some((head, tail)) = text.rsplit_once('\n') {
-        *line += 1 + head.matches('\n').count();
-        *column = 1 + tail.encode_utf16().count();
+        *line += 1 + head.matches('\n').count() as u64;
+        *column = 1 + tail.encode_utf16().count() as u64;
     } else {
-        *column += text.encode_utf16().count();
+        *column += text.encode_utf16().count() as u64;
     }
 }
 
@@ -63,6 +65,33 @@ impl SearchSession {
         eof: bool,
         emit: &js_sys::Function,
     ) -> Result<JsValue, JsValue> {
+        self.feed(text, eof, emit, None)
+    }
+
+    #[wasm_bindgen(skip_typescript, js_name = pushOutput)]
+    pub fn push_output(
+        &mut self,
+        text: &str,
+        eof: bool,
+        emit: &js_sys::Function,
+        json: bool,
+    ) -> Result<JsValue, JsValue> {
+        self.feed(text, eof, emit, Some(json))
+    }
+}
+
+impl SearchSession {
+    fn feed(
+        &mut self,
+        text: &str,
+        eof: bool,
+        emit: &js_sys::Function,
+        output_json: Option<bool>,
+    ) -> Result<JsValue, JsValue> {
+        let mut cache = (output_json == Some(true)).then(super::output::OutputOrigins::default);
+        if self.offset > MAX_SAFE_INTEGER {
+            return Err(JsError::new("UTF-16 position overflow").into());
+        }
         let mut cursor = (0, self.offset);
         let mut processed = 0;
         let (mut line, mut column, mut at) = (self.line, self.column, 0);
@@ -74,24 +103,35 @@ impl SearchSession {
                 if prefix.len() > processed {
                     let previous = &prefix[processed..];
                     advance(&previous[at..], &mut line, &mut column);
-                    cursor = (0, cursor.1 + previous[cursor.0..].encode_utf16().count());
+                    cursor = (
+                        0,
+                        cursor.1 + previous[cursor.0..].encode_utf16().count() as u64,
+                    );
                     processed = prefix.len();
                     at = 0;
                 }
                 let span = &hit.routed.matched.span;
                 advance(&window[at..span.start], &mut line, &mut column);
                 at = span.start;
-                let result = serialize_visited_match(window, &hit, plan, &mut cursor)
-                    .map_err(JsValue::from)
-                    .and_then(|value| {
-                        emit.call4(
-                            &JsValue::UNDEFINED,
-                            &value,
-                            &window[span.clone()].into(),
-                            &line.into(),
-                            &column.into(),
-                        )
-                    });
+                if line > MAX_SAFE_INTEGER || column > MAX_SAFE_INTEGER {
+                    error = Some(JsError::new("line or column overflow").into());
+                    return false;
+                }
+                let result = if output_json == Some(false) {
+                    Ok(JsValue::UNDEFINED)
+                } else {
+                    serialize_visited_match(window, &hit, plan, &mut cursor, cache.as_mut())
+                }
+                .map_err(JsValue::from)
+                .and_then(|value| {
+                    emit.call4(
+                        &JsValue::UNDEFINED,
+                        &value,
+                        &window[span.clone()].into(),
+                        &JsValue::from_f64(line as f64),
+                        &JsValue::from_f64(column as f64),
+                    )
+                });
                 match result {
                     Ok(response) => response.as_bool() != Some(false),
                     Err(failure) => {
@@ -104,11 +144,42 @@ impl SearchSession {
         if let Some(error) = error {
             return Err(error);
         }
-        advance(discarded, &mut self.line, &mut self.column);
-        self.offset = self
-            .offset
-            .checked_add(discarded.encode_utf16().count())
-            .ok_or_else(|| JsError::new("UTF-16 position overflow"))?;
+        // A raw window may retain context preceding its last emitted match.
+        if processed + at <= discarded.len() {
+            self.line = line;
+            self.column = column;
+            advance(
+                &discarded[processed + at..],
+                &mut self.line,
+                &mut self.column,
+            );
+        } else {
+            advance(discarded, &mut self.line, &mut self.column);
+        }
+        let (byte, units) = cursor;
+        self.offset = if processed + byte <= discarded.len() {
+            units + discarded[processed + byte..].encode_utf16().count() as u64
+        } else {
+            self.offset + discarded.encode_utf16().count() as u64
+        };
+        if self.offset > MAX_SAFE_INTEGER {
+            return Err(JsError::new("UTF-16 position overflow").into());
+        }
         Ok(serialize_progress(self.inner.progress())?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn absolute_lines_and_columns_exceed_the_wasm_address_space() {
+        let boundary = u64::from(u32::MAX);
+        let (mut line, mut column) = (boundary, boundary);
+        advance("😀길", &mut line, &mut column);
+        assert_eq!(column, boundary + 3);
+        advance("\r\n\n😀", &mut line, &mut column);
+        assert_eq!((line, column), (boundary + 2, 3));
     }
 }

@@ -92,6 +92,8 @@ try {
 
 `matcher.session(workspaceBytes, options)`는 입력 하나의 상태를 유지합니다. `session.push(text, eof, emit)`에 유니코드 문자 경계로 나눈 문자열을 전달합니다. 콜백은 절대 UTF-16 범위를 담은 일치, 표면형, 행, 열을 받습니다. `false`를 반환하면 검색이 중단됩니다. 마지막 호출에서 `eof`를 참으로 지정하고 반환된 검증 상태를 확인하세요. `session.pendingBytes`와 새 조각의 UTF-8 바이트 수 합이 입력 창을 초과하면 오류가 발생합니다. 사용 후 `session.free()`를 호출하세요.
 
+누적 UTF-16 위치와 행·열은 JavaScript의 안전한 정수 범위까지 지원합니다. 입력 창 초과나 콜백 예외로 종료된 세션은 다시 사용할 수 없습니다.
+
 Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트가 재탐색을 지원할 수 있습니다. 각 호출 직후 `session.takeReplayPrefix()`가 문자열을 반환하면 그 문자열과 이어지는 모든 입력을 저장하세요. 저장한 구간을 `session.scanReferences(text, eof)`에 차례로 전달한 뒤 같은 구간을 다시 `push`로 검색하세요.
 
 ## 외부 인덱스 후보 조회 [#candidate-plan]

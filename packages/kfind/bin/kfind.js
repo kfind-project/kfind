@@ -396,7 +396,7 @@ async function runSearch(command, outputWorker) {
     const before = matchCount;
     try {
       function visit(text, inputEncoding, eof = false) {
-        const progress = session.push(
+        const progress = session.pushOutput(
           text,
           eof,
           (match, surface, line, column) => {
@@ -414,6 +414,7 @@ async function runSearch(command, outputWorker) {
             outputWorker.emit(`${record}\n`);
             matchCount += 1;
           },
+          command.json,
         );
         outputWorker.flush();
         if (eof) reportProgress(progress, file);
