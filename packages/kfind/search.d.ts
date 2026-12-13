@@ -3,6 +3,8 @@ import type {
   SearchMatcher,
   SearchOptions,
   SearchQueryOptions,
+  SourceOptions,
+  SearchProgress,
 } from "./generated/kfind.js";
 
 export type {
@@ -34,3 +36,25 @@ export interface SearchEngine {
 }
 
 export declare function createKfind(): Promise<SearchEngine>;
+
+export declare function postgresSearch(
+  matcher: SearchMatcher,
+  fields: readonly string[],
+  bound?: number,
+  options?: Omit<SourceOptions, "limit" | "details">,
+): ReturnType<SearchMatcher["postgresPredicate"]> & {
+  page<Row extends object>(
+    rows: AsyncIterable<Row> | Iterable<Row>,
+    limit: number,
+    visit: (
+      row: Row,
+      hits: readonly { name: string; result: ScopedSearchResult }[],
+    ) => void | Promise<void>,
+    signal?: AbortSignal,
+  ): Promise<{
+    documents: number;
+    exhausted: boolean;
+    verification: ReadonlySet<SearchProgress["verification"]>;
+    presentationLimited: boolean;
+  }>;
+};
