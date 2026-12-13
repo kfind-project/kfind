@@ -192,34 +192,14 @@ impl Names {
         if version != SOURCE_FORMAT {
             return Err(user_error(SourceError("unsupported source index format")));
         }
-        validate_source(
-            db,
-            SourceIndexSpec {
-                name,
-                table: &table,
-                id: &id,
-                text: &text,
-            },
-        )?;
-        let count: i64 = db.query_row(
-            "SELECT count(*) FROM main.sqlite_schema
-             WHERE (type='trigger' AND tbl_name=?1 COLLATE NOCASE AND name IN (?2, ?3, ?4))
-                OR (type='view' AND name=?5)
-                OR (type='table' AND name=?6)",
-            params![
-                table,
-                self.insert,
-                self.update,
-                self.delete,
-                self.content,
-                self.fts
-            ],
-            |row| row.get(0),
-        )?;
-        if count != 5 {
-            return Err(user_error(SourceError("source index schema is incomplete")));
-        }
-        Ok(())
+        let spec = SourceIndexSpec {
+            name,
+            table: &table,
+            id: &id,
+            text: &text,
+        };
+        validate_source(db, spec)?;
+        super::schema::validate(db, &self.schema(spec))
     }
 
     fn command(&self, db: &Connection, command: &str, rank: Option<i64>) -> Result<()> {

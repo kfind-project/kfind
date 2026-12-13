@@ -155,6 +155,10 @@ atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 
 transaction에서 적용되며 rollback도 함께 적용된다. 인덱스 포맷은 사전·형태 규칙
 버전과 독립적이다. 원문과 인덱스의 일관성 검사는 `check_integrity`, 재구축은
 `rebuild`로 실행한다. Backfill은 transaction에서 원문을 삽입한다.
+두 인덱스의 `open`은 생성 시 정의한 테이블, FTS5 설정, view와 세 trigger의
+SQL 토큰을 검사한다. 공백, 주석과 따옴표 밖의 ASCII 대소문자는 구분하지 않는다.
+외부 마이그레이션 후에는 다시 열어야 한다. 정의가 바뀌면 원래 생성 정의를 복원하고
+쓰기 연결에서 `check_integrity`로 누락을 검사한다. 불일치가 있으면 `rebuild` 후 다시 검사한다.
 
 검색은 문서 ID 순서로 원문 전체를 검증한다. 호출자는 `SearchMode::Indexed`와
 `SearchMode::Scan`을 선택할 수 있다. 인덱스 계획이 전체 후보로 완화되면 직접
