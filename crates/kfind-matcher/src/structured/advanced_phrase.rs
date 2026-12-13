@@ -40,6 +40,23 @@ pub(super) enum Verification<'a> {
 }
 
 impl CompoundSearch {
+    pub(super) fn recovery_candidates(&self) -> crate::CandidatePlan<'_> {
+        if !self
+            .atoms
+            .iter()
+            .any(|slot| matches!(slot, AtomSlot::Own(AtomSearch::Standard)))
+        {
+            return crate::CandidatePlan::all();
+        }
+        self.matcher.candidate_plan_for(|index| {
+            let slot = match &self.atoms[index] {
+                AtomSlot::SameAs(first) => &self.atoms[*first],
+                slot => slot,
+            };
+            matches!(slot, AtomSlot::Own(AtomSearch::Standard))
+        })
+    }
+
     pub(super) fn skips_recovery(&self) -> bool {
         self.atoms.iter().all(|slot| match slot {
             AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.skips_recovery(),

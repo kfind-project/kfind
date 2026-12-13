@@ -27,6 +27,13 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    pub(super) fn recovery_candidates(&self) -> crate::CandidatePlan<'_> {
+        match &self.matcher {
+            AdvancedMatcher::Single(_) => crate::CandidatePlan::all(),
+            AdvancedMatcher::Compound(compound) => compound.recovery_candidates(),
+        }
+    }
+
     pub(super) fn skips_recovery(&self) -> bool {
         match &self.matcher {
             AdvancedMatcher::Single(matcher) => matcher.skips_recovery(),

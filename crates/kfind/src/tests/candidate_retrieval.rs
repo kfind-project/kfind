@@ -10,6 +10,51 @@ use kfind_data::{
 
 use super::component_resource;
 
+#[cfg(feature = "robust")]
+#[test]
+fn raw_fuzzy_keeps_only_required_standard_atoms() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    let options = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        fuzzy: true,
+        ..Default::default()
+    };
+    for (query, text, required) in [
+        ("lit:TAG n:안내소", "TAG 아낸소에서 기다렸다.", true),
+        (
+            "lit:TAG lit:TAG n:안내소",
+            "TAG TAG 아낸소에서 기다렸다.",
+            true,
+        ),
+        (
+            "(lit:TAG|lit:REF) n:안내소",
+            "REF 아낸소에서 기다렸다.",
+            true,
+        ),
+        ("(lit:TAG n:안내소|n:안내소)", "아낸소에서 기다렸다.", false),
+    ] {
+        let matcher = engine.compile(query, options).unwrap();
+        let result = matcher.search(text, raw);
+        assert!(result.matches.iter().any(|hit| hit.recovered), "{query}");
+        let plan = matcher.candidate_plan(raw);
+        assert!(plan.accepts(text.as_bytes()));
+        assert_eq!(plan.accepts("아낸소에서 기다렸다.".as_bytes()), !required);
+        let projected = SourceOptions {
+            scope: InputScope::Text,
+            ..raw
+        };
+        assert_eq!(
+            matcher.candidate_plan(projected).nodes(),
+            &[CandidateExpr::All]
+        );
+    }
+}
+
 #[test]
 fn public_candidate_plan_preserves_physical_and_projected_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
@@ -33,6 +78,14 @@ fn public_candidate_plan_preserves_physical_and_projected_matches() {
     }
 
     let source = "권한을 검**증**했다.";
+    let encoded = "권한을 &#44160;&#51613;했다.";
+    assert!(!physical.accepts(encoded.as_bytes()));
+    let text = SourceOptions {
+        scope: InputScope::Text,
+        ..raw
+    };
+    assert_eq!(matcher.search(encoded, text).matches.len(), 1);
+    assert!(matcher.candidate_plan(text).accepts(encoded.as_bytes()));
     assert!(!physical.accepts(source.as_bytes()));
     for scope in [InputScope::Auto, InputScope::Text, InputScope::Comments] {
         let options = SourceOptions {
