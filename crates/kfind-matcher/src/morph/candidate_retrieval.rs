@@ -71,6 +71,10 @@ impl MorphMatcher {
     /// Derives a plan from the same program links used to dispatch anchor hits.
     #[must_use]
     pub fn candidate_plan(&self) -> CandidatePlan<'_> {
+        self.candidate_plan_for(|_| true)
+    }
+
+    pub(crate) fn candidate_plan_for(&self, required: impl Fn(usize) -> bool) -> CandidatePlan<'_> {
         let mut builder = PlanBuilder::default();
         let all = builder.intern(CandidateExpr::All);
         let mut alternatives = vec![Vec::new(); self.plan.atoms.len()];
@@ -91,7 +95,14 @@ impl MorphMatcher {
         }
         let atoms = alternatives
             .into_iter()
-            .map(|choices| builder.combine(choices, false))
+            .enumerate()
+            .map(|(index, choices)| {
+                if required(index) {
+                    builder.combine(choices, false)
+                } else {
+                    all
+                }
+            })
             .collect::<Vec<_>>();
         let root = if let Some(graph) = &self.plan.graph {
             let mut paths = Vec::with_capacity(atoms.len());
