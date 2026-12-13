@@ -5,13 +5,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const [baseline, candidate, fixture, resources] = process.argv.slice(2).map(value => resolve(value));
-assert(resources, "usage: node recovery-throughput.mjs BASELINE CANDIDATE FIXTURE RESOURCES");
-const env = {
+assert(resources, "usage: node recovery-throughput.mjs BASELINE CANDIDATE FIXTURE RESOURCES [POLICY [CANDIDATE_RESOURCES]]");
+const environment = directory => ({
   ...process.env,
-  KFIND_FULL_POS_LEXICON: join(resources, "lexicon.bin"),
-  KFIND_ENRICHED_PREDICATES: join(resources, "predicates.enriched.tsv"),
-  KFIND_COMPONENT_RESOURCE: join(resources, "morphology-component-compact.kfc"),
-};
+  KFIND_FULL_POS_LEXICON: join(directory, "lexicon.bin"),
+  KFIND_ENRICHED_PREDICATES: join(directory, "predicates.enriched.tsv"),
+  KFIND_COMPONENT_RESOURCE: join(directory, "morphology-component-compact.kfc"),
+});
+const baselineEnv = environment(resources);
+const candidateEnv = process.argv[7] ? environment(resolve(process.argv[7])) : baselineEnv;
 const directory = mkdtempSync(join(tmpdir(), "kfind-recovery-third-"));
 const reportPath = join(directory, "report.json");
 const builds = [{ label: "baseline", binary: baseline, samples: [] },
@@ -28,7 +30,7 @@ try {
     for (const build of round % 2 ? builds.toReversed() : builds) {
       const run = spawnSync("/usr/bin/time", ["-lp", build.binary, "robustness", "full-pos",
         build.label === "candidate" ? process.argv[6] ?? "exploratory" : "exploratory",
-        fixture, reportPath], { env, encoding: "utf8" });
+        fixture, reportPath], { env: build.label === "candidate" ? candidateEnv : baselineEnv, encoding: "utf8" });
       assert.ifError(run.error);
       assert.equal(run.status, 0, run.stderr);
       const { fixture_sha256, initialization_seconds, evaluation_seconds, results } =

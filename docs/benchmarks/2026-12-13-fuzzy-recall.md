@@ -187,6 +187,28 @@ KSL에서 계획 앵커/프로그램은 50,308/69,094→50,478/69,264,
 (토큰당 중앙값 2.71→2.66 µs), 구문 검증 포함 시 10.0190/9.8892/10.2429→9.9965/9.8824/10.1052 ms다.
 후보 탐색과 형태 검증은 호출 수를 분리했다. 각 단계의 독립 CPU 시간은 측정하지 않았다.
 
+### 고정 릴리스 비교
+
+v2.0.0(`90f3e9eddd128d8988fc5d6e4c8312522baec91c`)와 후보를 같은 KSL 404행으로 비교했다.
+원문 전체 어절은 v2.0.0 Fuzzy에서 raw 109/0/202/93 · 100/53.96/70.10,
+지정사 4건 검토 후 111/0/202/91 · 100/54.95/70.93이다. 전체 반환은 131건이었다.
+새 정책의 처리량은 당시 릴리스 대비 +2.30%, p95는 +0.63%다.
+
+| 실행 | 초기화 ms | 건/s | p95 ms | peak RSS B | 컴파일 p95 ms |
+| --- | --- | --- | --- | --- | --- |
+| v2.0.0 | 64.08/63.12/64.43 | 7361/7222/7458 | 0.4952/0.4659/0.5286 | 69713920/69566464/69844992 | 0.4342/0.4289/0.4719 |
+| 후보 | 64.27/63.46/64.93 | 7530/7286/7591 | 0.4983/0.4614/0.5138 | 69746688/69648384/69910528 | 0.4218/0.4161/0.4677 |
+
+`npm pack @kfind/kfind@2.0.0`의 assets와 후보 자료의 사전과 보강 용언은 동일하다.
+성분 자료는 `cmp -l`에서 53번째 바이트인 패키지 버전만 다르다. v2.0.0 파일의
+SHA-256은 `fb094e7244de83f88f76c1fa9e58491866048bb9d91c1ec6e1663c5c1e5bf1e4`다.
+양쪽 로더가 상대 버전을 거절하므로 각 패키지의 헤더와 동일한 내용의 자료로 비교했다.
+아래 빌드 순서에서 과거 빌드 경로는 `target/release20`, 리소스는 그 아래 `data`다.
+
+```sh
+scripts/benchmark-run.sh run --name recall-release -- node docs/benchmarks/assets/recovery-throughput.mjs target/release20/release/morph-benchmark-runner target/release/morph-benchmark-runner target/trace/targets.jsonl target/release20/data high-recall target/resources
+```
+
 ### 대용량 Native CLI
 
 KAIST test 문장을 반복하고 MiB마다 `신발을 신팔을`을 넣었다. 단일 스레드 raw JSON,
