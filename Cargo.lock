@@ -758,6 +758,7 @@ dependencies = [
  "memchr",
  "proptest",
  "pulldown-cmark",
+ "unicase",
  "unicode-general-category",
  "unicode-normalization",
 ]

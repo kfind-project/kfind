@@ -7,8 +7,9 @@ mod advanced_phrase;
 mod comments;
 mod markdown;
 pub use markdown::{
-    ReferenceBlock, ReferenceCatalog, RootCodeFence, collect_reference_labels, delimited_html_end,
-    possible_reference_destination, reference_root_block, reference_root_checkpoint,
+    OwnedReferenceCatalog, ReferenceBlock, ReferenceCatalog, ReferenceLookup, RootCodeFence,
+    collect_reference_labels, delimited_html_end, possible_reference_destination,
+    reference_root_block, reference_root_checkpoint,
 };
 mod policy;
 mod program;

@@ -5,7 +5,7 @@
 
 pub mod expert;
 mod session;
-pub use session::SearchSession;
+pub use session::{SearchSession, SessionError};
 mod structured;
 pub use structured::{
     ScopedSearchResult, SearchCompileError, SearchEnumeration, SearchMatcher, SearchMode,

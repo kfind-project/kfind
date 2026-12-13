@@ -129,7 +129,7 @@ impl<'references> InputView<'references> {
     #[doc(hidden)]
     pub fn with_reference_catalog<'catalog>(
         self,
-        catalog: &'catalog markdown::ReferenceCatalog<'_>,
+        catalog: &'catalog dyn markdown::ReferenceLookup,
     ) -> InputView<'catalog>
     where
         'references: 'catalog,
