@@ -20,6 +20,7 @@ kfind-morph.workspace = true
 kfind-query.workspace = true
 memchr.workspace = true
 pulldown-cmark.workspace = true
+unicase = "2.10.0"
 unicode-general-category.workspace = true
 unicode-normalization.workspace = true
 

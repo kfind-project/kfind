@@ -432,6 +432,8 @@ try {
   concurrent.free();
 }
 
+require("./test-session-references.cjs")(engine);
+
 // A late reference resolves a split predicate. The definition inside the
 // fenced block must stay invisible, including when the fence spans chunks.
 const replayMatcher = engine.compileSearch("걷다", {});

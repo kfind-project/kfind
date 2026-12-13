@@ -1,14 +1,51 @@
 use kfind_matcher::structured::{
-    InputView, ReferenceCatalog, ReferenceScan, RootPresentation, SearchProgram,
-    reference_root_block,
+    InputView, OwnedReferenceCatalog, ReferenceScan, RootPresentation, SearchProgram,
+    collect_reference_labels, reference_root_block,
 };
 
 const PARSER_SPACE: usize = 16 * 1024 * 1024;
 
-enum References {
-    Unknown,
+/// A protocol error leaves the active phase unchanged. Resource and position
+/// errors stop enumeration and close the session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SessionError {
+    Closed,
+    ScanNotRequested,
+    ScanPending,
+    ReferenceWindow,
+    ReferenceParser,
+    InputWindow,
+    PositionOverflow,
+}
+
+impl SessionError {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Closed => "search session is closed",
+            Self::ScanNotRequested => "reference scan was not requested",
+            Self::ScanPending => "finish reference scan before replay",
+            Self::ReferenceWindow => "reference input window exceeds workspace",
+            Self::ReferenceParser => "reference parser exceeds workspace",
+            Self::InputWindow => "search input window exceeds workspace",
+            Self::PositionOverflow => "UTF-8 position overflow",
+        }
+    }
+}
+
+impl std::fmt::Display for SessionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message())
+    }
+}
+
+impl std::error::Error for SessionError {}
+
+enum Phase {
+    Reading(String),
     Collecting(String, ReferenceScan),
-    Known(String),
+    Replaying(Option<OwnedReferenceCatalog>),
+    Closed,
 }
 
 use crate::{
@@ -29,14 +66,15 @@ pub struct SearchSession {
     discard: usize,
     at: usize,
     probe: usize,
-    closed: bool,
     auto: bool,
-    references: References,
+    phase: Phase,
     presentation: RootPresentation,
 }
 
 impl SearchMatcher {
     /// Starts a session with a caller-supplied UTF-8 input window budget.
+    /// Feed at most workspace minus pending_bytes() bytes per push or scan.
+    /// Parser, reference index, verification and caller output are separate.
     #[must_use]
     pub fn session(&self, options: SourceOptions<'_>, workspace: usize) -> SearchSession {
         SearchSession {
@@ -55,9 +93,8 @@ impl SearchMatcher {
             discard: 0,
             at: 0,
             probe: 0,
-            closed: false,
             auto: options.scope == crate::InputScope::Auto,
-            references: References::Unknown,
+            phase: Phase::Reading(String::new()),
             presentation: RootPresentation::new(options.scope == crate::InputScope::Text),
         }
     }
@@ -67,35 +104,42 @@ impl SearchSession {
     /// Moves the unresolved prefix to a caller-owned replay store when
     /// document-wide reference resolution blocks incremental presentation.
     pub fn take_replay_prefix(&mut self) -> Option<String> {
-        if self.closed
-            || !matches!(self.references, References::Unknown)
-            || !self.view.has_root_markdown()
-            || self.pending_bytes() < PARSER_SPACE
+        if !self.view.has_root_markdown()
+            || self.pending_bytes() < self.workspace.div_ceil(2).clamp(1, PARSER_SPACE)
             || self
                 .view
                 .uses_raw_source(self.program.standard().plan().explicit_literal)
         {
             return None;
         }
+        let Phase::Reading(labels) = &mut self.phase else {
+            return None;
+        };
         self.source.drain(..self.discard);
         self.discard = 0;
         self.probe = 0;
-        self.references = References::Collecting(String::new(), ReferenceScan::default());
+        self.phase = Phase::Collecting(std::mem::take(labels), ReferenceScan::default());
         Some(std::mem::take(&mut self.source))
     }
 
     /// Scan the saved prefix and remaining input in order. After EOF, replay
     /// exactly these same decoded scalars through push.
     pub fn scan_references(&mut self, chunk: &str, eof: bool) -> Result<(), &'static str> {
-        let References::Collecting(labels, scan) = &mut self.references else {
-            return Err("reference scan was not requested");
-        };
-        if self.closed {
-            return Err("search session is closed");
+        self.try_scan_references(chunk, eof)
+            .map_err(SessionError::message)
+    }
+
+    /// Like `scan_references`, with typed protocol and resource errors.
+    pub fn try_scan_references(&mut self, chunk: &str, eof: bool) -> Result<(), SessionError> {
+        if matches!(self.phase, Phase::Closed) {
+            return Err(SessionError::Closed);
         }
+        let Phase::Collecting(labels, scan) = &mut self.phase else {
+            return Err(SessionError::ScanNotRequested);
+        };
         if chunk.len() > self.workspace - self.source.len() {
             self.stop();
-            return Err("reference input window exceeds workspace");
+            return Err(SessionError::ReferenceWindow);
         }
         self.source.push_str(chunk);
         if !eof && self.source.len() < self.probe {
@@ -107,11 +151,13 @@ impl SearchSession {
             })
         else {
             self.stop();
-            return Err("reference parser exceeds workspace");
+            return Err(SessionError::ReferenceParser);
         };
         self.source.drain(..consumed);
         if eof {
-            self.references = References::Known(std::mem::take(labels));
+            self.phase = Phase::Replaying(
+                (!labels.is_empty()).then(|| OwnedReferenceCatalog::new(std::mem::take(labels))),
+            );
             self.probe = 0;
         } else {
             self.probe = self.source.len().saturating_mul(2).min(self.workspace);
@@ -130,7 +176,7 @@ impl SearchSession {
     }
 
     fn stop(&mut self) {
-        self.closed = true;
+        self.phase = Phase::Closed;
         self.progress.enumeration = SearchEnumeration::Stopped;
     }
 
@@ -153,22 +199,41 @@ impl SearchSession {
         &mut self,
         chunk: &str,
         eof: bool,
-        mut emit: impl FnMut(u64, &str, &str, ProjectedMatch) -> bool,
+        emit: impl FnMut(u64, &str, &str, ProjectedMatch) -> bool,
     ) -> Result<&str, &'static str> {
-        if self.closed {
-            return Err("search session is closed");
+        self.feed(chunk, eof, emit).map_err(SessionError::message)
+    }
+
+    /// Like `push`, with typed protocol, resource and position errors.
+    pub fn try_push(
+        &mut self,
+        chunk: &str,
+        eof: bool,
+        mut emit: impl FnMut(u64, &str, ProjectedMatch) -> bool,
+    ) -> Result<&str, SessionError> {
+        self.feed(chunk, eof, |base, _, window, hit| emit(base, window, hit))
+    }
+
+    fn feed(
+        &mut self,
+        chunk: &str,
+        eof: bool,
+        mut emit: impl FnMut(u64, &str, &str, ProjectedMatch) -> bool,
+    ) -> Result<&str, SessionError> {
+        if matches!(self.phase, Phase::Closed) {
+            return Err(SessionError::Closed);
         }
-        if matches!(self.references, References::Collecting(..)) {
-            return Err("finish reference scan before replay");
+        if matches!(self.phase, Phase::Collecting(..)) {
+            return Err(SessionError::ScanPending);
         }
         if self.remaining == Some(0) {
             self.progress.enumeration = SearchEnumeration::Limited;
-            self.closed = true;
+            self.phase = Phase::Closed;
             return Ok("");
         }
         if chunk.len() > self.workspace - self.pending_bytes() {
             self.stop();
-            return Err("search input window exceeds workspace");
+            return Err(SessionError::InputWindow);
         }
         if self
             .offset
@@ -176,30 +241,29 @@ impl SearchSession {
             .is_none()
         {
             self.stop();
-            return Err("UTF-8 position overflow");
+            return Err(SessionError::PositionOverflow);
         }
         self.source.drain(..self.discard);
         self.discard = 0;
         self.source.push_str(chunk);
-        self.closed = eof;
         let raw = self
             .view
             .uses_raw_source(self.program.standard().plan().explicit_literal);
         if !eof && self.source.len() < self.probe && !(raw && chunk.contains('\n')) {
             return Ok("");
         }
-        let catalog;
-        let view = match &self.references {
-            References::Known(labels) if labels.is_empty() => {
-                self.view.without_reference_definitions()
+        let replay = matches!(self.phase, Phase::Replaying(_));
+        let final_catalog;
+        let (view, mut previous) = match &mut self.phase {
+            Phase::Replaying(None) => (self.view.without_reference_definitions(), None),
+            Phase::Replaying(Some(catalog)) => (self.view.with_reference_catalog(catalog), None),
+            Phase::Reading(labels) if eof && !labels.is_empty() => {
+                final_catalog = OwnedReferenceCatalog::new(std::mem::take(labels));
+                (self.view.with_reference_catalog(&final_catalog), None)
             }
-            References::Known(labels) => {
-                catalog = ReferenceCatalog::from_label_definitions(labels);
-                self.view.with_reference_catalog(&catalog)
-            }
-            _ => self.view,
+            Phase::Reading(labels) => (self.view, Some(labels)),
+            Phase::Closed | Phase::Collecting(..) => unreachable!(),
         };
-        let replay = matches!(self.references, References::Known(_));
         loop {
             let (prefix, source) = self.source.split_at(self.discard);
             let len = source.len();
@@ -261,6 +325,18 @@ impl SearchSession {
                 (end, end, end, view)
             };
             let window = &source[..end];
+            if !raw
+                && !eof
+                && self.view.has_root_markdown()
+                && let Some(labels) = previous.as_deref_mut()
+                && window.contains("]:")
+                && !collect_reference_labels(window, self.auto, PARSER_SPACE, labels, |s| {
+                    s.contains("]:")
+                })
+            {
+                self.stop();
+                return Err(SessionError::ReferenceParser);
+            }
             let view = view.with_preceding_line(!raw && self.offset != 0);
             let diagnostics = SearchDiagnostics::with_verification_starts(self.at..frontier);
             let mut next = frontier;
@@ -293,7 +369,6 @@ impl SearchSession {
                 },
             );
             self.progress.observe_verification(status, &diagnostics);
-            self.closed |= self.progress.enumeration != SearchEnumeration::Complete;
             self.at = next - discard;
             self.discard += discard;
             self.offset += discard as u64;
@@ -306,6 +381,9 @@ impl SearchSession {
                 break;
             }
         }
+        if eof || self.progress.enumeration != SearchEnumeration::Complete {
+            self.phase = Phase::Closed;
+        }
         Ok(&self.source[..self.discard])
     }
 }
@@ -313,6 +391,83 @@ impl SearchSession {
 #[cfg(test)]
 mod tests {
     use crate::{Engine, InputScope, SearchEnumeration, SearchQueryOptions, SourceOptions};
+
+    #[test]
+    fn discarded_definition_resolves_later_label() {
+        let matcher = Engine::with_component_resource(crate::tests::component_resource())
+            .unwrap()
+            .compile("권한", Default::default())
+            .unwrap();
+        for scope in [InputScope::Text, InputScope::Auto] {
+            let options = SourceOptions {
+                scope,
+                extension: "md",
+                details: true,
+                ..Default::default()
+            };
+            let prefix = "[권한]: /documentation\n\n일반적인 문서 내용입니다.\n\n";
+            let link = "[표시][권한]";
+            let expected = matcher.search(&format!("{prefix}{link}"), options);
+            let mut session = matcher.session(options, 131072);
+            let mut hits = vec![];
+            let mut collect = |base: u64, _: &str, mut hit: crate::ProjectedMatch| {
+                let offset = usize::try_from(base).unwrap();
+                let shift = |range: &mut std::ops::Range<usize>| {
+                    range.start += offset;
+                    range.end += offset;
+                };
+                shift(&mut hit.routed.matched.span);
+                for atom in &mut hit.routed.matched.atoms {
+                    shift(&mut atom.token);
+                    shift(&mut atom.core);
+                }
+                hits.push(hit);
+                true
+            };
+            let discarded = session.push(prefix, false, &mut collect).unwrap();
+            assert!(discarded.contains("[권한]"), "{scope:?} {discarded:?}");
+            session.push(link, true, collect).unwrap();
+            assert_eq!(hits, expected.matches, "{scope:?}");
+        }
+    }
+
+    #[test]
+    fn replay_protocol_and_exhaustion() {
+        use super::SessionError;
+        let matcher = Engine::new()
+            .unwrap()
+            .compile("v:걷다", Default::default())
+            .unwrap();
+        let mut session = matcher.session(
+            SourceOptions {
+                scope: InputScope::Text,
+                ..Default::default()
+            },
+            128 << 10,
+        );
+        assert_eq!(
+            session.try_scan_references("", false),
+            Err(SessionError::ScanNotRequested)
+        );
+        let unresolved = "[걸][id]었다.\n\n".repeat(4000);
+        session
+            .try_push(&unresolved, false, |_, _, _| panic!())
+            .unwrap();
+        assert_eq!(session.take_replay_prefix().unwrap(), unresolved);
+        assert_eq!(
+            session.try_push("", false, |_, _, _| panic!()),
+            Err(SessionError::ScanPending)
+        );
+        assert_eq!(
+            session.try_scan_references(&unresolved.repeat(2), false),
+            Err(SessionError::ReferenceWindow)
+        );
+        assert_eq!(session.progress().enumeration, SearchEnumeration::Stopped);
+        assert_eq!(
+            session.try_scan_references("", true),
+            Err(SessionError::Closed)
+        );
+    }
 
     #[test]
     fn long_line_preserves_phrase_starts_and_absolute_byte_positions() {

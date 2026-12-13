@@ -1,6 +1,8 @@
+use std::borrow::Cow;
 use std::cell::{Cell, OnceCell};
 use std::collections::BTreeSet;
 use std::ops::{ControlFlow, Range};
+use unicase::UniCase;
 
 use pulldown_cmark::{
     BrokenLink, CodeBlockKind, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd,
@@ -112,8 +114,48 @@ impl<'a> ReferenceCatalog<'a> {
     }
 }
 
-pub(super) trait ReferenceLookup: std::fmt::Debug {
+#[doc(hidden)]
+pub trait ReferenceLookup: std::fmt::Debug {
     fn resolves(&self, label: &str) -> bool;
+}
+
+/// Only label membership affects the projected display text. The block parser
+/// normalizes whitespace and chooses the first definition before indexing.
+#[doc(hidden)]
+pub struct OwnedReferenceCatalog {
+    definitions: String,
+    labels: std::sync::OnceLock<std::collections::HashSet<UniCase<Cow<'static, str>>>>,
+}
+
+impl std::fmt::Debug for OwnedReferenceCatalog {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OwnedReferenceCatalog")
+            .finish_non_exhaustive()
+    }
+}
+
+impl OwnedReferenceCatalog {
+    pub fn new(definitions: String) -> Self {
+        Self {
+            definitions,
+            labels: std::sync::OnceLock::new(),
+        }
+    }
+}
+
+impl ReferenceLookup for OwnedReferenceCatalog {
+    fn resolves(&self, label: &str) -> bool {
+        profile::record(Stage::CatalogLookup, label.len());
+        let labels = self.labels.get_or_init(|| {
+            profile::parser(Stage::CatalogParser, self.definitions.len());
+            Parser::new_ext(&self.definitions, OPTIONS)
+                .reference_definitions()
+                .iter()
+                .map(|(label, _)| UniCase::new(Cow::Owned(label.to_owned())))
+                .collect()
+        });
+        labels.contains(&UniCase::new(Cow::Borrowed(label)))
+    }
 }
 
 impl ReferenceLookup for ReferenceCatalog<'_> {
@@ -1090,6 +1132,41 @@ mod completion_tests {
         }
         assert!(catalog.resolves("한글 K"));
         assert!(catalog.resolves("STRASSE"));
+    }
+
+    #[test]
+    fn owned_catalog_matches_document_parser() {
+        use super::ReferenceLookup;
+        let source = "[Straße  한글]: /first\n[STRASSE\t한글]: /second\n[한글 K]: /third\n\n```\n[hidden]: /hidden\n```\n";
+        let parser = super::Parser::new_ext(source, super::OPTIONS);
+        let oracle = parser.reference_definitions();
+        assert_eq!(oracle.get("strasse 한글").unwrap().dest.as_ref(), "/first");
+        let mut labels = String::new();
+        assert!(collect_reference_labels(
+            source,
+            false,
+            DEFAULT_PARSER_WORKSPACE,
+            &mut labels,
+            |_| true
+        ));
+        let catalog = super::OwnedReferenceCatalog::new(labels);
+        assert!(catalog.labels.get().is_none());
+        for label in [
+            "Straße 한글",
+            "STRASSE 한글",
+            "한글 k",
+            "한글 K",
+            "한글  k",
+            "hidden",
+            "missing",
+        ] {
+            assert_eq!(
+                catalog.resolves(label),
+                oracle.get(label).is_some(),
+                "{label}"
+            );
+        }
+        assert_eq!(catalog.labels.get().unwrap().len(), 2);
     }
 
     #[test]
