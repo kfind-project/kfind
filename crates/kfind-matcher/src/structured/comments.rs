@@ -247,6 +247,7 @@ pub(super) fn visit<B>(
     complete_source: bool,
     line_local: bool,
     workspace: Option<(usize, &crate::SearchDiagnostics)>,
+    anchors: Option<markdown::ProjectionAnchors>,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if complete_source
@@ -264,6 +265,7 @@ pub(super) fn visit<B>(
                 true,
                 line_local,
                 workspace,
+                anchors,
                 |mut region| {
                     region.shift_source(range.start);
                     visit(region)
@@ -278,6 +280,7 @@ pub(super) fn visit<B>(
         complete_source,
         line_local,
         workspace,
+        anchors,
         visit,
     )
 }
@@ -288,9 +291,10 @@ fn visit_regions<B>(
     complete_source: bool,
     line_local: bool,
     workspace: Option<(usize, &crate::SearchDiagnostics)>,
+    anchors: Option<markdown::ProjectionAnchors>,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let mut region = CommentRegion::new(source, format, line_local, workspace);
+    let mut region = CommentRegion::new(source, format, line_local, workspace, anchors);
     let mut previous = None;
     let mut lexer = Comments::new(source, format);
     while let Some(comment) = lexer.next() {
@@ -432,6 +436,7 @@ struct CommentRegion<'a, 'limits> {
     markdown_enabled: bool,
     line_local: bool,
     workspace: Option<(usize, &'limits crate::SearchDiagnostics)>,
+    anchors: Option<markdown::ProjectionAnchors>,
     reserved: usize,
     exhausted: bool,
 }
@@ -442,6 +447,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
         format: InputFormat,
         line_local: bool,
         workspace: Option<(usize, &'limits crate::SearchDiagnostics)>,
+        anchors: Option<markdown::ProjectionAnchors>,
     ) -> Self {
         Self {
             builder: RegionBuilder::new(source),
@@ -450,6 +456,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
             markdown_enabled: format != InputFormat::SqlComments,
             line_local,
             workspace,
+            anchors,
             reserved: 0,
             exhausted: false,
         }
@@ -518,7 +525,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
                     false,
                     workspace,
                     None,
-                    None,
+                    self.anchors,
                     &mut |region| visit(body.compose(region)),
                 )
             })
