@@ -1,5 +1,6 @@
 """Project KoLLA consensus spellings into original and corrected sentence searches."""
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -63,6 +64,10 @@ TARGETS = """1185 1 계속 adv:계속 갑자기
 def main(corpus, m2, variant):
     sentences, corrections, _ = read_consensus(m2)
     seen = {canonical(text) for split in DIGESTS for text in source_rows(corpus, split)[1].values()}
+    for manifest in Path(__file__).parent.glob("kolla-*.tsv"):
+        with manifest.open(encoding="utf-8") as stream:
+            for row in csv.DictReader(stream, delimiter="\t"):
+                seen.add(canonical(sentences[int(row["record"]) - 1]))
     for line in TARGETS.splitlines():
         record, token, correction, tagged, negative = line.split()
         text = sentences[int(record) - 1]

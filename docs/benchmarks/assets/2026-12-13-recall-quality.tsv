@@ -1,0 +1,329 @@
+자료	정책	검토	평가	구분	TP	FP	TN	FN	P(%)	R(%)	F1(%)
+original	off	4	표적 어절	raw	2	0	202	200	100.00	0.99	1.96
+original	off	4	표적 어절	contract	4	0	202	198	100.00	1.98	3.88
+original	off	4	문서	raw	16	0	202	186	100.00	7.92	14.68
+original	off	4	문서	contract	16	0	202	186	100.00	7.92	14.68
+original	off	4	표적 겹침	raw	10	0	202	192	100.00	4.95	9.43
+original	off	4	표적 겹침	contract	10	0	202	192	100.00	4.95	9.43
+original	off	4	전체 범위	raw	2	18	202	200	10.00	0.99	1.80
+original	off	4	전체 범위	contract	4	16	202	198	20.00	1.98	3.60
+original	exploratory	4	표적 어절	raw	112	0	202	90	100.00	55.45	71.34
+original	exploratory	4	표적 어절	contract	114	0	202	88	100.00	56.44	72.15
+original	exploratory	4	문서	raw	121	0	202	81	100.00	59.90	74.92
+original	exploratory	4	문서	contract	121	0	202	81	100.00	59.90	74.92
+original	exploratory	4	표적 겹침	raw	118	0	202	84	100.00	58.42	73.75
+original	exploratory	4	표적 겹침	contract	118	0	202	84	100.00	58.42	73.75
+original	exploratory	4	전체 범위	raw	112	22	202	90	83.58	55.45	66.67
+original	exploratory	4	전체 범위	contract	114	20	202	88	85.07	56.44	67.86
+original	high-recall	4	표적 어절	raw	118	0	202	84	100.00	58.42	73.75
+original	high-recall	4	표적 어절	contract	120	0	202	82	100.00	59.41	74.53
+original	high-recall	4	문서	raw	127	0	202	75	100.00	62.87	77.20
+original	high-recall	4	문서	contract	127	0	202	75	100.00	62.87	77.20
+original	high-recall	4	표적 겹침	raw	124	0	202	78	100.00	61.39	76.07
+original	high-recall	4	표적 겹침	contract	124	0	202	78	100.00	61.39	76.07
+original	high-recall	4	전체 범위	raw	118	22	202	84	84.29	58.42	69.01
+original	high-recall	4	전체 범위	contract	120	20	202	82	85.71	59.41	70.18
+original	regular-precise	4	표적 어절	raw	112	0	202	90	100.00	55.45	71.34
+original	regular-precise	4	표적 어절	contract	114	0	202	88	100.00	56.44	72.15
+original	regular-precise	4	문서	raw	121	0	202	81	100.00	59.90	74.92
+original	regular-precise	4	문서	contract	121	0	202	81	100.00	59.90	74.92
+original	regular-precise	4	표적 겹침	raw	118	0	202	84	100.00	58.42	73.75
+original	regular-precise	4	표적 겹침	contract	118	0	202	84	100.00	58.42	73.75
+original	regular-precise	4	전체 범위	raw	112	22	202	90	83.58	55.45	66.67
+original	regular-precise	4	전체 범위	contract	114	20	202	88	85.07	56.44	67.86
+original	precise	4	표적 어절	raw	118	0	202	84	100.00	58.42	73.75
+original	precise	4	표적 어절	contract	120	0	202	82	100.00	59.41	74.53
+original	precise	4	문서	raw	127	0	202	75	100.00	62.87	77.20
+original	precise	4	문서	contract	127	0	202	75	100.00	62.87	77.20
+original	precise	4	표적 겹침	raw	124	0	202	78	100.00	61.39	76.07
+original	precise	4	표적 겹침	contract	124	0	202	78	100.00	61.39	76.07
+original	precise	4	전체 범위	raw	118	22	202	84	84.29	58.42	69.01
+original	precise	4	전체 범위	contract	120	20	202	82	85.71	59.41	70.18
+corrected	off	4	표적 어절	raw	195	0	202	7	100.00	96.53	98.24
+corrected	off	4	표적 어절	contract	199	0	202	3	100.00	98.51	99.25
+corrected	off	4	문서	raw	200	0	202	2	100.00	99.01	99.50
+corrected	off	4	문서	contract	200	0	202	2	100.00	99.01	99.50
+corrected	off	4	표적 겹침	raw	200	0	202	2	100.00	99.01	99.50
+corrected	off	4	표적 겹침	contract	200	0	202	2	100.00	99.01	99.50
+corrected	off	4	전체 범위	raw	195	15	202	7	92.86	96.53	94.66
+corrected	off	4	전체 범위	contract	199	11	202	3	94.76	98.51	96.60
+corrected	exploratory	4	표적 어절	raw	196	0	202	6	100.00	97.03	98.49
+corrected	exploratory	4	표적 어절	contract	200	0	202	2	100.00	99.01	99.50
+corrected	exploratory	4	문서	raw	201	0	202	1	100.00	99.50	99.75
+corrected	exploratory	4	문서	contract	201	0	202	1	100.00	99.50	99.75
+corrected	exploratory	4	표적 겹침	raw	201	0	202	1	100.00	99.50	99.75
+corrected	exploratory	4	표적 겹침	contract	201	0	202	1	100.00	99.50	99.75
+corrected	exploratory	4	전체 범위	raw	196	15	202	6	92.89	97.03	94.92
+corrected	exploratory	4	전체 범위	contract	200	11	202	2	94.79	99.01	96.85
+corrected	high-recall	4	표적 어절	raw	196	0	202	6	100.00	97.03	98.49
+corrected	high-recall	4	표적 어절	contract	200	0	202	2	100.00	99.01	99.50
+corrected	high-recall	4	문서	raw	201	0	202	1	100.00	99.50	99.75
+corrected	high-recall	4	문서	contract	201	0	202	1	100.00	99.50	99.75
+corrected	high-recall	4	표적 겹침	raw	201	0	202	1	100.00	99.50	99.75
+corrected	high-recall	4	표적 겹침	contract	201	0	202	1	100.00	99.50	99.75
+corrected	high-recall	4	전체 범위	raw	196	15	202	6	92.89	97.03	94.92
+corrected	high-recall	4	전체 범위	contract	200	11	202	2	94.79	99.01	96.85
+reserve-original	off	0	표적 어절	raw	1	1	46	46	50.00	2.13	4.08
+reserve-original	off	0	표적 어절	contract	1	1	46	46	50.00	2.13	4.08
+reserve-original	off	0	문서	raw	3	1	46	44	75.00	6.38	11.76
+reserve-original	off	0	문서	contract	3	1	46	44	75.00	6.38	11.76
+reserve-original	off	0	표적 겹침	raw	1	1	46	46	50.00	2.13	4.08
+reserve-original	off	0	표적 겹침	contract	1	1	46	46	50.00	2.13	4.08
+reserve-original	off	0	전체 범위	raw	1	4	46	46	20.00	2.13	3.85
+reserve-original	off	0	전체 범위	contract	1	4	46	46	20.00	2.13	3.85
+reserve-original	exploratory	0	표적 어절	raw	29	2	45	18	93.55	61.70	74.36
+reserve-original	exploratory	0	표적 어절	contract	29	2	45	18	93.55	61.70	74.36
+reserve-original	exploratory	0	문서	raw	31	2	45	16	93.94	65.96	77.50
+reserve-original	exploratory	0	문서	contract	31	2	45	16	93.94	65.96	77.50
+reserve-original	exploratory	0	표적 겹침	raw	29	2	45	18	93.55	61.70	74.36
+reserve-original	exploratory	0	표적 겹침	contract	29	2	45	18	93.55	61.70	74.36
+reserve-original	exploratory	0	전체 범위	raw	29	5	45	18	85.29	61.70	71.60
+reserve-original	exploratory	0	전체 범위	contract	29	5	45	18	85.29	61.70	71.60
+reserve-original	high-recall	0	표적 어절	raw	31	2	45	16	93.94	65.96	77.50
+reserve-original	high-recall	0	표적 어절	contract	31	2	45	16	93.94	65.96	77.50
+reserve-original	high-recall	0	문서	raw	33	2	45	14	94.29	70.21	80.49
+reserve-original	high-recall	0	문서	contract	33	2	45	14	94.29	70.21	80.49
+reserve-original	high-recall	0	표적 겹침	raw	31	2	45	16	93.94	65.96	77.50
+reserve-original	high-recall	0	표적 겹침	contract	31	2	45	16	93.94	65.96	77.50
+reserve-original	high-recall	0	전체 범위	raw	31	5	45	16	86.11	65.96	74.70
+reserve-original	high-recall	0	전체 범위	contract	31	5	45	16	86.11	65.96	74.70
+reserve-corrected	off	0	표적 어절	raw	46	1	46	1	97.87	97.87	97.87
+reserve-corrected	off	0	표적 어절	contract	46	1	46	1	97.87	97.87	97.87
+reserve-corrected	off	0	문서	raw	47	1	46	0	97.92	100.00	98.95
+reserve-corrected	off	0	문서	contract	47	1	46	0	97.92	100.00	98.95
+reserve-corrected	off	0	표적 겹침	raw	47	1	46	0	97.92	100.00	98.95
+reserve-corrected	off	0	표적 겹침	contract	47	1	46	0	97.92	100.00	98.95
+reserve-corrected	off	0	전체 범위	raw	46	5	46	1	90.20	97.87	93.88
+reserve-corrected	off	0	전체 범위	contract	46	5	46	1	90.20	97.87	93.88
+reserve-corrected	exploratory	0	표적 어절	raw	46	2	45	1	95.83	97.87	96.84
+reserve-corrected	exploratory	0	표적 어절	contract	46	2	45	1	95.83	97.87	96.84
+reserve-corrected	exploratory	0	문서	raw	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	exploratory	0	문서	contract	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	exploratory	0	표적 겹침	raw	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	exploratory	0	표적 겹침	contract	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	exploratory	0	전체 범위	raw	46	6	45	1	88.46	97.87	92.93
+reserve-corrected	exploratory	0	전체 범위	contract	46	6	45	1	88.46	97.87	92.93
+reserve-corrected	high-recall	0	표적 어절	raw	46	2	45	1	95.83	97.87	96.84
+reserve-corrected	high-recall	0	표적 어절	contract	46	2	45	1	95.83	97.87	96.84
+reserve-corrected	high-recall	0	문서	raw	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	high-recall	0	문서	contract	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	high-recall	0	표적 겹침	raw	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	high-recall	0	표적 겹침	contract	47	2	45	0	95.92	100.00	97.92
+reserve-corrected	high-recall	0	전체 범위	raw	46	6	45	1	88.46	97.87	92.93
+reserve-corrected	high-recall	0	전체 범위	contract	46	6	45	1	88.46	97.87	92.93
+ind	off	0	표적 어절	raw	15	0	0	2595	100.00	0.57	1.14
+ind	off	0	표적 어절	contract	15	0	0	2595	100.00	0.57	1.14
+ind	off	0	문서	raw	501	0	0	2109	100.00	19.20	32.21
+ind	off	0	문서	contract	501	0	0	2109	100.00	19.20	32.21
+ind	off	0	표적 겹침	raw	501	0	0	2109	100.00	19.20	32.21
+ind	off	0	표적 겹침	contract	501	0	0	2109	100.00	19.20	32.21
+ind	off	0	전체 범위	raw	15	486	0	2595	2.99	0.57	0.96
+ind	off	0	전체 범위	contract	15	486	0	2595	2.99	0.57	0.96
+ind	exploratory	0	표적 어절	raw	2218	0	0	392	100.00	84.98	91.88
+ind	exploratory	0	표적 어절	contract	2218	0	0	392	100.00	84.98	91.88
+ind	exploratory	0	문서	raw	2336	0	0	274	100.00	89.50	94.46
+ind	exploratory	0	문서	contract	2336	0	0	274	100.00	89.50	94.46
+ind	exploratory	0	표적 겹침	raw	2336	0	0	274	100.00	89.50	94.46
+ind	exploratory	0	표적 겹침	contract	2336	0	0	274	100.00	89.50	94.46
+ind	exploratory	0	전체 범위	raw	2218	488	0	392	81.97	84.98	83.45
+ind	exploratory	0	전체 범위	contract	2218	488	0	392	81.97	84.98	83.45
+ind	high-recall	0	표적 어절	raw	2219	0	0	391	100.00	85.02	91.90
+ind	high-recall	0	표적 어절	contract	2219	0	0	391	100.00	85.02	91.90
+ind	high-recall	0	문서	raw	2337	0	0	273	100.00	89.54	94.48
+ind	high-recall	0	문서	contract	2337	0	0	273	100.00	89.54	94.48
+ind	high-recall	0	표적 겹침	raw	2337	0	0	273	100.00	89.54	94.48
+ind	high-recall	0	표적 겹침	contract	2337	0	0	273	100.00	89.54	94.48
+ind	high-recall	0	전체 범위	raw	2219	488	0	391	81.97	85.02	83.47
+ind	high-recall	0	전체 범위	contract	2219	488	0	391	81.97	85.02	83.47
+ksl-train	off	0	표적 어절	raw	0	0	5	17	—	0.00	0.00
+ksl-train	off	0	표적 어절	contract	0	0	5	17	—	0.00	0.00
+ksl-train	off	0	문서	raw	4	0	5	13	100.00	23.53	38.10
+ksl-train	off	0	문서	contract	4	0	5	13	100.00	23.53	38.10
+ksl-train	off	0	표적 겹침	raw	0	0	5	17	—	0.00	0.00
+ksl-train	off	0	표적 겹침	contract	0	0	5	17	—	0.00	0.00
+ksl-train	off	0	전체 범위	raw	0	5	5	17	0.00	0.00	0.00
+ksl-train	off	0	전체 범위	contract	0	5	5	17	0.00	0.00	0.00
+ksl-train	exploratory	0	표적 어절	raw	10	0	5	7	100.00	58.82	74.07
+ksl-train	exploratory	0	표적 어절	contract	10	0	5	7	100.00	58.82	74.07
+ksl-train	exploratory	0	문서	raw	12	0	5	5	100.00	70.59	82.76
+ksl-train	exploratory	0	문서	contract	12	0	5	5	100.00	70.59	82.76
+ksl-train	exploratory	0	표적 겹침	raw	10	0	5	7	100.00	58.82	74.07
+ksl-train	exploratory	0	표적 겹침	contract	10	0	5	7	100.00	58.82	74.07
+ksl-train	exploratory	0	전체 범위	raw	10	6	5	7	62.50	58.82	60.61
+ksl-train	exploratory	0	전체 범위	contract	10	6	5	7	62.50	58.82	60.61
+ksl-train	high-recall	0	표적 어절	raw	10	0	5	7	100.00	58.82	74.07
+ksl-train	high-recall	0	표적 어절	contract	10	0	5	7	100.00	58.82	74.07
+ksl-train	high-recall	0	문서	raw	12	0	5	5	100.00	70.59	82.76
+ksl-train	high-recall	0	문서	contract	12	0	5	5	100.00	70.59	82.76
+ksl-train	high-recall	0	표적 겹침	raw	10	0	5	7	100.00	58.82	74.07
+ksl-train	high-recall	0	표적 겹침	contract	10	0	5	7	100.00	58.82	74.07
+ksl-train	high-recall	0	전체 범위	raw	10	6	5	7	62.50	58.82	60.61
+ksl-train	high-recall	0	전체 범위	contract	10	6	5	7	62.50	58.82	60.61
+ksl-dev	off	0	표적 어절	raw	0	0	5	15	—	0.00	0.00
+ksl-dev	off	0	표적 어절	contract	0	0	5	15	—	0.00	0.00
+ksl-dev	off	0	문서	raw	1	0	5	14	100.00	6.67	12.50
+ksl-dev	off	0	문서	contract	1	0	5	14	100.00	6.67	12.50
+ksl-dev	off	0	표적 겹침	raw	1	0	5	14	100.00	6.67	12.50
+ksl-dev	off	0	표적 겹침	contract	1	0	5	14	100.00	6.67	12.50
+ksl-dev	off	0	전체 범위	raw	0	1	5	15	0.00	0.00	0.00
+ksl-dev	off	0	전체 범위	contract	0	1	5	15	0.00	0.00	0.00
+ksl-dev	exploratory	0	표적 어절	raw	6	0	5	9	100.00	40.00	57.14
+ksl-dev	exploratory	0	표적 어절	contract	6	0	5	9	100.00	40.00	57.14
+ksl-dev	exploratory	0	문서	raw	7	0	5	8	100.00	46.67	63.64
+ksl-dev	exploratory	0	문서	contract	7	0	5	8	100.00	46.67	63.64
+ksl-dev	exploratory	0	표적 겹침	raw	7	0	5	8	100.00	46.67	63.64
+ksl-dev	exploratory	0	표적 겹침	contract	7	0	5	8	100.00	46.67	63.64
+ksl-dev	exploratory	0	전체 범위	raw	6	1	5	9	85.71	40.00	54.55
+ksl-dev	exploratory	0	전체 범위	contract	6	1	5	9	85.71	40.00	54.55
+ksl-dev	high-recall	0	표적 어절	raw	6	0	5	9	100.00	40.00	57.14
+ksl-dev	high-recall	0	표적 어절	contract	6	0	5	9	100.00	40.00	57.14
+ksl-dev	high-recall	0	문서	raw	7	0	5	8	100.00	46.67	63.64
+ksl-dev	high-recall	0	문서	contract	7	0	5	8	100.00	46.67	63.64
+ksl-dev	high-recall	0	표적 겹침	raw	7	0	5	8	100.00	46.67	63.64
+ksl-dev	high-recall	0	표적 겹침	contract	7	0	5	8	100.00	46.67	63.64
+ksl-dev	high-recall	0	전체 범위	raw	6	1	5	9	85.71	40.00	54.55
+ksl-dev	high-recall	0	전체 범위	contract	6	1	5	9	85.71	40.00	54.55
+ksl-reserve	off	0	표적 어절	raw	0	0	8	25	—	0.00	0.00
+ksl-reserve	off	0	표적 어절	contract	0	0	8	25	—	0.00	0.00
+ksl-reserve	off	0	문서	raw	4	0	8	21	100.00	16.00	27.59
+ksl-reserve	off	0	문서	contract	4	0	8	21	100.00	16.00	27.59
+ksl-reserve	off	0	표적 겹침	raw	3	0	8	22	100.00	12.00	21.43
+ksl-reserve	off	0	표적 겹침	contract	3	0	8	22	100.00	12.00	21.43
+ksl-reserve	off	0	전체 범위	raw	0	4	8	25	0.00	0.00	0.00
+ksl-reserve	off	0	전체 범위	contract	0	4	8	25	0.00	0.00	0.00
+ksl-reserve	exploratory	0	표적 어절	raw	14	0	8	11	100.00	56.00	71.79
+ksl-reserve	exploratory	0	표적 어절	contract	14	0	8	11	100.00	56.00	71.79
+ksl-reserve	exploratory	0	문서	raw	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	exploratory	0	문서	contract	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	exploratory	0	표적 겹침	raw	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	exploratory	0	표적 겹침	contract	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	exploratory	0	전체 범위	raw	14	5	8	11	73.68	56.00	63.64
+ksl-reserve	exploratory	0	전체 범위	contract	14	5	8	11	73.68	56.00	63.64
+ksl-reserve	high-recall	0	표적 어절	raw	14	0	8	11	100.00	56.00	71.79
+ksl-reserve	high-recall	0	표적 어절	contract	14	0	8	11	100.00	56.00	71.79
+ksl-reserve	high-recall	0	문서	raw	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	high-recall	0	문서	contract	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	high-recall	0	표적 겹침	raw	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	high-recall	0	표적 겹침	contract	16	0	8	9	100.00	64.00	78.05
+ksl-reserve	high-recall	0	전체 범위	raw	14	5	8	11	73.68	56.00	63.64
+ksl-reserve	high-recall	0	전체 범위	contract	14	5	8	11	73.68	56.00	63.64
+jamo	off	0	표적 어절	raw	0	0	5	5	—	0.00	0.00
+jamo	off	0	표적 어절	contract	0	0	5	5	—	0.00	0.00
+jamo	off	0	문서	raw	5	0	5	0	100.00	100.00	100.00
+jamo	off	0	문서	contract	5	0	5	0	100.00	100.00	100.00
+jamo	off	0	표적 겹침	raw	5	0	5	0	100.00	100.00	100.00
+jamo	off	0	표적 겹침	contract	5	0	5	0	100.00	100.00	100.00
+jamo	off	0	전체 범위	raw	0	6	5	5	0.00	0.00	0.00
+jamo	off	0	전체 범위	contract	0	6	5	5	0.00	0.00	0.00
+jamo	exploratory	0	표적 어절	raw	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	표적 어절	contract	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	문서	raw	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	문서	contract	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	표적 겹침	raw	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	표적 겹침	contract	5	0	5	0	100.00	100.00	100.00
+jamo	exploratory	0	전체 범위	raw	5	6	5	0	45.45	100.00	62.50
+jamo	exploratory	0	전체 범위	contract	5	6	5	0	45.45	100.00	62.50
+jamo	high-recall	0	표적 어절	raw	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	표적 어절	contract	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	문서	raw	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	문서	contract	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	표적 겹침	raw	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	표적 겹침	contract	5	0	5	0	100.00	100.00	100.00
+jamo	high-recall	0	전체 범위	raw	5	6	5	0	45.45	100.00	62.50
+jamo	high-recall	0	전체 범위	contract	5	6	5	0	45.45	100.00	62.50
+pilot	off	0	표적 어절	raw	0	0	0	32	—	0.00	0.00
+pilot	off	0	표적 어절	contract	0	0	0	32	—	0.00	0.00
+pilot	off	0	문서	raw	3	0	0	29	100.00	9.38	17.14
+pilot	off	0	문서	contract	3	0	0	29	100.00	9.38	17.14
+pilot	off	0	표적 겹침	raw	0	0	0	32	—	0.00	0.00
+pilot	off	0	표적 겹침	contract	0	0	0	32	—	0.00	0.00
+pilot	off	0	전체 범위	raw	0	3	0	32	0.00	0.00	0.00
+pilot	off	0	전체 범위	contract	0	3	0	32	0.00	0.00	0.00
+pilot	exploratory	0	표적 어절	raw	19	0	0	13	100.00	59.38	74.51
+pilot	exploratory	0	표적 어절	contract	19	0	0	13	100.00	59.38	74.51
+pilot	exploratory	0	문서	raw	22	0	0	10	100.00	68.75	81.48
+pilot	exploratory	0	문서	contract	22	0	0	10	100.00	68.75	81.48
+pilot	exploratory	0	표적 겹침	raw	19	0	0	13	100.00	59.38	74.51
+pilot	exploratory	0	표적 겹침	contract	19	0	0	13	100.00	59.38	74.51
+pilot	exploratory	0	전체 범위	raw	19	3	0	13	86.36	59.38	70.37
+pilot	exploratory	0	전체 범위	contract	19	3	0	13	86.36	59.38	70.37
+pilot	high-recall	0	표적 어절	raw	19	0	0	13	100.00	59.38	74.51
+pilot	high-recall	0	표적 어절	contract	19	0	0	13	100.00	59.38	74.51
+pilot	high-recall	0	문서	raw	22	0	0	10	100.00	68.75	81.48
+pilot	high-recall	0	문서	contract	22	0	0	10	100.00	68.75	81.48
+pilot	high-recall	0	표적 겹침	raw	19	0	0	13	100.00	59.38	74.51
+pilot	high-recall	0	표적 겹침	contract	19	0	0	13	100.00	59.38	74.51
+pilot	high-recall	0	전체 범위	raw	19	3	0	13	86.36	59.38	70.37
+pilot	high-recall	0	전체 범위	contract	19	3	0	13	86.36	59.38	70.37
+canonical	off	3	표적 어절	raw	409	0	500	91	100.00	81.80	89.99
+canonical	off	3	표적 어절	contract	407	0	501	90	100.00	81.89	90.04
+canonical	off	3	문서	raw	496	0	500	4	100.00	99.20	99.60
+canonical	off	3	문서	contract	494	0	501	3	100.00	99.40	99.70
+canonical	off	3	표적 겹침	raw	496	0	500	4	100.00	99.20	99.60
+canonical	off	3	표적 겹침	contract	494	0	501	3	100.00	99.40	99.70
+canonical	off	3	전체 범위	raw	409	107	500	91	79.26	81.80	80.51
+canonical	off	3	전체 범위	contract	407	107	501	90	79.18	81.89	80.51
+canonical	exploratory	3	표적 어절	raw	410	1	499	90	99.76	82.00	90.01
+canonical	exploratory	3	표적 어절	contract	408	1	500	89	99.76	82.09	90.07
+canonical	exploratory	3	문서	raw	497	1	499	3	99.80	99.40	99.60
+canonical	exploratory	3	문서	contract	495	1	500	2	99.80	99.60	99.70
+canonical	exploratory	3	표적 겹침	raw	497	1	499	3	99.80	99.40	99.60
+canonical	exploratory	3	표적 겹침	contract	495	1	500	2	99.80	99.60	99.70
+canonical	exploratory	3	전체 범위	raw	410	113	499	90	78.39	82.00	80.16
+canonical	exploratory	3	전체 범위	contract	408	113	500	89	78.31	82.09	80.16
+canonical	high-recall	3	표적 어절	raw	410	1	499	90	99.76	82.00	90.01
+canonical	high-recall	3	표적 어절	contract	408	1	500	89	99.76	82.09	90.07
+canonical	high-recall	3	문서	raw	497	1	499	3	99.80	99.40	99.60
+canonical	high-recall	3	문서	contract	495	1	500	2	99.80	99.60	99.70
+canonical	high-recall	3	표적 겹침	raw	497	1	499	3	99.80	99.40	99.60
+canonical	high-recall	3	표적 겹침	contract	495	1	500	2	99.80	99.60	99.70
+canonical	high-recall	3	전체 범위	raw	410	113	499	90	78.39	82.00	80.16
+canonical	high-recall	3	전체 범위	contract	408	113	500	89	78.31	82.09	80.16
+robust	off	0	표적 어절	raw	134	0	250	116	100.00	53.60	69.79
+robust	off	0	표적 어절	contract	134	0	250	116	100.00	53.60	69.79
+robust	off	0	문서	raw	206	0	250	44	100.00	82.40	90.35
+robust	off	0	문서	contract	206	0	250	44	100.00	82.40	90.35
+robust	off	0	표적 겹침	raw	199	0	250	51	100.00	79.60	88.64
+robust	off	0	표적 겹침	contract	199	0	250	51	100.00	79.60	88.64
+robust	off	0	전체 범위	raw	134	84	250	116	61.47	53.60	57.26
+robust	off	0	전체 범위	contract	134	84	250	116	61.47	53.60	57.26
+robust	exploratory	0	표적 어절	raw	152	2	248	98	98.70	60.80	75.25
+robust	exploratory	0	표적 어절	contract	152	2	248	98	98.70	60.80	75.25
+robust	exploratory	0	문서	raw	222	2	248	28	99.11	88.80	93.67
+robust	exploratory	0	문서	contract	222	2	248	28	99.11	88.80	93.67
+robust	exploratory	0	표적 겹침	raw	215	2	248	35	99.08	86.00	92.08
+robust	exploratory	0	표적 겹침	contract	215	2	248	35	99.08	86.00	92.08
+robust	exploratory	0	전체 범위	raw	152	91	248	98	62.55	60.80	61.66
+robust	exploratory	0	전체 범위	contract	152	91	248	98	62.55	60.80	61.66
+robust	high-recall	0	표적 어절	raw	153	2	248	97	98.71	61.20	75.56
+robust	high-recall	0	표적 어절	contract	153	2	248	97	98.71	61.20	75.56
+robust	high-recall	0	문서	raw	223	2	248	27	99.11	89.20	93.89
+robust	high-recall	0	문서	contract	223	2	248	27	99.11	89.20	93.89
+robust	high-recall	0	표적 겹침	raw	216	2	248	34	99.08	86.40	92.31
+robust	high-recall	0	표적 겹침	contract	216	2	248	34	99.08	86.40	92.31
+robust	high-recall	0	전체 범위	raw	153	91	248	97	62.70	61.20	61.94
+robust	high-recall	0	전체 범위	contract	153	91	248	97	62.70	61.20	61.94
+query-matrix	off	25	표적 어절	raw	1040	3	1299	262	99.71	79.88	88.70
+query-matrix	off	25	표적 어절	contract	1038	2	1302	258	99.81	80.09	88.87
+query-matrix	off	25	문서	raw	1290	3	1299	12	99.77	99.08	99.42
+query-matrix	off	25	문서	contract	1288	2	1302	8	99.84	99.38	99.61
+query-matrix	off	25	표적 겹침	raw	1290	3	1299	12	99.77	99.08	99.42
+query-matrix	off	25	표적 겹침	contract	1288	2	1302	8	99.84	99.38	99.61
+query-matrix	off	25	전체 범위	raw	1040	289	1299	262	78.25	79.88	79.06
+query-matrix	off	25	전체 범위	contract	1038	288	1302	258	78.28	80.09	79.18
+query-matrix	exploratory	25	표적 어절	raw	1045	6	1296	257	99.43	80.26	88.82
+query-matrix	exploratory	25	표적 어절	contract	1043	5	1299	253	99.52	80.48	88.99
+query-matrix	exploratory	25	문서	raw	1292	6	1296	10	99.54	99.23	99.38
+query-matrix	exploratory	25	문서	contract	1290	5	1299	6	99.61	99.54	99.58
+query-matrix	exploratory	25	표적 겹침	raw	1292	6	1296	10	99.54	99.23	99.38
+query-matrix	exploratory	25	표적 겹침	contract	1290	5	1299	6	99.61	99.54	99.58
+query-matrix	exploratory	25	전체 범위	raw	1045	308	1296	257	77.24	80.26	78.72
+query-matrix	exploratory	25	전체 범위	contract	1043	307	1299	253	77.26	80.48	78.84
+query-matrix	high-recall	25	표적 어절	raw	1045	6	1296	257	99.43	80.26	88.82
+query-matrix	high-recall	25	표적 어절	contract	1043	5	1299	253	99.52	80.48	88.99
+query-matrix	high-recall	25	문서	raw	1292	6	1296	10	99.54	99.23	99.38
+query-matrix	high-recall	25	문서	contract	1290	5	1299	6	99.61	99.54	99.58
+query-matrix	high-recall	25	표적 겹침	raw	1292	6	1296	10	99.54	99.23	99.38
+query-matrix	high-recall	25	표적 겹침	contract	1290	5	1299	6	99.61	99.54	99.58
+query-matrix	high-recall	25	전체 범위	raw	1045	308	1296	257	77.24	80.26	78.72
+query-matrix	high-recall	25	전체 범위	contract	1043	307	1299	253	77.26	80.48	78.84

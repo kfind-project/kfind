@@ -1,0 +1,109 @@
+id	질의	원문	교정	분류	관측 단계	원문 경로	필요 근거	결과
+ARG-CHN_18_1_04	물론	몰론	물론	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CHN_26_1_07	필자	필가자	필자가	morphology-or-edit-support	Anchor,EditSupport	00100	체언 내부 전치와 주격 경계	유지
+KL-hb-18-6	냄비	남비에	냄비에	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CHN_30_1_04	북극	부극	북극	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-C200022-6-7415	종교	정교가	종교가	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A100001-5-52	보트	보토를	보트를	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-B200139-15-1-7	모든	모둔	모든	competition	Anchor,AttestedSourceCompetition	10100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A100052-32-1-3-1	백화점	백화창에	백화점에	no-edit-proposed	Anchor	00100	마지막 음절 다중 자모와 부사격	유지
+ARG-ENG_37_1_03	많이	맣이	많이	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KL-fi-24-3	때문	대문이에요	때문이에요	corrected-token-scope	Anchor,EditSupport	00110	의존 명사와 지정사 분절	유지
+KH-A200050-31-2-9	저	자는	저는	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-CHN_5_1_05	보존	본존은	보존은	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CZH_31_1_07	놀다	놀이야	놀아야	competition	Anchor,AttestedSourceCompetition	11110	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A100034-32-2-8	신발	신팔을	신발을	competition	Anchor,AttestedSourceCompetition	01100	고유 명사와 일반 명사의 동일 조사 경로	회수
+ARG-ENG_08_2_07	배우다	배우야	배워야	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200100-32-2-19	좋다	종은	좋은	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-C200011-10-6882	싶다	십은	싶은	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-B200003-1-3355	나	나에께	나에게	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KL-fi-21-5	제일	재일	제일	competition	Anchor,AttestedSourceCompetition	11110	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200104-17-1-14	카레라이스	카레이라이스는	카레라이스는	no-edit-proposed	Anchor	00100	체언 내부 이 중복과 보조사	유지
+KH-A200065-7-1-8	그리고	그레고	그리고	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B100023-9-2900	파티	파타를	파티를	competition	Anchor,AttestedSourceCompetition	01100	고유 명사와 일반 명사의 동일 조사 경로	회수
+KH-A200027-32-2-10-1	홍수	홍수기	홍수가	original-shorter-token	Anchor,StandardOverlap	01100	기와 주격 가 구분	유지
+ARG-CZH_08_3_09	문제	문재가	문제가	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A100050-18-2-6	비빔밥	빔밥도	비빔밥도	no-edit-proposed	Anchor	00100	체언 첫 음절 누락과 보조사	유지
+KL-fi-25-3	가을	가울에는	가을에는	competition	Anchor,AttestedSourceCompetition	01100	고유 명사와 일반 명사의 동일 조사 경로	회수
+KH-A100037-9-2-9	아주	아누	아주	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KL-hb-17-6	적	저이	적이	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-JPN_19_1_02	우선	우석	우선	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CZH_37_2_04	뜻	듯은	뜻은	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-JPN_12_3_07	업무	엄무도	업무도	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A100059-36-2-1	우리	우니	우리	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B100029-32-2-22	세계	계세에서	세계에서	no-edit-proposed	Anchor	01100	체언 전치와 부사격	유지
+ARG-ENG_25_1_03	쉽다	쉽니다	쉽습니다	edit-before-verification	Anchor,AttestedSourceCompetition	10100	쉬다 격식체와 ㅂ 불규칙 형용사 구분	유지
+KH-A100002-9-73	주말	주마에	주말에	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A200005-5-1164	있다	으있며	있으면	no-edit-proposed	Anchor	00000	어간과 연결 어미 순서	유지
+KH-A100000-17-21	사람	사림들이	사람들이	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B100022-3-2818	지하	자하에	지하에	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-CZH_14_2_05	왜	외라고	왜라고	corrected-contract-miss	Anchor,AttestedSourceCompetition	10100	인용 부사와 지정사 경계	유지
+ARG-CHN_3_1_05	인간	인간이게	인간에게	original-shorter-token	Anchor,StandardOverlap	00110	지정사와 부사격 구분	유지
+ARG-JPN_28_3_08	모두	무도	모두	no-target-anchor	없음	11100	두 모음 전치와 대명사 근거	유지
+ARG-CHN_14_1_01	가다	가룻록	갈수록	morphology-or-edit-support	Anchor,AttestedSourceCompetition,QueryMatch	00100	ㄹ 받침과 연결 어미 재분절	유지
+KH-B200078-31-2-14	바꾸다	바구면	바꾸면	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A200062-32-2-6	축하	촉하	축하	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200084-32-1-3	적	족이	적이	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200096-41-2-5	전용	정용의	전용의	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-ENG_38_1_03	쓰다	써면	쓰면	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200007-7-3478	음악	음아겡	음악에	morphology-or-edit-support	Anchor,EditSupport	00100	받침 이동과 부사격 경계	유지
+KH-B200130-13-2-2	누구	구구나	누구나	competition	Anchor,AttestedSourceCompetition	11101	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-CHN_13_2_03	분야	분약에서도	분야에서도	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-B200129-30-1-9	않다	낳다	않다	no-edit-proposed	Anchor	10100	자음 순서와 부정 용언 구문	유지
+KH-C200024-16-7493	열	욜이	열이	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-B100008-32-2-14	열심히	연힘이	열심히	no-target-anchor	없음	00100	부사 파생과 다중 자모 교체	유지
+KH-B100030-31-2-4-1	제일	재일	제일	competition	Anchor,AttestedSourceCompetition	11110	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200072-41-2-1	현재	현제	현재	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CHN_25_1_08	사회	사화의	사회의	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B200011-12-3682	증권	중권	증권	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-ENG_10_2_01	꼭	꼬	꼭	competition	Anchor,AttestedSourceCompetition	10000	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A100061-31-1-9	축제	죽제하고	축제하고	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-B100007-31-2-15	그래서	그레서	그래서	competition	Anchor,AttestedSourceCompetition	01100	접속 부사 양측 분석과 ㅐ·ㅔ 교체	회수
+KH-A100003-2-109	가다	갈니다	갑니다	original-shorter-token	Anchor,AttestedSourceCompetition,Verified,QueryMatch,SourceProjection	10100	어간과 합쳐진 격식체 받침	유지
+KH-A200036-33-2-7	앞	얌에	앞에	no-target-anchor	없음	01100	단음절 체언과 부사격	유지
+KL-fi-23-16	초콜릿	초코레잇으로	초콜릿으로	no-edit-proposed	Anchor	00100	외래어 음절 축약과 부사격	유지
+KH-B200059-42-2-2	측삭	측생	측삭	no-edit-proposed	Anchor	01100	체언 끝 음절 다중 자모	유지
+KH-A200000-3-918	그래서	그레서	그래서	competition	Anchor,AttestedSourceCompetition	01100	접속 부사 양측 분석과 ㅐ·ㅔ 교체	회수
+ARG-CZH_17_2_02	지구	직구와	지구와	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-JPN_16_2_02	과거	과고를	과거를	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CHN_21_2_02	요소	요소리고	요소이고	corrected-token-scope	Anchor,StandardOverlap	00100	지정사와 연결 어미 분절	유지
+KH-A100044-31-1-7	만들다	만둘습니다	만듭니다	morphology-or-edit-support	Anchor,QueryMatch	00100	ㄹ 탈락과 어간 모음 및 격식체 ㅂ	회수
+ARG-JPN_10_2_06	알다	암으로써	앎으로써	no-target-anchor	없음	01100	명사형 겹받침과 조사	유지
+KH-A200047-32-2-6	한국	한구	한국	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-ENG_22_3_05	나중	나주에	나중에	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A200049-32-2-3	부대찌개	부대찌개고	부대찌개도	original-shorter-token	Anchor,StandardOverlap	10100	지정사 생략과 보조사 구분	유지
+KH-B200065-32-2-21	느낌	느낀	느낌	competition	Anchor,AttestedSourceCompetition	10100	원문 용언 활용과 교정 품사를 가를 구문	유지
+ARG-CHN_20_2_09	쉽다	쉬게	쉽게	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A200024-31-2-5-1	매진	매신이었습니다	매진이었습니다	corrected-token-scope	Anchor,EditSupport	00010	지정사 앞 체언 범위	유지
+ARG-JPN_24_1_04	않다	얂는	않는	no-target-anchor	없음	00000	겹받침과 부정 용언 관형형	유지
+KL-fi-15-5	거리	거리기	거리가	competition	Anchor,EditSupport	10100	명사형과 주격 구분	유지
+ARG-CZH_13_3_06	한국	한구겡	한국엔	morphology-or-edit-support	Anchor,EditSupport	00100	받침 이동과 조사 축약	유지
+KL-hb-6-11-1	돕다	도워조요	도와줘요	morphology-or-edit-support	Anchor,QueryMatch	00100	ㅂ 불규칙과 보조 용언 축약	유지
+ARG-CHN_7_2_01	경쟁	경장은	경쟁은	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A100064-18-2-6	맛있다	마시스니까	맛있으니까	no-target-anchor	없음	00001	연음과 형용사 어미 경계	유지
+KH-B200094-3-1-6	고향	공향에	고향에	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+ARG-CZH_16_1_04	것	것이예요	것이에요	corrected-token-scope	Anchor,StandardOverlap,AttestedSourceCompetition	00100	의존 명사와 지정사 분리	유지
+ARG-CZH_38_2_07	단점	당점들도	단점들도	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+KH-A100063-31-2-7	비싸다	삐샀습니다	비쌌습니다	no-edit-proposed	Anchor	00000	두 음절 경음 위치와 과거 표지	유지
+KH-A200033-28-2-2	중국	축국	중국	no-edit-proposed	Anchor	01100	체언 초성과 받침 동시 변경	유지
+KH-B200092-32-2-8	장마철	창말절에	장마철에	no-target-anchor	없음	00100	세 음절 자모 변화와 부사격	유지
+KL-fi-3-8	눈	누에서	눈에서	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+KH-A200035-32-2-3	유명하다	유면하고	유명하고	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1195	때문	대문에	때문에	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1196	가족	가종이랑	가족이랑	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1199	자꾸	자구	자꾸	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1211	사회	사화에서	사회에서	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1273	원래	월래	원래	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1288	피로	피료를	피로를	competition	Anchor,AttestedSourceCompetition	01100	고유 명사와 일반 명사의 동일 조사 경로	회수
+1296	즐기다	질길	즐길	competition	Anchor,AttestedSourceCompetition	10100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1324	이번	이본	이번	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1327	박물관	박물과의	박물관의	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1329	학기	하기에	학기에	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1333	그런데	그런대	그런데	competition	Anchor,AttestedSourceCompetition	10100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1339	비자	비사가	비자가	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1354	바보	바보다고	바보라고	morphology-or-edit-support	Anchor,EditSupport	00100	인용 지정사 이형태	유지
+1358	자라다	잘라도	자라도	competition	Anchor,AttestedSourceCompetition	11100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1382	하다	할려고	하려고	competition	Anchor,AttestedSourceCompetition	10100	원문 용언 활용과 교정 품사를 가를 구문	유지
+1387	얘기	예기만	얘기만	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
+1397	그래서	그레서	그래서	competition	Anchor,AttestedSourceCompetition	01100	접속 부사 양측 분석과 ㅐ·ㅔ 교체	회수
+1407	특히	특이	특히	competition	Anchor,AttestedSourceCompetition	01100	원문 조사 결합과 교정 분석을 가를 구문	유지
