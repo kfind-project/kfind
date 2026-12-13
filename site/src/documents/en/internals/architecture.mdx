@@ -63,6 +63,8 @@ Single-atom `|` alternatives compile into one logical atom; grouped and phrase a
 
 Fuzzy and Precise compound queries share candidate verification for identical atom plans. Each query position retains its own joining state. With recovery disabled, Precise verifies candidates in source order and attaches precision evidence to selected primary and alternate routes.
 
+Fuzzy evaluates predicates, nominals with particles, and copulas on demand and shares the evidence across consecutive candidates in the same source window. When the source is a verified verb modifier, Fuzzy avoids deleting the final consonant before `-는`, as in `웃는` → `우는`. For repeated identical compatibility jamo after an inflected predicate, it returns the inflection alone (`울었네요` in `울었네요ㅠㅠ`) and records the jamo in the edit evidence.
+
 Raw and the physical pass of Auto process line-local single and compound queries in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
 
 For Markdown and line comments with confirmed independent sentence boundaries, Auto merges presentation and physical matches one batch at a time. For oversized Markdown without confirmed boundaries, it merges presentation matches from one local region at a time with matches from the full physical source. Explicit two-bracket reference links contribute their display text even when the destination is outside the region. [Parser budget and incomplete search](/internals/performance#scan-path)

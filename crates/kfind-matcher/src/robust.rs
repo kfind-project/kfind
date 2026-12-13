@@ -1,6 +1,8 @@
 //! Optional, query-conditioned recovery of nonstandard source text.
 
 mod aspiration;
+mod competition;
+use competition::{NominalPolicy, SourceEvidence};
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 #[cfg(feature = "contextual-evidence")]
@@ -480,7 +482,8 @@ impl RobustMatcher {
                         || plan.short_jamo)
             });
             let mut verification_reuse = VerificationReuse::default();
-            let mut last_source_competition = None;
+            let mut last_range = None;
+            let mut evidence = SourceEvidence::default();
             for hit in anchors.hits(input.as_bytes(), 0) {
                 if recovered.exhausted() {
                     break;
@@ -529,25 +532,23 @@ impl RobustMatcher {
                     site.record_anchor(RecoveryTraceStage::AnchorProjection);
                     continue;
                 };
-                let mut competing_surface = None;
-                let mut standard_local_surface = None;
-                let mut copula_repetition_competitor = false;
+                let raw = window.raw_span();
+                if last_range.as_ref() != Some(&raw) {
+                    last_range = Some(raw.clone());
+                    evidence = SourceEvidence::default();
+                }
+                let mut competing_surface = false;
+                let mut standard_local_surface = false;
+                let mut competing_edit = false;
                 let mut has_source_competitor = || {
-                    *competing_surface.get_or_insert_with(|| {
+                    competing_surface = *evidence.lexical_or_negative.get_or_init(|| {
                         if !CHECK_SOURCE {
                             return false;
                         }
                         let Some(resource) = component else {
                             return false;
                         };
-                        let raw = window.raw_span();
-                        if let Some((cached_range, result)) = &last_source_competition
-                            && *cached_range == raw
-                        {
-                            return *result;
-                        }
-                        let result = matcher
-                            .has_attested_competing_surface(resource, window.normalized())
+                        matcher.has_attested_competing_surface(resource, window.normalized())
                             || source_resolver.is_some_and(|resolver| {
                                 MorphMatcher::has_supported_negative_construction(
                                     input,
@@ -555,10 +556,9 @@ impl RobustMatcher {
                                     raw.end,
                                     resolver,
                                 )
-                            });
-                        last_source_competition = Some((raw, result));
-                        result
-                    })
+                            })
+                    });
+                    competing_surface
                 };
                 let mut verify = |edit: Range<usize>,
                                   replacement: &str,
@@ -647,18 +647,17 @@ impl RobustMatcher {
                                     }
                                 }
                                 if component.is_some() {
-                                    let mut source_ending = None;
                                     dubeolsik::extra_ending_keys(
                                         text,
                                         anchor.end,
                                         |edit, replacement, rule| {
                                             if has_source_competitor()
-                                                || *source_ending.get_or_insert_with(|| {
-                                                    source_resolver.is_some_and(|resolver| {
-                                                        surface::has_standard_source_form(
-                                                            resolver, text,
-                                                        )
-                                                    })
+                                                || source_resolver.is_some_and(|resolver| {
+                                                    evidence.supports_form(
+                                                        resolver,
+                                                        text,
+                                                        NominalPolicy::OptionalParticles,
+                                                    )
                                                 })
                                             {
                                                 site.record_window(
@@ -687,7 +686,23 @@ impl RobustMatcher {
                                 && let Some(edit) = surface::trailing_compatibility_jamo(text)
                             {
                                 trailing_jamo_window_start = Some(hit.span.start);
-                                verify(edit, "", RecoveryRule::RemoveJamo, None, EditTarget::Match);
+                                if edit.len() == 'ㄱ'.len_utf8() {
+                                    verify(
+                                        edit,
+                                        "",
+                                        RecoveryRule::RemoveJamo,
+                                        None,
+                                        EditTarget::Match,
+                                    );
+                                } else if plan.predicate_ending_variants {
+                                    verify(
+                                        edit,
+                                        "",
+                                        RecoveryRule::RemoveJamo,
+                                        None,
+                                        EditTarget::PredicateEnding,
+                                    );
+                                }
                             }
                             if standard.overlaps(&hit.span) {
                                 site.record_anchor(RecoveryTraceStage::StandardOverlap);
@@ -770,10 +785,13 @@ impl RobustMatcher {
                             let text = window.normalized();
                             if has_source_competitor()
                                 || source_resolver.is_some_and(|resolver| {
-                                    surface::has_standard_source_form(resolver, text)
-                                        || component.is_some_and(|resource| {
-                                            surface::has_uninflected_competitor(resource, text)
-                                        })
+                                    evidence.supports_form(
+                                        resolver,
+                                        text,
+                                        NominalPolicy::OptionalParticles,
+                                    ) || component.is_some_and(|resource| {
+                                        surface::has_uninflected_competitor(resource, text)
+                                    })
                                 })
                             {
                                 site.record_window(
@@ -806,7 +824,11 @@ impl RobustMatcher {
                             let rule = RecoveryRule::DubeolsikTransposeKeys;
                             if has_source_competitor()
                                 || source_resolver.is_some_and(|resolver| {
-                                    surface::has_standard_source_form(resolver, text)
+                                    evidence.supports_form(
+                                        resolver,
+                                        text,
+                                        NominalPolicy::OptionalParticles,
+                                    )
                                 })
                             {
                                 site.record_window(
@@ -852,11 +874,11 @@ impl RobustMatcher {
                                 ..stem_end + standard_ending.len_utf8();
                             if has_source_competitor()
                                 || source_resolver.is_some_and(|resolver| {
-                                    resolver.has_attested_predicate_ending_path(text)
-                                        || resolver
-                                            .has_attested_nominal_with_verified_particles(text)
-                                        || resolver.has_explicit_copula_after_nominal(text)
-                                        || resolver.has_reduced_copula_after_nominal(text)
+                                    evidence.supports_form(
+                                        resolver,
+                                        text,
+                                        NominalPolicy::VerifiedParticles,
+                                    )
                                 })
                             {
                                 site.record_window(
@@ -931,20 +953,32 @@ impl RobustMatcher {
                                                 edit.start + replacement.len(),
                                             )
                                         });
-                                    copula_repetition_competitor |= copula_boundary;
-                                    if source_competitor || copula_boundary {
+                                    let modifier = !source_competitor
+                                        && CHECK_SOURCE
+                                        && rule == RecoveryRule::RemoveJamo
+                                        && &window.normalized()[edit.end..] == "는"
+                                        && *evidence.verb_modifier.get_or_init(|| {
+                                            self.resolver.as_ref().is_some_and(|resolver| {
+                                                resolver.has_verb_adnominal_analysis(
+                                                    window.normalized(),
+                                                )
+                                            })
+                                        });
+                                    competing_edit |= copula_boundary || modifier;
+                                    if source_competitor || copula_boundary || modifier {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
                                             rule,
                                             &window,
                                             edit,
                                         );
-                                    } else if *standard_local_surface.get_or_insert_with(|| {
+                                    } else if *evidence.local_match.get_or_init(|| {
                                         let raw = window.normalized();
                                         CHECK_LOCAL
                                             && matcher.find_span_at(raw.as_bytes(), 0)
                                                 == Some(0..raw.len())
                                     }) {
+                                        standard_local_surface = true;
                                         site.record_window(
                                             RecoveryTraceStage::LocalStandardCompetition,
                                             rule,
@@ -984,11 +1018,8 @@ impl RobustMatcher {
                         }
                     }
                 }
-                diagnostics.competing_surface_windows += usize::from(
-                    competing_surface == Some(true)
-                        || standard_local_surface == Some(true)
-                        || copula_repetition_competitor,
-                );
+                diagnostics.competing_surface_windows +=
+                    usize::from(competing_surface || standard_local_surface || competing_edit);
             }
         }
 
@@ -1164,6 +1195,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                     && span.end == repair.analysis().len()
                     && analysis_match.atoms.iter().any(|atom| {
                         atom.core.end <= edit.start
+                            && (rule != RecoveryRule::RemoveJamo || atom.core.end < edit.start)
                             && atom.origins.iter().any(|origin| {
                                 let analysis = &matcher.plan().atoms[0].analyses
                                     [usize::from(origin.analysis_index)];

@@ -268,6 +268,80 @@ fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
 }
 
 #[test]
+fn repeated_jamo_delimit_inflected_predicates() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    for (query, surface, suffix) in [
+        ("v:울다", "울었네요", "ㅠㅠ"),
+        ("v:먹다", "먹었다", "ㅋㅋㅋ"),
+        ("v:읽다", "읽어요", "ㅜㅜ"),
+    ] {
+        let matcher = engine
+            .compile_robust(
+                query,
+                &CompileOptions::default(),
+                RobustnessPolicy::Exploratory,
+            )
+            .unwrap();
+        let text = format!("{surface}{suffix} 다음");
+        let (matches, _) = matcher.find_all(&text);
+        let [found] = matches.as_slice() else {
+            panic!("{text}: {matches:?}")
+        };
+        assert_eq!(found.matched.span, 0..surface.len());
+        assert_eq!(found.matched.atoms[0].token, 0..surface.len());
+        assert_eq!(
+            found.recovery.as_ref().unwrap().raw_edit,
+            surface.len()..surface.len() + suffix.len()
+        );
+        for ending in ["ㅠ", "ㅜㅠ", "ㅋㅋ가"] {
+            assert!(matcher.find_all(&format!("{surface}{ending}")).0.is_empty());
+        }
+    }
+}
+
+#[test]
+fn preserve_attested_verb_modifiers_before_coda_deletion() {
+    let resource = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("웃", "VV"),
+            component_entry("붙", "VV"),
+            component_entry("짓", "VV"),
+            component_entry("는", "ETM"),
+        ],
+    )
+    .unwrap();
+    let engine = Engine::with_component_resource(resource).unwrap();
+    for (query, text) in [("v:울다", "웃는"), ("v:불다", "붙는"), ("v:지다", "짓는")] {
+        let matcher = engine
+            .compile_robust(
+                query,
+                &CompileOptions::default(),
+                RobustnessPolicy::Exploratory,
+            )
+            .unwrap();
+        assert!(matcher.find_all(text).0.is_empty(), "{text}");
+    }
+    let matcher = engine
+        .compile_robust(
+            "v:울다",
+            &CompileOptions::default(),
+            RobustnessPolicy::Exploratory,
+        )
+        .unwrap();
+    let (matches, _) = matcher.find_all("웃는 웇는 우는");
+    assert_eq!(
+        matches
+            .iter()
+            .map(|m| m.matched.span.clone())
+            .collect::<Vec<_>>(),
+        [7..13, 14..20]
+    );
+    assert!(matches[0].recovery.is_some());
+    assert!(matches[1].recovery.is_none());
+}
+
+#[test]
 fn recovers_missing_particle_coda_with_the_nominal_condition() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
