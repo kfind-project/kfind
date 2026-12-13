@@ -755,6 +755,13 @@ fn repairs_correlated_coda_and_particle_without_changing_source_boundaries() {
         let core_end = start + prefix.len() + last.len();
         let end = input.len() - 1;
         let (matches, _) = matcher.find_all(&input);
+        for local_standard in [true, false] {
+            let ablation = kfind_matcher::robust::RecoveryAblation {
+                attested_source: true,
+                local_standard,
+            };
+            assert_eq!(matcher.find_all_ablation(&input, ablation).0, matches);
+        }
         let [hit] = matches.as_slice() else {
             panic!("expected one corrected token for {input:?}: {matches:?}");
         };
@@ -1473,6 +1480,95 @@ fn recovers_phonetic_predicate_spellings_and_projects_each_syllable() {
         .compile_robust("adj:좋다", &options, RobustnessPolicy::Exploratory)
         .unwrap();
     assert!(matcher.find_all("조타 문제를 검토한다.").0.is_empty());
+}
+
+#[test]
+fn repairs_overextended_bieup_alternation_at_the_formal_ending_boundary() {
+    let mut engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[component_entry("무거웁니다", "NNP")],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    engine
+        .load_enriched_predicates(
+            "lemma\tpos\talternation\tflags\toverrides\tderivations\n어렵다\tVA\tBToWo\t\t\t\n",
+        )
+        .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, core, ending, standard) in [
+        ("adj:어렵다", "어려", "웁니다", "어렵습니다"),
+        ("adj:어렵다", "어려", "웁니다", "어렵습니다"),
+        ("adj:가볍다", "가벼", "웁니다", "가볍습니다"),
+        ("adj:춥다", "추", "웁니다", "춥습니다"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let text = format!("🙂 {core}{ending}. {standard}");
+        let start = "🙂 ".len();
+        let end = start + core.len() + ending.len();
+        let (hits, _) = matcher.find_all(&text);
+        assert_eq!(hits.len(), 2, "{query}, {text}: {hits:?}");
+        assert_eq!(hits[0].matched.span, start..end);
+        assert_eq!(hits[0].matched.atoms[0].core, start..start + core.len());
+        let evidence = hits[0].recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::IrregularBieupEnding);
+        assert_eq!(evidence.edit_cost, 2);
+        assert_eq!(evidence.analysis_input, standard);
+        assert_eq!(hits[1].matched.span, end + 2..text.len());
+        assert!(hits[1].recovery.is_none());
+        #[cfg(feature = "contextual-evidence")]
+        {
+            let (precise, _) = matcher.find_all_precision(&text, None).unwrap();
+            assert_eq!(precise.len(), 2);
+            assert_eq!(precise[0].matched, hits[0].matched);
+        }
+    }
+    for (query, text, core, corrected, rule) in [
+        (
+            "adj:가볍다",
+            "가벼웁니까",
+            "가벼웁",
+            "가벼우니까",
+            RecoveryRule::RemoveJamo,
+        ),
+        (
+            "adj:쉽다",
+            "쉬웁고",
+            "쉬웁",
+            "쉬운고",
+            RecoveryRule::ReplaceJamo,
+        ),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (hits, _) = matcher.find_all(text);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].matched.span, 0..text.len());
+        assert_eq!(hits[0].matched.atoms[0].core, 0..core.len());
+        let evidence = hits[0].recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, rule);
+        assert_eq!(evidence.edit_cost, 1);
+        assert_eq!(evidence.analysis_input, corrected);
+    }
+    for (query, text) in [
+        ("adj:무겁다", "무거웁니다"),
+        ("adj:쉽다", "쉬웁니따"),
+        ("adj:좁다", "조웁니다"),
+        ("adj:어렵다", "덜어려웁니다"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        assert!(matcher.find_all(text).0.is_empty(), "{query}, {text}");
+    }
 }
 
 #[cfg(feature = "contextual-evidence")]

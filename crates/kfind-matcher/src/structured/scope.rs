@@ -44,6 +44,7 @@ impl InputScope {
             complete_source: true,
             local_markdown: None,
             preserve_plain_lines: self == Self::Auto,
+            preceding_line: false,
             reference_definitions_absent: false,
             reference_catalog: None,
             projection_anchors: None,
@@ -67,6 +68,7 @@ pub struct InputView<'references> {
     complete_source: bool,
     local_markdown: Option<markdown::LocalSyntax>,
     preserve_plain_lines: bool,
+    preceding_line: bool,
     reference_definitions_absent: bool,
     reference_catalog: Option<&'references markdown::ReferenceCatalog<'references>>,
     projection_anchors: Option<markdown::ProjectionAnchors>,
@@ -88,6 +90,7 @@ impl From<InputFormat> for InputView<'_> {
             complete_source: true,
             local_markdown: None,
             preserve_plain_lines: false,
+            preceding_line: false,
             reference_definitions_absent: false,
             reference_catalog: None,
             projection_anchors: None,
@@ -103,6 +106,16 @@ impl From<InputFormat> for InputView<'_> {
 }
 
 impl<'references> InputView<'references> {
+    /// The first section continues after a line break in a discarded batch.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_preceding_line(self, preceding_line: bool) -> Self {
+        Self {
+            preceding_line,
+            ..self
+        }
+    }
+
     pub(super) fn with_projection_anchors(
         self,
         anchors: Option<markdown::ProjectionAnchors>,
@@ -609,7 +622,8 @@ impl<'references> InputView<'references> {
                 if self.line_local && markdown::independent_prefix(section, true) == section.len() {
                     return false;
                 }
-                section.contains('\n')
+                (range.start == 0 && self.preceding_line)
+                    || section.contains('\n')
                     || section.contains('*')
                     || markdown::changes_whitespace(section)
                     || !markdown::is_independent_line(section)

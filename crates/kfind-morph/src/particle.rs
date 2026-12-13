@@ -524,9 +524,17 @@ impl ParticleVerifier {
     }
 
     pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
-        let Some(previous) = core.chars().next_back() else {
-            return false;
-        };
+        self.conflicting_allomorphs(core, following).is_some()
+    }
+
+    /// Returns the offending readings only if every reading rejects the host.
+    #[doc(hidden)]
+    pub fn conflicting_allomorphs<'a>(
+        &'a self,
+        core: &str,
+        following: &'a str,
+    ) -> Option<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
+        let previous = core.chars().next_back()?;
         // A longer tail can admit other splits or an unsupported particle chain.
         if decompose_syllable(previous).is_none()
             || !following.chars().next().is_some_and(|character| {
@@ -537,17 +545,20 @@ impl ParticleVerifier {
                 .iter()
                 .any(|(short, _, _)| *short == following)
         {
-            return false;
+            return None;
         }
         let mut forms = self
             .model
             .allomorphs
             .iter()
-            .filter(|form| form.surface.as_ref() == following);
-        forms.next().is_some_and(|first| {
-            !first.condition.accepts(previous)
-                && forms.all(|form| !form.condition.accepts(previous))
-        })
+            .filter(move |form| form.surface.as_ref() == following);
+        let first = forms.next()?;
+        if first.condition.accepts(previous)
+            || forms.clone().any(|form| form.condition.accepts(previous))
+        {
+            return None;
+        }
+        Some(std::iter::once(first).chain(forms))
     }
 
     /// Verifies a non-empty particle chain whose every rule is auxiliary.
@@ -927,6 +938,25 @@ fn transition(rule_id: &str, next: &[&str]) -> ParticleTransition {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_licensed_reading_prevents_an_allomorph_conflict() {
+        let mut verifier = ParticleVerifier::default();
+        let mut forms = verifier.model.allomorphs.to_vec();
+        let mut alternative = verifier
+            .conflicting_allomorphs("학교", "을")
+            .unwrap()
+            .next()
+            .unwrap()
+            .clone();
+        alternative.condition = FinalCondition::Vowel;
+        forms.push(alternative);
+        verifier.model.allomorphs = forms.into();
+        for (host, tail) in [("학교", "을"), ("책", "을"), ("학교", "을도"), ("집", "엔")]
+        {
+            assert!(!verifier.violates_single_allomorph(host, tail));
+        }
+    }
 
     #[test]
     fn verifies_plural_and_bounded_particle_chains() {

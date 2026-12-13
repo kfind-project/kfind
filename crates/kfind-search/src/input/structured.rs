@@ -1043,6 +1043,7 @@ fn search_decoded(
     let position = &mut state.position;
     let format = view.map(|view| {
         view.at(position.bytes)
+            .with_preceding_line(position.lines != 0)
             .with_raw_match_start(position.raw_start)
     });
     let group_adjacent = !matcher.is_advanced()
