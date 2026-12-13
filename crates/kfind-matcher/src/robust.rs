@@ -64,6 +64,7 @@ pub enum RecoveryRule {
     DubeolsikRepeatedEndingKeys,
     AspiratedPredicateEnding,
     ChangeTwoJamo,
+    IrregularBieupEnding,
 }
 
 impl RecoveryRule {
@@ -92,12 +93,13 @@ impl RecoveryRule {
             Self::DubeolsikRepeatedEndingKeys => "dubeolsik.repeated-ending-keys",
             Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
             Self::ChangeTwoJamo => "hangul-typo.change-two-jamo",
+            Self::IrregularBieupEnding => "nonstandard-morphology.irregular-bieup-ending",
         }
     }
 
     const fn edit_cost(self) -> u8 {
         match self {
-            Self::ChangeTwoJamo => 2,
+            Self::ChangeTwoJamo | Self::IrregularBieupEnding => 2,
             _ => 1,
         }
     }
@@ -565,7 +567,7 @@ impl RobustMatcher {
                                   target| {
                     let internal_offset = match target {
                         EditTarget::NominalParticle { stem_end }
-                        | EditTarget::AspiratedEnding { stem_end } => Some(stem_end - edit.start),
+                        | EditTarget::PredicateBoundary { stem_end } => Some(stem_end - edit.start),
                         _ => None,
                     };
                     let Ok(repair) = RecoveredWindow::for_edit(
@@ -817,28 +819,37 @@ impl RobustMatcher {
                                 verify(anchor.clone(), replacement, rule, None, EditTarget::Match);
                             }
                         }
-                        RecoveryBranch::AspiratedEnding(standard_final) => {
+                        RecoveryBranch::AspiratedEnding(standard_final)
+                        | RecoveryBranch::IrregularBieupEnding(standard_final) => {
                             if anchor.start != 0 {
                                 continue;
                             }
                             let text = window.normalized();
-                            let Some(observed_ending) = text[anchor.end..].chars().next() else {
-                                continue;
-                            };
-                            let Some(standard_ending) =
-                                aspiration::standard_ending(observed_ending)
-                            else {
-                                continue;
-                            };
+                            let (stem_end, standard_ending, rule) =
+                                if matches!(branch, RecoveryBranch::IrregularBieupEnding(_)) {
+                                    (
+                                        anchor.end - '웁'.len_utf8(),
+                                        '습',
+                                        RecoveryRule::IrregularBieupEnding,
+                                    )
+                                } else {
+                                    let Some(ending) = text[anchor.end..]
+                                        .chars()
+                                        .next()
+                                        .and_then(aspiration::standard_ending)
+                                    else {
+                                        continue;
+                                    };
+                                    (anchor.end, ending, RecoveryRule::AspiratedPredicateEnding)
+                                };
                             if component.is_none() {
                                 if observe_status(hit.span.start) {
                                     status = status.max(RecoverySearchStatus::MissingResource);
                                 }
                                 continue;
                             }
-                            let edit = anchor.end - standard_final.len_utf8()
-                                ..anchor.end + observed_ending.len_utf8();
-                            let rule = RecoveryRule::AspiratedPredicateEnding;
+                            let edit = stem_end - standard_final.len_utf8()
+                                ..stem_end + standard_ending.len_utf8();
                             if has_source_competitor()
                                 || source_resolver.is_some_and(|resolver| {
                                     resolver.has_attested_predicate_ending_path(text)
@@ -864,9 +875,7 @@ impl RobustMatcher {
                                 &replacement,
                                 rule,
                                 None,
-                                EditTarget::AspiratedEnding {
-                                    stem_end: anchor.end,
-                                },
+                                EditTarget::PredicateBoundary { stem_end },
                             );
                         }
                         RecoveryBranch::ParticleTail => {
@@ -1084,7 +1093,7 @@ enum EditTarget {
     Match,
     PredicateEnding,
     NominalParticle { stem_end: usize },
-    AspiratedEnding { stem_end: usize },
+    PredicateBoundary { stem_end: usize },
 }
 
 fn verify_repair<const CHECK_SOURCE: bool>(
@@ -1132,7 +1141,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                             })
                     })
             }
-            (EditTarget::AspiratedEnding { stem_end }, _) => {
+            (EditTarget::PredicateBoundary { stem_end }, _) => {
                 let [atom] = analysis_match.atoms.as_slice() else {
                     continue;
                 };
@@ -1140,11 +1149,14 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                     && span.end == repair.analysis().len()
                     && atom.core.end == stem_end
                     && atom.origins.iter().any(|origin| {
-                        matches!(
-                            matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
-                                .coarse_pos,
-                            CoarsePos::Verb | CoarsePos::Adjective
-                        )
+                        let analysis =
+                            &matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)];
+                        if rule == RecoveryRule::IrregularBieupEnding {
+                            plan::irregular_bieup_stem(analysis)
+                                == Some(&repair.analysis()[..stem_end])
+                        } else {
+                            matches!(analysis.coarse_pos, CoarsePos::Verb | CoarsePos::Adjective)
+                        }
                     })
             }
             (EditTarget::PredicateEnding, _) => {

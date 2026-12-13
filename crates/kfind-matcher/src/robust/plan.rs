@@ -2,9 +2,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::Arc;
 
-use kfind_morph::{CoarsePos, ContinuationState};
+use kfind_morph::hangul::JONG_BIEUP;
+use kfind_morph::{
+    CoarsePos, ContinuationState, LexicalAlternation, decompose_syllable, drop_final,
+};
 use kfind_query::{
-    BoundaryPolicy, CandidateConsumption, CoreMapping, NormalizationMode, QueryPlan,
+    Analysis, BoundaryPolicy, CandidateConsumption, CoreMapping, Morphology, NormalizationMode,
+    QueryPlan,
 };
 use unicode_normalization::UnicodeNormalization;
 
@@ -28,7 +32,24 @@ pub(super) enum RecoveryBranch {
     ShortJamo { canonical: char, rule: RecoveryRule },
     WholeTransposition(Box<str>),
     AspiratedEnding(char),
+    IrregularBieupEnding(char),
     Local(SurfaceBranch),
+}
+
+pub(super) fn irregular_bieup_stem(analysis: &Analysis) -> Option<&str> {
+    let Morphology::Predicate(entry) = &analysis.morphology else {
+        return None;
+    };
+    if analysis.coarse_pos != CoarsePos::Adjective
+        || !matches!(
+            entry.alternation,
+            LexicalAlternation::BToWo | LexicalAlternation::BToWa
+        )
+    {
+        return None;
+    }
+    let stem = entry.lemma.strip_suffix('다')?;
+    (decompose_syllable(stem.chars().next_back()?)?.jongseong == JONG_BIEUP).then_some(stem)
 }
 
 impl RecoveryBranch {
@@ -261,6 +282,22 @@ impl RobustPlan {
                     if let Some(observed) = super::aspiration::observed_stem(stem)
                         && let Some(last) = stem.chars().next_back()
                         && !registry.add_surface(&observed, RecoveryBranch::AspiratedEnding(last))
+                    {
+                        limited = true;
+                        break;
+                    }
+                }
+            }
+            if !limited {
+                for stem in atom.analyses.iter().filter_map(irregular_bieup_stem) {
+                    let Some((at, last)) = stem.char_indices().next_back() else {
+                        continue;
+                    };
+                    let Some(vowel) = drop_final(last) else {
+                        continue;
+                    };
+                    let observed = format!("{}{vowel}웁", &stem[..at]);
+                    if !registry.add_surface(&observed, RecoveryBranch::IrregularBieupEnding(last))
                     {
                         limited = true;
                         break;
