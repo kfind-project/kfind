@@ -130,6 +130,9 @@ fn recovers_missing_space_before_causal_boni_and_keeps_a_compound_verb() {
     for (text, predicate, canonical) in [
         ("🙂 읽다보니 알게 됐다.", "읽다", "읽다 보니"),
         ("🙂 읽다가보니 알게 됐다.", "읽다가", "읽다가 보니"),
+        ("🙂 읽다보니까 알게 됐다.", "읽다", "읽다 보니까"),
+        ("🙂 읽다가보니까 알게 됐다.", "읽다가", "읽다가 보니까"),
+        ("🙂 읽다보니까 알게 됐다.", "읽다", "읽다 보니까"),
         ("🙂 읽다보니 알게 됐다.", "읽다", "읽다 보니"),
     ] {
         let (matches, _) = matcher.find_all(text);
@@ -144,11 +147,27 @@ fn recovers_missing_space_before_causal_boni_and_keeps_a_compound_verb() {
         assert_eq!(evidence.analysis_input, canonical);
     }
     assert!(matcher.find_all("읽다보니글").0.is_empty());
+    assert!(matcher.find_all("읽다보니까글").0.is_empty());
+
+    for verb in ["걷다", "먹다"] {
+        let matcher = engine
+            .compile_robust(verb, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (found, _) = matcher.find_all(&format!("{verb}보니까 알게 됐다."));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].matched.span, 0..verb.len());
+    }
 
     let matcher = engine
         .compile_robust("내다", &options, RobustnessPolicy::Exploratory)
         .unwrap();
     assert!(matcher.find_all("창밖을 내다보니 비가 왔다.").0.is_empty());
+    assert!(
+        matcher
+            .find_all("창밖을 내다보니까 비가 왔다.")
+            .0
+            .is_empty()
+    );
 }
 
 #[test]

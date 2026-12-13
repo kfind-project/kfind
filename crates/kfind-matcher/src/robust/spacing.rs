@@ -72,7 +72,9 @@ impl WordBreak {
                 return None;
             })
         } else {
-            if right == "보니" && (left.ends_with("다") || left.ends_with("다가")) {
+            if matches!(right, "보니" | "보니까")
+                && (left.ends_with("다") || left.ends_with("다가"))
+            {
                 let joined_stem = &text[..cut + '보'.len_utf8()];
                 if has_whole_positions(resource, joined_stem, |positions| {
                     matches!(
