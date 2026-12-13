@@ -10,8 +10,9 @@ assert(baseline && candidate && resources && inputs.length,
 
 const env = { ...process.env, KFIND_DATA_DIR: resolve(resources) };
 const builds = baseline === candidate ? [baseline] : [baseline, candidate];
-const supportedModes = ["raw", "auto", "text"];
-const modes = process.env.KFIND_BENCH_MODES?.split(",") ?? supportedModes;
+const defaultModes = ["raw", "auto", "text"];
+const supportedModes = [...defaultModes, "comments"];
+const modes = process.env.KFIND_BENCH_MODES?.split(",") ?? defaultModes;
 assert(modes.length > 0 && new Set(modes).size === modes.length &&
   modes.every((mode) => supportedModes.includes(mode)));
 const query = process.env.KFIND_BENCH_QUERY ?? "걷다";

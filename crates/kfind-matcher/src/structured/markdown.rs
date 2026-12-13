@@ -39,7 +39,7 @@ impl ProjectionAnchors {
         required[0].map(|_| Self(required))
     }
 
-    fn could_match(self, source: &str) -> bool {
+    pub(super) fn could_match(self, source: &str) -> bool {
         // HTML named references and NUL replacement cannot produce Hangul.
         // A numeric reference can produce any anchor, including decomposed jamo.
         if let Some(at) = memchr::memchr2(b'&', 0, source.as_bytes())
