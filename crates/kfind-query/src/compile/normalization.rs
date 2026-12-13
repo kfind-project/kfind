@@ -58,11 +58,14 @@ impl ProgramKey {
 pub(super) fn normalize_and_merge(
     drafts: Vec<DraftBranch>,
     analyses: &[Analysis],
-    mode: NormalizationMode,
-    boundary: BoundaryPolicy,
+    options: &crate::CompileOptions,
     one_scalar_atom: bool,
     atom_index: usize,
+    previous_programs: usize,
 ) -> Result<Vec<CandidateProgram>, CompileError> {
+    let mode = options.normalization;
+    let boundary = options.boundary;
+    let limit = options.limits.max_programs;
     let form_capacity = drafts
         .len()
         .saturating_mul(if mode == NormalizationMode::Canonical {
@@ -162,6 +165,15 @@ pub(super) fn normalize_and_merge(
                 });
             }
         }
+    }
+    // Count unique programs before duplicating shared anchors and expanding
+    // structural patterns. Drafts may collapse into a single program.
+    let actual = previous_programs + merged.len();
+    if actual > limit {
+        return Err(CompileError::new(
+            Some(atom_index),
+            CompileErrorKind::TooManyPrograms { actual, limit },
+        ));
     }
     for (anchor, mut index) in anchor_heads {
         while let Some(next) = merged[index].next_same_anchor {
