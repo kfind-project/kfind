@@ -72,7 +72,7 @@ JavaScript와 TypeScript에서 이 소스의 2.0 패키지를 쓰려면 저장�
 ```sh
 bash scripts/build-npm-package.sh
 npm pack ./packages/kfind
-npm install /path/to/kfind/kfind-kfind-2.0.0.tgz
+npm install /path/to/kfind/kfind-kfind-2.0.1.tgz
 ```
 
 `createKfind()`는 재사용할 검색 엔진을 만듭니다. 비동기 `compile`은 질의와
