@@ -90,8 +90,11 @@ impl SearchSession {
         let References::Collecting(labels, scan) = &mut self.references else {
             return Err("reference scan was not requested");
         };
-        if self.closed || chunk.len() > self.workspace - self.source.len() {
-            self.closed = true;
+        if self.closed {
+            return Err("search session is closed");
+        }
+        if chunk.len() > self.workspace - self.source.len() {
+            self.stop();
             return Err("reference input window exceeds workspace");
         }
         self.source.push_str(chunk);
@@ -103,7 +106,7 @@ impl SearchSession {
                 s.contains("]:")
             })
         else {
-            self.closed = true;
+            self.stop();
             return Err("reference parser exceeds workspace");
         };
         self.source.drain(..consumed);
@@ -124,6 +127,11 @@ impl SearchSession {
     #[must_use]
     pub fn pending_bytes(&self) -> usize {
         self.source.len() - self.discard
+    }
+
+    fn stop(&mut self) {
+        self.closed = true;
+        self.progress.enumeration = SearchEnumeration::Stopped;
     }
 
     /// Feeds complete Unicode scalars. The callback receives the absolute byte
@@ -159,8 +167,16 @@ impl SearchSession {
             return Ok("");
         }
         if chunk.len() > self.workspace - self.pending_bytes() {
-            self.closed = true;
+            self.stop();
             return Err("search input window exceeds workspace");
+        }
+        if self
+            .offset
+            .checked_add((self.pending_bytes() + chunk.len()) as u64)
+            .is_none()
+        {
+            self.stop();
+            return Err("UTF-8 position overflow");
         }
         self.source.drain(..self.discard);
         self.discard = 0;
@@ -363,6 +379,18 @@ mod tests {
         assert_eq!(
             session.push("걸었다", false, |_, _, _| true),
             Err("search input window exceeds workspace")
+        );
+        assert_eq!(session.progress().enumeration, SearchEnumeration::Stopped);
+        let mut session = matcher.session(options, 1024);
+        session.offset = u64::MAX - 1;
+        assert_eq!(
+            session.push("길", true, |_, _, _| panic!("invalid offset")),
+            Err("UTF-8 position overflow")
+        );
+        assert_eq!(session.progress().enumeration, SearchEnumeration::Stopped);
+        assert_eq!(
+            session.push("", true, |_, _, _| true),
+            Err("search session is closed")
         );
     }
 }

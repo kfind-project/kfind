@@ -70,7 +70,7 @@ pub struct InputView<'references> {
     preserve_plain_lines: bool,
     preceding_line: bool,
     reference_definitions_absent: bool,
-    reference_catalog: Option<&'references markdown::ReferenceCatalog<'references>>,
+    reference_catalog: Option<&'references dyn markdown::ReferenceLookup>,
     projection_anchors: Option<markdown::ProjectionAnchors>,
     line_local: bool,
     offset: usize,
@@ -129,7 +129,7 @@ impl<'references> InputView<'references> {
     #[doc(hidden)]
     pub fn with_reference_catalog<'catalog>(
         self,
-        catalog: &'catalog markdown::ReferenceCatalog<'catalog>,
+        catalog: &'catalog markdown::ReferenceCatalog<'_>,
     ) -> InputView<'catalog>
     where
         'references: 'catalog,

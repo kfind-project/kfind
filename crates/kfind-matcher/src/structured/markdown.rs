@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::collections::BTreeSet;
 use std::ops::{ControlFlow, Range};
 
@@ -60,13 +60,18 @@ impl ProjectionAnchors {
 pub(super) enum References<'definitions, 'source> {
     Document,
     Shared(&'definitions RefDefs<'source>),
-    Catalog(&'definitions ReferenceCatalog<'source>),
+    Catalog(&'definitions dyn ReferenceLookup),
     DisplayText,
 }
 
 /// The display-relevant labels established by a complete reference prepass.
 #[doc(hidden)]
 pub struct ReferenceCatalog<'a> {
+    source: &'a str,
+    index: OnceCell<ReferenceIndex<'a>>,
+}
+
+struct ReferenceIndex<'a> {
     parser: Parser<'a>,
     leading_hangul: BTreeSet<char>,
 }
@@ -80,27 +85,43 @@ impl std::fmt::Debug for ReferenceCatalog<'_> {
 impl<'a> ReferenceCatalog<'a> {
     #[doc(hidden)]
     pub fn from_label_definitions(source: &'a str) -> Self {
-        profile::parser(Stage::CatalogParser, source.len());
-        let parser = Parser::new_ext(source, OPTIONS);
-        let leading_hangul = parser
-            .reference_definitions()
-            .iter()
-            .filter_map(|(label, _)| leading_hangul(label))
-            .collect();
         Self {
-            parser,
-            leading_hangul,
+            source,
+            index: OnceCell::new(),
         }
     }
 
-    fn references(&self) -> &RefDefs<'_> {
-        self.parser.reference_definitions()
+    fn index(&self) -> &ReferenceIndex<'a> {
+        self.index.get_or_init(|| {
+            profile::parser(Stage::CatalogParser, self.source.len());
+            let parser = Parser::new_ext(self.source, OPTIONS);
+            let leading_hangul = parser
+                .reference_definitions()
+                .iter()
+                .filter_map(|(label, _)| leading_hangul(label))
+                .collect();
+            ReferenceIndex {
+                parser,
+                leading_hangul,
+            }
+        })
     }
 
+    fn references(&self) -> &RefDefs<'_> {
+        self.index().parser.reference_definitions()
+    }
+}
+
+pub(super) trait ReferenceLookup: std::fmt::Debug {
+    fn resolves(&self, label: &str) -> bool;
+}
+
+impl ReferenceLookup for ReferenceCatalog<'_> {
     fn resolves(&self, label: &str) -> bool {
         // Unicode case folding preserves an initial Hangul syllable.
         profile::record(Stage::CatalogLookup, label.len());
-        if leading_hangul(label).is_some_and(|first| !self.leading_hangul.contains(&first)) {
+        if leading_hangul(label).is_some_and(|first| !self.index().leading_hangul.contains(&first))
+        {
             profile::record(Stage::CatalogScreened, label.len());
             return false;
         }
@@ -410,7 +431,7 @@ pub(super) fn visit_regions<B>(
     line_local: bool,
     preserve_plain_lines: bool,
     workspace: usize,
-    catalog: Option<&ReferenceCatalog<'_>>,
+    catalog: Option<&dyn ReferenceLookup>,
     anchors: Option<ProjectionAnchors>,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
@@ -501,7 +522,7 @@ pub(super) fn visit_local<B>(
     syntax: LocalSyntax,
     preserve_plain_lines: bool,
     reference_definitions_absent: bool,
-    catalog: Option<&ReferenceCatalog<'_>>,
+    catalog: Option<&dyn ReferenceLookup>,
     anchors: Option<ProjectionAnchors>,
     mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
@@ -1045,11 +1066,13 @@ mod completion_tests {
 
     #[test]
     fn shared_catalog_preserves_parser_label_equivalence() {
+        use super::ReferenceLookup;
         let catalog = super::ReferenceCatalog::from_label_definitions(concat!(
             "[한글 k]: /first\n",
             "[한글]: /decomposed\n",
             "[Straße]: /german\n",
         ));
+        assert!(catalog.index.get().is_none());
         for label in [
             "한글 K",
             "한글 K",
