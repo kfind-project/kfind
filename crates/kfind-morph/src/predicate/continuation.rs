@@ -1804,6 +1804,87 @@ fn verify_prefinal_chain(
     })
 }
 
+// The first matching group owns the token boundary check. A prefix with
+// an invalid tail must not expose a lower-priority token rule.
+fn priority_token_endings(
+    state: ContinuationState,
+    pos: PredicatePos,
+    anchor: &str,
+    following: &str,
+) -> &'static [Suffix] {
+    use ContinuationState::{Eu, Future, Past, Prospective, StemEnding};
+    macro_rules! groups {
+        ($($states:pat $(if $condition:expr)? => $endings:expr),+ $(,)?) => {
+            match state {
+                $($states if {
+                    const GROUP: &[Suffix] = $endings;
+                    GROUP.iter().any(|ending| following.starts_with(ending.surface)) $(&& ($condition))?
+                } => const { $endings },)+
+                _ => &[],
+            }
+        };
+    }
+    let vowel = || anchor.chars().next_back().is_some_and(|c| !has_final(c));
+    let consonant = || {
+        anchor
+            .chars()
+            .next_back()
+            .is_some_and(|c| has_final(c) && !has_rieul_final(c))
+    };
+    groups! {
+        StemEnding | Eu if pos.is_action() && vowel() => &[suffix("사이다", &["ending.propositive-saida"])],
+        Eu | Prospective if pos.is_action() =>
+            &[suffix("란", &["ending.directive-quotative-short-adnominal"])],
+        Eu if pos.is_action() =>
+            &[suffix("시란", &["ending.honorific", "ending.directive-quotative-short-adnominal"])],
+        StemEnding if pos == PredicatePos::Adjective && consonant() =>
+            &[suffix("의", &["ending.familiar-final-i"])],
+        StemEnding if pos.is_action() =>
+            &[suffix("자누", &["ending.propositive-ja", "ending.interrogative-nu"])],
+        Eu => &[suffix("시지", &["ending.honorific", "ending.confirmation-jiyo"])],
+        Prospective if anchor.ends_with('시') => &[JI],
+        Eu => HONORIFIC_CAUSAL_NI,
+        Eu | Prospective if pos == PredicatePos::Adjective =>
+            &[suffix("려고", &["ending.rhetorical-ryeogo"])],
+        Past => &[suffix("으려고", &["ending.rhetorical-ryeogo"])],
+        StemEnding if (pos.is_action() || anchor.ends_with('시')) && !anchor.chars().next_back().is_some_and(has_rieul_final) =>
+            &[NONI],
+        Past | Future => &[NONI],
+        Eu => &[HONORIFIC_NONI],
+        Eu if pos != PredicatePos::Copula => &[suffix("사", &["ending.archaic-honorific-sa"])],
+        Eu if pos.is_action() => &[suffix("시압", &["ending.formal-directive-siap"])],
+        Prospective if pos.is_action() && anchor.ends_with('시') =>
+            &[suffix("압", &["ending.formal-directive-siap"])],
+        Eu if !pos.is_action() && !anchor.ends_with("있으") && !anchor.ends_with("없으") && anchor != "계시" =>
+            &[suffix("뇨", &["ending.archaic-interrogative-nyo"])],
+        Prospective if anchor.ends_with('시') =>
+            &[suffix("뇨", &["ending.archaic-interrogative-nyo"]), suffix("느뇨", &["ending.archaic-interrogative-nyo"])],
+        Past | Future => &[suffix("느뇨", &["ending.archaic-interrogative-nyo"])],
+        Eu =>
+            &[suffix("시뇨", &["ending.honorific", "ending.archaic-interrogative-nyo"]), suffix("시느뇨", &["ending.honorific", "ending.archaic-interrogative-nyo"])],
+        Eu | Prospective => &[RYAMANEUN],
+        Eu => &[HONORIFIC_RYAMANEUN],
+        StemEnding if pos != PredicatePos::Copula && !anchor.chars().next_back().is_some_and(has_final) =>
+            &[suffix("와", &["ending.humble-wa"])],
+        StemEnding | Past | Future if pos != PredicatePos::Copula && consonant() =>
+            &[suffix("사와", &["ending.humble-wa"])],
+        Eu => &[suffix("시와", &["ending.honorific", "ending.humble-wa"])],
+        Eu if pos != PredicatePos::Copula && anchor.ends_with('으') =>
+            &[suffix("와", &["ending.humble-euwa"])],
+        Past | Future => &[suffix("으와", &["ending.humble-euwa"])],
+        Past => &[suffix("에라", &["ending.exclamative-era"])],
+        Eu => &[suffix("셨에라", &["ending.honorific", "ending.past", "ending.exclamative-era"])],
+        Past | Future => &[suffix("다손", &["ending.concessive-dason"])],
+        Past | Future => &[
+            suffix("다고", &["ending.final-da", "ending.quotative-go"]),
+            suffix("다고요", &["ending.final-da", "ending.quotative-go", "ending.polite-yo"]),
+            suffix("다네", &["ending.final-da", "ending.final-ne"]),
+            suffix("다네요", &["ending.final-da", "ending.final-ne", "ending.polite-yo"]),
+            suffix("다지", &["ending.final-da", "ending.quotative-ji"]),
+        ],
+    }
+}
+
 fn verify_simple_continuation(
     state: ContinuationState,
     pos: PredicatePos,
@@ -1864,193 +1945,9 @@ fn verify_simple_continuation(
     {
         return Some(matched(anchor.len(), Some(ending)));
     }
+    let priority = priority_token_endings(state, pos, anchor, following);
     let token_endings: &[Suffix] = match state {
-        ContinuationState::StemEnding | ContinuationState::Eu
-            if pos.is_action()
-                && following.starts_with("사이다")
-                && anchor
-                    .chars()
-                    .next_back()
-                    .is_some_and(|last| !has_final(last)) =>
-        {
-            &[suffix("사이다", &["ending.propositive-saida"])]
-        }
-        ContinuationState::Eu | ContinuationState::Prospective
-            if pos.is_action() && following.starts_with('란') =>
-        {
-            &[suffix(
-                "란",
-                &["ending.directive-quotative-short-adnominal"],
-            )]
-        }
-        ContinuationState::Eu if pos.is_action() && following.starts_with("시란") => &[suffix(
-            "시란",
-            &[
-                "ending.honorific",
-                "ending.directive-quotative-short-adnominal",
-            ],
-        )],
-        ContinuationState::StemEnding
-            if pos == PredicatePos::Adjective
-                && following.starts_with('의')
-                && anchor
-                    .chars()
-                    .next_back()
-                    .is_some_and(|last| has_final(last) && !has_rieul_final(last)) =>
-        {
-            &[suffix("의", &["ending.familiar-final-i"])]
-        }
-        ContinuationState::StemEnding if pos.is_action() && following.starts_with("자누") => {
-            &[suffix(
-                "자누",
-                &["ending.propositive-ja", "ending.interrogative-nu"],
-            )]
-        }
-        ContinuationState::Eu if following.starts_with("시지") => &[suffix(
-            "시지",
-            &["ending.honorific", "ending.confirmation-jiyo"],
-        )],
-        ContinuationState::Prospective if anchor.ends_with('시') && following.starts_with('지') => {
-            &[JI]
-        }
-        ContinuationState::Eu
-            if following.starts_with("시니까") || following.starts_with("시니깐") =>
-        {
-            HONORIFIC_CAUSAL_NI
-        }
-        ContinuationState::Eu | ContinuationState::Prospective
-            if pos == PredicatePos::Adjective && following.starts_with("려고") =>
-        {
-            &[suffix("려고", &["ending.rhetorical-ryeogo"])]
-        }
-        ContinuationState::Past if following.starts_with("으려고") => {
-            &[suffix("으려고", &["ending.rhetorical-ryeogo"])]
-        }
-        ContinuationState::StemEnding
-            if following.starts_with(NONI.surface)
-                && (pos.is_action() || anchor.ends_with('시'))
-                && !anchor.chars().next_back().is_some_and(has_rieul_final) =>
-        {
-            &[NONI]
-        }
-        ContinuationState::Past | ContinuationState::Future
-            if following.starts_with(NONI.surface) =>
-        {
-            &[NONI]
-        }
-        ContinuationState::Eu if following.starts_with(HONORIFIC_NONI.surface) => &[HONORIFIC_NONI],
-        ContinuationState::Eu if pos != PredicatePos::Copula && following.starts_with('사') => {
-            &[suffix("사", &["ending.archaic-honorific-sa"])]
-        }
-        ContinuationState::Eu if pos.is_action() && following.starts_with("시압") => {
-            &[suffix("시압", &["ending.formal-directive-siap"])]
-        }
-        ContinuationState::Prospective
-            if pos.is_action() && anchor.ends_with('시') && following.starts_with('압') =>
-        {
-            &[suffix("압", &["ending.formal-directive-siap"])]
-        }
-        ContinuationState::Eu
-            if following.starts_with('뇨')
-                && !pos.is_action()
-                && !anchor.ends_with("있으")
-                && !anchor.ends_with("없으")
-                && anchor != "계시" =>
-        {
-            &[suffix("뇨", &["ending.archaic-interrogative-nyo"])]
-        }
-        ContinuationState::Prospective if anchor.ends_with('시') && following.starts_with('뇨') => {
-            &[suffix("뇨", &["ending.archaic-interrogative-nyo"])]
-        }
-        ContinuationState::Prospective
-            if anchor.ends_with('시') && following.starts_with("느뇨") =>
-        {
-            &[suffix("느뇨", &["ending.archaic-interrogative-nyo"])]
-        }
-        ContinuationState::Past | ContinuationState::Future if following.starts_with("느뇨") => {
-            &[suffix("느뇨", &["ending.archaic-interrogative-nyo"])]
-        }
-        ContinuationState::Eu
-            if following.starts_with("시뇨") || following.starts_with("시느뇨") =>
-        {
-            &[
-                suffix(
-                    "시뇨",
-                    &["ending.honorific", "ending.archaic-interrogative-nyo"],
-                ),
-                suffix(
-                    "시느뇨",
-                    &["ending.honorific", "ending.archaic-interrogative-nyo"],
-                ),
-            ]
-        }
-        ContinuationState::Eu | ContinuationState::Prospective
-            if following.starts_with(RYAMANEUN.surface) =>
-        {
-            &[RYAMANEUN]
-        }
-        ContinuationState::Eu if following.starts_with(HONORIFIC_RYAMANEUN.surface) => {
-            &[HONORIFIC_RYAMANEUN]
-        }
-        ContinuationState::StemEnding
-            if pos != PredicatePos::Copula
-                && following.starts_with('와')
-                && !anchor.chars().next_back().is_some_and(has_final) =>
-        {
-            &[suffix("와", &["ending.humble-wa"])]
-        }
-        ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
-            if pos != PredicatePos::Copula
-                && following.starts_with("사와")
-                && anchor
-                    .chars()
-                    .next_back()
-                    .is_some_and(|last| has_final(last) && !has_rieul_final(last)) =>
-        {
-            &[suffix("사와", &["ending.humble-wa"])]
-        }
-        ContinuationState::Eu if following.starts_with("시와") => {
-            &[suffix("시와", &["ending.honorific", "ending.humble-wa"])]
-        }
-        ContinuationState::Eu
-            if pos != PredicatePos::Copula
-                && anchor.ends_with('으')
-                && following.starts_with('와') =>
-        {
-            &[suffix("와", &["ending.humble-euwa"])]
-        }
-        ContinuationState::Past | ContinuationState::Future if following.starts_with("으와") => {
-            &[suffix("으와", &["ending.humble-euwa"])]
-        }
-        ContinuationState::Past if following.starts_with("에라") => {
-            &[suffix("에라", &["ending.exclamative-era"])]
-        }
-        ContinuationState::Eu if following.starts_with("셨에라") => &[suffix(
-            "셨에라",
-            &["ending.honorific", "ending.past", "ending.exclamative-era"],
-        )],
-        ContinuationState::Past | ContinuationState::Future if following.starts_with("다손") => {
-            &[suffix("다손", &["ending.concessive-dason"])]
-        }
-        ContinuationState::Past | ContinuationState::Future
-            if following.starts_with("다고")
-                || following.starts_with("다네")
-                || following.starts_with("다지") =>
-        {
-            &[
-                suffix("다고", &["ending.final-da", "ending.quotative-go"]),
-                suffix(
-                    "다고요",
-                    &["ending.final-da", "ending.quotative-go", "ending.polite-yo"],
-                ),
-                suffix("다네", &["ending.final-da", "ending.final-ne"]),
-                suffix(
-                    "다네요",
-                    &["ending.final-da", "ending.final-ne", "ending.polite-yo"],
-                ),
-                suffix("다지", &["ending.final-da", "ending.quotative-ji"]),
-            ]
-        }
+        _ if !priority.is_empty() => priority,
         // The dictionary lists this ending specifically after the adjective 같다.
         ContinuationState::Eu
             if pos == PredicatePos::Adjective
@@ -3864,6 +3761,64 @@ const fn suffix(surface: &'static str, rules: &'static [&'static str]) -> Suffix
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn priority_groups_are_reachable_with_their_original_provenance() {
+        use ContinuationState::{Eu, Future, Past, Prospective, StemEnding};
+        use PredicatePos::{Adjective, Verb};
+        for (state, pos, anchor, surfaces) in [
+            (
+                Eu,
+                Verb,
+                "가",
+                "사이다 란 시란 시지 시니까는 시니까 시니깐 시노니 사 시압 시뇨 시느뇨 랴마는 시랴마는 시와 셨에라",
+            ),
+            (Eu, Adjective, "크", "려고 뇨"),
+            (Eu, Verb, "먹으", "와"),
+            (StemEnding, Adjective, "작", "의"),
+            (StemEnding, Verb, "가", "자누 노니 와"),
+            (StemEnding, Verb, "먹", "사와"),
+            (Prospective, Verb, "가시", "지 압 뇨 느뇨"),
+            (
+                Past,
+                Verb,
+                "었",
+                "으려고 노니 느뇨 으와 에라 다손 다고 다고요 다네 다네요 다지",
+            ),
+            (Future, Verb, "겠", "노니 느뇨 다고요"),
+        ] {
+            for surface in surfaces.split_whitespace() {
+                let group = priority_token_endings(state, pos, anchor, surface);
+                let selected = group
+                    .iter()
+                    .find(|s| s.surface == surface)
+                    .unwrap_or_else(|| panic!("{anchor}{surface}"));
+                let result = verify_simple_continuation(state, pos, anchor, surface);
+                assert_eq!(
+                    result,
+                    Some(matched(anchor.len(), Some(selected))),
+                    "{anchor}{surface}"
+                );
+            }
+        }
+        for (state, pos, anchor, surface) in [
+            (Eu, Verb, "가", "사이다"),
+            (Past, Verb, "었", "다고요"),
+            (Eu, Verb, "먹으", "시니까는"),
+        ] {
+            let extended = format!("{surface}!");
+            assert_eq!(
+                verify_simple_continuation(state, pos, anchor, &extended),
+                verify_simple_continuation(state, pos, anchor, surface)
+            );
+        }
+        assert!(priority_token_endings(StemEnding, Adjective, "멀", "의").is_empty());
+        assert!(priority_token_endings(Eu, Adjective, "크", "시압").is_empty());
+        assert!(priority_token_endings(Eu, Adjective, "있으", "뇨").is_empty());
+        assert_eq!(
+            priority_token_endings(Eu, Verb, "가", "사이다")[0].surface,
+            "사이다"
+        );
+    }
 
     #[test]
     fn bare_interrogative_na_requires_a_question_boundary_or_auxiliary() {
