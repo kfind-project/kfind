@@ -36,16 +36,19 @@ reports the reason on stderr, for example verification-limit or
 presentation-limit, and returns status 2. These diagnostics also apply to
 JSON, count, file-list, and quiet output.
 .SS Agent automation
-Agents should specify the part of speech for every morphology atom and use
-unrestricted boundaries and JSON Lines output. kfind uses the installed full
-POS lexicon when available.
+Specify the part of speech for each morphology atom and request JSON Lines.
+Start with smart boundaries to check inflections and word components.
+kfind uses the installed full POS lexicon when available.
 .PP
 .EX
+kfind --json 'n:사용자 v:검증하다' src
+kfind --exact --json v:걷다 src docs
 kfind --broad --json v:걷다 src docs
-kfind --broad --json 'n:사용자 v:검증하다' src
 .EE
-The agent must inspect context and discard false positives. Narrow the path or
-glob, or retry with smart boundaries when the candidate set is too large.
+Use --exact for independent words and --broad to collect partial matches
+inside words for review. Use --precise for local syntax checks. For suspected
+typos, use --fuzzy with smart boundaries or --exact. Inspect the source context
+before editing.
 .SS Agent integration setup
 Run the interactive checkbox selector in a project directory, or name targets
 explicitly for automation. Supported targets install both the kfind skill and a
@@ -207,6 +210,7 @@ mod tests {
         assert!(first_contents[0].contains("verification-limit"));
         assert!(first_contents[0].contains("presentation-limit"));
         assert!(first_contents[0].contains(".SS Agent integration setup"));
+        assert!(first_contents[0].contains("kfind --json 'n:사용자 v:검증하다'"));
         assert!(first_contents[0].contains("kfind --broad --json v:걷다"));
         assert!(first_contents[0].contains("--init --agent codex --agent claude-code"));
         assert!(first_contents[0].contains("--uninstall --agent codex --agent claude-code"));
@@ -215,6 +219,10 @@ mod tests {
         assert!(first_contents[3].contains("complete -c kfind"));
         assert_eq!(first_contents[4], SKILL_CONTENT);
         for required in [
+            "kfind --json",
+            "--exact",
+            "--precise",
+            "--fuzzy",
             "kfind --broad --json",
             "v:검증하다",
             "--literal",

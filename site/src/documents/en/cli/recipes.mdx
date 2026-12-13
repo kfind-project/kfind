@@ -17,7 +17,7 @@ kfind v:걷다 docs src
 
 To find conjugated forms of a Korean verb in files, provide its verb POS and lemma. A `걷다` query derives `걷고`, `걸어`, and `걸었다` from the lexicon’s ㄷ-irregular class and ending rules.
 
-Start with bounded paths and inspect the results and provenance. Add the `smart` boundary and full-POS resources when internal-token candidates need structural verification.
+Start with Smart on a limited set of paths. Use `--broad` to review partial matches inside words.
 
 - [Installation and first lemma search](/guide/getting-started)
 - [WebAssembly playground](/playground)
@@ -58,6 +58,7 @@ kfind --literal contract-adjust docs site/src
 The command extracts the path, line, source text, and spans from native CLI match records. Each span retains the matched form and its morphological evidence.
 
 ```bash
-kfind --broad --json v:검증하다 crates/kfind-query |
+set -o pipefail
+kfind --json v:검증하다 crates/kfind-query |
   jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

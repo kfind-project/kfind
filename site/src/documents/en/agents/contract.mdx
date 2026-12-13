@@ -10,7 +10,7 @@ Record the actual arguments after shell quoting. A natural-language description 
 
 ## Output contract [#output-contract]
 
-A match span uses source coordinates. Each atom records its core span, token span, and all origins. `rulePath` identifies the rules that generated the candidate.
+In native CLI `spans[]`, `core` covers the matching stem or base and `token` includes particles and endings. Read `origins[].rules` for the generating rules. Use `offset_unit` and `absolute_byte_offset` to locate the match in the source as described in [JSON Lines](/reference/jsonl).
 
 Identify a result by its path and span because parallel execution can change the order in which files finish.
 

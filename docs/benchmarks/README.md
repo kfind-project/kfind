@@ -428,8 +428,10 @@ Site의 Canonical, query matrix와 Robust explicit-POS 절은 각각 kfind
 빌드가 동일한 차트 데이터를 사용한다.
 Canonical·hard-negative의 contract-positive 분모는 `PNᶜ = TPᶜ + FNᶜ`로 표기한다.
 Recall 개선 보고서는 `PNᶜ`, `FNᶜ`와 `recallᶜ = TPᶜ / PNᶜ`를 함께 기록한다.
-보고서의 `product_workflows`는 에이전트용 `embedded + any + 명시적 품사`와 사람용
+보고서의 `product_workflows`는 넓은 후보 수집용 Agent 프로필(`embedded + any + 명시적 품사`)과 사람용
 `full-POS + smart + 무품사`를 먼저 제시하고, 전체 profile 행렬은 진단 자료로 둔다.
+설치된 full POS 사전으로 [에이전트 기본 검색](../../specs/cli.md#46-사람과-에이전트의-권장-경로)을
+비교할 때는 명시적 품사의 `full-POS + smart` 행을 사용한다.
 `product_use_cases`는 같은 두 profile을 100 MiB·1,000파일 고정 코퍼스의 독립 CLI
 process로 실행하여 wall time, 처리량, peak RSS를 기록한다. 라이브러리 resource 조합의
 초기화 시간과 peak RSS는 CLI workload와 분리한다.

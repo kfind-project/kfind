@@ -12,6 +12,8 @@ Select the agent from the project root. Repeat `--agent` for multiple agents, or
 kfind --init --agent codex
 ```
 
+For other tools, run `kfind --init --agent custom`. It writes the skill to stdout without creating project files.
+
 | Agent       | Project skill path              |
 | ----------- | ------------------------------- |
 | Codex       | `.agents/skills/kfind/SKILL.md` |
@@ -27,7 +29,7 @@ Trusted integration hooks instruct the agent to use kfind for Korean lemma and i
 For exact error messages or surface forms, `rg -F`, `grep -F`, `git grep -F`, `--fixed-strings`, and `fgrep` are allowed. You can also use `kfind --literal` or IDE fixed-string search. Regular expressions are outside this exception.
 
 ```bash
-kfind --broad --json v:걷다 src
+kfind --json v:걷다 src
 kfind --uninstall --agent codex
 ```
 

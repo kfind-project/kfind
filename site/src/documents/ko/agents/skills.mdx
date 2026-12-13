@@ -12,6 +12,8 @@
 kfind --init --agent codex
 ```
 
+다른 도구에서 쓸 지침은 `kfind --init --agent custom`으로 받습니다. 이 명령은 프로젝트 파일을 만들지 않고 skill 원문을 표준 출력에 씁니다.
+
 | 에이전트    | 프로젝트 skill 경로             |
 | ----------- | ------------------------------- |
 | Codex       | `.agents/skills/kfind/SKILL.md` |
@@ -27,7 +29,7 @@ kfind --init --agent codex
 정확한 오류 메시지나 표기를 찾을 때는 `rg -F`, `grep -F`, `git grep -F`, `--fixed-strings`와 `fgrep`으로 고정 문자열 모드를 사용합니다. `kfind --literal`과 IDE의 고정 문자열 검색도 사용할 수 있습니다.
 
 ```bash
-kfind --broad --json v:걷다 src
+kfind --json v:걷다 src
 kfind --uninstall --agent codex
 ```
 

@@ -25,8 +25,8 @@
 - `kfind`는 파일 또는 메모리 문자열에서 한국어 표제어와 활용형을 찾고 원문 범위와 생성
   근거를 반환한다. 큰 원문에서 검증 비용을 줄이기 위해 짧은 질의를 유한한 검색 계획으로
   만들고, 앵커를 찾은 위치의 후보를 검증한다.
-- 에이전트 workflow는 명시적 품사, 넓은 경계, 구조화된 출력으로 recall과 scan 처리량을
-  우선하고 caller가 문맥으로 false positive를 제거한다. 사람 workflow는 자동 품사와 `smart`
+- 에이전트는 품사를 지정하고 JSON Lines로 결과를 받는다. 일반 형태 검색에는 `smart`를,
+  어절 내부 후보까지 넓게 수집할 때는 `any`를 사용한다. 사람 workflow는 자동 품사와 `smart`
   경계로 precision과 사용성을 우선한다. CLI와 Rust·JavaScript library는 두 workflow에서 같은
   query·span·provenance 계약을 제공한다.
 - 명시적 품사와 `smart`를 함께 사용하는 검색은 false negative를 false positive보다 우선해
@@ -846,7 +846,7 @@ HTML 주석과 코드 펜스는 열린 상태를 유지해 완결된 구간을 �
     생성자에서 schema·source·digest를 검증한다. 한국어기초사전 명사의 문형 근거도
     이 asset에서 읽는다.
 19. man page와 한국어 README가 사람용 무품사 기본 경로와 에이전트 자동화 경로를 구분하고,
-    에이전트 예시는 명시적 품사, `any`, 기본 사전 모드와 JSON 출력을 사용한다.
+    에이전트 예시는 명시적 품사와 JSON 출력으로 기본 검색과 넓은 후보 수집을 구분한다.
 20. 품사를 생략한 held-out 검색의 품질·성능 benchmark가 별도 fixture와 보고서 절로 존재한다.
 21. `kfind --init`은 TTY checkbox, 반복 `--agent`, 비TTY stdin에서 같은 agent 대상 집합을
     설치한다.

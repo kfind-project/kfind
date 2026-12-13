@@ -10,13 +10,13 @@ A parser may ignore unknown fields but must reject invalid types for fields it r
 
 ## Result bounds [#result-bounds]
 
-Limit output through the search paths, file types, and query constraints.
+Narrow paths and file types first. The default search covers both source text and rendered Markdown and comments. When only the source matters, `--raw` saves document processing work but can miss words split by emphasis markers. Use `--text` for Markdown body text or `--comments` for code comments.
 
 The native CLI uses a bounded output buffer. The npm CLI traverses paths in a deterministic order.
 
 ## Fallback [#fallback]
 
-Resource and compile errors return exit status 2. A retry with `any` changes the boundary policy and produces a separate result.
+For resource errors with status 2, check the native installation with `kfind --check-data`. For query compilation errors, check POS tags and option combinations. Record a retry with `--broad` separately because it changes the boundary.
 
 A search can emit verified records before returning status 2 with a diagnostic such as `verification-limit` or `presentation-limit`. Mark those records as the results of an incomplete search.
 
