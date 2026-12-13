@@ -70,6 +70,44 @@ fn run(
 }
 
 #[test]
+fn reject_same_name_trigger_that_loses_postings() {
+    let mut db = Connection::open_in_memory().unwrap();
+    fixture(&db);
+    SourceIndex::create(&mut db, SourceIndexSpec { name: "x", ..BODY }).unwrap();
+    let ddl: String = db
+        .query_row(
+            "SELECT sql FROM sqlite_schema WHERE name='kfind_source_78_insert'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    db.execute_batch(
+        r#"DROP TRIGGER kfind_source_78_insert;
+        CREATE TRIGGER kfind_source_78_insert AFTER INSERT ON "docs""quoted" BEGIN SELECT 1; END;"#,
+    )
+    .unwrap();
+    let opened = SourceIndex::open(&db, "x");
+    db.execute_batch(r#"INSERT INTO "docs""quoted"(key,tenant,body) VALUES(99,10,'unique');"#)
+        .unwrap();
+    let matcher = Engine::new()
+        .unwrap()
+        .compile_morphology("lit:unique", &CompileOptions::default())
+        .unwrap();
+    let expected = run(&db, &matcher, None, "body", 10);
+    assert_eq!(expected.len(), 1);
+    assert!(matches!(opened,Err(error) if error.to_string().contains("schema")));
+    db.execute_batch("DROP TRIGGER kfind_source_78_insert")
+        .unwrap();
+    db.execute_batch(&ddl.replace("INSERT INTO", "insert  /* spacing */ into"))
+        .unwrap();
+    let repaired = SourceIndex::open(&db, "x").unwrap();
+    assert!(repaired.check_integrity().is_err());
+    repaired.rebuild().unwrap();
+    repaired.check_integrity().unwrap();
+    assert_eq!(run(&db, &matcher, Some(&repaired), "body", 10), expected);
+}
+
+#[test]
 fn existing_rows_fields_and_scope_share_the_matcher_contract() {
     let mut db = Connection::open_in_memory().unwrap();
     fixture(&db);

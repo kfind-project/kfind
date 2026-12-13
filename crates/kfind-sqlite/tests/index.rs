@@ -191,6 +191,25 @@ fn backfill_updates_deletes_rollback_and_reopens_one_consistent_index() {
 }
 
 #[test]
+fn opening_rejects_replaced_maintenance_objects() {
+    for ddl in [
+        "DROP TRIGGER kfind_documents_insert; CREATE TRIGGER kfind_documents_insert AFTER INSERT ON kfind_documents BEGIN SELECT 1; END;",
+        "DROP TRIGGER kfind_documents_update; CREATE TRIGGER kfind_documents_update AFTER UPDATE ON kfind_documents BEGIN SELECT 1; END;",
+        "DROP TRIGGER kfind_documents_delete; CREATE TRIGGER kfind_documents_delete AFTER DELETE ON kfind_documents BEGIN SELECT 1; END;",
+        "DROP VIEW kfind_index_content; CREATE VIEW kfind_index_content AS SELECT id, body AS tokens FROM kfind_documents;",
+        "DROP TABLE kfind_grams; CREATE VIRTUAL TABLE kfind_grams USING fts5(tokens,content='kfind_index_content',content_rowid='id',tokenize='unicode61',detail=none);",
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        IndexedStore::create(&mut db).unwrap();
+        db.execute_batch(ddl).unwrap();
+        assert!(
+            matches!(IndexedStore::open(&db),Err(error) if error.to_string().contains("schema")),
+            "{ddl}"
+        );
+    }
+}
+
+#[test]
 fn corrupt_snapshot_and_unknown_format_are_reported() {
     let mut db = Connection::open_in_memory().unwrap();
     IndexedStore::create(&mut db).unwrap();

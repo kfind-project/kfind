@@ -13,6 +13,7 @@ use self::plan::SearchSql;
 
 mod grams;
 mod plan;
+mod schema;
 mod source;
 
 pub use source::{CandidateIds, SourceIndex, SourceIndexSpec, register_source_index_writer};
@@ -96,18 +97,7 @@ impl<'connection> IndexedStore<'connection> {
         if version != Some(FORMAT_VERSION) {
             return Err(user_error(IndexFormat { version }));
         }
-        let schema_objects: i64 = db.query_row(
-            "SELECT count(*) FROM main.sqlite_schema
-             WHERE (type='trigger' AND tbl_name='kfind_documents' AND name IN (
-                  'kfind_documents_insert', 'kfind_documents_update', 'kfind_documents_delete'))
-                OR (type='table' AND name IN ('kfind_documents', 'kfind_grams'))
-                OR (type='view' AND name='kfind_index_content')",
-            [],
-            |row| row.get(0),
-        )?;
-        if schema_objects != 6 {
-            return Err(user_error(MissingIndexSchema));
-        }
+        schema::validate(db, SCHEMA)?;
         register_grams(db)?;
         Ok(Self { db })
     }
@@ -270,7 +260,7 @@ struct MissingIndexSchema;
 
 impl fmt::Display for MissingIndexSchema {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("kfind index schema is incomplete")
+        formatter.write_str("kfind index schema is incomplete or modified")
     }
 }
 
