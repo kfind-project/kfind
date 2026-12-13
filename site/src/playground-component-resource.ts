@@ -37,7 +37,7 @@ export const componentResourceMessages: Readonly<
 > = {
   [DocumentLocale.Korean]: {
     initialResource: `저장된 리소스 확인 중 · ${formatResourceRevision()}`,
-    resourceIdle: `필요한 질의에서 약 36 MiB를 받습니다 · ${formatResourceRevision()}`,
+    resourceIdle: `필요한 질의에서 불러옵니다 · 원본 약 36 MiB · ${formatResourceRevision()}`,
     resourceDisabled: `꺼짐 · ${formatResourceRevision()}`,
     resourceDisableFailed: (error) =>
       `형태 구성 요소 판정을 끄지 못했습니다 · ${error}`,
@@ -55,7 +55,7 @@ export const componentResourceMessages: Readonly<
   },
   [DocumentLocale.English]: {
     initialResource: `Checking stored resource · ${formatResourceRevision()}`,
-    resourceIdle: `Queries that need components download about 36 MiB · ${formatResourceRevision()}`,
+    resourceIdle: `Loads on demand · About 36 MiB uncompressed · ${formatResourceRevision()}`,
     resourceDisabled: `Off · ${formatResourceRevision()}`,
     resourceDisableFailed: (error) =>
       `Could not turn off morphological component verification · ${error}`,

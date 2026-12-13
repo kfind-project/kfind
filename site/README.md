@@ -27,9 +27,10 @@ Canonical, query matrix와 Robust는 각각 kfind `embedded/full POS × any/smar
 형태 질의와 정규식 기준선도 full-POS any와 smart를 품질·batch 시간에서 별도 행으로
 유지합니다.
 
-플레이그라운드는 현재 `kfind-wasm` crate를 browser용으로 빌드합니다. 선택적 smart
-component resource는 `kfind-assets` R2 bucket에 저장하며, 사용자가 요청한 경우에만
-same-origin Pages Function을 통해 streaming합니다.
+플레이그라운드는 `kfind-wasm` crate를 브라우저용으로 빌드합니다.
+현재 사이트는 Smart 검색용 성분 자료의 원본과 Brotli 압축본을 `kfind-assets` R2 버킷에 저장합니다.
+같은 출처의 Pages Function이 요청의 `Accept-Encoding`에 맞춰 한 파일을 스트리밍합니다.
+브라우저가 압축을 푼 뒤 원본 바이트를 기준으로 검증하고 캐시합니다.
 
 Publish workflow는 선택한 GitHub Release의 문서와 component resource를
 `/versions/VERSION` base path로 다시 빌드합니다. 결정적 tar archive와 byte-range index는
