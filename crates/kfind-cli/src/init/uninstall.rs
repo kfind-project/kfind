@@ -1,12 +1,11 @@
 use std::env;
-use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use super::hook_config::{self, HookRemovalAction};
 use super::{
-    AgentArg, InitError, IntegrationOperation, MANAGED_MARKER, is_managed_homebrew_link,
-    selected_agents, write_status,
+    AgentArg, Destination, InitError, IntegrationOperation, inspect_skill, selected_agents,
+    write_status,
 };
 use crate::{Args, Language};
 
@@ -20,6 +19,7 @@ struct SkillRemoval {
     agent: AgentArg,
     path: PathBuf,
     action: SkillRemovalAction,
+    original: Destination,
 }
 
 pub fn run_uninstall_with_io<R, W, E>(
@@ -110,57 +110,29 @@ where
 impl SkillRemoval {
     fn apply(&self) -> Result<(), InitError> {
         if self.action == SkillRemovalAction::Remove {
-            fs::remove_file(&self.path).map_err(|source| InitError::Remove {
-                path: self.path.clone(),
-                source,
-            })?;
+            self.original
+                .remove(&self.path)
+                .map_err(|source| InitError::Remove {
+                    path: self.path.clone(),
+                    source,
+                })?;
         }
         Ok(())
     }
 }
 
 fn prepare_skill_removal(agent: AgentArg, path: PathBuf) -> Result<SkillRemoval, InitError> {
-    let metadata = match fs::symlink_metadata(&path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Ok(SkillRemoval {
-                agent,
-                path,
-                action: SkillRemovalAction::Unchanged,
-            });
-        }
-        Err(source) => {
-            return Err(InitError::Inspect {
-                path: path.clone(),
-                source,
-            });
-        }
-    };
-
-    if metadata.file_type().is_symlink() {
-        let target = fs::read_link(&path).map_err(|source| InitError::Inspect {
-            path: path.clone(),
-            source,
-        })?;
-        if !is_managed_homebrew_link(&target) {
-            return Err(InitError::UnmanagedDestination(path));
-        }
-    } else if metadata.is_file() {
-        let contents = fs::read_to_string(&path).map_err(|source| InitError::Inspect {
-            path: path.clone(),
-            source,
-        })?;
-        if !contents.contains(MANAGED_MARKER) {
-            return Err(InitError::UnmanagedDestination(path));
-        }
+    let original = inspect_skill(&path)?;
+    let action = if matches!(original, Destination::Missing) {
+        SkillRemovalAction::Unchanged
     } else {
-        return Err(InitError::UnmanagedDestination(path));
-    }
-
+        SkillRemovalAction::Remove
+    };
     Ok(SkillRemoval {
         agent,
         path,
-        action: SkillRemovalAction::Remove,
+        action,
+        original,
     })
 }
 

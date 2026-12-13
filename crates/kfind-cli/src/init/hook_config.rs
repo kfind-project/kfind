@@ -1,10 +1,9 @@
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use super::{AgentArg, InitError, InstallAction, NEXT_TEMP_FILE, Ordering};
+use super::{AgentArg, Destination, InitError, InstallAction};
 
 const HOOK_COMMAND: &str = "kfind --agent-hook";
 
@@ -13,7 +12,7 @@ pub(super) struct HookInstallation {
     pub(super) path: PathBuf,
     pub(super) action: InstallAction,
     contents: Option<String>,
-    permissions: Option<fs::Permissions>,
+    original: Destination,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -28,7 +27,7 @@ pub(super) struct HookRemoval {
     pub(super) path: PathBuf,
     pub(super) action: HookRemovalAction,
     contents: Option<String>,
-    permissions: Option<fs::Permissions>,
+    original: Destination,
 }
 
 impl HookInstallation {
@@ -47,73 +46,37 @@ impl HookInstallation {
             path: parent.to_path_buf(),
             source,
         })?;
-        let temporary = temporary_path(parent, &self.path);
-        let result =
-            write_temporary_config(&temporary, contents.as_bytes(), self.permissions.as_ref());
-        if let Err(source) = result {
-            let _ = fs::remove_file(&temporary);
-            return Err(InitError::WriteAgentConfig {
-                path: temporary,
-                source,
-            });
-        }
-        if let Err(source) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(InitError::WriteAgentConfig {
+        self.original
+            .write(&self.path, contents)
+            .map_err(|source| InitError::WriteAgentConfig {
                 path: self.path.clone(),
                 source,
-            });
-        }
-        Ok(())
+            })
     }
 }
 
 impl HookRemoval {
     pub(super) fn apply(&self) -> Result<(), InitError> {
         match self.action {
-            HookRemovalAction::Remove => {
-                fs::remove_file(&self.path).map_err(|source| InitError::RemoveAgentConfig {
-                    path: self.path.clone(),
-                    source,
-                })
-            }
-            HookRemovalAction::Update => {
-                let contents = self
-                    .contents
-                    .as_ref()
-                    .expect("updated hook configuration must have contents");
-                let parent = self
-                    .path
-                    .parent()
-                    .ok_or_else(|| InitError::InvalidAgentConfig {
-                        path: self.path.clone(),
-                        reason: "configuration path has no parent directory",
-                    })?;
-                let temporary = temporary_path(parent, &self.path);
-                let result = write_temporary_config(
-                    &temporary,
-                    contents.as_bytes(),
-                    self.permissions.as_ref(),
-                );
-                if let Err(source) = result {
-                    let _ = fs::remove_file(&temporary);
-                    return Err(InitError::RemoveAgentConfig {
-                        path: temporary,
-                        source,
-                    });
-                }
-                if let Err(source) = fs::rename(&temporary, &self.path) {
-                    let _ = fs::remove_file(&temporary);
-                    return Err(InitError::RemoveAgentConfig {
-                        path: self.path.clone(),
-                        source,
-                    });
-                }
-                Ok(())
-            }
+            HookRemovalAction::Remove => self.original.remove(&self.path),
+            HookRemovalAction::Update => self.original.write(
+                &self.path,
+                self.contents.as_deref().expect("updated configuration"),
+            ),
             HookRemovalAction::Unchanged => Ok(()),
         }
+        .map_err(|source| InitError::RemoveAgentConfig {
+            path: self.path.clone(),
+            source,
+        })
     }
+}
+
+fn inspect(path: &Path) -> Result<Destination, InitError> {
+    Destination::read(path).map_err(|source| InitError::InspectAgentConfig {
+        path: path.to_path_buf(),
+        source,
+    })
 }
 
 pub(super) fn prepare_hook_installation(
@@ -124,29 +87,13 @@ pub(super) fn prepare_hook_installation(
         return Ok(None);
     };
     let path = root.join(contracts.path);
-    let (existing, permissions, initial_action) = match fs::symlink_metadata(&path) {
-        Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => {
-            let contents =
-                fs::read_to_string(&path).map_err(|source| InitError::InspectAgentConfig {
-                    path: path.clone(),
-                    source,
-                })?;
-            (
-                Some(contents),
-                Some(metadata.permissions()),
-                InstallAction::Update,
-            )
-        }
-        Ok(_) => return Err(InitError::UnmanagedAgentConfig(path)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            (None, None, InstallAction::Install)
-        }
-        Err(source) => {
-            return Err(InitError::InspectAgentConfig { path, source });
-        }
+    let original = inspect(&path)?;
+    let (existing, initial_action) = match &original {
+        Destination::File(contents, _) => (Some(contents), InstallAction::Update),
+        Destination::Missing => (None, InstallAction::Install),
+        _ => return Err(InitError::UnmanagedAgentConfig(path)),
     };
-
-    let mut document = match existing.as_deref() {
+    let mut document = match existing {
         Some(contents) => {
             serde_json::from_str(contents).map_err(|source| InitError::ParseAgentConfig {
                 path: path.clone(),
@@ -182,7 +129,7 @@ pub(super) fn prepare_hook_installation(
         path,
         action,
         contents,
-        permissions,
+        original,
     }))
 }
 
@@ -194,32 +141,22 @@ pub(super) fn prepare_hook_removal(
         return Ok(None);
     };
     let path = root.join(contracts.path);
-    let (contents, permissions) = match fs::symlink_metadata(&path) {
-        Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => {
-            let contents =
-                fs::read_to_string(&path).map_err(|source| InitError::InspectAgentConfig {
-                    path: path.clone(),
-                    source,
-                })?;
-            (contents, metadata.permissions())
-        }
-        Ok(_) => return Err(InitError::UnmanagedAgentConfig(path)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+    let original = inspect(&path)?;
+    let contents = match &original {
+        Destination::File(contents, _) => contents,
+        Destination::Missing => {
             return Ok(Some(HookRemoval {
                 agent,
                 path,
                 action: HookRemovalAction::Unchanged,
                 contents: None,
-                permissions: None,
+                original,
             }));
         }
-        Err(source) => {
-            return Err(InitError::InspectAgentConfig { path, source });
-        }
+        _ => return Err(InitError::UnmanagedAgentConfig(path)),
     };
-
     let mut document =
-        serde_json::from_str(&contents).map_err(|source| InitError::ParseAgentConfig {
+        serde_json::from_str(contents).map_err(|source| InitError::ParseAgentConfig {
             path: path.clone(),
             source,
         })?;
@@ -253,7 +190,7 @@ pub(super) fn prepare_hook_removal(
         path,
         action,
         contents,
-        permissions: Some(permissions),
+        original,
     }))
 }
 
@@ -492,31 +429,6 @@ fn group_matches_contract(group: &serde_json::Map<String, Value>, contract: Hook
             .is_some_and(|value| value == matcher),
         None => !group.contains_key("matcher"),
     }
-}
-
-fn write_temporary_config(
-    path: &Path,
-    contents: &[u8],
-    permissions: Option<&fs::Permissions>,
-) -> io::Result<()> {
-    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
-    if let Some(permissions) = permissions {
-        file.set_permissions(permissions.clone())?;
-    }
-    file.write_all(contents)?;
-    file.sync_all()
-}
-
-fn temporary_path(parent: &Path, destination: &Path) -> PathBuf {
-    let sequence = NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed);
-    let filename = destination
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("settings.json");
-    parent.join(format!(
-        ".{filename}.kfind-{}-{sequence}",
-        std::process::id()
-    ))
 }
 
 #[cfg(test)]
