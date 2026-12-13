@@ -743,6 +743,9 @@ pub(super) fn search(
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
+        if binary_offset.is_some_and(|offset| offset < super::source::SOURCE_CHUNK_BYTES as u64) {
+            return Ok(result);
+        }
         if bytes.is_empty() {
             state.pending = None;
             state.position.line_start = offset;

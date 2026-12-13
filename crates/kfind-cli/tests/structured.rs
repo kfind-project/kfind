@@ -10,6 +10,27 @@ mod common;
 use common::product_stderr;
 
 #[test]
+fn binary_input_preserves_partial_matches_and_reports_the_path() {
+    for (prefix, expected) in [("", 1), ("다음 줄.\n".repeat(20_000).as_str(), 2)] {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        write!(file, "걸었다.\n{prefix}\0걸었다.\n").unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .args(["--embedded", "--json", "--raw", "v:걷다"])
+            .arg(file.path())
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(expected));
+        assert!(String::from_utf8_lossy(&output.stderr).contains(file.path().to_str().unwrap()));
+        if expected == 1 {
+            assert!(output.stdout.is_empty());
+        } else {
+            let record: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(record["line"], 1);
+        }
+    }
+}
+
+#[test]
 fn markdown_text_reports_source_fragments_and_keeps_raw_literal_queries() {
     let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
     let source = "앞 문단.\r\n\r\n🙂 검증**했다**.\r\n";
