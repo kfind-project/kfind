@@ -36,6 +36,8 @@ For morphological searches, the CLI selects the encoding and checks the first de
 
 If Auto or Text needs later Markdown reference definitions, the CLI saves the unresolved portion of a large document to a temporary file and reads it again after resolving references.
 
+Reference collection has a separate 16 MiB parser budget. If the parser exceeds it, the CLI stops processing that input and reports `reference parser exceeds workspace`. The number of definitions that fit depends on their length and the document structure.
+
 The npm CLI requests deletion before writing any source text. On Windows the file may remain visible until the last handle closes. Forced termination before the deletion request can leave an empty file. If creation, the deletion request, reading, or writing fails, the CLI stops processing that input and reports exit code 2.
 
 If the window fills up, decoding fails, or a NUL appears after partial output, the CLI preserves earlier JSON records and text, reports the path and cause on stderr, searches the remaining files and exits with status 2.
