@@ -2,7 +2,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_data::{ComponentPos, ComponentResource};
-use kfind_morph::{ConstraintResolver, verify_copula_surface_after_nominal};
+use kfind_morph::verify_copula_surface_after_nominal;
 use unicode_normalization::char::{compose, decompose_canonical};
 
 use super::RecoveryRule;
@@ -10,13 +10,6 @@ use super::dubeolsik::Keys;
 use super::plan::is_hangul_syllable;
 
 const NFC_HANGUL_SYLLABLE_BYTES: usize = '가'.len_utf8();
-
-pub(super) fn has_standard_source_form(resolver: &ConstraintResolver, text: &str) -> bool {
-    resolver.has_attested_predicate_ending_path(text)
-        || resolver.has_nominal_with_optional_particles(text)
-        || resolver.has_explicit_copula_after_nominal(text)
-        || resolver.has_reduced_copula_after_nominal(text)
-}
 
 pub(super) fn has_uninflected_competitor(resource: &ComponentResource, text: &str) -> bool {
     let mut found = false;
@@ -36,8 +29,21 @@ pub(super) fn has_uninflected_competitor(resource: &ComponentResource, text: &st
 pub(super) fn trailing_compatibility_jamo(text: &str) -> Option<Range<usize>> {
     let mut tail = text.char_indices().rev();
     let (start, last) = tail.next()?;
-    (matches!(last, 'ㄱ'..='ㅎ') && tail.next().is_some_and(|(_, c)| is_hangul_syllable(c)))
-        .then_some(start..text.len())
+    if !matches!(last, 'ㄱ'..='ㅣ') {
+        return None;
+    }
+    let (end, preceding) = tail.find(|&(_, c)| c != last)?;
+    let boundary = end + preceding.len_utf8();
+    (is_hangul_syllable(preceding) && (boundary < start || last <= 'ㅎ'))
+        .then_some(boundary..text.len())
+}
+
+pub(super) fn internal_jamo_run(text: &str) -> Option<Range<usize>> {
+    let start = text.find(|c| matches!(c, 'ㄱ'..='ㅣ'))?;
+    let mut tail = text[start..].char_indices();
+    let (_, first) = tail.next()?;
+    let (end, next) = tail.find(|&(_, c)| c != first)?;
+    (end > first.len_utf8() && is_hangul_syllable(next)).then_some(start..start + end)
 }
 
 pub(super) fn has_nominal_copula_boundary(
