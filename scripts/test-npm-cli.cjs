@@ -49,6 +49,33 @@ try {
   assert.match(text.stdout, /input\.txt:1:7:걸어/);
   assert.match(text.stdout, /nested\/other\.txt:1:1:걷지/);
 
+  const sibling = path.join(fixtureDirectory, "nested.txt");
+  fs.writeFileSync(sibling, "걸었다.");
+  try {
+    const ordered = execute([
+      "v:걷다",
+      nestedDirectory,
+      sibling,
+      fixtureDirectory,
+      fixtureDirectory,
+    ]);
+    assert.equal(ordered.status, 0, ordered.stderr);
+    const paths = [
+      sibling,
+      path.join(fixtureDirectory, "input.txt"),
+      path.join(nestedDirectory, "other.txt"),
+    ].sort();
+    assert.deepEqual(
+      ordered.stdout
+        .trimEnd()
+        .split(/\r?\n/)
+        .map((line) => line.replace(/:\d+:\d+:.*$/, "")),
+      paths.map((file) => file.split(path.sep).join("/")),
+    );
+  } finally {
+    fs.unlinkSync(sibling);
+  }
+
   const missingSource = execute(
     [
       "--literal",
