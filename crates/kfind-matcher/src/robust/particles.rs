@@ -137,7 +137,7 @@ pub(super) fn repair_particle<'a>(
     }
 }
 
-pub(super) fn changed_coda_particle(
+pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
     matcher: &MorphMatcher,
     resolver: &ConstraintResolver,
     source: &str,
@@ -152,11 +152,10 @@ pub(super) fn changed_coda_particle(
         return None;
     }
     let particles = &matcher.plan().particle_allomorphs;
-    let observed = particles.iter().find(|item| {
-        item.surface.as_ref() == tail
-            && item.condition.accepts(raw)
-            && !item.condition.accepts(corrected)
-    })?;
+    let observed = matcher
+        .particle_verifier()
+        .conflicting_allomorphs(nominal, tail)?
+        .find(|item| item.condition.accepts(raw))?;
     let expected = particles.iter().find(|item| {
         item.rule_id == observed.rule_id
             && item.condition.accepts(corrected)
@@ -168,7 +167,7 @@ pub(super) fn changed_coda_particle(
         false,
     )?;
     if !resolver.has_exact_nominal_surface(nominal)
-        || resolver.has_attested_predicate_ending_path(source)
+        || (CHECK_SOURCE && resolver.has_attested_predicate_ending_path(source))
     {
         return None;
     }
