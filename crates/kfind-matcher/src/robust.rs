@@ -240,7 +240,7 @@ pub struct RecoveryAblation {
 pub struct RobustMatcher {
     matcher: Arc<MorphMatcher>,
     recovery: RecoveryPlanState,
-    component: Option<Arc<ComponentResource>>,
+    resolver: Option<ConstraintResolver>,
 }
 
 #[derive(Debug)]
@@ -295,7 +295,7 @@ impl RobustMatcher {
         Self {
             matcher,
             recovery,
-            component,
+            resolver: component.map(ConstraintResolver::new),
         }
     }
 
@@ -469,19 +469,14 @@ impl RobustMatcher {
             && let Some(anchors) = &plan.anchors
         {
             let standard = StandardSpans::new(&canonical);
-            let source_resolver = if CHECK_SOURCE
-                && (!plan.particle_keys.is_empty()
-                    || plan.predicate_ending_variants
-                    || plan.whole_transpositions
-                    || plan.short_jamo)
-            {
-                self.component
-                    .as_ref()
-                    .cloned()
-                    .map(ConstraintResolver::new)
-            } else {
-                None
-            };
+            let component = self.resolver.as_ref().map(ConstraintResolver::resource);
+            let source_resolver = self.resolver.as_ref().filter(|_| {
+                CHECK_SOURCE
+                    && (!plan.particle_keys.is_empty()
+                        || plan.predicate_ending_variants
+                        || plan.whole_transpositions
+                        || plan.short_jamo)
+            });
             let mut verification_reuse = VerificationReuse::default();
             let mut last_source_competition = None;
             for hit in anchors.hits(input.as_bytes(), 0) {
@@ -493,7 +488,7 @@ impl RobustMatcher {
                     anchor: &hit.span,
                     input,
                     trace,
-                    component: self.component.as_deref(),
+                    component,
                 };
                 site.record_anchor(RecoveryTraceStage::Anchor);
                 let branches = &plan.branches[hit.anchor_index];
@@ -540,7 +535,7 @@ impl RobustMatcher {
                         if !CHECK_SOURCE {
                             return false;
                         }
-                        let Some(resource) = self.component.as_deref() else {
+                        let Some(resource) = component else {
                             return false;
                         };
                         let raw = window.raw_span();
@@ -551,7 +546,7 @@ impl RobustMatcher {
                         }
                         let result = matcher
                             .has_attested_competing_surface(resource, window.normalized())
-                            || source_resolver.as_ref().is_some_and(|resolver| {
+                            || source_resolver.is_some_and(|resolver| {
                                 MorphMatcher::has_supported_negative_construction(
                                     input,
                                     window.normalized(),
@@ -641,7 +636,7 @@ impl RobustMatcher {
                                         );
                                     }
                                 }
-                                if self.component.is_some() {
+                                if component.is_some() {
                                     let mut source_ending = None;
                                     dubeolsik::extra_ending_keys(
                                         text,
@@ -649,13 +644,11 @@ impl RobustMatcher {
                                         |edit, replacement, rule| {
                                             if has_source_competitor()
                                                 || *source_ending.get_or_insert_with(|| {
-                                                    source_resolver.as_ref().is_some_and(
-                                                        |resolver| {
-                                                            surface::has_standard_source_form(
-                                                                resolver, text,
-                                                            )
-                                                        },
-                                                    )
+                                                    source_resolver.is_some_and(|resolver| {
+                                                        surface::has_standard_source_form(
+                                                            resolver, text,
+                                                        )
+                                                    })
                                                 })
                                             {
                                                 site.record_window(
@@ -690,7 +683,7 @@ impl RobustMatcher {
                                 site.record_anchor(RecoveryTraceStage::StandardOverlap);
                                 continue;
                             }
-                            let Some(component) = self.component.as_deref() else {
+                            let Some(resolver) = self.resolver.as_ref() else {
                                 diagnostics.spacing_context_unavailable = true;
                                 if observe_status(hit.span.start) {
                                     status = status.max(RecoverySearchStatus::MissingResource);
@@ -703,9 +696,16 @@ impl RobustMatcher {
                                 .map(|(offset, _)| anchor.end + offset);
                             for cut in std::iter::once(anchor.start).chain(cuts_after) {
                                 if let Some(word_break) =
-                                    WordBreak::new(component, text, cut, cut == anchor.start)
+                                    WordBreak::new(resolver, text, cut, cut == anchor.start)
                                 {
-                                    if has_source_competitor() {
+                                    if has_source_competitor()
+                                        || (CHECK_SOURCE
+                                            && word_break.crosses_inflection(
+                                                text,
+                                                resolver,
+                                                matcher.particle_verifier(),
+                                            ))
+                                    {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
                                             RecoveryRule::InsertWordSpace,
@@ -727,7 +727,7 @@ impl RobustMatcher {
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
                             if edit.rule == RecoveryRule::RemoveInternalSpace
-                                && self.component.as_deref().is_some_and(|resource| {
+                                && component.is_some_and(|resource| {
                                     let text = window.normalized();
                                     spacing::has_separate_marked_nominal(
                                         matcher,
@@ -759,9 +759,9 @@ impl RobustMatcher {
                             }
                             let text = window.normalized();
                             if has_source_competitor()
-                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                || source_resolver.is_some_and(|resolver| {
                                     surface::has_standard_source_form(resolver, text)
-                                        || self.component.as_deref().is_some_and(|resource| {
+                                        || component.is_some_and(|resource| {
                                             surface::has_uninflected_competitor(resource, text)
                                         })
                                 })
@@ -786,7 +786,7 @@ impl RobustMatcher {
                             if anchor.start != 0 {
                                 continue;
                             }
-                            if self.component.is_none() {
+                            if component.is_none() {
                                 if observe_status(hit.span.start) {
                                     status = status.max(RecoverySearchStatus::MissingResource);
                                 }
@@ -795,7 +795,7 @@ impl RobustMatcher {
                             let text = window.normalized();
                             let rule = RecoveryRule::DubeolsikTransposeKeys;
                             if has_source_competitor()
-                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                || source_resolver.is_some_and(|resolver| {
                                     surface::has_standard_source_form(resolver, text)
                                 })
                             {
@@ -822,7 +822,7 @@ impl RobustMatcher {
                             else {
                                 continue;
                             };
-                            if self.component.is_none() {
+                            if component.is_none() {
                                 if observe_status(hit.span.start) {
                                     status = status.max(RecoverySearchStatus::MissingResource);
                                 }
@@ -832,7 +832,7 @@ impl RobustMatcher {
                                 ..anchor.end + observed_ending.len_utf8();
                             let rule = RecoveryRule::AspiratedPredicateEnding;
                             if has_source_competitor()
-                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                || source_resolver.is_some_and(|resolver| {
                                     resolver.has_attested_predicate_ending_path(text)
                                         || resolver
                                             .has_attested_nominal_with_verified_particles(text)
@@ -870,7 +870,7 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 &plan.particle_keys,
-                                source_resolver.as_ref(),
+                                source_resolver,
                                 |edit, replacement, rule| {
                                     if has_source_competitor() {
                                         site.record_window(
@@ -890,9 +890,7 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
-                                    if rule == RecoveryRule::ChangeTwoJamo
-                                        && self.component.is_none()
-                                    {
+                                    if rule == RecoveryRule::ChangeTwoJamo && component.is_none() {
                                         if observe_status(hit.span.start) {
                                             status =
                                                 status.max(RecoverySearchStatus::MissingResource);
@@ -909,7 +907,7 @@ impl RobustMatcher {
                                     let copula_boundary = !source_competitor
                                         && CHECK_SOURCE
                                         && rule == RecoveryRule::CollapseRepeatedSyllable
-                                        && self.component.as_deref().is_some_and(|resource| {
+                                        && component.is_some_and(|resource| {
                                             surface::has_nominal_copula_boundary(
                                                 resource,
                                                 window.normalized(),

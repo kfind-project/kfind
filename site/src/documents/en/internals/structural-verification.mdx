@@ -42,6 +42,8 @@ Explicit particle search checks whether the preceding part of a token is exclusi
 
 Fuzzy runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
 
+When searching for `때` in `읽을때`, Fuzzy checks that the stem `읽-` takes the adnominal ending `-을` and verifies `읽을 때`. The noun and any particles must cover the rest of the word. Fuzzy defers this edit if an ending and particle span the proposed break, as in `읽을지도`, or if an auxiliary follows the adnominal form, as in `먹을만하다`.
+
 A verified negative connective followed immediately on the same line by a compatible negative auxiliary supplies competing evidence for the unedited construction.
 
 Fuzzy verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.

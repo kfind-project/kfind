@@ -1,20 +1,24 @@
 use std::ops::Range;
 
 use kfind_data::{ComponentPos, ComponentResource};
-use kfind_morph::FinePos;
+use kfind_morph::{ConstraintResolver, FinePos, ParticleVerifier};
 use kfind_query::{Lexicons, PhraseMatch, QueryPlan};
 
 use super::plan::is_hangul_syllable;
 
 #[derive(Clone, Copy)]
 pub(super) enum WordBreak {
-    BeforeNominal {
-        adnominal_left: bool,
-        count_left: bool,
-    },
+    BeforeNominal(NominalHost),
     AfterAdnominal,
     BeforeCountedNoun,
     BeforeCausalBoni,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum NominalHost {
+    Modifier,
+    WholeAdnominal,
+    SeparateEul { head_bytes: usize },
 }
 
 pub(super) fn has_separate_marked_nominal(
@@ -31,11 +35,12 @@ pub(super) fn has_separate_marked_nominal(
 
 impl WordBreak {
     pub(super) fn new(
-        resource: &ComponentResource,
+        resolver: &ConstraintResolver,
         text: &str,
         cut: usize,
         before_anchor: bool,
     ) -> Option<Self> {
+        let resource = resolver.resource();
         let (left, right) = text.split_at(cut);
         if left.is_empty()
             || right.is_empty()
@@ -45,18 +50,27 @@ impl WordBreak {
             return None;
         }
         Some(if before_anchor {
-            let adnominal_left = has_whole_positions(resource, left, |positions| {
-                positions.last() == Some(&ComponentPos::ETM)
-                    && positions.iter().any(|position| position.is_predicate())
+            let mut adnominal = false;
+            let mut modifier = false;
+            resource.common_prefix_positions(left.as_bytes(), |length, positions| {
+                if length == left.len() {
+                    adnominal |= positions.last() == Some(&ComponentPos::ETM)
+                        && positions.iter().any(|position| position.is_predicate());
+                    modifier |= matches!(positions, [ComponentPos::MM | ComponentPos::NR]);
+                }
             });
-            let count_left = is_modifier(resource, left);
-            if !(adnominal_left || count_left) {
+            // Adnominals include the dependent-noun heads licensed by a modifier.
+            Self::BeforeNominal(if adnominal {
+                NominalHost::WholeAdnominal
+            } else if modifier {
+                NominalHost::Modifier
+            } else if left.ends_with('을') && resolver.has_predicate_adnominal_analysis(left) {
+                NominalHost::SeparateEul {
+                    head_bytes: right.len(),
+                }
+            } else {
                 return None;
-            }
-            Self::BeforeNominal {
-                adnominal_left,
-                count_left,
-            }
+            })
         } else {
             if right == "보니" && (left.ends_with("다") || left.ends_with("다가")) {
                 let joined_stem = &text[..cut + '보'.len_utf8()];
@@ -94,6 +108,30 @@ impl WordBreak {
         })
     }
 
+    pub(super) fn crosses_inflection(
+        self,
+        text: &str,
+        resolver: &ConstraintResolver,
+        particles: &ParticleVerifier,
+    ) -> bool {
+        let Self::BeforeNominal(NominalHost::SeparateEul { head_bytes }) = self else {
+            return false;
+        };
+        let cut = text.len() - head_bytes;
+        let right = &text[cut..];
+        let ending_start = cut - '을'.len_utf8();
+        let crosses = |host: &str| {
+            resolver.has_exact_ending_surface(&host[ending_start..])
+                && resolver.has_attested_predicate_ending_path(host)
+        };
+        crosses(text)
+            || resolver.has_adnominal_auxiliary_tail(right, true, false)
+            || right.char_indices().skip(1).any(|(end, _)| {
+                let (host, tail) = text.split_at(cut + end);
+                particles.verify_exact(host, tail).is_some() && crosses(host)
+            })
+    }
+
     pub(super) fn supports(
         self,
         plan: &QueryPlan,
@@ -103,15 +141,14 @@ impl WordBreak {
         let atom = &plan.atoms[0];
         let origins = matched.atoms.iter().flat_map(|part| &part.origins);
         match self {
-            Self::BeforeNominal {
-                adnominal_left,
-                count_left,
-            } => {
+            Self::BeforeNominal(host) => {
                 matched.span.start == edit.end
+                    && !matches!(host, NominalHost::SeparateEul { head_bytes } if matched.span.len() != head_bytes)
                     && origins.into_iter().any(|origin| {
                         let pos = atom.analyses[usize::from(origin.analysis_index)].fine_pos;
-                        (adnominal_left && matches!(pos, FinePos::CommonNoun | FinePos::ProperNoun))
-                            || ((adnominal_left || count_left) && pos == FinePos::DependentNoun)
+                        (!matches!(host, NominalHost::Modifier)
+                            && matches!(pos, FinePos::CommonNoun | FinePos::ProperNoun))
+                            || pos == FinePos::DependentNoun
                     })
             }
             Self::AfterAdnominal => {

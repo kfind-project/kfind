@@ -370,6 +370,97 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
 }
 
 #[test]
+fn recovers_separate_adnominal_endings_only_with_a_complete_nominal_head() {
+    let full_pos = encode_pos_lexicon(&collect_pos_entries(&LexiconData {
+        nominals: [
+            ("때", DataFinePos::Nng),
+            ("지", DataFinePos::Nnb),
+            ("것", DataFinePos::Nnb),
+        ]
+        .map(|(lemma, pos)| NominalRecord {
+            lemma: lemma.to_owned(),
+            pos,
+            flags: Default::default(),
+            overrides: Vec::new(),
+        })
+        .into(),
+        modifiers: vec![ModifierRecord {
+            lemma: "때".to_owned(),
+            pos: DataFinePos::Mag,
+            flags: Default::default(),
+        }],
+        ..LexiconData::default()
+    }))
+    .unwrap();
+    let engine = Engine::with_full_pos_and_component(
+        &full_pos,
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("않", "VX"),
+                component_entry("먹", "VV"),
+                component_entry("깊", "VA"),
+                component_entry("읽", "VV"),
+                component_entry("을", "ETM"),
+                component_entry("을지", "EC"),
+                component_entry("때", "NNG"),
+                component_entry("지", "NNB"),
+                component_entry("것", "NNB"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, left, right, core, recovered) in [
+        ("때", "않을", "때", "때", true),
+        ("때", "먹을", "때는", "때", false),
+        ("때", "깊을", "때", "때", true),
+        ("것", "읽을", "것을", "것", false),
+        ("때", "않을", "때", "때", true),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let text = format!("🙂 {left}{right}.");
+        let start = "🙂 ".len() + left.len();
+        let (hits, report) = matcher.find_all_with_report(&text);
+        assert_eq!(report.status, RecoverySearchStatus::Complete);
+        let [hit] = hits.as_slice() else {
+            panic!("{text}: {hits:?}");
+        };
+        assert_eq!(hit.matched.span, start..start + right.len());
+        assert_eq!(hit.matched.atoms[0].core, start..start + core.len());
+        if !recovered {
+            let standard = engine.compile_morphology(query, &options).unwrap();
+            assert_eq!(
+                standard.find_all(text.as_bytes()).as_slice(),
+                std::slice::from_ref(&hit.matched)
+            );
+            assert!(hit.recovery.is_none());
+            continue;
+        }
+        let recovery = hit
+            .recovery
+            .as_ref()
+            .unwrap_or_else(|| panic!("{text}: {hit:?}"));
+        assert_eq!(recovery.raw_edit, start..start);
+        assert_eq!(recovery.rule, RecoveryRule::InsertWordSpace);
+    }
+    for (query, text) in [("지", "먹을지"), ("때", "먹을때쯔"), ("때", "밥을때")] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (hits, _) = matcher.find_all(text);
+        assert!(hits.is_empty(), "{text}: {hits:?}");
+    }
+}
+
+#[test]
 fn spacing_recovery_preserves_attested_compounds_with_particles() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
