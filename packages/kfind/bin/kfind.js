@@ -2,8 +2,8 @@
 
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { lstat, readFile, readdir } from "node:fs/promises";
-import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { lstat, readFile } from "node:fs/promises";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import process from "node:process";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 
@@ -12,7 +12,6 @@ import { runOutputWorker, workerOutput } from "./worker-output.js";
 
 const packageRoot = new URL("../", import.meta.url);
 const packageMetadataUrl = new URL("package.json", packageRoot);
-const excludedDirectoryNames = new Set([".git", "node_modules", "target"]);
 
 let stdoutError;
 if (isMainThread) {
@@ -163,44 +162,11 @@ function parseArguments(arguments_) {
   return { kind: "search", searchOptions, scope, encoding, json, paths, query };
 }
 
-function isExcludedDirectory(root, directory) {
-  const name = directory.slice(directory.lastIndexOf(sep) + 1);
-  if (excludedDirectoryNames.has(name)) {
-    return true;
-  }
-  return relative(root, directory).split(sep).join("/") === "site/build";
-}
-
-async function collectDirectory(root, directory, files, reportError) {
-  let entries;
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    reportError(displayPath(directory), error);
-    return;
-  }
-  entries.sort((left, right) => left.name.localeCompare(right.name, "en"));
-
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isSymbolicLink()) {
-      continue;
-    }
-    if (entry.isDirectory()) {
-      if (!isExcludedDirectory(root, path)) {
-        await collectDirectory(root, path, files, reportError);
-      }
-      continue;
-    }
-    if (entry.isFile()) {
-      files.add(path);
-    }
-  }
-}
-
 async function collectSources(paths, reportError, stdinIsTTY) {
   const requested = paths.length > 0 ? paths : stdinIsTTY ? ["."] : ["-"];
-  const files = new Set();
+  const roots = new Set();
+  const files = [];
+  const directories = [];
   let stdinRequested = false;
 
   for (const requestedPath of requested) {
@@ -213,6 +179,8 @@ async function collectSources(paths, reportError, stdinIsTTY) {
     }
 
     const absolutePath = resolve(requestedPath);
+    if (roots.has(absolutePath)) continue;
+    roots.add(absolutePath);
     let metadata;
     try {
       metadata = await lstat(absolutePath);
@@ -224,13 +192,19 @@ async function collectSources(paths, reportError, stdinIsTTY) {
       continue;
     }
     if (metadata.isDirectory()) {
-      await collectDirectory(absolutePath, absolutePath, files, reportError);
+      directories.push(absolutePath);
     } else if (metadata.isFile()) {
-      files.add(absolutePath);
+      files.push(absolutePath);
     }
   }
-
-  return { files: [...files].sort(), stdinRequested };
+  files.sort();
+  if (!directories.length) return { files, stdinRequested };
+  const { filesInOrder, mergeSources } = await import("./sources.js");
+  const streams = directories.map((root) =>
+    filesInOrder(root, (path, error) => reportError(displayPath(path), error)),
+  );
+  if (files.length) streams.push(files.values());
+  return { files: mergeSources(streams), stdinRequested };
 }
 
 function displayPath(absolutePath) {
@@ -444,7 +418,10 @@ async function runSearch(command, outputWorker) {
       outputWorker?.startStdin();
       await searchSource("<stdin>");
     }
+    let previous;
     for (const file of files) {
+      if (file === previous) continue;
+      previous = file;
       await searchSource(displayPath(file), file);
     }
   } finally {
