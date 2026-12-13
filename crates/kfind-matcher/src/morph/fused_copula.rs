@@ -203,6 +203,8 @@ pub(super) fn accepts_omitted_copula(
     }
     let mut nominal_frame = false;
     let mut attested_host = false;
+    let modifier_or_nominal =
+        std::cell::LazyCell::new(|| resolver.has_whole_modifier_or_exact_nominal(token));
     let accepted = omitted_copula_hosts(token).any(|(host, suffix)| {
         if suffix == "요" && !continues_enumeration(host) {
             return false;
@@ -241,9 +243,7 @@ pub(super) fn accepts_omitted_copula(
                             && resolver.has_exact_proper_name_surface(name)
                     }));
         }
-        if suffix == "게"
-            && (resolver.has_exact_nominal_surface(token) || resolver.has_whole_modifier(token))
-        {
+        if suffix == "게" && *modifier_or_nominal {
             return false;
         }
         (!resolver.has_exact_action_predicate_surface(host)
@@ -287,8 +287,7 @@ pub(super) fn accepts_omitted_copula(
     });
     accepted
         && (attested_host
-            || (!resolver.has_whole_modifier(token)
-                && !resolver.has_exact_nominal_surface(token)
+            || (!*modifier_or_nominal
                 && (nominal_frame || !resolver.has_exact_non_copula_predicate_surface(token))))
 }
 
@@ -302,8 +301,7 @@ pub(super) fn accepts_fused_explanatory(token: &str, resolver: &ConstraintResolv
         return false;
     };
     if resolver.has_exact_non_copula_predicate_surface(token)
-        || resolver.has_exact_nominal_surface(token)
-        || resolver.has_whole_modifier(token)
+        || resolver.has_whole_modifier_or_exact_nominal(token)
     {
         return false;
     }
@@ -331,8 +329,7 @@ pub(super) fn accepts_fused_retrospective(token: &str, resolver: &ConstraintReso
     };
     if !decompose_syllable(last).is_some_and(|syllable| syllable.jongseong == JONG_BIEUP)
         || resolver.has_exact_non_copula_predicate_surface(token)
-        || resolver.has_exact_nominal_surface(token)
-        || resolver.has_whole_modifier(token)
+        || resolver.has_whole_modifier_or_exact_nominal(token)
     {
         return false;
     }

@@ -1020,6 +1020,16 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_whole_modifier(&self, text: &str) -> bool {
+        self.matches_whole_modifier_or_nominal(text, false)
+    }
+
+    /// Tests both analyses in one traversal. Only the nominal must be atomic.
+    #[must_use]
+    pub fn has_whole_modifier_or_exact_nominal(&self, text: &str) -> bool {
+        self.matches_whole_modifier_or_nominal(text, true)
+    }
+
+    fn matches_whole_modifier_or_nominal(&self, text: &str, include_nominal: bool) -> bool {
         let mut matched = false;
         self.resource
             .common_prefix_positions(text.as_bytes(), |length, positions| {
@@ -1028,7 +1038,9 @@ impl ConstraintResolver {
                         matches!(
                             *pos,
                             StructuralPos::MM | StructuralPos::MAG | StructuralPos::MAJ
-                        )
+                        ) || (include_nominal
+                            && positions.len() == 1
+                            && pos.fine_pos().is_some_and(DataFinePos::is_nominal))
                     });
                 }
             });

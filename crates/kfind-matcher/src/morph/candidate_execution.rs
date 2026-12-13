@@ -548,19 +548,35 @@ impl MorphMatcher {
                 }
                 let has_competing_source_lexeme = |resolver: &ConstraintResolver| {
                     let whole = surrounding_token_span(haystack, core.clone());
-                    context::normalized_token(haystack, whole).is_some_and(|token| {
+                    let token = context::normalized_token(haystack, whole);
+                    // The source case alone may fill the entire token. A contracted
+                    // topic or another particle requires a separate verb probe.
+                    let is_verb = |text: &str| {
+                        resolver.has_exact_predicate_ending_path(text, PredicatePos::Verb)
+                    };
+                    if token.as_deref().and_then(|word| word.strip_suffix('서'))
+                        != Some(consumption_anchor.as_ref())
+                        && is_verb(&format!("{consumption_anchor}서"))
+                    {
+                        return true;
+                    }
+                    token.is_some_and(|token| {
+                        if is_verb(&token) {
+                            return true;
+                        }
                         let aligned_pronoun = branch.structural_patterns().iter().any(|pattern| {
                             pattern.fine_pos == DataFinePos::Np
                                 && resolver.has_complete_nominal_surface(&consumption_anchor)
                         });
-                        resolver.has_exact_predicate_ending_path(
-                            &token,
-                            kfind_morph::PredicatePos::Verb,
-                        ) || resolver.has_exact_nominal_surface(&token)
+                        let competing = if aligned_pronoun {
+                            resolver.has_exact_nominal_surface(&token)
+                        } else {
+                            resolver.has_whole_modifier_or_exact_nominal(&token)
+                        };
+                        competing
                             || token
                                 .strip_suffix('의')
                                 .is_some_and(|host| resolver.has_exact_nominal_surface(host))
-                            || (!aligned_pronoun && resolver.has_whole_modifier(&token))
                     })
                 };
                 let verifies_short_source_host = || {
@@ -568,10 +584,6 @@ impl MorphMatcher {
                         (resolver.has_exact_nominal_surface(&consumption_anchor)
                             || (resolver.has_complete_nominal_surface(&consumption_anchor)
                                 && !resolver.has_nominal_oblique(&consumption_anchor)))
-                            && !resolver.has_exact_predicate_ending_path(
-                                &format!("{consumption_anchor}서"),
-                                kfind_morph::PredicatePos::Verb,
-                            )
                             && !has_competing_source_lexeme(resolver)
                     })
                 };
@@ -685,8 +697,7 @@ impl MorphMatcher {
                     let accepts = branch.decision.is_structural()
                         && self.constraint_resolver.as_ref().is_some_and(|resolver| {
                             let host = format!("{consumption_anchor}{direction_surface}");
-                            !resolver.has_exact_nominal_surface(&host)
-                                && !resolver.has_whole_modifier(&host)
+                            !resolver.has_whole_modifier_or_exact_nominal(&host)
                         });
                     if !accepts {
                         let prefix = if branch.decision.is_structural() {
