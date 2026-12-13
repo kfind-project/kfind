@@ -9,7 +9,7 @@ assert(binary && resourceDir, "usage: node independent-standard-morphology.mjs K
 const policies = [["smart", []], ["precise", ["--precise"]],
   ["fuzzy", ["--fuzzy"]], ["combined", ["--fuzzy", "--precise"]]];
 const ids = new Set();
-for (const line of readFileSync(fixture, "utf8").trimEnd().split("\n")) {
+for (const line of readFileSync(fixture === "-" ? 0 : fixture, "utf8").trimEnd().split("\n")) {
   const { id, marked, query, scope, ...origin } = JSON.parse(line);
   assert(!ids.has(id), id);
   ids.add(id);
