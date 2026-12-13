@@ -24,6 +24,23 @@
 
 Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트가 재탐색을 지원할 수 있습니다. 각 호출 직후 `session.take_replay_prefix()`가 문자열을 반환하면 그 문자열과 이어지는 모든 입력을 저장하세요. 저장한 구간을 `session.scan_references(text, eof)`에 차례로 전달한 뒤 같은 구간을 다시 `push`로 검색하세요.
 
+## 입력 창과 결과 수집 [#streaming]
+
+`Matcher::visit_routed_matches(input, &diagnostics, visit)`는 일치와 선택된 질의 경로를 순서대로 전달합니다. 콜백에서 `false`를 반환하면 메서드도 `false`를 반환하며 중단합니다.
+
+`pending_bytes()`와 새 조각의 UTF-8 길이 합을 입력 창 이내로 유지하세요. `try_push`와 `try_scan_references`는 `SessionError`로 종료 상태(`Closed`), 호출 순서(`ScanNotRequested`, `ScanPending`), 입력과 참조 처리 한도(`InputWindow`, `ReferenceWindow`, `ReferenceParser`), 위치 초과(`PositionOverflow`)를 구분합니다. `push`와 `scan_references`는 같은 오류를 문자열로 반환합니다.
+
+`kfind-search`의 `InputSearcher`는 경로에 `search_path_stream`, 리더에 `search_reader_stream`을 제공합니다. 콜백이 `false`를 반환하면 열거를 중단합니다.
+
+```rust
+let result = searcher.search_reader_stream(&program, path, reader, |record| {
+    consume(record);
+    true
+})?;
+```
+
+`search_reader_limit(&program, path, reader, limit)`은 일치 수가 상한을 넘으면 `CollectionError::MatchLimit { limit }`, 입력 처리에 실패하면 `CollectionError::Input`을 반환합니다. 수집한 결과와 콜백에서 보관하는 데이터는 호출자의 메모리를 사용합니다.
+
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
 `SearchMatcher::candidate_plan(source_options)`은 외부 인덱스가 원문을 선별할 때 사용할 바이트열 조건을 반환합니다. Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 적용됩니다. Raw Fuzzy는 복합 질의의 필수 Literal 항목으로 후보를 좁힐 수 있습니다. 표현 투영을 사용하는 형태 검색과 필수 앵커가 없는 Fuzzy는 전체 범위를 후보로 삼습니다. 같은 snapshot에서 후보 원문을 읽고 같은 매처와 원문 옵션으로 검증합니다.

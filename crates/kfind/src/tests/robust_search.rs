@@ -2,6 +2,37 @@ use super::*;
 use crate::expert::{RecoveryRule, RecoverySearchStatus, RecoveryVerification, RobustMatch};
 
 #[test]
+fn canonical_recovery_keeps_both_encodings_of_predicate_branches() {
+    let mut engine = test_engine();
+    engine
+        .load_component_resource(component_resource())
+        .unwrap();
+    engine
+        .load_enriched_predicates(include_str!("../../../../data/enriched/predicates.tsv"))
+        .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, text, nfd) in [
+        ("v:들다", "들엇다", "들엇다"),
+        ("들다", "들엇다", "들엇다"),
+        ("v:만들다", "만들엇다", "만들엇다"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        for input in [text, nfd] {
+            let (hits, report) = matcher.find_all_with_report(input);
+            assert_eq!(report.status, RecoverySearchStatus::Complete, "{query}");
+            assert_eq!(hits.len(), 1, "{query}: {input}");
+            assert_eq!(hits[0].matched.span, 0..input.len());
+            assert!(hits[0].recovery.is_some());
+        }
+    }
+}
+
+#[test]
 fn recovery_status_distinguishes_unsupported_and_incomplete_searches() {
     let mut engine = test_engine();
     engine

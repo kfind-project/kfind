@@ -52,11 +52,12 @@ export const guideGroup: DocumentGroupIndex = {
         ),
         page(
           RoutePath.Migration2,
-          '2.0 마이그레이션',
-          'Migration to 2.0',
-          '2.0 검색 호출, 배포 리소스와 검증 상태를 확인합니다.',
-          'Review search calls, distribution resources, and verification status in 2.0.',
+          '2.x 마이그레이션',
+          'Migration to 2.x',
+          '검색 호출, 배포 리소스와 검증 상태를 확인합니다.',
+          'Review search calls, distribution resources and verification status.',
           [
+            ['from-2-0', '2.0에서 2.1로', 'From 2.0 to 2.1'],
             ['compatibility', '검색 호출', 'Search calls'],
             ['resources', '패키지와 리소스', 'Package and resources'],
             ['contextual', '표현 범위와 검증', 'Presentation and verification'],

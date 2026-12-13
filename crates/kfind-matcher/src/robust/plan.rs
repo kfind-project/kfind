@@ -61,6 +61,7 @@ impl RecoveryBranch {
 #[derive(Debug)]
 pub(super) struct RobustPlan {
     pub(super) anchors: Option<AnchorEngine>,
+    pub(super) branch_ids: Vec<usize>,
     pub(super) branches: Vec<BTreeSet<RecoveryBranch>>,
     pub(super) limited: bool,
     pub(super) predicate_ending_variants: bool,
@@ -70,7 +71,8 @@ pub(super) struct RobustPlan {
 }
 
 struct BranchRegistry {
-    entries: BTreeMap<Box<str>, BTreeSet<RecoveryBranch>>,
+    entries: BTreeMap<Box<str>, usize>,
+    branches: Vec<BTreeSet<RecoveryBranch>>,
     branch_count: usize,
     limit: usize,
     include_nfd: bool,
@@ -96,6 +98,7 @@ impl RobustPlan {
         }
         let mut registry = BranchRegistry {
             entries: BTreeMap::new(),
+            branches: Vec::new(),
             branch_count: 0,
             limit: plan.limits.max_programs,
             include_nfd: plan.normalization == NormalizationMode::Canonical,
@@ -330,17 +333,24 @@ impl RobustPlan {
         let anchors = match registry.build_anchors(limits) {
             Err(AnchorBuildError::MemoryLimit { .. }) if short_jamo => {
                 // Optional neighbors must not displace the standard recovery anchors.
-                registry.entries.retain(|_, branches| {
+                for branches in &mut registry.branches {
                     branches.retain(|branch| !matches!(branch, RecoveryBranch::ShortJamo { .. }));
-                    !branches.is_empty()
-                });
+                }
+                registry
+                    .entries
+                    .retain(|_, id| !registry.branches[*id].is_empty());
+                // Short-jamo-only sets are appended after all other surfaces.
+                registry
+                    .branches
+                    .truncate(registry.entries.values().max().map_or(0, |i| i + 1));
                 limited = true;
                 short_jamo = false;
                 registry.build_anchors(limits)?
             }
             result => result?,
         };
-        let branches: Vec<_> = registry.entries.into_values().collect();
+        let branch_ids = registry.entries.into_values().collect();
+        let branches = registry.branches;
         let whole_transpositions = branches
             .iter()
             .flatten()
@@ -362,6 +372,7 @@ impl RobustPlan {
         };
         Ok(Some(Self {
             anchors,
+            branch_ids,
             branches,
             limited,
             predicate_ending_variants,
@@ -468,25 +479,31 @@ impl BranchRegistry {
     }
 
     fn add_surface(&mut self, nfc: &str, branch: RecoveryBranch) -> bool {
-        let nfd = self.include_nfd.then(|| nfc.nfd().collect::<String>());
-        let nfd = nfd.filter(|key| key != nfc);
-        let is_new = |key: &str| {
-            self.entries
-                .get(key)
-                .is_none_or(|known| !known.contains(&branch))
-        };
-        let added = usize::from(is_new(nfc)) + usize::from(nfd.as_deref().is_some_and(is_new));
-        if added > self.limit - self.branch_count {
+        if let Some(&id) = self.entries.get(nfc) {
+            let branches = &mut self.branches[id];
+            if self.branch_count == self.limit {
+                return branches.contains(&branch);
+            }
+            self.branch_count += usize::from(branches.insert(branch));
+            return true;
+        }
+        // Both byte patterns verify the same edits on the normalized window.
+        let nfd = self
+            .include_nfd
+            .then(|| nfc.nfd().collect::<String>())
+            .filter(|key| key != nfc);
+        if self.branch_count == self.limit
+            || self.entries.len() + 1 + usize::from(nfd.is_some()) > self.limit
+        {
             return false;
         }
-        self.branch_count += added;
+        let id = self.branches.len();
+        self.branches.push(BTreeSet::from([branch]));
+        self.branch_count += 1;
+        self.entries.insert(nfc.into(), id);
         if let Some(nfd) = nfd {
-            self.entries
-                .entry(nfd.into_boxed_str())
-                .or_default()
-                .insert(branch.clone());
+            self.entries.insert(nfd.into_boxed_str(), id);
         }
-        self.entries.entry(nfc.into()).or_default().insert(branch);
         true
     }
 }
@@ -499,6 +516,27 @@ pub(super) fn is_hangul_syllable(character: char) -> bool {
 mod tests {
     use super::*;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    #[test]
+    fn canonical_aliases_share_edits_and_respect_both_limits() {
+        let mut registry = BranchRegistry {
+            entries: BTreeMap::new(),
+            branches: Vec::new(),
+            branch_count: 0,
+            limit: 3,
+            include_nfd: true,
+        };
+        assert!(registry.add_surface("산", RecoveryBranch::BoundaryEdit));
+        assert!(registry.add_surface("산", RecoveryBranch::ParticleTail));
+        assert_eq!(registry.entries["산"], registry.entries["산"]);
+        // A second pair of anchors cannot fit. Neither spelling may be added.
+        assert!(!registry.add_surface("강", RecoveryBranch::BoundaryEdit));
+        assert_eq!(registry.entries.len(), 2);
+        assert!(registry.add_surface("산", RecoveryBranch::AspiratedEnding('다')));
+        assert!(registry.add_surface("산", RecoveryBranch::ParticleTail));
+        assert!(!registry.add_surface("산", RecoveryBranch::AspiratedEnding('지')));
+        assert_eq!(registry.branches[0].len(), 3);
+    }
 
     #[test]
     fn optional_syllable_neighbors_preserve_recovery_under_the_existing_memory_budget() {

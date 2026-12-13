@@ -1,6 +1,14 @@
 <Eyebrow>GET STARTED · MIGRATION</Eyebrow>
 
-# Migration to kfind 2.0
+# Migration to kfind 2.x
+
+## From 2.0 to 2.1 [#from-2-0]
+
+Existing Rust collection methods and string errors remain available. For large outputs, use [record visitors and bounded collection](/reference/rust#streaming). Query groups nest up to 256 levels even with a higher query length limit.
+
+The npm CLI may emit partial results before an input error and exit with code 2. Check the exit code before committing results. Replace WASM and component resources together from the same release.
+
+Existing SQLite indexes can be reopened. Reopen after external schema changes. If a modified maintenance trigger prevents opening, restore its generated definition, run `check_integrity` and use `rebuild` for discrepancies between postings and source text.
 
 ## Search calls [#compatibility]
 

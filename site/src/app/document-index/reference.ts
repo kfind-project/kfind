@@ -121,6 +121,12 @@ export const referenceGroup: DocumentGroupIndex = {
           'Document the type and lifecycle contracts of the stable facade and expert API.',
           [
             ['facade', '안정 facade', 'Stable facade'],
+            [
+              'streaming',
+              '입력 창과 결과 수집',
+              'Input windows and result collection',
+            ],
+            ['candidate-plan', '외부 인덱스 후보 조회', 'Candidate retrieval'],
             ['resources', 'resource 초기화', 'Resource initialization'],
             ['expert', 'expert API', 'Expert API'],
           ],

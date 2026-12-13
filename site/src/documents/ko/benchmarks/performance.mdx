@@ -1,10 +1,10 @@
-import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-05-p2-m1/integrated-regression/natural-scale.svg';
+import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-13-release-21/integrated-regression/natural-scale.svg';
 
 <Eyebrow>벤치마크 · 성능</Eyebrow>
 
 # 성능 측정
 
-단발 CLI는 프로세스 시작부터 결과 출력까지 측정합니다. 준비된 매처의 측정은 같은 질의를 재사용합니다. 관측과 재현 명령은 [평가 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md)에 있습니다.
+단발 CLI는 프로세스 시작부터 결과 출력까지 측정합니다. 준비된 매처의 측정은 같은 질의를 재사용합니다. 관측과 재현 명령은 [평가 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md)에 있습니다.
 
 ## 측정 작업 [#workloads]
 
@@ -30,7 +30,7 @@ Windows Native 측정은 같은 원문을 UTF-8, CP949와 UTF-16으로 저장한
 
 ### 대형 자연 원문 [#natural-input]
 
-Apple M1에서 한국어 위키백과 100 MiB와 1 GiB의 Raw 개수 검색을 예열 1회와 교대 측정 5회로 비교했습니다. [원문 체크섬과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#자연-원문의-표현-경계)
+Apple M1 Max에서 한국어 위키백과 100 MiB와 1 GiB의 Raw 개수 검색을 예열 1회와 교대 측정 5회로 비교했습니다. [원문 체크섬과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md#자연-원문의-표현-경계)
 
 Native release 단일 스레드로 연속 Wikimedia 원문 1 GiB에서 `걷다`를 검색했습니다. Apple M1 Max에서 한 번 예열하고 5회 교대 측정했습니다. [개수 검색](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-structured-large.md)의 중앙값은 Raw 2.41초, Auto 12.62초, Text 12.03초였습니다. 별도로 측정한 [Auto 상세 JSON](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-search-stability.md)의 첫 결과는 2.27초, 전체 출력은 12.69초였습니다.
 
@@ -47,7 +47,7 @@ Kubernetes 원문 10,000행에서 Raw Precise 구 질의의 후보는 259행이�
 
 ## 배포 크기와 측정 통계 [#statistics]
 
-배포 자료에는 WASM, Full POS, 성분, 보강 용언과 문형을 포함합니다. [산출물 크기 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#배포-산출물-크기)는 원본과 압축 크기를 바이트 단위로 기록합니다.
+배포 자료에는 WASM, Full POS, 성분, 보강 용언과 문형을 포함합니다. [산출물 크기 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md#배포-산출물-크기)는 원본과 압축 크기를 바이트 단위로 기록합니다.
 
 ## 회귀 판정 [#regression]
 

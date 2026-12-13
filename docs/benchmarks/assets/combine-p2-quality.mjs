@@ -20,8 +20,8 @@ const evidence = (row) => {
   const metrics = ({ tp, fp, tn, fn, precision, recall, f1 }) => ({ tp, fp, tn, fn, precision, recall, f1 });
   const quality = { raw: metrics(raw), contract_adjusted: metrics(contract_adjusted), reviewed_cases };
   const dataset = { name: row.dataset.name, queries: row.dataset.queries };
-  const costs = ["process_total_ns", "first_query_ns", "query_median_ns", "query_p95_ns", "query_p99_ns", "peak_rss_bytes"];
-  return { adapter: row.adapter, version: row.version, dataset, quality,
+  const costs = ["queries_per_second", "process_total_ns", "first_query_ns", "query_median_ns", "query_p95_ns", "query_p99_ns", "peak_rss_bytes"];
+  return { adapter: row.adapter, version: row.version, dataset, quality, hit_digest: row.hit_digest,
     observations_failed: row.observations_failed,
     ...Object.fromEntries(costs.map((name) => [name, summary(row[name])])),
     stages_ns: { initialization: summary(row.stages_ns?.initialization) },

@@ -72,7 +72,8 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 
 `InputSearcher::search_path`와 `search_reader`는 수집한 행과 상세 결과 전부를 반환한다.
 이 결과와 `SearchMatcher::search`가 반환하는 배열은 입력 작업 공간과 별도로 커진다.
-`search_reader_limit`은 수집하는 일치 수가 상한을 초과하면 오류를 반환한다.
+`search_reader_limit`은 일치 수가 상한을 초과하면 `CollectionError::MatchLimit`,
+입력 처리에 실패하면 `CollectionError::Input`을 반환한다.
 `search_path_stream`과 `search_reader_stream`은 `capture_records`가 켜져 있을 때
 열린 행의 `MatchBatch`와 마지막 `Line`을 순서대로 전달한다. 각 배치의 근거 인덱스는
 해당 배치 기준이다. 콜백에서 false를 반환하면 열거를 중단하며 반환된 records는 비어 있다.

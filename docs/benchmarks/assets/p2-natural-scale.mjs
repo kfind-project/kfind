@@ -49,13 +49,17 @@ async function materialize(path, limit) {
 }
 
 function measure(binary, mode, target) {
-  const options = mode === "auto" ? [] : ["--raw", ...(mode === "literal" ? ["--literal"] : [])];
+  const options = mode === "auto" ? [] : ["--raw", ...(mode.startsWith("literal") ? ["--literal"] : [])];
+  const data = binary === candidate && process.env.KFIND_CANDIDATE_DATA
+    ? resolve(process.env.KFIND_CANDIDATE_DATA) : resources;
+  const stdin = mode === "literal-stdin" ? openSync(join(directory, target), "r") : null;
   const started = performance.now();
   return new Promise((complete, reject) => {
     const child = spawn("/usr/bin/time", [
-      "-l", binary, "--data-dir", resources, "--threads", "1", "--count",
-      ...options, "--", query, target,
-    ], { cwd: directory, stdio: ["ignore", "pipe", "pipe"] });
+      "-l", binary, "--data-dir", data, "--threads", "1", "--count",
+      ...options, "--", query, stdin === null ? target : "-",
+    ], { cwd: directory, stdio: [stdin ?? "ignore", "pipe", "pipe"] });
+    if (stdin !== null) closeSync(stdin);
     let count = "";
     let stderr = "";
     child.stdout.setEncoding("utf8").on("data", (part) => { count += part; });
@@ -77,7 +81,7 @@ try {
   for (const mib of sizes) {
     const target = "natural.txt";
     const input = await materialize(join(directory, target), mib * 1024 ** 2);
-    for (const mode of ["literal", "raw", "auto"]) {
+    for (const mode of ["literal", "literal-stdin", "raw", "auto"]) {
       for (let round = 0; round <= 5; round += 1) {
         for (const [build, binary] of round % 2 ? builds.toReversed() : builds) {
           const result = await measure(binary, mode, target);
