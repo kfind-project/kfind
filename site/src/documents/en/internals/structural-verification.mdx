@@ -48,6 +48,8 @@ A verified negative connective followed immediately on the same line by a compat
 
 Fuzzy verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
 
+When a short particle such as `에` in `준호에께` also begins a longer particle, Fuzzy checks the rest of the longer form `에게`. For `쇼핑배를`, it restores the final consonant in `쇼핑백` and checks the corresponding object particle `을`. The source core is `쇼핑배` and the source token is `쇼핑배를`.
+
 For past forms created by the contraction of `ㅚ + -었-`, Fuzzy can verify a spelling that keeps the stem vowel in the contracted syllable. The query `v:되다` analyzes `됬습니다` as `됐습니다` and returns the original span.
 
 For the Chungcheong regional ending `-유`, Fuzzy checks the predicate inflection with its standard counterpart `-요`. `v:자라다` returns the source token `자라지유` with evidence for the ending repair.

@@ -276,7 +276,15 @@ impl RobustMatcher {
             return Ok(Refinement::Unavailable(RecoverySearchStatus::Partial));
         };
         let replacement = &evidence.analysis_input[evidence.analysis_edit.clone()];
-        let repair = match RecoveredWindow::for_rule(&window, edit, replacement, evidence.rule) {
+        // Only carry over a boundary that was already projected in the local verification.
+        let internal_offset = evidence
+            .analysis_match
+            .atoms
+            .iter()
+            .map(|atom| atom.core.end)
+            .find(|&end| evidence.analysis_edit.start < end && end < evidence.analysis_edit.end)
+            .map(|end| end - evidence.analysis_edit.start);
+        let repair = match RecoveredWindow::for_edit(&window, edit, replacement, internal_offset) {
             Ok(repair) => repair,
             Err(RecoveryProjectionError::Window(error)) => {
                 return Ok(Refinement::Unavailable(

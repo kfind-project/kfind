@@ -1,6 +1,5 @@
 use std::ops::Range;
 
-use super::RecoveryRule;
 use crate::window::AnalysisWindowRef;
 use crate::{AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS};
 
@@ -19,19 +18,15 @@ pub(super) enum RecoveryProjectionError {
 }
 
 impl<'a> RecoveredWindow<'a> {
-    pub(super) fn for_rule(
+    pub(super) fn for_edit(
         original: &'a AnalysisWindowRef<'a>,
         edit: Range<usize>,
         replacement: &str,
-        rule: RecoveryRule,
+        internal_offset: Option<usize>,
     ) -> Result<Self, RecoveryProjectionError> {
         let repaired = Self::new(original, edit, replacement)?;
-        if rule == RecoveryRule::AspiratedPredicateEnding {
-            let first = replacement
-                .chars()
-                .next()
-                .ok_or(RecoveryProjectionError::InvalidMapping)?;
-            let boundary = repaired.analysis_edit.start + first.len_utf8();
+        if let Some(offset) = internal_offset {
+            let boundary = repaired.analysis_edit.start + offset;
             repaired
                 .with_internal_boundary(boundary)
                 .ok_or(RecoveryProjectionError::InvalidMapping)

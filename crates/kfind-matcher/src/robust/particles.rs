@@ -9,7 +9,7 @@ use kfind_query::is_coda_initial_ending;
 use super::RecoveryRule;
 use super::dubeolsik::Keys;
 use super::plan::is_hangul_syllable;
-use super::surface::hangul_components;
+use super::surface::{hangul_components, jamo_difference};
 use crate::MorphMatcher;
 
 pub(super) fn repair_particle<'a>(
@@ -94,11 +94,25 @@ pub(super) fn repair_particle<'a>(
     if let Some(observed) = Keys::from_surface(rest) {
         let previous = prefix.chars().next_back().unwrap_or(last);
         let mut competing = None;
-        for (index, expected) in particle_keys {
+        'particles: for (index, expected) in particle_keys {
             let particle = &allomorphs[*index];
-            if particle.condition.accepts(previous)
-                && let Some(rule) = expected.edit_from(&observed)
-            {
+            // The longest accepted chain may also be the start of one longer particle.
+            let tail = (!prefix.is_empty() && particle.condition.accepts(last))
+                .then(|| particle.surface.strip_prefix(prefix))
+                .flatten()
+                .filter(|tail| !tail.is_empty());
+            let continuation = particle
+                .condition
+                .accepts(previous)
+                .then(|| expected.edit_from(&observed))
+                .flatten()
+                .map(|rule| (particle.surface.as_ref(), rule));
+            let longer = tail.and_then(|tail| {
+                Keys::from_surface(tail)?
+                    .edit_from(&observed)
+                    .map(|rule| (tail, rule))
+            });
+            for (replacement, rule) in continuation.into_iter().chain(longer) {
                 if *competing.get_or_insert_with(|| {
                     verify_copula_surface_after_nominal(last, suffix)
                         || (matches!(rest, "다" | "고")
@@ -111,16 +125,54 @@ pub(super) fn repair_particle<'a>(
                                     && resolver.has_nominal_derivation_tail(suffix))
                         })
                 }) {
-                    break;
+                    break 'particles;
                 }
                 emit(
                     anchor.end + parsed.consumed_bytes..token.len(),
-                    &particle.surface,
+                    replacement,
                     rule,
                 );
             }
         }
     }
+}
+
+pub(super) fn changed_coda_particle(
+    matcher: &MorphMatcher,
+    resolver: &ConstraintResolver,
+    source: &str,
+    nominal: &str,
+) -> Option<String> {
+    let (host, tail) = source.split_at_checked(nominal.len())?;
+    let raw = host.chars().next_back()?;
+    let corrected = nominal.chars().next_back()?;
+    if tail.len() != '가'.len_utf8()
+        || kfind_morph::has_final(raw) == kfind_morph::has_final(corrected)
+    {
+        return None;
+    }
+    let particles = &matcher.plan().particle_allomorphs;
+    let observed = particles.iter().find(|item| {
+        item.surface.as_ref() == tail
+            && item.condition.accepts(raw)
+            && !item.condition.accepts(corrected)
+    })?;
+    let expected = particles.iter().find(|item| {
+        item.rule_id == observed.rule_id
+            && item.condition.accepts(corrected)
+            && item.surface.len() == tail.len()
+    })?;
+    jamo_difference(
+        tail.chars().next()?,
+        expected.surface.chars().next()?,
+        false,
+    )?;
+    if !resolver.has_exact_nominal_surface(nominal)
+        || resolver.has_attested_predicate_ending_path(source)
+    {
+        return None;
+    }
+    Some(format!("{corrected}{}", expected.surface))
 }
 
 fn has_fused_nominal_copula(resolver: &ConstraintResolver, surface: &str, tail: &str) -> bool {
