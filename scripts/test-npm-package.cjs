@@ -243,6 +243,27 @@ const bundled = Kfind.withResources({
 assert.equal(bundled.enrichedPredicatesLoaded, true);
 assert.equal(bundled.componentResourceLoaded, true);
 for (const precise of [false, true]) {
+  for (const noun of ["라벨", "학생"]) {
+    const extended = bundled.compileSearch("n:" + noun, { fuzzyRecall: true, precise });
+    try {
+      for (const form of ["NFC", "NFD"]) {
+        const token = (noun + "이다다").normalize(form);
+        const result = extended.search("😀 " + token + ".", { scope: "raw", details: true });
+        assert.deepEqual(result.matches.map(m => [m.start, m.end]), [[3, 3 + noun.normalize(form).length]]);
+        const [edit] = result.matches[0].recoveries;
+        assert.equal(edit.observed, token);
+        assert.equal(edit.corrected, noun + "이다");
+        assert.deepEqual(edit.sourceEdits.map(e => [e.start, e.end]),
+          [[3 + (noun + "이").normalize(form).length, 3 + token.length]]);
+      }
+      for (const ending of ["이다", "인", "이고"]) {
+        const result = extended.search(noun + ending, { scope: "raw", details: true });
+        assert.deepEqual(result.matches.map(m => [m.start, m.end, !!m.recovered]), [[0, noun.length, false]]);
+      }
+    } finally {
+      extended.free();
+    }
+  }
   for (const [query, word] of [
     ["v:만들다", "만둘습니다"],
     ["v:살다", "살습니다"],

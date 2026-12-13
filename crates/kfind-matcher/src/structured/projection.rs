@@ -420,7 +420,19 @@ impl<'a> LogicalRegion<'a> {
         observed: Range<usize>,
         evidence: &crate::robust::RecoveryEvidence,
     ) -> ProjectedRecovery {
-        use crate::robust::RecoveryVerification;
+        use crate::robust::{RecoveryRule, RecoveryVerification};
+        let (observed, corrected) = if evidence.rule == RecoveryRule::RepeatedCopulaEnding {
+            // The nominal ends before the edit, which belongs to the copula.
+            (
+                evidence.raw_window.clone(),
+                evidence.analysis_input.as_str(),
+            )
+        } else {
+            (
+                observed,
+                &evidence.analysis_input[evidence.analysis_match.span.clone()],
+            )
+        };
         ProjectedRecovery {
             query_atom_index,
             rule: evidence.rule.id(),
@@ -431,7 +443,7 @@ impl<'a> LogicalRegion<'a> {
                 .collect(),
             cost: evidence.edit_cost,
             observed: self.text[observed].to_owned(),
-            corrected: evidence.analysis_input[evidence.analysis_match.span.clone()].to_owned(),
+            corrected: corrected.to_owned(),
             source_edits: self
                 .source_ranges(evidence.raw_edit.clone())
                 .unwrap_or_default(),

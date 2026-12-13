@@ -52,6 +52,7 @@ pub enum RecoveryRule {
     RepairParticleAllomorph,
     OeAdnominalVowelConfusion,
     CollapseRepeatedSyllable,
+    RepeatedCopulaEnding,
     CollapseLengthenedVowel,
     TransposeAdjacentSyllables,
     RemoveIntrusivePunctuation,
@@ -85,6 +86,7 @@ impl RecoveryRule {
             Self::RepairParticleAllomorph => "nonstandard-morphology.particle-allomorph",
             Self::OeAdnominalVowelConfusion => "orthographic-confusion.oe-adnominal-vowel",
             Self::CollapseRepeatedSyllable => "repetition.collapse-repeated-syllable",
+            Self::RepeatedCopulaEnding => "repetition.copula-ending",
             Self::CollapseLengthenedVowel => "repetition.collapse-lengthened-vowel",
             Self::TransposeAdjacentSyllables => "hangul-typo.transpose-adjacent-syllables",
             Self::RemoveIntrusivePunctuation => "punctuation-intrusion.remove-internal-separator",
@@ -981,6 +983,25 @@ impl RobustMatcher {
                             if standard.contains_span(&window.raw_span()) {
                                 continue;
                             }
+                            if self.high_recall
+                                && let Some(resolver) = source_resolver
+                                && let Some((edit, replacement)) = particles::repeated_copula_ending(
+                                    window.normalized(),
+                                    &anchor,
+                                    resolver,
+                                )
+                                && !has_source_competitor()
+                            {
+                                verify(
+                                    edit,
+                                    replacement,
+                                    RecoveryRule::RepeatedCopulaEnding,
+                                    None,
+                                    EditTarget::CopulaEnding {
+                                        stem_end: anchor.end,
+                                    },
+                                );
+                            }
                             particles::repair_particle(
                                 matcher,
                                 window.normalized(),
@@ -1219,6 +1240,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum EditTarget {
     Conjunction,
+    CopulaEnding { stem_end: usize },
     Formal,
     MarkedNoun { stem_end: usize },
     Match,
@@ -1285,9 +1307,19 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                         })
                     })
             }
-            (EditTarget::NominalParticle { stem_end } | EditTarget::MarkedNoun { stem_end }, _) => {
+            (
+                EditTarget::NominalParticle { stem_end }
+                | EditTarget::MarkedNoun { stem_end }
+                | EditTarget::CopulaEnding { stem_end },
+                _,
+            ) => {
                 span.start == 0
-                    && span.end == repair.analysis().len()
+                    && span.end
+                        == if matches!(target, EditTarget::CopulaEnding { .. }) {
+                            stem_end
+                        } else {
+                            repair.analysis().len()
+                        }
                     && analysis_match.atoms.iter().any(|atom| {
                         atom.core == (0..stem_end)
                             && atom.origins.iter().any(|origin| {

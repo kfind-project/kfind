@@ -40,6 +40,33 @@ pub(super) fn marked_alternative(
     })
 }
 
+pub(super) fn repeated_copula_ending<'a>(
+    source: &'a str,
+    anchor: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> Option<(Range<usize>, &'a str)> {
+    if anchor.start != 0 {
+        return None;
+    }
+    let (host, suffix) = source.split_at(anchor.end);
+    let ending = suffix.strip_prefix('이')?;
+    let mut chars = ending.char_indices().rev();
+    let (_, last) = chars.next()?;
+    let (_, prior) = chars.next()?;
+    if last != prior || !is_hangul_syllable(last) {
+        return None;
+    }
+    let end = source.len();
+    let split = end - last.len_utf8();
+    let host_final = host.chars().next_back()?;
+    (verify_copula_surface_after_nominal(host_final, &source[anchor.end..split])
+        && !verify_copula_surface_after_nominal(host_final, suffix)
+        && resolver.has_exact_nominal_surface(host)
+        && !resolver.has_attested_predicate_ending_path(source)
+        && !resolver.has_attested_nominal_with_verified_particles(source))
+    .then_some((split - last.len_utf8()..end, &source[split..]))
+}
+
 pub(super) fn repair_particle<'a>(
     matcher: &'a MorphMatcher,
     token: &'a str,
