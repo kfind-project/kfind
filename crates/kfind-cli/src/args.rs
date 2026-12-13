@@ -117,6 +117,10 @@ pub struct Args {
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy: bool,
 
+    /// Extend fuzzy recovery with morphological evidence.
+    #[arg(long, conflicts_with = "literal")]
+    pub fuzzy_recall: bool,
+
     /// Verify candidates using local syntax evidence.
     #[arg(long, conflicts_with = "literal")]
     pub precise: bool,
@@ -228,6 +232,7 @@ pub struct Args {
             "broad",
             "derived",
             "fuzzy",
+            "fuzzy_recall",
             "precise",
             "literal",
             "embedded",
@@ -271,6 +276,7 @@ pub struct Args {
             "broad",
             "derived",
             "fuzzy",
+            "fuzzy_recall",
             "precise",
             "literal",
             "embedded",
@@ -315,6 +321,7 @@ pub struct Args {
             "broad",
             "derived",
             "fuzzy",
+            "fuzzy_recall",
             "precise",
             "literal",
             "embedded",

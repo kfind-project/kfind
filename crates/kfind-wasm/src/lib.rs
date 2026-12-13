@@ -68,6 +68,7 @@ export interface SearchQueryOptions {
   derived?: boolean;
   maxGap?: number;
   fuzzy?: boolean;
+  fuzzyRecall?: boolean;
   precise?: boolean;
 }
 export type SearchOptions = SearchQueryOptions & SourceOptions;
@@ -313,9 +314,15 @@ impl Kfind {
         options: JsValue,
     ) -> Result<SearchMatcher, JsValue> {
         let options = JsSearchOptions::parse(options, false)?;
-        kfind::expert::compile_syntax_search(&self.inner, query, options.query_options())
-            .map(|inner| SearchMatcher { inner })
-            .map_err(compile_search_error)
+        prepare(
+            &self.inner,
+            query,
+            options.query_options(),
+            options.fuzzy_recall.unwrap_or_default(),
+        )?
+        .compile_syntax(&self.inner)
+        .map(|inner| SearchMatcher { inner })
+        .map_err(compile_search_error)
     }
 
     #[wasm_bindgen(skip_typescript)]
@@ -332,11 +339,30 @@ impl Kfind {
         query: &str,
         options: &JsSearchOptions,
     ) -> Result<SearchMatcher, JsValue> {
-        self.inner
-            .compile(query, options.query_options())
-            .map(|inner| SearchMatcher { inner })
-            .map_err(compile_search_error)
+        prepare(
+            &self.inner,
+            query,
+            options.query_options(),
+            options.fuzzy_recall.unwrap_or_default(),
+        )?
+        .compile(&self.inner)
+        .map(|inner| SearchMatcher { inner })
+        .map_err(compile_search_error)
     }
+}
+
+fn prepare(
+    engine: &Engine,
+    query: &str,
+    options: SearchQueryOptions,
+    recall: bool,
+) -> Result<PreparedSearchQuery, JsValue> {
+    if recall {
+        engine.prepare_fuzzy_recall(query, options)
+    } else {
+        prepare_search_query(engine, query, options)
+    }
+    .map_err(compile_search_error)
 }
 
 fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
@@ -362,6 +388,7 @@ fn initialization_error(error: impl std::fmt::Display) -> JsError {
 #[wasm_bindgen]
 pub struct SearchPreparation {
     draft: Option<(String, SearchQueryOptions)>,
+    fuzzy_recall: bool,
     plan: Option<PreparedSearchQuery>,
     source: JsSourceOptions,
     needs_lexicon: bool,
@@ -378,6 +405,7 @@ impl SearchPreparation {
             .map_err(compile_search_error)?;
         Ok(Self {
             draft: Some((query, query_options)),
+            fuzzy_recall: options.fuzzy_recall.unwrap_or_default(),
             plan: None,
             source: options.source,
             needs_lexicon,
@@ -394,8 +422,7 @@ impl SearchPreparation {
             .draft
             .take()
             .ok_or_else(|| JsError::new("kfind query preparation already planned"))?;
-        let plan =
-            prepare_search_query(&engine.inner, &query, options).map_err(compile_search_error)?;
+        let plan = prepare(&engine.inner, &query, options, self.fuzzy_recall)?;
         let mut resources = Vec::new();
         if !engine.inner.component_resource_loaded()
             && plan.component_requirement() != ComponentRequirement::Unused

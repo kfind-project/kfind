@@ -40,6 +40,7 @@ pub enum RobustnessPolicy {
     #[default]
     Off,
     Exploratory,
+    HighRecall,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -67,6 +68,10 @@ pub enum RecoveryRule {
     AspiratedPredicateEnding,
     ChangeTwoJamo,
     IrregularBieupEnding,
+    RieulFormal,
+    RieulFormalVowel,
+    NameAlternative,
+    ConjunctiveVowel,
 }
 
 impl RecoveryRule {
@@ -96,12 +101,16 @@ impl RecoveryRule {
             Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
             Self::ChangeTwoJamo => "hangul-typo.change-two-jamo",
             Self::IrregularBieupEnding => "nonstandard-morphology.irregular-bieup-ending",
+            Self::RieulFormal => "nonstandard-morphology.rieul-formal",
+            Self::RieulFormalVowel => "nonstandard-morphology.rieul-formal-vowel",
+            Self::NameAlternative => "alternative.proper-name-particle",
+            Self::ConjunctiveVowel => "alternative.conjunctive-vowel",
         }
     }
 
     const fn edit_cost(self) -> u8 {
         match self {
-            Self::ChangeTwoJamo | Self::IrregularBieupEnding => 2,
+            Self::ChangeTwoJamo | Self::IrregularBieupEnding | Self::RieulFormalVowel => 2,
             _ => 1,
         }
     }
@@ -242,6 +251,7 @@ pub struct RecoveryAblation {
 
 #[derive(Debug)]
 pub struct RobustMatcher {
+    high_recall: bool,
     matcher: Arc<MorphMatcher>,
     recovery: RecoveryPlanState,
     resolver: Option<ConstraintResolver>,
@@ -287,8 +297,12 @@ impl RobustMatcher {
         component: Option<Arc<ComponentResource>>,
     ) -> Self {
         let matcher = matcher.into();
-        let recovery = if policy == RobustnessPolicy::Exploratory {
-            match RobustPlan::compile(matcher.plan(), component.is_some()) {
+        let recovery = if policy != RobustnessPolicy::Off {
+            match RobustPlan::compile(
+                matcher.plan(),
+                component.is_some(),
+                policy == RobustnessPolicy::HighRecall,
+            ) {
                 Ok(Some(plan)) => RecoveryPlanState::Ready(plan),
                 Ok(None) => RecoveryPlanState::Unsupported,
                 Err(error) => RecoveryPlanState::Failed(error),
@@ -297,6 +311,7 @@ impl RobustMatcher {
             RecoveryPlanState::Skipped
         };
         Self {
+            high_recall: policy == RobustnessPolicy::HighRecall,
             matcher,
             recovery,
             resolver: component.map(ConstraintResolver::new),
@@ -342,6 +357,9 @@ impl RobustMatcher {
         match self.recovery {
             RecoveryPlanState::Unsupported => RecoverySearchStatus::Unsupported,
             RecoveryPlanState::Failed(_) => RecoverySearchStatus::Failed,
+            RecoveryPlanState::Ready(_) if self.high_recall && self.resolver.is_none() => {
+                RecoverySearchStatus::MissingResource
+            }
             _ => RecoverySearchStatus::Complete,
         }
     }
@@ -399,6 +417,16 @@ impl RobustMatcher {
     pub fn recovery_anchor_count(&self) -> usize {
         match &self.recovery {
             RecoveryPlanState::Ready(plan) => plan.branch_ids.len(),
+            _ => 0,
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn recovery_program_count(&self) -> usize {
+        match &self.recovery {
+            RecoveryPlanState::Ready(plan) => {
+                plan.branches.iter().map(|branches| branches.len()).sum()
+            }
             _ => 0,
         }
     }
@@ -816,6 +844,49 @@ impl RobustMatcher {
                                 EditTarget::Match,
                             );
                         }
+                        RecoveryBranch::RieulFormal { formal, vowel_edit } => {
+                            if anchor.start != 0 {
+                                continue;
+                            }
+                            let Some(resolver) = self.resolver.as_ref() else {
+                                if observe_status(hit.span.start) {
+                                    status = status.max(RecoverySearchStatus::MissingResource);
+                                }
+                                continue;
+                            };
+                            let text = window.normalized();
+                            let end = anchor.end - '니'.len_utf8();
+                            let edit = end - 2 * formal.len_utf8()..end;
+                            let rule = if *vowel_edit {
+                                RecoveryRule::RieulFormalVowel
+                            } else {
+                                RecoveryRule::RieulFormal
+                            };
+                            if has_source_competitor()
+                                || (*vowel_edit
+                                    && evidence.supports_form(
+                                        resolver,
+                                        text,
+                                        NominalPolicy::VerifiedParticles,
+                                    ))
+                                || surface::has_uninflected_competitor(resolver.resource(), text)
+                            {
+                                site.record_window(
+                                    RecoveryTraceStage::AttestedSourceCompetition,
+                                    rule,
+                                    &window,
+                                    edit,
+                                );
+                                continue;
+                            }
+                            verify(
+                                edit,
+                                formal.encode_utf8(&mut [0; 4]),
+                                rule,
+                                None,
+                                EditTarget::Formal,
+                            );
+                        }
                         RecoveryBranch::WholeTransposition(replacement) => {
                             if anchor.start != 0 {
                                 continue;
@@ -971,7 +1042,23 @@ impl RobustMatcher {
                                             })
                                         });
                                     competing_edit |= copula_boundary || modifier;
-                                    if source_competitor || copula_boundary || modifier {
+                                    let alternative = if self.high_recall && source_competitor {
+                                        self.resolver.as_ref().and_then(|resolver| {
+                                            branch.alternative(
+                                                matcher,
+                                                resolver,
+                                                window.normalized(),
+                                                &edit,
+                                                rule,
+                                            )
+                                        })
+                                    } else {
+                                        None
+                                    };
+                                    if (source_competitor && alternative.is_none())
+                                        || copula_boundary
+                                        || modifier
+                                    {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
                                             rule,
@@ -992,6 +1079,10 @@ impl RobustMatcher {
                                             edit,
                                         );
                                     } else {
+                                        if let Some(target) = alternative {
+                                            verify(edit, replacement, rule, None, target);
+                                            return;
+                                        }
                                         if anchor.start == 0
                                             && matches!(
                                                 rule,
@@ -1127,6 +1218,9 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum EditTarget {
+    Conjunction,
+    Formal,
+    MarkedNoun { stem_end: usize },
     Match,
     PredicateEnding,
     NominalParticle { stem_end: usize },
@@ -1163,7 +1257,35 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
-            (EditTarget::NominalParticle { stem_end }, _) => {
+            (EditTarget::Formal, _) => {
+                span == &(0..repair.analysis().len())
+                    && analysis_match.atoms.iter().any(|atom| {
+                        atom.core == (0..edit.end)
+                            && atom.origins.iter().any(|origin| {
+                                let analysis = &matcher.plan().atoms[0].analyses
+                                    [usize::from(origin.analysis_index)];
+                                matches!(
+                                    analysis.coarse_pos,
+                                    CoarsePos::Verb | CoarsePos::Adjective
+                                ) && analysis
+                                    .lemma
+                                    .strip_suffix('다')
+                                    .and_then(|stem| stem.chars().next_back())
+                                    .is_some_and(kfind_morph::hangul::has_rieul_final)
+                            })
+                    })
+            }
+            (EditTarget::Conjunction, _) => {
+                span == &(0..repair.analysis().len())
+                    && analysis_match.atoms.iter().any(|atom| {
+                        atom.origins.iter().any(|origin| {
+                            matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                                .coarse_pos
+                                == CoarsePos::Adverb
+                        })
+                    })
+            }
+            (EditTarget::NominalParticle { stem_end } | EditTarget::MarkedNoun { stem_end }, _) => {
                 span.start == 0
                     && span.end == repair.analysis().len()
                     && analysis_match.atoms.iter().any(|atom| {
@@ -1290,15 +1412,23 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         record(RecoveryTraceStage::Verified, Some(span));
         let RetainedRecoveries { matches, workspace } = recovered;
         let result = matches.entry((span.start, span.end));
+        let support = match target {
+            EditTarget::MarkedNoun { .. } => Some(RecoveryRule::NameAlternative),
+            EditTarget::Conjunction => Some(RecoveryRule::ConjunctiveVowel),
+            _ => None,
+        };
         let payload = || {
             repair.analysis().len()
                 + retained_phrase_bytes(&matched)
                 + retained_phrase_bytes(analysis_match)
-                + size_of::<RecoveryRule>()
+                + (1 + usize::from(support.is_some())) * size_of::<RecoveryRule>()
         };
         let evidence = || RecoveryEvidence {
             rule,
-            supporting_rules: vec![rule],
+            supporting_rules: match support {
+                Some(reason) => vec![rule, reason],
+                None => vec![rule],
+            },
             edit_cost: rule.edit_cost(),
             raw_window: repair.raw_window(),
             raw_edit: repair.raw_edit(),

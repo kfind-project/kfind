@@ -6,6 +6,56 @@ use crate::expert::RecoveryRule;
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
+fn extended_formal_recovery_keeps_raw_ranges_and_candidate_coverage() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for precise in [false, true] {
+        let options = SearchQueryOptions {
+            precise,
+            ..Default::default()
+        };
+        let matcher = engine
+            .prepare_fuzzy_recall("v:만들다", options)
+            .unwrap()
+            .compile(&engine)
+            .unwrap();
+        let regular = engine
+            .compile(
+                "v:만들다",
+                SearchQueryOptions {
+                    fuzzy: true,
+                    ..options
+                },
+            )
+            .unwrap();
+        for word in ["만둘습니다", "만둘습니다"] {
+            let text = format!("😀 {word}.");
+            assert!(regular.search(&text, raw).matches.is_empty());
+            assert!(matcher.candidate_plan(raw).accepts(text.as_bytes()));
+            let result = matcher.search(&text, raw);
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+            let [hit] = result.matches.as_slice() else {
+                panic!("{word}: {result:?}")
+            };
+            assert!(hit.recovered);
+            let matched = &hit.routed.matched;
+            assert_eq!(matched.span, 5..5 + word.len());
+            assert_eq!(matched.atoms[0].token, matched.span);
+            assert_eq!(
+                matched.atoms[0].core,
+                5..5 + word.find(['니', 'ᄂ']).unwrap()
+            );
+        }
+        assert!(matcher.search("만둘입니다.", raw).matches.is_empty());
+    }
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
 fn morph_queries_with_no_eligible_analysis_complete_without_matches() {
     use crate::expert::MatcherExt as _;
 

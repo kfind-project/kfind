@@ -242,6 +242,31 @@ const bundled = Kfind.withResources({
 });
 assert.equal(bundled.enrichedPredicatesLoaded, true);
 assert.equal(bundled.componentResourceLoaded, true);
+for (const precise of [false, true]) {
+  for (const [query, word] of [
+    ["v:만들다", "만둘습니다"],
+    ["v:살다", "살습니다"],
+    ["n:신발", "신팔을"],
+    ["n:파티", "파타를"],
+    ["adv:그래서", "그레서"],
+  ]) {
+    const extended = bundled.compileSearch(query, { fuzzyRecall: true, precise });
+    try {
+      for (const form of ["NFC", "NFD"]) {
+        const token = word.normalize(form);
+        const source = "😀 " + token + ".";
+        const result = extended.search(source, { scope: "raw", details: true });
+        assert.deepEqual(
+          result.matches.map(({ start, end, recovered }) => [start, end, recovered]),
+          [[3, 3 + token.length, true]],
+          query + " " + form,
+        );
+      }
+    } finally {
+      extended.free();
+    }
+  }
+}
 bundled.free();
 
 const componentMatch = engine.compile("권한");

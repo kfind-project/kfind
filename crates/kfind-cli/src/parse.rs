@@ -49,6 +49,11 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "비표준 표기와 키 입력 오류를 복구합니다.",
     ),
     (
+        "fuzzy_recall",
+        "Extend fuzzy recovery with morphological evidence.",
+        "형태 근거를 이용해 비표준 표기의 복구 범위를 넓힙니다.",
+    ),
+    (
         "precise",
         "Verify candidates using local syntax evidence.",
         "원문의 통사 근거로 후보를 검증합니다.",

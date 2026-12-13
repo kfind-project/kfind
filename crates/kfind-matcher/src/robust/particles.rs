@@ -12,6 +12,34 @@ use super::plan::is_hangul_syllable;
 use super::surface::{hangul_components, jamo_difference};
 use crate::MorphMatcher;
 
+/// Keep the name reading alongside a one-jamo common noun reading.
+pub(super) fn marked_alternative(
+    matcher: &MorphMatcher,
+    resolver: &ConstraintResolver,
+    source: &str,
+    nominal: &str,
+) -> bool {
+    let Some((host, tail)) = source.split_at_checked(nominal.len()) else {
+        return false;
+    };
+    if tail.is_empty()
+        || !resolver.has_exact_proper_name_surface(host)
+        || resolver.has_exact_common_noun_surface(host)
+        || !resolver.has_exact_common_noun_surface(nominal)
+        || resolver.has_attested_predicate_ending_path(source)
+        || resolver.has_explicit_copula_after_nominal(source)
+        || resolver.has_reduced_copula_after_nominal(source)
+    {
+        return false;
+    }
+    let verifier = matcher.particle_verifier();
+    verifier.verify_exact(host, tail).is_some_and(|original| {
+        verifier
+            .verify_exact(nominal, tail)
+            .is_some_and(|corrected| original.rule_path == corrected.rule_path)
+    })
+}
+
 pub(super) fn repair_particle<'a>(
     matcher: &'a MorphMatcher,
     token: &'a str,

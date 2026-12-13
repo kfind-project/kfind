@@ -2,8 +2,8 @@
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
-`@kfind/kfind`의 공통 검색 API는 `fuzzy`와 `precise`를 지원한다. Native CLI는
-`kfind --fuzzy`와 `kfind --precise`로 같은 정책을 선택하며, 설치한 문형 리소스를
+`@kfind/kfind`의 공통 검색 API는 `fuzzy`, `fuzzyRecall`, `precise`를 지원한다. Native CLI는
+`--fuzzy`, `--fuzzy-recall`, `--precise`로 같은 정책을 선택하며, 설치한 문형 리소스를
 정밀 검증에 사용한다. Native의 JSON Lines는 UTF-8 바이트 좌표를 제공하고 npm은
 UTF-16 코드 단위 좌표를 제공한다. 결과 범위는 원문을 기준으로 한다.
 연구 실행기는 [형태 평가 도구](../tools/morph-compare/competition/README.md)에서 다룬다.
@@ -492,7 +492,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   `createKfind()`를 제공한다. 리소스 구성과 분석 조사에 쓰는 바인딩은
   `@kfind/kfind/expert`에서 가져온다.
 - npm CLI는 query, path와 `--exact`, `--broad`, `--derived`, `--max-gap`,
-  `--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw` 및 `--json`을
+  `--literal`, `--fuzzy`, `--fuzzy-recall`, `--precise`, `--text`, `--comments`, `--raw` 및 `--json`을
   받는다. Rust 검색 프로그램의 질의 컴파일과 원문 범위 검색을 실행한다.
   path가 없고 stdin이 TTY면 현재 디렉터리를, stdin이 pipe면 stdin을 검색한다.
   디렉터리는 결정적인 경로 순서로 재귀 순회하며 `.git`, `node_modules`,
