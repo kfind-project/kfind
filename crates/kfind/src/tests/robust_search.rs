@@ -755,6 +755,13 @@ fn repairs_correlated_coda_and_particle_without_changing_source_boundaries() {
         let core_end = start + prefix.len() + last.len();
         let end = input.len() - 1;
         let (matches, _) = matcher.find_all(&input);
+        for local_standard in [true, false] {
+            let ablation = kfind_matcher::robust::RecoveryAblation {
+                attested_source: true,
+                local_standard,
+            };
+            assert_eq!(matcher.find_all_ablation(&input, ablation).0, matches);
+        }
         let [hit] = matches.as_slice() else {
             panic!("expected one corrected token for {input:?}: {matches:?}");
         };

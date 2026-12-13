@@ -949,13 +949,14 @@ impl RobustMatcher {
                                                 RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo
                                             )
                                             && let Some(nominal) = branch.final_syllable_host()
-                                            && let Some(resolver) = source_resolver
-                                            && let Some(pair) = particles::changed_coda_particle(
-                                                matcher,
-                                                resolver,
-                                                window.normalized(),
-                                                nominal,
-                                            )
+                                            && let Some(resolver) = self.resolver.as_ref()
+                                            && let Some(pair) =
+                                                particles::changed_coda_particle::<CHECK_SOURCE>(
+                                                    matcher,
+                                                    resolver,
+                                                    window.normalized(),
+                                                    nominal,
+                                                )
                                         {
                                             verify(
                                                 edit.start..window.normalized().len(),
