@@ -34,6 +34,8 @@ For physical `--literal` searches, the npm CLI decodes files and stdin in chunks
 
 For morphological searches, the CLI selects the encoding and checks the first decoded chunk for NUL before emitting matches as WASM confirms them. Pending text and the next chunk share a 256 MiB UTF-8 window. The CLI waits when the consumer falls behind and stops when the output pipe closes.
 
+If Auto or Text needs later Markdown reference definitions, the CLI saves the unresolved portion of a large document to a temporary file and reads it again after resolving references.
+
 If the window fills up, decoding fails, or a NUL appears after partial output, the CLI preserves earlier JSON records and text, reports the path and cause on stderr, searches the remaining files and exits with status 2.
 
 npm text coordinates use one-based physical lines and UTF-16 columns. A `--json` record contains path, line, column, start, end, surface, atoms, inputEncoding, and offsetUnit.

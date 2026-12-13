@@ -391,7 +391,7 @@ async function runSearch(command, outputWorker) {
       }
       return;
     }
-    const { streamSource } = await import("./literal.js");
+    const { streamSession } = await import("./literal.js");
     const session = matcher.session(256 * 1024 * 1024, sourceOptions(file));
     const before = matchCount;
     try {
@@ -418,9 +418,10 @@ async function runSearch(command, outputWorker) {
         outputWorker.flush();
         if (eof) reportProgress(progress, file);
       }
-      await streamSource(
+      await streamSession(
         file ? createReadStream(file) : process.stdin,
         command.encoding,
+        session,
         visit,
         () => reportBinary(path, matchCount > before),
       );

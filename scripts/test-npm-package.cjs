@@ -340,6 +340,48 @@ for (const [query, policy] of [
   prepared.free();
 }
 
+// A late reference resolves a split predicate. The definition inside the
+// fenced block must stay invisible, including when the fence spans chunks.
+const replayMatcher = engine.compileSearch("걷다", {});
+const replayOptions = { scope: "text", details: true };
+const replaySession = replayMatcher.session(24 * 1024 * 1024, replayOptions);
+try {
+  const first = "[걸][id]었다. [걸][hidden]었다.\n\n";
+  const plain = ("a".repeat(1022) + "\n\n").repeat(64);
+  const prefix = first + plain.repeat(256);
+  const suffix = "```\n[hidden]: /ignore\n```\n\n[id]: /ok\n\n😀 걸었다.";
+  const hits = [];
+  function collect(match, surface, line, column) {
+    hits.push([match.start, match.end, surface, line, column]);
+  }
+  replaySession.push(prefix, false, collect);
+  assert.deepEqual(hits, []);
+  assert.equal(replaySession.takeReplayPrefix(), prefix);
+  assert.throws(
+    () => replaySession.push("", false, collect),
+    /finish reference scan/,
+  );
+  for (const scan of [true, false]) {
+    const feed = (text, eof) =>
+      scan
+        ? replaySession.scanReferences(text, eof)
+        : replaySession.push(text, eof, collect);
+    feed(first, false);
+    for (let i = 0; i < 256; i++) feed(plain, false);
+    feed(suffix.slice(0, 4), false);
+    const progress = feed(suffix.slice(4), true);
+    if (!scan) assert.equal(progress.verification, "complete");
+  }
+  const last = prefix.length + suffix.indexOf("걸었다");
+  assert.deepEqual(hits, [
+    [1, 9, "걸][id]었다", 1, 2],
+    [last, last + 3, "걸었다", 2 + 256 * 64 * 2 + 6 + 1, 4],
+  ]);
+} finally {
+  replaySession.free();
+  replayMatcher.free();
+}
+
 literal.free();
 matcher.free();
 engine.free();

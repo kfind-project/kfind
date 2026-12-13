@@ -41,6 +41,16 @@ fn advance(text: &str, line: &mut usize, column: &mut usize) {
 
 #[wasm_bindgen]
 impl SearchSession {
+    #[wasm_bindgen(js_name = takeReplayPrefix)]
+    pub fn take_replay_prefix(&mut self) -> Option<String> {
+        self.inner.take_replay_prefix()
+    }
+
+    #[wasm_bindgen(js_name = scanReferences)]
+    pub fn scan_references(&mut self, text: &str, eof: bool) -> Result<(), JsError> {
+        self.inner.scan_references(text, eof).map_err(JsError::new)
+    }
+
     #[wasm_bindgen(getter, js_name = pendingBytes)]
     pub fn pending_bytes(&self) -> usize {
         self.inner.pending_bytes()
@@ -54,12 +64,20 @@ impl SearchSession {
         emit: &js_sys::Function,
     ) -> Result<JsValue, JsValue> {
         let mut cursor = (0, self.offset);
+        let mut processed = 0;
         let (mut line, mut column, mut at) = (self.line, self.column, 0);
         let plan = self.matcher.plan();
         let mut error = None;
         let discarded = self
             .inner
-            .push(text, eof, |_, window, hit| {
+            .push_with_prefix(text, eof, |_, prefix, window, hit| {
+                if prefix.len() > processed {
+                    let previous = &prefix[processed..];
+                    advance(&previous[at..], &mut line, &mut column);
+                    cursor = (0, cursor.1 + previous[cursor.0..].encode_utf16().count());
+                    processed = prefix.len();
+                    at = 0;
+                }
                 let span = &hit.routed.matched.span;
                 advance(&window[at..span.start], &mut line, &mut column);
                 at = span.start;

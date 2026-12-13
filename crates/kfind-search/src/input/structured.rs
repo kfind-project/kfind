@@ -6,8 +6,7 @@ use std::sync::atomic::AtomicBool;
 use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_matcher::structured::{
     InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, ReferenceCatalog,
-    RootCodeFence, SearchEnumeration, SearchProgram, SearchProgress, delimited_html_end,
-    reference_root_block,
+    RootPresentation, SearchEnumeration, SearchProgram, SearchProgress, reference_root_block,
 };
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
@@ -101,10 +100,8 @@ pub(super) fn search(
     let capture_raw = raw_bytes && options.capture_records;
     let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut presentation = RootPresentation {
-        delimited_html: options.format == InputFormatSelection::Scope(InputScope::Text),
-        ..RootPresentation::default()
-    };
+    let mut presentation =
+        RootPresentation::new(options.format == InputFormatSelection::Scope(InputScope::Text));
     let auto_root = options.format == InputFormatSelection::Scope(InputScope::Auto);
     let stream_root_presentation = format.has_root_markdown()
         && (auto_root || options.format == InputFormatSelection::Scope(InputScope::Text))
@@ -986,120 +983,6 @@ impl BatchState {
             .as_ref()
             .map_or(position, |p| p.bytes.start);
         store.release_before(position.min(pending).min(context))
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct RootPresentation {
-    html: RootHtmlBlock,
-    fence: Option<RootCodeFence>,
-    delimited_html: bool,
-}
-
-impl RootPresentation {
-    fn is_open(&self) -> bool {
-        self.html.is_open() || self.fence.is_some()
-    }
-
-    fn prefix<'a>(
-        &mut self,
-        source: &str,
-        view: InputView<'a>,
-        at_root: bool,
-        more: bool,
-    ) -> Option<(usize, Option<InputView<'a>>)> {
-        if let Some(fence) = self.fence {
-            let (body, close) = fence.body_prefix(source, more);
-            if body != 0 {
-                return Some((body, Some(view.fenced_code(fence))));
-            }
-            let end = close?;
-            self.fence = None;
-            return Some((end, None));
-        }
-        if let Some(end) = self
-            .html
-            .hidden_prefix(source, self.delimited_html, at_root, more)
-        {
-            return Some((end, None));
-        }
-        if at_root {
-            let (end, fence) = RootCodeFence::opening_prefix(source, more)?;
-            self.fence = Some(fence);
-            return Some((end, None));
-        }
-        None
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-enum RootHtmlBlock {
-    #[default]
-    Outside,
-    Body(&'static str),
-    ClosingLine,
-}
-
-impl RootHtmlBlock {
-    fn is_open(&self) -> bool {
-        !matches!(self, Self::Outside)
-    }
-
-    fn hidden_prefix(
-        &mut self,
-        source: &str,
-        delimited_html: bool,
-        at_root: bool,
-        more: bool,
-    ) -> Option<usize> {
-        let (scan_from, closing) = match *self {
-            Self::Outside => {
-                if !at_root {
-                    return None;
-                }
-                let opener = source.trim_start_matches([' ', '\t', '\r', '\n']);
-                let start = source.len() - opener.len();
-                let indent = source[..start].rsplit('\n').next().unwrap_or_default();
-                if indent.len() > 3 || indent.contains(['\t', '\r']) {
-                    return None;
-                }
-                let closing = if opener.starts_with("<!--") {
-                    "-->"
-                } else if delimited_html {
-                    delimited_html_end(opener, more)?
-                } else {
-                    return None;
-                };
-                *self = Self::Body(closing);
-                (start, Some(closing))
-            }
-            Self::Body(closing) => (0, Some(closing)),
-            Self::ClosingLine => (0, None),
-        };
-        let after_close = match closing {
-            Some(closing) => source[scan_from..]
-                .find(closing)
-                .map(|at| scan_from + at + closing.len()),
-            None => Some(0),
-        };
-        if let Some(at) = after_close {
-            if let Some(end) = source[at..].find('\n') {
-                *self = Self::Outside;
-                return Some(at + end + 1);
-            }
-            *self = Self::ClosingLine;
-            return Some(source.len());
-        }
-        if more {
-            let closing = closing.expect("open HTML block has a closing marker");
-            let suffix = (1..closing.len())
-                .rev()
-                .find(|&length| source.ends_with(&closing[..length]))
-                .unwrap_or(0);
-            Some(source.len() - suffix)
-        } else {
-            Some(source.len())
-        }
     }
 }
 

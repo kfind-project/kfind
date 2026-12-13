@@ -35,6 +35,45 @@ export async function searchLiteral(chunks, command, search, write, binary) {
   return total;
 }
 
+export async function streamSession(chunks, requested, session, visit, binary) {
+  let directory;
+  let store;
+  async function consume(text, encoding, eof) {
+    if (!store) {
+      visit(text, encoding, eof);
+      const pending = session.takeReplayPrefix();
+      if (pending === undefined) return;
+      directory = await mkdtemp(join(tmpdir(), "kfind-presentation-"));
+      store = await open(join(directory, "source"), "wx");
+      await store.writeFile(pending);
+      return;
+    }
+    if (!eof) {
+      await store.writeFile(text);
+      return;
+    }
+    await store.close();
+    store = undefined;
+    const replay = () =>
+      createReadStream(join(directory, "source"), { encoding: "utf8" });
+    for await (const part of replay()) session.scanReferences(part, false);
+    session.scanReferences("", true);
+    for await (const part of replay()) {
+      visit(part, encoding);
+    }
+    visit("", encoding, true);
+  }
+  try {
+    await streamSource(chunks, requested, consume, binary);
+  } finally {
+    try {
+      if (store) await store.close();
+    } finally {
+      if (directory) await rm(directory, { recursive: true, force: true });
+    }
+  }
+}
+
 export async function streamSource(chunks, requested, visit, binary) {
   let spoolDirectory;
   let spool;
