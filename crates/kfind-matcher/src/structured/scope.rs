@@ -692,6 +692,7 @@ impl<'references> InputView<'references> {
                 self.complete_source,
                 self.line_local,
                 diagnostics.map(|diagnostics| (self.parser_workspace, diagnostics)),
+                self.projection_anchors,
                 visit,
             )
         }
