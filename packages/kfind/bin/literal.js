@@ -8,26 +8,19 @@ import { streamInput } from "./encoding.js";
 async function replayStore() {
   const path = join(tmpdir(), `kfind-${randomUUID()}`);
   const file = await open(path, "wx+", 0o600);
-  // Keep the descriptor, not a pathname that survives worker termination.
-  if (process.platform !== "win32") {
-    try {
-      await unlink(path);
-    } catch (error) {
-      await file.close();
-      throw error;
-    }
+  // Request deletion before writing any source. Windows can defer removal
+  // until the last handle closes, including on process termination.
+  try {
+    await unlink(path);
+  } catch (error) {
+    await file.close();
+    throw error;
   }
   return {
     write: (text) => file.writeFile(text),
     read: () =>
       file.createReadStream({ start: 0, encoding: "utf8", autoClose: false }),
-    async close() {
-      try {
-        await file.close();
-      } finally {
-        if (process.platform === "win32") await unlink(path);
-      }
-    },
+    close: () => file.close(),
   };
 }
 
