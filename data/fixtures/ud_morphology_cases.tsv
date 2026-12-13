@@ -1200,6 +1200,10 @@ regression.concessive-nama.proper-name	팔다	verb	no-match	0	9	파나마 지협
 regression.concessive-nama.action	팔다	verb	smart-exact	7	16	옷을 파나마 수익은 많지 않다.
 regression.causal-nimankeum.consonant	적다	adjective	smart-exact	10	25	팀원이 적으니만큼 일이 많다.
 regression.causal-nimankeum.rieul	멀다	adjective	smart-exact	10	22	학교가 머니만치 일찍 나가자.
+regression.causal-nimankeum.rieul-action	알다	verb	smart-only-exact	7	22	잘들 아느니만큼 설명은 줄이겠다.
+regression.causal-nimankeum.rieul-action-variant	살다	verb	smart-only-exact	7	22	같이 사느니만치 서로 배려하자.
+regression.causal-nimankeum.rieul-action-short	알다	verb	smart-only-exact	7	19	잘들 아니만큼 설명은 줄이겠다.
+regression.causal-nimankeum.rieul-comparative	팔다	verb	smart-only-exact	7	19	싸게 파느니만 못하다.
 regression.causal-nimankeum.copula	이다	adjective	smart-exact	16	28	오늘은 첫날이니만큼 가볍게 둘러보자.
 regression.causal-nimankeum.honorific	읽다	verb	smart-exact	13	31	교수님이 읽으시니만큼 우리도 읽자.
 regression.causal-nimankeum.past	늦다	adjective	smart-exact	10	28	시간이 늦었으니만치 택시로 가자.
