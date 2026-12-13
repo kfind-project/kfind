@@ -4,6 +4,8 @@
 //! a [`SearchMatcher`] that can search any number of UTF-8 sources.
 
 pub mod expert;
+mod session;
+pub use session::SearchSession;
 mod structured;
 pub use structured::{
     ScopedSearchResult, SearchCompileError, SearchEnumeration, SearchMatcher, SearchMode,
@@ -1052,7 +1054,7 @@ mod tests {
             .collect()
     }
 
-    fn component_resource() -> Vec<u8> {
+    pub(super) fn component_resource() -> Vec<u8> {
         encode_component_resource(
             COMPONENT_RESOURCE_SOURCE_DIGEST,
             &[

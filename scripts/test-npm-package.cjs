@@ -113,7 +113,9 @@ function accepts(plan, body) {
       case "or": {
         assert.ok(node.children.every((child) => child < values.length));
         const terms = node.children.map((child) => values[child]);
-        values.push(node.kind === "and" ? terms.every(Boolean) : terms.some(Boolean));
+        values.push(
+          node.kind === "and" ? terms.every(Boolean) : terms.some(Boolean),
+        );
         break;
       }
       default:
@@ -142,8 +144,14 @@ assert.equal(groupedMatches.length, 1);
 assert.deepEqual(groupedMatches[0].queryAtomIndices, [1, 2]);
 assert.deepEqual(grouped.findAllLimit("beta gamma", 1), groupedMatches);
 assert.deepEqual(grouped.findAt("beta gamma", 0), groupedMatches[0]);
-assert.deepEqual(grouped.findAllWithDiagnostics("beta gamma").matches, groupedMatches);
-assert.throws(() => engine.compile("(lit:alpha | )"), /invalid `\|` operand or parenthesis/);
+assert.deepEqual(
+  grouped.findAllWithDiagnostics("beta gamma").matches,
+  groupedMatches,
+);
+assert.throws(
+  () => engine.compile("(lit:alpha | )"),
+  /invalid `\|` operand or parenthesis/,
+);
 
 assert.throws(() => engine.compile("", {}), /failed to compile query/);
 assert.throws(
@@ -165,7 +173,9 @@ const fused = engine.compile("이다", { boundary: "any" });
 assert.deepEqual(fused.candidatePlan().nodes, [{ kind: "all" }]);
 const fusedBody = "😀 의사야.";
 assert.ok(
-  fused.findAll(fusedBody).some(hit => fusedBody.slice(hit.start, hit.end) === "의사야"),
+  fused
+    .findAll(fusedBody)
+    .some((hit) => fusedBody.slice(hit.start, hit.end) === "의사야"),
 );
 fused.free();
 
@@ -182,8 +192,12 @@ assert.throws(
 const corruptedComponent = Buffer.from(componentResource);
 const sectionLengthsOffset = 92;
 const sectionDataOffset = 212;
-const indexLength = Number(corruptedComponent.readBigUInt64LE(sectionLengthsOffset));
-const payloadLength = Number(corruptedComponent.readBigUInt64LE(sectionLengthsOffset + 8));
+const indexLength = Number(
+  corruptedComponent.readBigUInt64LE(sectionLengthsOffset),
+);
+const payloadLength = Number(
+  corruptedComponent.readBigUInt64LE(sectionLengthsOffset + 8),
+);
 corruptedComponent[sectionDataOffset + indexLength + payloadLength - 1] ^= 1;
 assert.throws(
   () => engine.loadComponentResource(corruptedComponent),
@@ -277,6 +291,54 @@ assert.match(
   declarations,
   /findAllWithDiagnostics\(text: string\): SearchResult/,
 );
+
+const sessionText = [
+  "😀 길을 걸었다.\r\n",
+  "길을 걸어 갔다.\n".normalize("NFD"),
+  "걸을락\n말락 했다.\n\n",
+  "검증**했다**.\n\n// 길을 걸었다.\n",
+  "길을 걸엇다. 다시 걸었다.",
+].join("");
+for (const [query, policy] of [
+  ["v:걷다", {}],
+  ["v:걷다", { mode: "exact" }],
+  ["v:걷다", { mode: "broad" }],
+  ["걸었다", { mode: "literal" }],
+  ["n:검증", { derived: true }],
+  ["(n:길|n:산) v:걷다", {}],
+  ["v:걷다", { fuzzy: true }],
+  ["v:걷다", { precise: true }],
+  ["v:걷다", { fuzzy: true, precise: true }],
+]) {
+  const prepared = engine.compileSearch(query, policy);
+  for (const scope of ["raw", "auto", "text", "comments"]) {
+    const options = { scope, details: true };
+    const expected = prepared.search(sessionText, options);
+    for (let split = 0; split <= sessionText.length; split++) {
+      if (sessionText.codePointAt(split - 1) > 0xffff) continue;
+      const session = prepared.session(4096, options);
+      const matches = [];
+      function collect(match, surface, line, column) {
+        const prefix = sessionText.slice(0, match.start);
+        assert.equal(surface, sessionText.slice(match.start, match.end));
+        assert.equal(line, prefix.split("\n").length);
+        assert.equal(column, prefix.length - prefix.lastIndexOf("\n"));
+        matches.push(match);
+      }
+      try {
+        session.push(sessionText.slice(0, split), false, collect);
+        const progress = session.push(sessionText.slice(split), true, collect);
+        assert.deepEqual({ matches, progress }, expected);
+      } catch (error) {
+        console.error({ query, policy, scope, split });
+        throw error;
+      } finally {
+        session.free();
+      }
+    }
+  }
+  prepared.free();
+}
 
 literal.free();
 matcher.free();

@@ -17,6 +17,7 @@ export type {
   SearchMatcher,
   SearchOptions,
   SearchProgress,
+  SearchSession,
   SearchQueryOptions,
   SourceOptions,
   Span,
@@ -24,7 +25,11 @@ export type {
 
 export interface SearchEngine {
   compile(query: string, options?: SearchQueryOptions): Promise<SearchMatcher>;
-  search(text: string, query: string, options?: SearchOptions): Promise<ScopedSearchResult>;
+  search(
+    text: string,
+    query: string,
+    options?: SearchOptions,
+  ): Promise<ScopedSearchResult>;
   free(): void;
 }
 

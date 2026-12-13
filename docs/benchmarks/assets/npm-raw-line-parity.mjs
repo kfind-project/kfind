@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [entry] = process.argv.slice(2);
+const [entry, execution = "lines"] = process.argv.slice(2);
 const { createKfind } = await import(pathToFileURL(resolve(entry)));
 const engine = await createKfind();
 const matchers = new Map();
@@ -67,11 +67,27 @@ try {
       for (const { index } of text.matchAll(/ /gu)) {
         const head = `${text.slice(0, index)}\n`;
         const tail = text.slice(index + 1);
-        const whole = spans(matcher.search(head + tail, options), 0);
-        const split = [
-          ...spans(matcher.search(head, options), 0),
-          ...spans(matcher.search(tail, options), head.length),
-        ];
+        const result = matcher.search(head + tail, options);
+        let whole, split;
+        if (execution === "session") {
+          whole = result;
+          const session = matcher.session(256 * 1024 * 1024, options);
+          const matches = [];
+          const collect = (match) => matches.push(match);
+          try {
+            session.push(head, false, collect);
+            const progress = session.push(tail, true, collect);
+            split = { matches, progress };
+          } finally {
+            session.free();
+          }
+        } else {
+          whole = spans(result, 0);
+          split = [
+            ...spans(matcher.search(head, options), 0),
+            ...spans(matcher.search(tail, options), head.length),
+          ];
+        }
         tested += 1;
         if (JSON.stringify(whole) !== JSON.stringify(split)) {
           mismatch += 1;

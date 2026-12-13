@@ -13,6 +13,39 @@ use super::{
 
 const READ_BYTES: usize = 64 * 1024;
 
+impl SearchProgram {
+    /// Returns discarded bytes, the first undecided start and the verification window end.
+    pub fn raw_window(&self, window: &str, at: usize) -> Option<(usize, usize, usize)> {
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
+            return None;
+        }
+        if let Some(end) = window.get(at..).and_then(|tail| tail.rfind('\n')) {
+            let end = self.settled_raw_line_end(window.as_bytes(), at + end + 1);
+            if end > at {
+                let verification = if self.uses_wrapped_context() {
+                    window.len()
+                } else {
+                    end
+                };
+                return Some((end, end, verification));
+            }
+        }
+        let bounds = if self.is_advanced() {
+            self.advanced_raw_frontier(window, at)
+        } else {
+            self.standard_raw_frontier(window.as_bytes(), at)
+        }?;
+        Some((bounds.start, bounds.end, window.len()))
+    }
+
+    /// Whether a selected span consumes later candidate starts.
+    #[must_use]
+    pub fn consumes_raw_span(&self) -> bool {
+        let plan = self.standard.plan();
+        !self.is_advanced() || plan.atoms.len() > 1 || plan.graph.is_some()
+    }
+}
+
 pub(super) fn merge<'source>(
     program: &SearchProgram,
     source: &'source str,
@@ -242,25 +275,9 @@ impl Windows<'_, '_> {
                 let len = window.len();
                 break (len, len, window);
             }
-            if let Some(end) = window.get(at..).and_then(|tail| tail.rfind('\n')) {
-                let complete_line_end = at + end + 1;
-                let end = self
-                    .program
-                    .settled_raw_line_end(window.as_bytes(), complete_line_end);
-                if end > at {
-                    if !self.program.uses_wrapped_context() {
-                        self.read_end = self.window_start + end;
-                    }
-                    break (end, end, window);
-                }
-            }
-            let bounds = if self.program.is_advanced() {
-                self.program.advanced_raw_frontier(&window, at)
-            } else {
-                self.program.standard_raw_frontier(window.as_bytes(), at)
-            };
-            if let Some(bounds) = bounds {
-                break (bounds.start, bounds.end, window);
+            if let Some((discard, frontier, end)) = self.program.raw_window(&window, at) {
+                self.read_end = self.window_start + end;
+                break (discard, frontier, window);
             }
         };
         let base = self.view.source_offset() + self.window_start;
@@ -284,8 +301,7 @@ impl Windows<'_, '_> {
                 if span.start >= accepted {
                     return false;
                 }
-                let plan = self.program.standard.plan();
-                if !self.program.is_advanced() || plan.atoms.len() > 1 || plan.graph.is_some() {
+                if self.program.consumes_raw_span() {
                     next = next.max(span.end);
                 }
                 matches.push(hit);
