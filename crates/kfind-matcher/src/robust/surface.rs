@@ -80,6 +80,48 @@ pub(super) struct SurfaceBranch {
 }
 
 impl SurfaceBranch {
+    pub(super) fn alternative(
+        &self,
+        matcher: &crate::MorphMatcher,
+        resolver: &kfind_morph::ConstraintResolver,
+        text: &str,
+        edit: &Range<usize>,
+        rule: RecoveryRule,
+    ) -> Option<super::EditTarget> {
+        if self.edit != SurfaceEdit::Syllable
+            || edit != &(self.edit_offset..self.edit_end)
+            || !matches!(
+                rule,
+                RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo | RecoveryRule::ReplaceJamo
+            )
+        {
+            return None;
+        }
+        let form = &self.canonical;
+        if text.len() > form.len() {
+            return super::particles::marked_alternative(matcher, resolver, text, form).then_some(
+                super::EditTarget::MarkedNoun {
+                    stem_end: form.len(),
+                },
+            );
+        }
+        let vowel = |s: &str| {
+            s[edit.clone()]
+                .chars()
+                .next()
+                .map(|c| hangul_components(c)[1])
+        };
+        (rule == RecoveryRule::ReplaceJamo
+            && text.len() == form.len()
+            && matches!(
+                (vowel(text), vowel(form)),
+                (Some('ᅢ'), Some('ᅦ')) | (Some('ᅦ'), Some('ᅢ'))
+            )
+            && resolver.has_exact_conjunctive_adverb(text)
+            && resolver.has_exact_conjunctive_adverb(form))
+        .then_some(super::EditTarget::Conjunction)
+    }
+
     pub(super) fn final_syllable_host(&self) -> Option<&str> {
         (self.edit == SurfaceEdit::Syllable && self.edit_end == self.canonical.len())
             .then_some(&self.canonical)

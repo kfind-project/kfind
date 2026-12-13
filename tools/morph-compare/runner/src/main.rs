@@ -347,6 +347,7 @@ fn main() -> Result<()> {
         let policy = match arguments[2].as_str() {
             "off" => RobustnessPolicy::Off,
             "exploratory" => RobustnessPolicy::Exploratory,
+            "high-recall" => RobustnessPolicy::HighRecall,
             value => bail!("unknown robustness policy {value:?}"),
         };
         let (cases, fixture_sha256) = load_cases(Path::new(&arguments[3]))?;
@@ -355,8 +356,8 @@ fn main() -> Result<()> {
             None => {}
             Some("shadow") => recovery.shadow = true,
             Some("trace") => {
-                if policy != RobustnessPolicy::Exploratory {
-                    bail!("the recovery trace requires exploratory recovery");
+                if policy == RobustnessPolicy::Off {
+                    bail!("the recovery trace requires recovery");
                 }
                 recovery.trace = true;
             }
@@ -644,6 +645,7 @@ fn run_kfind(
             });
             if let Some(trace) = trace {
                 row["recovery_plan_anchors"] = json!(matcher.recovery_anchor_count());
+                row["recovery_programs"] = json!(matcher.recovery_program_count());
                 row["recovery_trace"] = json!(
                     trace
                         .into_iter()

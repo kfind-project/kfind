@@ -21,6 +21,8 @@ Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exa
 형태를 검증한 뒤 투영된 원문 범위의 양끝도 독립 어절 경계인지 확인한다. Precise는
 Smart·Exact·Broad의 후보에 근거가 확인된 경쟁 분석을 적용한다.
 Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 반환한다.
+Rust의 `Engine::prepare_fuzzy_recall`은 Fuzzy를 켜고 추가 복구를 준비한다.
+반환한 계획의 `compile`과 JavaScript의 `fuzzyRecall: true`는 같은 정책을 선택한다.
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환한다.
 비동기 `compile`과 `search`는 형태 질의에 필요한 Full POS와 보강 용언을 준비하고,
 만들어진 질의 계획에 따라 compact 성분 자료와 용언 문형을 준비한다. Literal 모드는
@@ -110,7 +112,7 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 
 `@kfind/kfind`는 `createKfind()`로 엔진을 만든다. `await engine.compile(query, options)`은
 `SearchMatcher`를 반환하며 `await engine.search(text, query, options)`는 같은 계층에서
-한 번 검색한다. 준비한 매처의 검색은 동기 API다. 컴파일 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `precise`다.
+한 번 검색한다. 준비한 매처의 검색은 동기 API다. 컴파일 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `fuzzyRecall`, `precise`다.
 실행 옵션으로 `scope`, `extension`, `limit`, `details`를 지정한다.
 
 `SearchMatcher.search`, `searchFirst`, `visitMatches`는 컴파일한 검색 정책을

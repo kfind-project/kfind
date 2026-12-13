@@ -8,6 +8,7 @@ use kfind_query::{BoundaryPolicy, NormalizationMode, QueryPlan};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SearchFeatures {
     fuzzy: bool,
+    fuzzy_recall: bool,
     precise: bool,
 }
 
@@ -67,7 +68,23 @@ impl SearchFeatures {
         if fuzzy && !cfg!(feature = "robust") {
             return Err(SearchPolicyError::FeatureUnavailable("fuzzy"));
         }
-        Ok(Self { fuzzy, precise })
+        Ok(Self {
+            fuzzy,
+            precise,
+            fuzzy_recall: false,
+        })
+    }
+
+    /// Select extended recovery only for a validated Fuzzy query.
+    #[must_use]
+    pub const fn with_fuzzy_recall(mut self) -> Self {
+        self.fuzzy_recall = self.fuzzy;
+        self
+    }
+
+    #[cfg(feature = "robust")]
+    pub(super) const fn fuzzy_recall(self) -> bool {
+        self.fuzzy_recall
     }
 
     #[must_use]

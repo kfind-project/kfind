@@ -86,6 +86,11 @@ pub struct PreparedSearchQuery {
 }
 
 impl PreparedSearchQuery {
+    /// Compile with syntax alone for Precise, even if frames are installed.
+    pub fn compile_syntax(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
+        self.compile_with_frames(engine, None)
+    }
+
     #[must_use]
     pub fn component_requirement(&self) -> ComponentRequirement {
         self.features.component_requirement(&self.plan)
@@ -131,6 +136,18 @@ impl PreparedSearchQuery {
 }
 
 impl Engine {
+    /// Prepare extended Fuzzy recovery, preserving the requested boundary and precision.
+    pub fn prepare_fuzzy_recall(
+        &self,
+        query: &str,
+        mut options: SearchQueryOptions,
+    ) -> Result<PreparedSearchQuery, SearchCompileError> {
+        options.fuzzy = true;
+        let mut prepared = self.prepare_search_query(query, options)?;
+        prepared.features = prepared.features.with_fuzzy_recall();
+        Ok(prepared)
+    }
+
     /// Prepares a search query for reuse.
     pub fn compile(
         &self,

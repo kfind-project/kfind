@@ -130,10 +130,15 @@ where
     let features = SearchFeatures::validate(
         options.boundary,
         options.normalization,
-        args.fuzzy,
+        args.fuzzy || args.fuzzy_recall,
         args.precise,
     )
     .map_err(CliError::Policy)?;
+    let features = if args.fuzzy_recall {
+        features.with_fuzzy_recall()
+    } else {
+        features
+    };
     let full_pos_mode = if args.embedded {
         FullPosMode::Disabled(FullPosNotRequiredReason::EmbeddedMode)
     } else if options.requires_full_pos_lexicon() {

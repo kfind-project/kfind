@@ -12,6 +12,61 @@ use super::plan::is_hangul_syllable;
 use super::surface::{hangul_components, jamo_difference};
 use crate::MorphMatcher;
 
+/// Keep the name reading alongside a one-jamo common noun reading.
+pub(super) fn marked_alternative(
+    matcher: &MorphMatcher,
+    resolver: &ConstraintResolver,
+    source: &str,
+    nominal: &str,
+) -> bool {
+    let Some((host, tail)) = source.split_at_checked(nominal.len()) else {
+        return false;
+    };
+    if tail.is_empty()
+        || !resolver.has_exact_proper_name_surface(host)
+        || resolver.has_exact_common_noun_surface(host)
+        || !resolver.has_exact_common_noun_surface(nominal)
+        || resolver.has_attested_predicate_ending_path(source)
+        || resolver.has_explicit_copula_after_nominal(source)
+        || resolver.has_reduced_copula_after_nominal(source)
+    {
+        return false;
+    }
+    let verifier = matcher.particle_verifier();
+    verifier.verify_exact(host, tail).is_some_and(|original| {
+        verifier
+            .verify_exact(nominal, tail)
+            .is_some_and(|corrected| original.rule_path == corrected.rule_path)
+    })
+}
+
+pub(super) fn repeated_copula_ending<'a>(
+    source: &'a str,
+    anchor: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> Option<(Range<usize>, &'a str)> {
+    if anchor.start != 0 {
+        return None;
+    }
+    let (host, suffix) = source.split_at(anchor.end);
+    let ending = suffix.strip_prefix('이')?;
+    let mut chars = ending.char_indices().rev();
+    let (_, last) = chars.next()?;
+    let (_, prior) = chars.next()?;
+    if last != prior || !is_hangul_syllable(last) {
+        return None;
+    }
+    let end = source.len();
+    let split = end - last.len_utf8();
+    let host_final = host.chars().next_back()?;
+    (verify_copula_surface_after_nominal(host_final, &source[anchor.end..split])
+        && !verify_copula_surface_after_nominal(host_final, suffix)
+        && resolver.has_exact_nominal_surface(host)
+        && !resolver.has_attested_predicate_ending_path(source)
+        && !resolver.has_attested_nominal_with_verified_particles(source))
+    .then_some((split - last.len_utf8()..end, &source[split..]))
+}
+
 pub(super) fn repair_particle<'a>(
     matcher: &'a MorphMatcher,
     token: &'a str,

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const rows = readFileSync(0, "utf8").trimEnd().split("\n").map(line => JSON.parse(line));
 const policies = ["smart", "precise", "fuzzy", "combined"];
+if (rows.some(row => row.policy === "recall")) policies.push("recall", "recall-precise");
 const queries = Map.groupBy(rows, row => row.id);
 for (const [id, group] of queries) {
   assert.deepEqual(group.map(row => row.policy).sort(), [...policies].sort(), id);

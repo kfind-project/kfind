@@ -14,7 +14,14 @@ const OPTION_FIELDS: [&str; 6] = [
     "pos",
 ];
 
-const PUBLIC_QUERY_FIELDS: &[&str] = &["mode", "derived", "maxGap", "fuzzy", "precise"];
+const PUBLIC_QUERY_FIELDS: &[&str] = &[
+    "mode",
+    "derived",
+    "maxGap",
+    "fuzzy",
+    "fuzzyRecall",
+    "precise",
+];
 const SOURCE_FIELDS: &[&str] = &["details", "extension", "limit", "scope"];
 
 #[derive(Debug, Default, Deserialize)]
@@ -33,6 +40,7 @@ pub struct JsSearchOptions {
     derived: Option<bool>,
     max_gap: Option<usize>,
     fuzzy: Option<bool>,
+    pub fuzzy_recall: Option<bool>,
     precise: Option<bool>,
     #[serde(flatten)]
     pub source: JsSourceOptions,
@@ -70,7 +78,7 @@ impl JsSearchOptions {
             },
             derived: self.derived.unwrap_or_default(),
             max_gap: self.max_gap,
-            fuzzy: self.fuzzy.unwrap_or_default(),
+            fuzzy: self.fuzzy.unwrap_or_default() || self.fuzzy_recall.unwrap_or_default(),
             precise: self.precise.unwrap_or_default(),
         }
     }

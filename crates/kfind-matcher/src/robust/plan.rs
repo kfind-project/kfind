@@ -31,25 +31,30 @@ pub(super) enum RecoveryBranch {
     Edit(ExactEdit),
     ShortJamo { canonical: char, rule: RecoveryRule },
     WholeTransposition(Box<str>),
+    RieulFormal { formal: char, vowel_edit: bool },
     AspiratedEnding(char),
     IrregularBieupEnding(char),
     Local(SurfaceBranch),
 }
 
 pub(super) fn irregular_bieup_stem(analysis: &Analysis) -> Option<&str> {
+    if analysis.coarse_pos != CoarsePos::Adjective {
+        return None;
+    }
+    bieup_past(analysis).map(|(stem, _)| stem)
+}
+
+pub(super) fn bieup_past(analysis: &Analysis) -> Option<(&str, char)> {
     let Morphology::Predicate(entry) = &analysis.morphology else {
         return None;
     };
-    if analysis.coarse_pos != CoarsePos::Adjective
-        || !matches!(
-            entry.alternation,
-            LexicalAlternation::BToWo | LexicalAlternation::BToWa
-        )
-    {
-        return None;
-    }
+    let past = match entry.alternation {
+        LexicalAlternation::BToWo => '웠',
+        LexicalAlternation::BToWa => '왔',
+        _ => return None,
+    };
     let stem = entry.lemma.strip_suffix('다')?;
-    (decompose_syllable(stem.chars().next_back()?)?.jongseong == JONG_BIEUP).then_some(stem)
+    (decompose_syllable(stem.chars().next_back()?)?.jongseong == JONG_BIEUP).then_some((stem, past))
 }
 
 impl RecoveryBranch {
@@ -82,6 +87,7 @@ impl RobustPlan {
     pub(super) fn compile(
         plan: &QueryPlan,
         component_available: bool,
+        recall: bool,
     ) -> Result<Option<Self>, AnchorBuildError> {
         let [atom] = plan.atoms.as_slice() else {
             return Ok(None);
@@ -322,6 +328,63 @@ impl RobustPlan {
                     }
                 }
             }
+            if recall && !limited {
+                'analyses: for analysis in &atom.analyses {
+                    if let Some((stem, past)) = bieup_past(analysis)
+                        && let Some((at, last)) = stem.char_indices().next_back()
+                        && let Some(vowel) = drop_final(last)
+                    {
+                        let canonical = format!("{}{vowel}{past}", &stem[..at]);
+                        for ending in ['았', '었'] {
+                            if !registry.add_edit(
+                                &canonical,
+                                at..canonical.len(),
+                                &format!("{last}{ending}"),
+                                RecoveryRule::RegularizedBieupPast,
+                            ) {
+                                limited = true;
+                                break 'analyses;
+                            }
+                        }
+                        continue;
+                    }
+                    let Morphology::Predicate(entry) = &analysis.morphology else {
+                        continue;
+                    };
+                    let Some(stem) = entry.lemma.strip_suffix('다') else {
+                        continue;
+                    };
+                    let Some((at, last)) = stem.char_indices().next_back() else {
+                        continue;
+                    };
+                    if !kfind_morph::hangul::has_rieul_final(last) {
+                        continue;
+                    }
+                    let Some(formal) = kfind_morph::hangul::replace_final(last, JONG_BIEUP) else {
+                        continue;
+                    };
+                    let prefix = &stem[..at];
+                    for medial in 0..=kfind_morph::hangul::JUNG_I {
+                        let Some(observed) = kfind_morph::hangul::replace_last_vowel(stem, medial)
+                        else {
+                            continue;
+                        };
+                        if prefix.is_empty() && observed != stem {
+                            continue;
+                        }
+                        if !registry.add_surface(
+                            &format!("{observed}습니"),
+                            RecoveryBranch::RieulFormal {
+                                formal,
+                                vowel_edit: observed != stem,
+                            },
+                        ) {
+                            limited = true;
+                            break 'analyses;
+                        }
+                    }
+                }
+            }
         }
         if registry.entries.is_empty() && !limited {
             return Ok(None);
@@ -330,7 +393,16 @@ impl RobustPlan {
             max_anchors: plan.limits.max_programs,
             max_memory_bytes: plan.limits.max_matcher_bytes,
         };
-        let anchors = match registry.build_anchors(limits) {
+        let built = registry.build_anchors(limits);
+        if recall && matches!(built, Err(AnchorBuildError::MemoryLimit { .. })) {
+            drop(registry);
+            let mut fallback = Self::compile(plan, component_available, false)?;
+            if let Some(base) = &mut fallback {
+                base.limited = true;
+            }
+            return Ok(fallback);
+        }
+        let anchors = match built {
             Err(AnchorBuildError::MemoryLimit { .. }) if short_jamo => {
                 // Optional neighbors must not displace the standard recovery anchors.
                 for branches in &mut registry.branches {
@@ -539,15 +611,28 @@ mod tests {
     }
 
     #[test]
+    fn recall_keeps_existing_anchors_and_reports_an_exhausted_budget() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let mut plan = compile_query("v:만들다", &CompileOptions::default(), &analyzer).unwrap();
+        let base = RobustPlan::compile(&plan, true, false).unwrap().unwrap();
+        let expanded = RobustPlan::compile(&plan, true, true).unwrap().unwrap();
+        assert!(expanded.branches.len() > base.branches.len());
+        plan.limits.max_matcher_bytes = base.anchors.as_ref().unwrap().memory_usage();
+        let bounded = RobustPlan::compile(&plan, true, true).unwrap().unwrap();
+        assert_eq!(bounded.branches, base.branches);
+        assert!(bounded.limited);
+    }
+
+    #[test]
     fn optional_syllable_neighbors_preserve_recovery_under_the_existing_memory_budget() {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let mut plan = compile_query("n:별", &CompileOptions::default(), &analyzer).unwrap();
-        let base = RobustPlan::compile(&plan, false).unwrap().unwrap();
-        let expanded = RobustPlan::compile(&plan, true).unwrap().unwrap();
+        let base = RobustPlan::compile(&plan, false, false).unwrap().unwrap();
+        let expanded = RobustPlan::compile(&plan, true, false).unwrap().unwrap();
         assert!(expanded.branches.len() > base.branches.len());
         // Only the previously supported anchors fit the caller's budget.
         plan.limits.max_matcher_bytes = base.anchors.as_ref().unwrap().memory_usage();
-        let bounded = RobustPlan::compile(&plan, true).unwrap().unwrap();
+        let bounded = RobustPlan::compile(&plan, true, false).unwrap().unwrap();
         assert_eq!(bounded.branches, base.branches);
         assert!(bounded.limited);
     }

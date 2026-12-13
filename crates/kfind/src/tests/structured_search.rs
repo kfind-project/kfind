@@ -6,6 +6,105 @@ use crate::expert::RecoveryRule;
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
+fn recall_checks_past_inflection_and_reports_missing_components() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for (query, word, corrected) in [
+        ("v:돕다", "돕았습니다", "도왔습니다"),
+        ("adj:쉽다", "쉽었습니다", "쉬웠습니다"),
+        ("adj:춥다", "춥었습니다", "추웠습니다"),
+    ] {
+        let matcher = engine
+            .prepare_fuzzy_recall(query, SearchQueryOptions::default())
+            .unwrap()
+            .compile(&engine)
+            .unwrap();
+        let result = matcher.search(word, raw);
+        let [hit] = result.matches.as_slice() else {
+            panic!("{word}: {result:?}")
+        };
+        assert_eq!(hit.routed.matched.span, 0..word.len());
+        assert_eq!(hit.routed.matched.atoms[0].core, 0..6);
+        assert_eq!(hit.recoveries[0].corrected, corrected);
+        let [edit] = hit.recoveries[0].source_edits.as_slice() else {
+            panic!("{word}: {result:?}")
+        };
+        assert_eq!(edit, &(0..6));
+        let standard = matcher.search(corrected, raw);
+        let [normal] = standard.matches.as_slice() else {
+            panic!("{standard:?}")
+        };
+        assert_eq!(normal.routed.matched.span, 0..corrected.len());
+        assert!(!normal.recovered);
+    }
+    let bare = Engine::new().unwrap();
+    let matcher = bare
+        .prepare_fuzzy_recall("v:돕다", SearchQueryOptions::default())
+        .unwrap()
+        .compile(&bare)
+        .unwrap();
+    assert_eq!(
+        matcher.search("돕았습니다", raw).progress.verification,
+        SearchStatus::MissingResource
+    );
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn extended_formal_recovery_keeps_raw_ranges_and_candidate_coverage() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for precise in [false, true] {
+        let options = SearchQueryOptions {
+            precise,
+            ..Default::default()
+        };
+        let matcher = engine
+            .prepare_fuzzy_recall("v:만들다", options)
+            .unwrap()
+            .compile(&engine)
+            .unwrap();
+        let regular = engine
+            .compile(
+                "v:만들다",
+                SearchQueryOptions {
+                    fuzzy: true,
+                    ..options
+                },
+            )
+            .unwrap();
+        for word in ["만둘습니다", "만둘습니다"] {
+            let text = format!("😀 {word}.");
+            assert!(regular.search(&text, raw).matches.is_empty());
+            assert!(matcher.candidate_plan(raw).accepts(text.as_bytes()));
+            let result = matcher.search(&text, raw);
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+            let [hit] = result.matches.as_slice() else {
+                panic!("{word}: {result:?}")
+            };
+            assert!(hit.recovered);
+            let matched = &hit.routed.matched;
+            assert_eq!(matched.span, 5..5 + word.len());
+            assert_eq!(matched.atoms[0].token, matched.span);
+            assert_eq!(
+                matched.atoms[0].core,
+                5..5 + word.find(['니', 'ᄂ']).unwrap()
+            );
+        }
+        assert!(matcher.search("만둘입니다.", raw).matches.is_empty());
+    }
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
 fn morph_queries_with_no_eligible_analysis_complete_without_matches() {
     use crate::expert::MatcherExt as _;
 

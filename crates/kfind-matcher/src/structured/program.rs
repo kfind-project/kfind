@@ -121,12 +121,7 @@ impl SearchProgram {
         if !features.is_advanced() {
             return Self::from(standard);
         }
-        let advanced = AdvancedSearch::new(
-            Arc::clone(&standard),
-            component,
-            features.fuzzy(),
-            features.precise(),
-        );
+        let advanced = AdvancedSearch::new(Arc::clone(&standard), component, features);
         #[cfg(feature = "contextual-evidence")]
         let advanced = match frames {
             Some(frames) => advanced.with_frames(frames),

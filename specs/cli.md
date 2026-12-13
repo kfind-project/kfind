@@ -15,6 +15,8 @@
 - `--fuzzy`는 입력을 복구하고 `--precise`는 통사 근거를 검증한다. Smart 질의에서
   함께 사용할 수 있다. 구와 괄호 대안은 각 질의 단위의 검증 결과를 순서와 간격에 맞춰
   결합하며 결과와 완료 상태를 현재 원문 검색 범위에 투영한다.
+  `--fuzzy-recall`은 Fuzzy의 복구 범위를 넓힌다. 두 복구 옵션을 함께 주면
+  Fuzzy Recall을 적용한다. 경계 및 정밀 검증 조합은 Fuzzy와 같다.
   `--fuzzy`는 Smart와 `--exact`에서, `--precise`는 Smart·`--exact`·`--broad`에서
   적용한다. `--broad --fuzzy`는 질의 컴파일에서 오류를 반환한다. 지원하는 조합에서
   명시한 품사로 가능한 형태 분석이 없으면 검색을 완료하고 일치 0건을 반환한다.
@@ -374,6 +376,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--broad`                       | flag                                       |               false | 어절 내부까지 형태 검색               |
 | `--derived`                     | flag                                       |               false | 파생 표제어의 형태 포함               |
 | `--fuzzy`                       | flag                                       |               false | 비표준 표기 복구                      |
+| `--fuzzy-recall`                | flag                                       |               false | 선택적 고재현율 복구                  |
 | `--precise`                     | flag                                       |               false | 통사와 설치된 문형으로 후보 검증      |
 | `--literal`                     | flag                                       |               false | 원문 부분 문자열 검색                 |
 | `--embedded`                    | flag                                       |               false | full POS lexicon을 로드하지 않음      |

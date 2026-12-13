@@ -87,7 +87,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--scan", nargs=2, metavar=("BINARY", "RESOURCES"), type=Path)
     parser.add_argument(
-        "--policy", action="append", choices=("smart", "fuzzy", "precise", "combined"),
+        "--policy", action="append", choices=("smart", "fuzzy", "precise", "combined", "recall"),
         help="repeat to select policies; defaults to all four",
     )
     args = parser.parse_args()
@@ -98,7 +98,9 @@ def main():
 
     for case, start, original, corrected in cases:
         for policy, flags in [("smart", []), ("fuzzy", ["--fuzzy"]), ("precise", ["--precise"]),
-                              ("combined", ["--fuzzy", "--precise"])]:
+                              ("combined", ["--fuzzy", "--precise"]), ("recall", ["--fuzzy-recall"])]:
+            if policy == "recall" and not args.policy:
+                continue
             if args.policy and policy not in args.policy:
                 continue
             for variant, text, query in [

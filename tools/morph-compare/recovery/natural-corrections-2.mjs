@@ -23,6 +23,11 @@ const annotations = mode === "documents" || commentDocuments
 const documentGold = annotations?.trimEnd().split("\n").slice(1).map((row) => row.split("\t"));
 const sources = new Map();
 const reports = [];
+const policies = [
+  ["smart", []], ["fuzzy", ["--fuzzy"]], ["precise", ["--precise"]],
+  ["combined", ["--fuzzy", "--precise"]],
+];
+if (process.argv[5] === "--fuzzy-recall") policies.push(["recall", ["--fuzzy-recall"]]);
 
 async function readSource(repo, revision, path) {
   const url = `https://raw.githubusercontent.com/${repo}/${revision}/${path}`;
@@ -118,10 +123,7 @@ for (const row of rows) {
       const file = directory ? join(directory, basename(entry.path)) : undefined;
       try {
         if (file) writeFileSync(file, source.text);
-        for (const [policy, options] of [
-          ["smart", []], ["fuzzy", ["--fuzzy"]], ["precise", ["--precise"]],
-          ["combined", ["--fuzzy", "--precise"]],
-        ]) {
+        for (const [policy, options] of policies) {
           const result = search(entries ? source.text : line.text, `${entry.pos}:${entry.query}`, options, file);
           matches[policy] = { ranges: [...result.ranges], diagnostics: result.diagnostics };
         }
@@ -173,10 +175,9 @@ function metrics(rows, policy) {
 
 const quality = {};
 if (mode !== "inspect") {
-  const policies = ["smart", "fuzzy", "precise", "combined"];
   for (const version of ["observed", "corrected"]) {
     const kinds = [...new Set(reports.map((item) => item.kind))];
-    quality[version] = Object.fromEntries(policies.map((policy) => {
+    quality[version] = Object.fromEntries(policies.map(([policy]) => {
       const rows = (subset) => reports
         .filter(({ kind }) => subset.includes(kind))
         .flatMap(({ tests }) => tests.filter(({ name }) => name === version));

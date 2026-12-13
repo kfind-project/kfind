@@ -53,7 +53,9 @@ const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 대안에 공백 구를 넣거나 괄호로 묶을 수 있습니다. `engine.compile("(사과 | 배) 가격")`은 두 경로를 한 번의 검색으로 처리합니다. Literal 연산자는 escape하거나 인용합니다.
 
 `compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`, `maxGap`,
-`fuzzy`, `precise`를 받습니다. `search`에서는 입력 범위와 결과 제한도 지정할 수 있습니다.
+`fuzzy`, `fuzzyRecall`, `precise`를 받습니다. `search`에서는 입력 범위와 결과 제한도 지정할 수 있습니다.
+`fuzzyRecall: true`는 Fuzzy에 ㄹ 받침 격식체와 ㅂ 불규칙 과거형 오류, 지정사 어미 반복과 조사·접속 부사 근거가 있는
+대안을 추가합니다. 고유 명사도 검색될 수 있습니다. 지원 모드와 정밀 검증 조합은 Fuzzy와 같습니다.
 반복 검색을 끝내면 `matcher.free()`를 호출합니다.
 
 표기 복구 `fuzzy: true`는 Smart·Exact, 정밀 검증 `precise: true`는 Smart·Exact·Broad에
@@ -85,7 +87,7 @@ npm exec -- kfind 'v:걷다|n:사용자' src
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
 `--exact`, `--broad`, `--derived`, `--max-gap`,
-`--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수
+`--literal`, `--fuzzy`, `--fuzzy-recall`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수
 있습니다. npm CLI는 파일을 재귀 순회하고 검색 정책에 필요한 패키지 리소스를 사용합니다.
 표준 입력을 먼저 검색하고 파일은 절대 경로 순서로 한 번씩 검색합니다.
 한 디렉터리의 이름 목록이 크면 정렬에 임시 저장 공간을 사용합니다.

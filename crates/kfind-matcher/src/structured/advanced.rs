@@ -66,14 +66,16 @@ impl AdvancedSearch {
     pub fn new(
         matcher: Arc<MorphMatcher>,
         component: Option<Arc<ComponentResource>>,
-        fuzzy: bool,
-        precise: bool,
+        features: super::SearchFeatures,
     ) -> Self {
         let plan = matcher.plan();
-        let policy = if fuzzy && plan.atoms.iter().any(|atom| !atom.analyses.is_empty()) {
-            RobustnessPolicy::Exploratory
-        } else {
+        let policy = if !features.fuzzy() || plan.atoms.iter().all(|atom| atom.analyses.is_empty())
+        {
             RobustnessPolicy::Off
+        } else if features.fuzzy_recall() {
+            RobustnessPolicy::HighRecall
+        } else {
+            RobustnessPolicy::Exploratory
         };
         let matcher = if plan.atoms.len() > 1 || plan.graph.is_some() {
             AdvancedMatcher::Compound(CompoundSearch::new(matcher, component, policy))
@@ -82,7 +84,7 @@ impl AdvancedSearch {
         };
         Self {
             matcher,
-            precise,
+            precise: features.precise(),
             #[cfg(feature = "contextual-evidence")]
             frames: None,
         }

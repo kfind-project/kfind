@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const [binary, resources] = process.argv.slice(2);
+const [binary, resources, policy = "exploratory"] = process.argv.slice(2);
 assert(binary && resources, "usage: node recovery-density.mjs RUNNER RESOURCES");
 const env = {
   ...process.env,
@@ -25,7 +25,7 @@ try {
       for (let round = 0; round <= (mode === "trace" ? 0 : 5); round++) {
         const flags = mode === "morphology" ? [] : [mode];
         const run = spawnSync("/usr/bin/time", ["-lp", binary, "robustness", "full-pos",
-          "exploratory", fixture, output, ...flags], { env, encoding: "utf8" });
+          policy, fixture, output, ...flags], { env, encoding: "utf8" });
         assert.ifError(run.error);
         assert.equal(run.status, 0, run.stderr);
         const { fixture_sha256: sha256, initialization_seconds, results: [result] } =
