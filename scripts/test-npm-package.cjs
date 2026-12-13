@@ -374,6 +374,64 @@ for (const fuzzy of [false, true]) {
   phrase.free();
 }
 
+// Identical analysis indices on different routes still denote different lemmas.
+const mixed = engine.compileSearch("(v:걷다|v:먹다)", {
+  fuzzy: true,
+  precise: true,
+});
+const outputOptions = { scope: "auto", details: true };
+const mixedSession = mixed.session(4096, outputOptions);
+try {
+  const text = "걸었다. 걸었다. 먹었다. 먹었다. 걸엇다. **걸었다**.";
+  const matches = [];
+  const progress = mixedSession.pushOutput(
+    text,
+    true,
+    (hit) => {
+      matches.push(hit);
+    },
+    true,
+  );
+  assert.deepEqual({ matches, progress }, mixed.search(text, outputOptions));
+  assert.ok(
+    matches.some((hit) =>
+      hit.atoms[0].origins.some((origin) => origin.lemma === "먹다"),
+    ),
+  );
+} finally {
+  mixedSession.free();
+  mixed.free();
+}
+
+// An exception closes only the session that delivered the failing callback.
+const concurrent = engine.compileSearch("v:걷다", {});
+const rawSession = () => concurrent.session(4096, { scope: "raw" });
+const interrupted = rawSession();
+const continuing = rawSession();
+try {
+  const failure = new Error("consumer stopped");
+  const hits = [];
+  continuing.push("😀 걸", false, (hit) => hits.push(hit));
+  assert.throws(
+    () =>
+      interrupted.push("걸었다.", true, () => {
+        throw failure;
+      }),
+    (error) => error === failure,
+  );
+  assert.throws(() => interrupted.push("", true, () => {}), /closed/);
+  continuing.push("었다.", true, (hit) => hits.push(hit));
+  assert.deepEqual(
+    hits.map(({ start, end }) => [start, end]),
+    [[3, 6]],
+  );
+  assert.throws(() => continuing.push("", true, () => {}), /closed/);
+} finally {
+  continuing.free();
+  interrupted.free();
+  concurrent.free();
+}
+
 // A late reference resolves a split predicate. The definition inside the
 // fenced block must stay invisible, including when the fence spans chunks.
 const replayMatcher = engine.compileSearch("걷다", {});

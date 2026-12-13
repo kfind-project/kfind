@@ -38,6 +38,8 @@ try {
 `eof`를 참으로 지정하고 반환된 검증 상태를 확인합니다. 콜백이 `false`를 반환하거나
 개수 제한에 도달하면 열거가 끝납니다. 사용 후 `session.free()`를 호출합니다.
 미확정 입력(`session.pendingBytes`)과 새 조각의 UTF-8 크기 합이 작업 공간을 넘으면 오류가 발생합니다.
+전체 입력의 UTF-16 위치와 행·열은 JavaScript의 안전한 정수 범위까지 누적합니다.
+입력 창 초과나 콜백 예외로 종료된 세션은 다시 사용할 수 없습니다.
 Markdown 참조를 위해 재탐색을 지원하는 호스트는 각 호출 뒤 `session.takeReplayPrefix()`를
 확인합니다. 문자열이 반환되면 그 접두부와 이후 입력을 저장합니다. 저장한 전체 구간을
 `session.scanReferences(text, eof)`로 나눠 전달한 뒤 같은 내용을 `push`로 다시 보냅니다.

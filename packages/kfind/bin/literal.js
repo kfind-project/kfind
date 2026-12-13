@@ -1,9 +1,35 @@
-import { createReadStream } from "node:fs";
-import { mkdtemp, open, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { open, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { streamInput } from "./encoding.js";
+
+async function replayStore() {
+  const path = join(tmpdir(), `kfind-${randomUUID()}`);
+  const file = await open(path, "wx+", 0o600);
+  // Keep the descriptor, not a pathname that survives worker termination.
+  if (process.platform !== "win32") {
+    try {
+      await unlink(path);
+    } catch (error) {
+      await file.close();
+      throw error;
+    }
+  }
+  return {
+    write: (text) => file.writeFile(text),
+    read: () =>
+      file.createReadStream({ start: 0, encoding: "utf8", autoClose: false }),
+    async close() {
+      try {
+        await file.close();
+      } finally {
+        if (process.platform === "win32") await unlink(path);
+      }
+    },
+  };
+}
 
 export async function searchLiteral(chunks, command, search, write, binary) {
   const overlap = command.query.length - 1;
@@ -36,29 +62,23 @@ export async function searchLiteral(chunks, command, search, write, binary) {
 }
 
 export async function streamSession(chunks, requested, session, visit, binary) {
-  let directory;
   let store;
   async function consume(text, encoding, eof) {
     if (!store) {
       visit(text, encoding, eof);
       const pending = session.takeReplayPrefix();
       if (pending === undefined) return;
-      directory = await mkdtemp(join(tmpdir(), "kfind-presentation-"));
-      store = await open(join(directory, "source"), "wx");
-      await store.writeFile(pending);
+      store = await replayStore();
+      await store.write(pending);
       return;
     }
     if (!eof) {
-      await store.writeFile(text);
+      await store.write(text);
       return;
     }
-    await store.close();
-    store = undefined;
-    const replay = () =>
-      createReadStream(join(directory, "source"), { encoding: "utf8" });
-    for await (const part of replay()) session.scanReferences(part, false);
+    for await (const part of store.read()) session.scanReferences(part, false);
     session.scanReferences("", true);
-    for await (const part of replay()) {
+    for await (const part of store.read()) {
       visit(part, encoding);
     }
     visit("", encoding, true);
@@ -66,16 +86,11 @@ export async function streamSession(chunks, requested, session, visit, binary) {
   try {
     await streamSource(chunks, requested, consume, binary);
   } finally {
-    try {
-      if (store) await store.close();
-    } finally {
-      if (directory) await rm(directory, { recursive: true, force: true });
-    }
+    await store?.close();
   }
 }
 
 export async function streamSource(chunks, requested, visit, binary) {
-  let spoolDirectory;
   let spool;
   let asciiPrefix;
   async function consume(text, encoding) {
@@ -90,23 +105,19 @@ export async function streamSource(chunks, requested, visit, binary) {
           asciiPrefix = text;
           return true;
         }
-        spoolDirectory = await mkdtemp(join(tmpdir(), "kfind-ascii-"));
-        spool = await open(join(spoolDirectory, "source"), "wx");
-        await spool.writeFile(asciiPrefix, "latin1");
+        spool = await replayStore();
+        await spool.write(asciiPrefix);
         asciiPrefix = undefined;
       }
-      await spool.writeFile(text, "latin1");
+      await spool.write(text);
       return true;
     }
     if (spool) {
-      await spool.close();
-      spool = undefined;
-      for await (const ascii of createReadStream(
-        join(spoolDirectory, "source"),
-        { encoding: "latin1" },
-      )) {
+      for await (const ascii of spool.read()) {
         await visit(ascii, encoding);
       }
+      await spool.close();
+      spool = undefined;
     }
     if (asciiPrefix !== undefined) {
       await visit(asciiPrefix, encoding);
@@ -123,11 +134,6 @@ export async function streamSource(chunks, requested, visit, binary) {
       await visit("", encoding, true);
     }
   } finally {
-    try {
-      if (spool) await spool.close();
-    } finally {
-      if (spoolDirectory)
-        await rm(spoolDirectory, { recursive: true, force: true });
-    }
+    await spool?.close();
   }
 }

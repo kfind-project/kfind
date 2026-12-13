@@ -6,11 +6,11 @@ use kfind::{
 use serde::{Serialize, Serializer};
 use wasm_bindgen::{JsError, JsValue};
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MatchOutput<'a> {
-    start: usize,
-    end: usize,
+    start: u64,
+    end: u64,
     atoms: Vec<AtomOutput<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     query_atom_indices: Option<&'a [usize]>,
@@ -234,7 +234,8 @@ pub fn serialize_visited_match(
     text: &str,
     matched: &ProjectedMatch,
     plan: &QueryPlan,
-    cursor: &mut (usize, usize),
+    cursor: &mut (usize, u64),
+    cache: Option<&mut OutputOrigins>,
 ) -> Result<JsValue, JsError> {
     let entry = projected_entry(matched);
     let offsets = Utf16Offsets::from_entries(text, std::iter::once(entry), *cursor)
@@ -243,7 +244,30 @@ pub fn serialize_visited_match(
     if let Some(first) = offsets.values.first() {
         *cursor = *first;
     }
-    let output = convert_match(entry, plan, &offsets).map_err(|message| JsError::new(&message))?;
+    let mut output =
+        convert_match(entry, plan, &offsets).map_err(|message| JsError::new(&message))?;
+    // The CLI serializes each result synchronously. Public callbacks own their
+    // objects and must never observe another callback's mutations.
+    if let Some(cache) = cache
+        && let [atom] = output.atoms.as_mut_slice()
+        && !atom.origins.is_empty()
+    {
+        let route = matched
+            .routed
+            .query_atom_indices
+            .first()
+            .copied()
+            .unwrap_or(0);
+        let origins = &matched.routed.matched.atoms[0].origins;
+        if cache.route != route || cache.origins != *origins {
+            cache.value = serde_wasm_bindgen::to_value(&atom.origins)
+                .map_err(|error| JsError::new(&error.to_string()))?;
+            cache.route = route;
+            cache.origins.clone_from(origins);
+        }
+        atom.origins.clear();
+        atom.shared = Some(SharedOrigins(cache.value.clone()));
+    }
     serde_wasm_bindgen::to_value(&output)
         .map_err(|error| JsError::new(&format!("failed to serialize match: {error}")))
 }
@@ -278,12 +302,25 @@ fn convert_routed_matches<'a>(
     convert_matches_with_routes(text, entries, plan)
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Default)]
+pub(crate) struct OutputOrigins {
+    route: usize,
+    origins: Vec<kfind::Origin>,
+    value: JsValue,
+}
+
+#[derive(Serialize)]
+#[serde(transparent)]
+struct SharedOrigins(#[serde(with = "serde_wasm_bindgen::preserve")] JsValue);
+
+#[derive(Serialize)]
 struct AtomOutput<'a> {
     core: SpanOutput,
     token: SpanOutput,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     origins: Vec<OriginOutput<'a>>,
+    #[serde(rename = "origins", skip_serializing_if = "Option::is_none")]
+    shared: Option<SharedOrigins>,
     #[serde(rename = "coreFragments", skip_serializing_if = "Vec::is_empty")]
     core_fragments: Vec<SpanOutput>,
     #[serde(rename = "tokenFragments", skip_serializing_if = "Vec::is_empty")]
@@ -292,8 +329,8 @@ struct AtomOutput<'a> {
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 struct SpanOutput {
-    start: usize,
-    end: usize,
+    start: u64,
+    end: u64,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -391,15 +428,15 @@ fn convert_match<'a>(
             .iter()
             .map(|range| {
                 Ok(SpanOutput {
-                    start: offsets.get(range.start)?,
-                    end: offsets.get(range.end)?,
+                    start: offsets.absolute(range.start)?,
+                    end: offsets.absolute(range.end)?,
                 })
             })
             .collect::<Result<Vec<_>, String>>()
     };
     Ok(MatchOutput {
-                start: offsets.get(matched.span.start)?,
-                end: offsets.get(matched.span.end)?,
+                start: offsets.absolute(matched.span.start)?,
+                end: offsets.absolute(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
                 fragments: fragments(projection.map_or(&[], |matched| matched.fragments))?,
                 recovered: projection.is_some_and(|matched| matched.recovered).then_some(true),
@@ -460,13 +497,14 @@ fn convert_match<'a>(
                         let atom_index = route.and_then(|route| route.get(position)).copied().unwrap_or(position);
                         let parts = projection.and_then(|matched| matched.atoms.get(position));
                         Ok(AtomOutput {
+                            shared: None,
                             core: SpanOutput {
-                                start: offsets.get(atom.core.start)?,
-                                end: offsets.get(atom.core.end)?,
+                                start: offsets.absolute(atom.core.start)?,
+                                end: offsets.absolute(atom.core.end)?,
                             },
                             token: SpanOutput {
-                                start: offsets.get(atom.token.start)?,
-                                end: offsets.get(atom.token.end)?,
+                                start: offsets.absolute(atom.token.start)?,
+                                end: offsets.absolute(atom.token.end)?,
                             },
                             core_fragments: fragments(parts.map_or(&[], |parts| parts.core.as_slice()))?,
                             token_fragments: fragments(parts.map_or(&[], |parts| parts.token.as_slice()))?,
@@ -503,14 +541,14 @@ fn convert_match<'a>(
 }
 
 pub(crate) struct Utf16Offsets {
-    values: Vec<(usize, usize)>,
+    values: Vec<(usize, u64)>,
 }
 
 impl Utf16Offsets {
     fn from_entries<'a>(
         text: &str,
         matches: impl Iterator<Item = MatchEntry<'a>>,
-        cursor: (usize, usize),
+        cursor: (usize, u64),
     ) -> Result<Self, String> {
         let mut byte_offsets = Vec::new();
         for (matched, _, projection) in
@@ -579,7 +617,7 @@ impl Utf16Offsets {
     fn from_byte_offsets_at(
         text: &str,
         mut byte_offsets: Vec<usize>,
-        (mut previous_byte, mut utf16_offset): (usize, usize),
+        (mut previous_byte, mut utf16_offset): (usize, u64),
     ) -> Result<Self, String> {
         byte_offsets.sort_unstable();
         byte_offsets.dedup();
@@ -593,9 +631,9 @@ impl Utf16Offsets {
                 ));
             }
             if byte_offset >= previous_byte {
-                utf16_offset += text[previous_byte..byte_offset].encode_utf16().count();
+                utf16_offset += text[previous_byte..byte_offset].encode_utf16().count() as u64;
             } else {
-                utf16_offset -= text[byte_offset..previous_byte].encode_utf16().count();
+                utf16_offset -= text[byte_offset..previous_byte].encode_utf16().count() as u64;
             }
             values.push((byte_offset, utf16_offset));
             previous_byte = byte_offset;
@@ -604,6 +642,10 @@ impl Utf16Offsets {
     }
 
     pub(crate) fn get(&self, byte_offset: usize) -> Result<usize, String> {
+        usize::try_from(self.absolute(byte_offset)?).map_err(|_| "offset outside input".into())
+    }
+
+    fn absolute(&self, byte_offset: usize) -> Result<u64, String> {
         self.values
             .binary_search_by_key(&byte_offset, |(byte, _)| *byte)
             .map(|index| self.values[index].1)
@@ -615,6 +657,14 @@ impl Utf16Offsets {
 mod tests {
     use super::*;
     use kfind::expert::{EngineExt, MatcherExt};
+
+    #[test]
+    fn absolute_utf16_mapping_crosses_wasm32_and_can_revisit_a_prefix() {
+        let base = u64::from(u32::MAX);
+        let offsets =
+            Utf16Offsets::from_byte_offsets_at("😀길", vec![7, 0, 4], (4, base + 2)).unwrap();
+        assert_eq!(offsets.values, [(0, base), (4, base + 2), (7, base + 3)]);
+    }
 
     #[test]
     fn grouped_matches_include_the_chosen_query_atom_indices() {
@@ -651,8 +701,8 @@ mod tests {
         }];
         let output = convert_matches(text, &matched, matcher.plan()).unwrap();
 
-        assert_eq!(output[0].start, "😀 길을 ".encode_utf16().count());
-        assert_eq!(output[0].end, "😀 길을 걸어".encode_utf16().count());
+        assert_eq!(output[0].start, "😀 길을 ".encode_utf16().count() as u64);
+        assert_eq!(output[0].end, "😀 길을 걸어".encode_utf16().count() as u64);
     }
 
     #[test]

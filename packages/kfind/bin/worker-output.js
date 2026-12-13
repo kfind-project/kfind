@@ -67,6 +67,7 @@ export async function runOutputWorker(url, command, stdoutError) {
   try {
     return await new Promise((resolve, reject) => {
       stdinError = reject;
+      process.stdout.once("error", reject);
       worker.once("error", reject);
       worker.once("exit", (code) => reject(new Error(`kfind worker exited (${code})`)));
       worker.stdin.once("error", reject);
@@ -92,6 +93,7 @@ export async function runOutputWorker(url, command, stdoutError) {
       });
     });
   } finally {
+    process.stdout.removeListener("error", stdinError);
     Atomics.store(state, 0, cancelled);
     Atomics.notify(state, 0);
     if (readingStdin) {

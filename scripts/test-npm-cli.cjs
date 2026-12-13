@@ -29,6 +29,21 @@ function execute(arguments_, options = {}) {
 }
 
 try {
+  // Auto must replay an ASCII prefix before the first multibyte character.
+  const prefix = "x\n".repeat(100_000);
+  const spooled = execute(["--raw", "v:걷다"], { input: prefix + "걸었다." });
+  assert.equal(spooled.status, 0, spooled.stderr);
+  assert.equal(spooled.stdout, "<stdin>:100001:1:걸었다\n");
+  // A missing temp directory must not be mistaken for an empty search.
+  const absent = path.join(fixtureDirectory, "unavailable");
+  const failedSpool = execute(["--raw", "v:걷다"], {
+    input: prefix + "걸었다.",
+    env: { ...process.env, TMPDIR: absent, TMP: absent, TEMP: absent },
+  });
+  assert.equal(failedSpool.status, 2, failedSpool.stderr);
+  assert.match(failedSpool.stderr, /ENOENT/);
+  assert.equal(failedSpool.stdout, "");
+
   const text = execute(["v:걷다", fixtureDirectory]);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /input\.txt:1:7:걸어/);

@@ -472,7 +472,7 @@ impl SearchMatcher {
         let progress = self
             .inner
             .visit_matches(text, options.source_options(), |matched| {
-                let result = serialize_visited_match(text, &matched, plan, &mut cursor)
+                let result = serialize_visited_match(text, &matched, plan, &mut cursor, None)
                     .map_err(JsValue::from)
                     .and_then(|matched| emit.call1(&JsValue::UNDEFINED, &matched));
                 match result {
