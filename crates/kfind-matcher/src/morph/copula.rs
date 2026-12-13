@@ -44,13 +44,9 @@ impl MorphMatcher {
                 && context::normalized_token(haystack, whole.start..candidate.verified.core.start)
                     .is_some_and(|host| resolver.has_complete_nominal_surface(&host));
         }
-        let Some(token) = haystack
-            .get(whole.clone())
-            .and_then(|bytes| std::str::from_utf8(bytes).ok())
-        else {
+        let Some(token) = context::normalized_token(haystack, whole.clone()) else {
             return false;
         };
-        let token = token.nfc().collect::<String>();
         if resolver.has_whole_modifier(&token)
             && !(candidate.uses_ending(branch, |ending| {
                 Lexicons::is_adnominal_ending_rule(ending.as_str())
@@ -60,13 +56,11 @@ impl MorphMatcher {
         {
             return false;
         }
-        let Some(host) = haystack
-            .get(whole.start..candidate.verified.core.start)
-            .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        let Some(host) =
+            context::normalized_token(haystack, whole.start..candidate.verified.core.start)
         else {
             return false;
         };
-        let host = host.nfc().collect::<String>();
         let omitted_declarative = token.get(host.len()..) == Some("다");
         if omitted_declarative
             && host == "하"

@@ -5353,6 +5353,44 @@ fn auxiliary_sequence_requires_an_auxiliary_predicate() {
 }
 
 #[test]
+fn whole_modifier_and_atomic_nominal_share_only_the_dictionary_lookup() {
+    let resolver = resolver_from_entries([
+        atomic("학교", "NNG"),
+        atomic("서울", "NNP"),
+        atomic("그", "NP"),
+        atomic("그", "MM"),
+        atomic("바로", "MAG"),
+        atomic("그리고", "MAJ"),
+        atomic("학생도", "NNG+JX"),
+        atomic("빨리도", "MAG+JX"),
+        atomic("먹다", "VV+EF"),
+    ]);
+    for (word, expected) in [
+        ("학교", true),
+        ("서울", true),
+        ("그", true),
+        ("바로", true),
+        ("그리고", true),
+        ("학생도", false),
+        ("빨리도", true),
+        ("먹다", false),
+        ("학교서", false),
+        ("", false),
+    ] {
+        assert_eq!(
+            resolver.has_exact_nominal_surface(word) || resolver.has_whole_modifier(word),
+            expected,
+            "{word}"
+        );
+        assert_eq!(
+            resolver.has_whole_modifier_or_exact_nominal(word),
+            expected,
+            "{word}"
+        );
+    }
+}
+
+#[test]
 fn auxiliary_splits_require_an_ending_to_complete_the_path() {
     let resolver = resolver_from_entries([
         atomic("보", "VX"),
