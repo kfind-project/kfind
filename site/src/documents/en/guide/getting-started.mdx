@@ -56,10 +56,10 @@ kfind --literal 걸었다 docs
 
 ## Automation output [#automation-output]
 
-The native CLI can specify POS, search mode, and output explicitly. Broad finds more candidates, so read the source context to check the results.
+Specify the part of speech and request JSON Lines from the native CLI using the default Smart boundary.
 
 ```bash
-kfind --broad --json v:걷다 src
+kfind --json v:걷다 src
 ```
 
 Native [JSON Lines](/reference/jsonl) records use byte offsets. npm CLI records use UTF-16 code-unit offsets.

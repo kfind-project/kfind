@@ -18,9 +18,9 @@ A given [lemma](/reference/glossary#lemma) and part of speech compile to the sam
 
     Narrow the file paths and tag each [atom](/reference/glossary#atom) with `n:`, `v:`, or another explicit POS.
 
-2.  **[Recall](/reference/glossary#recall)-first boundary**
+2.  **Search boundary**
 
-    Use `--broad` to collect a broad set of candidates. kfind automatically uses the installed full POS lexicon when available.
+    Start with Smart to check particles, endings, and word components. Use `--exact` for independent words or `--broad` to review partial matches. See the [search workflow](/agents/workflow) for more options.
 
 3.  **Structured output**
 
@@ -31,7 +31,8 @@ A given [lemma](/reference/glossary#lemma) and part of speech compile to the sam
     Inspect adjacent code and discard irrelevant homographs.
 
 ```bash
-kfind --broad --json 'n:사용자 v:검증하다' src
+kfind --json 'n:사용자 v:검증하다' src
+kfind --exact --json v:걷다 crates
 kfind --broad --json v:걷다 crates
 ```
 
@@ -77,11 +78,13 @@ All three integrations use the same search contract. Each agent reads the reposi
 A forbidden-expression check can use the `--quiet` exit status. Refactoring discovery retains JSON Lines and deduplicates by path and span. When lemma order matters, use a [phrase](/reference/glossary#phrase) query and `--max-gap` instead of merging separate commands.
 
 ```bash
-kfind --quiet v:사용하다 docs && exit 1
-kfind --broad --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
+if kfind --quiet v:사용하다 docs; then exit 1; else status=$?; fi
+if [ "$status" -ne 1 ]; then exit "$status"; fi
+set -o pipefail
+kfind --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
 ```
 
-When output is large, narrow the search paths and globs first. Omit `--broad` to use the default structural checks.
+This Bash example exits with 1 for a forbidden match and 2 for a search error. It runs the next query only when the forbidden expression is absent.
 
 ## Integration contract [#integration-contract]
 

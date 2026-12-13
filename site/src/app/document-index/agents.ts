@@ -29,8 +29,8 @@ export const agentsGroup: DocumentGroupIndex = {
           RoutePath.AgentWorkflow,
           '에이전트 검색 절차',
           'Agent workflow',
-          '넓은 후보 수집, 구조 경계 강화와 주변 문맥 확인을 단계로 분리합니다.',
-          'Separate broad candidate collection, structural narrowing, and local context review.',
+          '검색 목적에 맞는 경계와 검증 옵션을 고르고 일치한 원문을 확인합니다.',
+          'Choose boundaries and verification options for the task and review the matching source.',
           [
             ['candidate-search', '후보 수집', 'Candidate search'],
             ['constraint-refinement', '조건 강화', 'Constraint refinement'],

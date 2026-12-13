@@ -109,13 +109,12 @@
   포함한 오류와 exit code 2를 반환한다.
 - 사람이 대화형으로 사용하는 기본 검색은 품사 자동 분석과 Smart 경계를 사용한다. 설치된
   full POS lexicon을 자동으로 사용하고, 없으면 core lexicon preview 상태로 계속 실행한다.
-- 에이전트 자동화는 모든 형태 atom에 품사를 명시하고 기본 사전 모드에서 `--broad --json`을
-  사용한다. 설치된 full POS lexicon을 자동으로 사용한다. 단일 질의와 복합 질의에서
-  모두 atom 태그로 품사를 지정한다.
+- 에이전트 자동화는 모든 형태 atom에 품사를 명시하고 `--json`으로 검색한다.
+  설치된 full POS lexicon을 자동으로 사용한다.
 - 배포용 agent skill의 description은 한국어 표제어·활용형 검색을 선택 조건으로 선언하고
   정확한 표면형 검색은 고정 문자열 도구로 실행할 수 있음을 명시한다. 본문은 README나 `--help`를 별도로 읽지 않아도 에이전트가 검색을
   실행할 수 있어야 한다. 단일·혼합 품사 query와 literal 검색, 전체 atom 태그,
-  phrase의 순서·거리, `full POS + any + JSON Lines` 권장 경로, path·glob 축소, JSON
+  phrase의 순서·거리, 검색 목적별 경계와 선택 옵션, path·glob 축소, JSON
   span·provenance와 종료 코드를 간결한 예시와 함께 설명한다.
 - man page와 한국어 README는 사람용 기본 경로와 에이전트 자동화 경로를 구분해 안내한다.
   README는 `--help`를 별도로 읽지 않아도 검색 기능, 쿼리 문법, 옵션의 값·기본값·주요 충돌,
@@ -253,17 +252,19 @@ kfind 걷다 src
 kfind 사용자 src docs
 ```
 
-에이전트는 검색어의 품사를 명시하고 기본 사전 모드에서 `any` 경계와 JSON 출력을 사용한다.
-설치된 full POS lexicon이 있으면 자동으로 조회한다.
+에이전트는 경로와 품사를 지정하고 기본 Smart로 조사·어미와 어절 내부의 성분을 확인한다.
+독립 어절만 필요하면 `--exact`를 사용한다. 어절 내부의 부분 일치까지 직접 검토할 수 있고
+후보 수집을 우선하면 `--broad`를 사용한다.
 
 ```bash
+kfind --json 'n:사용자 v:검증하다' src
+kfind --exact --json v:걷다 src docs
 kfind --broad --json v:걷다 src docs
-kfind --broad --json 'n:사용자 v:검증하다' src
 ```
 
-이 경로는 query-side 형태 확장과 부분 문자열 후보를 빠르게 반환한다. 에이전트는 결과 문맥을 읽고
-false positive를 제거해야 한다. 후보가 너무 많으면 검색 path·glob을 좁히거나 `smart`로 다시
-검색한다.
+문맥의 통사 근거가 필요하면 `--precise`를 추가한다. 표기 오류가 의심되면 Smart 또는
+`--exact`에 `--fuzzy`를 추가하고 원문과 복구 근거를 확인한다. 경계를 바꿔 검색한 결과는
+각각 구분하고, 수정 전에 일치한 범위의 문맥을 확인한다.
 
 ## 13. 인코딩과 바이너리 정책
 

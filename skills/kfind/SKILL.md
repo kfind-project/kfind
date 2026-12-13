@@ -24,24 +24,51 @@ For Korean lemma and inflection searches in source code or documentation, load a
 
 ## 에이전트 검색 절차
 
-1. 모든 형태 atom의 품사를 정합니다.
-2. `--broad --json`으로 시작합니다. 설치된 full POS 사전을 자동으로 사용합니다.
-3. 검색 질의를 넓히기 전에 path, `--glob` 또는 `--type`으로 범위를 제한합니다.
-4. stdout의 JSON Lines를 parse하고 stderr의 진단을 분리합니다.
-5. 일치한 문맥을 읽고 false positive를 제외합니다. 후보가 많으면 기본 형태 검색을 사용합니다.
+1. 경로, `--glob` 또는 `--type`으로 대상을 좁히고 각 형태 atom에 품사를 지정합니다.
+2. 일반적인 표제어 검색은 `--json`으로 시작합니다. 기본 Smart는 조사·어미와 어절
+   내부의 성분을 확인합니다. 설치된 full POS 사전을 자동으로 사용합니다.
+3. stdout의 JSON Lines와 stderr의 진단을 분리하고 종료 코드를 확인합니다.
+4. 수정 전에 일치한 원문과 주변 코드를 읽어 같은 표기의 다른 쓰임을 가려냅니다.
 
 종료 코드 2와 `verification-limit`, `presentation-limit` 등 진단이 함께 나오면
 stdout의 확인된 일치를 미완료 검색의 결과로 취급합니다.
 
 ```sh
-kfind --broad --json 'v:검증하다' src docs
+kfind --json 'v:검증하다' src docs
 ```
+
+## 검색 목적별 옵션
+
+기본 검색은 원문과 Markdown·주석의 표시 텍스트를 함께 확인합니다. 큰 파일에서
+물리 원문만 필요하면 `--raw`로 문서 처리 비용을 줄입니다. 강조 기호 등으로 나뉜
+표현은 빠질 수 있습니다. Markdown 본문만 찾으면 `--text`, 코드 주석만 찾으면
+`--comments`를 선택합니다.
+
+| 목적 | 선택 |
+| --- | --- |
+| 독립 어절의 활용형·조사 결합 | `--exact`를 사용합니다. 복합어 내부의 성분은 빠질 수 있습니다. |
+| 어절 내부의 부분 일치까지 빠르게 수집 | `--broad`를 사용합니다. `pro:저`가 `먼저` 안의 `저`도 반환하므로 후보를 직접 검토합니다. |
+| 주변 통사 구조로 경쟁 분석 검토 | `--precise`를 추가합니다. 문법적으로 가능한 복수 분석은 남을 수 있습니다. |
+| 오타나 띄어쓰기 오류 탐색 | Smart 또는 `--exact`에 `--fuzzy`를 추가하고 복구 근거와 원문을 대조합니다. `--broad`와 함께 쓰면 오류가 납니다. |
+| 등록된 파생형 포함 | `--derived`를 추가합니다. |
+
+```sh
+kfind --exact --json v:걷다 src
+kfind --broad --json v:걷다 src
+kfind --precise --json v:살다 docs
+kfind --fuzzy --json n:안내소 docs
+```
+
+일치가 없으면 경로와 품사, 질의 분절을 확인합니다. 옵션을 바꿔 다시 검색할 때는
+각 실행의 결과를 구분합니다.
+
+## 복합 질의와 표면형
 
 여러 atom 중 하나를 찾으려면 `|`를 사용하고 shell 해석을 막기 위해 query 전체를
 따옴표로 묶습니다. Alternative마다 품사 태그를 붙일 수 있습니다.
 
 ```sh
-kfind --broad --json 'v:걷다 | n:사용자 | n:검증' src docs
+kfind --json 'v:걷다 | n:사용자 | n:검증' src docs
 ```
 
 `|`는 구 전체를 대안으로 선택할 수 있습니다. 괄호로 대안을 묶으면 뒤의 atom과
@@ -49,13 +76,13 @@ kfind --broad --json 'v:걷다 | n:사용자 | n:검증' src docs
 인용합니다.
 
 ```sh
-kfind --broad --json '(n:권한 | n:역할) v:검증하다' src
+kfind --json '(n:권한 | n:역할) v:검증하다' src
 ```
 
 품사가 섞인 구는 atom마다 태그를 붙입니다.
 
 ```sh
-kfind --broad --json 'n:권한 v:검증하다' src
+kfind --json 'n:권한 v:검증하다' src
 ```
 
 형태 확장 없이 표면형만 찾을 때는 `--literal`을 사용합니다.
@@ -85,14 +112,13 @@ atom 안에 유지하려면 따옴표를 사용하고, 다음 문자를 escape�
 사용합니다.
 
 ```sh
-kfind --broad --json 'det:새 n:기능' docs
-kfind --broad --json 'n:권한 "접근 제어" v:검증하다' src
+kfind --json 'det:새 n:기능' docs
+kfind --json 'n:권한 "접근 제어" v:검증하다' src
 ```
 
-구 atom은 한 줄에서 순서대로 나타나야 합니다. `--max-gap N`은 인접한 검증
+구 atom은 같은 논리적 줄에서 순서대로 나타나야 합니다. `--max-gap N`은 인접한 검증
 token 사이의 최대 Unicode scalar 수를 지정하며 기본값은 24입니다. 이 옵션은
-순서대로 결합한 atom 사이에 적용됩니다. 등록된
-파생형도 필요할 때만 `--derived`를 사용합니다. 기본값인
+순서대로 결합한 atom 사이에 적용됩니다. 기본값인
 `inflection`은 조사와 활용 어미를 포함합니다.
 
 ## 검색 범위와 결과 해석
@@ -102,14 +128,16 @@ token 사이의 최대 Unicode scalar 수를 지정하며 기본값은 24입니�
 ignore 파일을 따르고 기본적으로 숨김 경로를 제외합니다.
 
 ```sh
-kfind --broad --json \
+kfind --json \
   --glob '*.rs' --glob '!target/**' 'n:사용자' crates
 ```
 
 `type: "match"` record를 일치 결과로 읽습니다. 각 record에는 `path`, `line`,
 `text`, `spans`가 있습니다. 각 span은 구의 `atom`, `core`와 완성된 `token`의 byte
 범위, 일치한 `surface`, lemma·POS·rule provenance를 담은 `origins`를 제공합니다.
-`offset_unit`을 확인합니다. UTF-8이 아닌 path나 text는 Base64 field를 사용합니다.
+`offset_unit`을 확인하고 레코드 안의 상대 범위에 `absolute_byte_offset`을 더해
+디코딩한 원문에서의 위치를 구합니다. `core_fragments`와 `token_fragments`가 있으면
+각 조각의 범위를 확인합니다. UTF-8이 아닌 path나 text는 Base64 field를 사용합니다.
 문맥 옵션을 사용하면 `context`와 `context_break` record를 별도로 처리합니다.
 
 종료 코드 0은 하나 이상의 일치, 1은 일치 없음, 2는 사용법·검색 질의·데이터·I/O

@@ -4,18 +4,27 @@
 
 ## Candidate search [#candidate-search]
 
-Choose a lemma relevant to the task and run `--broad --json` in the directories you need. The `any` boundary includes matches inside words.
+Start with a path and a POS tag, as in `kfind --json v:걷다 src`. Smart checks particles and endings and can match components inside words. kfind uses the installed full POS lexicon when available.
 
 For a query with no matches, check the literal spelling, part of speech, and how spaces or quotes split the query into atoms.
 
 ## Constraint refinement [#constraint-refinement]
 
-Apply `smart`, atom POS tags, and phrase order one at a time. Retaining paths and surface forms at each step reveals which constraint removed a candidate.
+Narrow paths and globs first. When order matters, search for a phrase such as `'n:권한 v:검증하다'` and limit the distance with `--max-gap`.
+
+| Goal                         | Option and review criteria                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Independent words            | `--exact` allows particles and inflections but can miss components of compounds.                                                                           |
+| Partial matches inside words | `--broad` can reduce structural checks and increase the number of spans to review. In `전 먼저 갑니다`, `pro:저` matches both `전` and the `저` in `먼저`. |
+| Local syntax                 | Add `--precise` to check the surrounding syntax. Read the context when several analyses remain grammatical.                                                |
+| Typos and spacing errors     | Add `--fuzzy` to Smart or `--exact` and compare the recovery evidence with the source. Combining `--broad --fuzzy` causes a compilation error.             |
+| Registered derivatives       | Use `--derived` with `n:검증` to include `검증했다`.                                                                                                       |
+| Exact spelling               | Use `--literal` for an exact error message or identifier.                                                                                                  |
 
 A query that requires structural verification fails to compile if the component resource is missing.
 
 ## Context review [#context-review]
 
-Use each result's path and line to inspect nearby symbols, call sites, and tests. The rule provenance records the morphological rules applied to the match.
+Use each result’s path and line to inspect nearby symbols, call sites, and tests. Read `spans[].origins[].rules` for the morphological rules in native CLI output.
 
 After an edit, rerun the same query together with an opposite hard negative to verify that the search condition remains valid.
