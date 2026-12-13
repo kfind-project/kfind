@@ -1504,7 +1504,7 @@ fn repairs_overextended_bieup_alternation_at_the_formal_ending_boundary() {
     for (query, core, ending, standard) in [
         ("adj:어렵다", "어려", "웁니다", "어렵습니다"),
         ("adj:어렵다", "어려", "웁니다", "어렵습니다"),
-        ("adj:가볍다", "가벼", "웁니까", "가볍습니까"),
+        ("adj:가볍다", "가벼", "웁니다", "가볍습니다"),
         ("adj:춥다", "추", "웁니다", "춥습니다"),
     ] {
         let matcher = engine
@@ -1530,9 +1530,37 @@ fn repairs_overextended_bieup_alternation_at_the_formal_ending_boundary() {
             assert_eq!(precise[0].matched, hits[0].matched);
         }
     }
+    for (query, text, core, corrected, rule) in [
+        (
+            "adj:가볍다",
+            "가벼웁니까",
+            "가벼웁",
+            "가벼우니까",
+            RecoveryRule::RemoveJamo,
+        ),
+        (
+            "adj:쉽다",
+            "쉬웁고",
+            "쉬웁",
+            "쉬운고",
+            RecoveryRule::ReplaceJamo,
+        ),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (hits, _) = matcher.find_all(text);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].matched.span, 0..text.len());
+        assert_eq!(hits[0].matched.atoms[0].core, 0..core.len());
+        let evidence = hits[0].recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, rule);
+        assert_eq!(evidence.edit_cost, 1);
+        assert_eq!(evidence.analysis_input, corrected);
+    }
     for (query, text) in [
         ("adj:무겁다", "무거웁니다"),
-        ("adj:쉽다", "쉬웁고"),
+        ("adj:쉽다", "쉬웁니따"),
         ("adj:좁다", "조웁니다"),
         ("adj:어렵다", "덜어려웁니다"),
     ] {
