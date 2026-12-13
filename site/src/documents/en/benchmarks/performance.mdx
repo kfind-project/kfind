@@ -32,12 +32,7 @@ The Windows Native measurements use the same decoded text in UTF-8, CP949, and U
 
 The Apple M1 runs measured Raw counts on 100 MiB and 1 GiB of Korean Wikipedia text, with one warm-up followed by five alternating measurements. [Source checksums and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#자연-원문의-표현-경계)
 
-The native release build searched for `걷다` on continuous Wikimedia text using one thread. Times are medians of five alternating measurements after a warm-up on an Apple M1 Max. A separate 1 GiB Auto measurement reached the first detailed JSON record in 2.49 seconds. [Raw observations and complete results](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-11-structured-projection-competition.md)
-
-| Input   |    Raw |    Auto |    Text |
-| ------- | -----: | ------: | ------: |
-| 100 MiB | 0.28 s |  1.25 s |  0.93 s |
-| 1 GiB   | 2.47 s | 14.62 s | 10.84 s |
+A single-threaded native release build searched 1 GiB of continuous Wikimedia text for `걷다` on an Apple M1 Max. After one warm-up, five alternating runs gave [median count times](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-structured-large.md) of 2.41 s for Raw, 12.62 s for Auto and 12.03 s for Text. Separate [detailed JSON measurements in Auto](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-search-stability.md) gave medians of 2.27 s to first output and 12.69 s overall.
 
 On 1 GiB, Raw and Auto returned 5,991 matching lines and 6,603 distinct core ranges. Text returned 5,861 matching lines and 6,446 distinct core ranges.
 
