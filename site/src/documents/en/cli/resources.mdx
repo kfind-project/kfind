@@ -12,7 +12,7 @@ The compact component resource supplies POS sequences and component spans for so
 
 The native CLI resolves resources in order from explicit options, environment variables, and installation prefixes. A missing required capability causes an initialization or compile error.
 
-The JavaScript API never guesses resource paths. Only the npm CLI knows the package asset locations and lazily loads the component resource for a query that needs it.
+Engines created with `createKfind()` and the npm CLI load packaged resources as queries require them. To supply resources directly, use the [expert API](/reference/resources#npm-assets).
 
 ## Compatibility validation [#validation]
 
