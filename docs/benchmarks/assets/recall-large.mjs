@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
-const [base, candidate, resources, corpus, file] = process.argv.slice(2);
+const [base, candidate, resources, corpus, file, baseResources = resources] = process.argv.slice(2);
 const blockBytes = 1024 * 1024;
 const lines = readFileSync(corpus, "utf8").split("\n")
   .filter(line => line.startsWith("# text = ")).map(line => line.slice(9));
@@ -21,7 +21,8 @@ block[blockBytes - 1] = 10;
 
 async function scan(binary, option, size) {
   const start = performance.now();
-  const child = spawn("/usr/bin/time", ["-lp", binary, "--threads", "1", "--data-dir", resources,
+  const child = spawn("/usr/bin/time", ["-lp", binary, "--threads", "1", "--data-dir",
+    binary === base ? baseResources : resources,
     "--raw", "--json", "--no-pager", option, "n:신발", file]);
   let stderr = "";
   child.stderr.setEncoding("utf8").on("data", data => { stderr += data; });

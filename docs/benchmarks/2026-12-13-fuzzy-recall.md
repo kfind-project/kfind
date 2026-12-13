@@ -271,6 +271,45 @@ KAIST test 문장을 반복하고 MiB마다 `신발을 신팔을`을 넣었다. 
 동일한 기기에서도 편차가 커 작은 차이의 방향은 확정하기 어렵다. 다른 질의, 장문 한 줄,
 Markdown과 WASM의 대용량 성능은 이 결과로 추정할 수 없다.
 
+## v2.1.0 버전 반영 후 기준선
+
+`77fc870197e7c7eaaaaffcdb401c14c939da7302`의 검색 소스는 위 기준과 같다.
+새로 생성한 성분 파일(SHA-256 `814fbc730d18c196ca32a4010309cf7012de75061a06ce31d5491b82bb76e1f4`)은
+후보가 사용한 자료와 51·53번째 버전 바이트만 다르다. 이 기준에서도 기존 Fuzzy의
+7,938행 전체 범위·근거·진단과 대용량 출력 해시가 후보의 기존 정책과 일치했다.
+동일한 예열·표본 수로 기준선의 전용 리소스를 사용했다. 처리량 중앙값은 KSL에서
+기존 정책 +0.75%, 새 정책 +1.44%, 두벌식에서 각각 +0.70%, +2.05%다.
+새 정책 KSL의 p95는 −4.23%, 1 GiB 총 시간은 −0.25%로 측정 범위가 겹친다.
+
+| 입력 | 비교 | 실행 | 초기화 ms | 건/s | p95 ms | peak RSS B | 컴파일 p95 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| trace/targets | exploratory | baseline | 61.81/61.22/62.34 | 7770/7732/7951 | 0.4632/0.4464/0.4962 | 69451776/69353472/69664768 | 0.4207/0.4124/0.4400 |
+| trace/targets | exploratory | candidate | 61.66/61.30/62.08 | 7828/7763/8165 | 0.4600/0.4520/0.4829 | 69386240/68943872/69910528 | 0.4163/0.4070/0.4352 |
+| trace/targets | high-recall | baseline | 61.46/61.11/61.88 | 7925/7843/8039 | 0.4723/0.4525/0.5041 | 69091328/69009408/69353472 | 0.4191/0.4106/0.4473 |
+| trace/targets | high-recall | candidate | 61.46/61.16/61.93 | 8039/7822/8063 | 0.4523/0.4487/0.4772 | 69419008/69222400/69599232 | 0.4118/0.4104/0.4242 |
+| ind | exploratory | baseline | 61.62/61.35/64.07 | 6286/6051/6337 | 0.4540/0.4385/0.4737 | 83804160/83542016/84099072 | 0.3243/0.3210/0.3426 |
+| ind | exploratory | candidate | 61.89/61.59/62.77 | 6330/6315/6348 | 0.4431/0.4274/0.4485 | 83722240/83492864/84049920 | 0.3189/0.3169/0.3194 |
+| ind | high-recall | baseline | 62.76/61.58/63.31 | 6145/5257/6360 | 0.4586/0.4276/0.5170 | 83804160/83755008/84049920 | 0.3285/0.3208/0.3315 |
+| ind | high-recall | candidate | 61.94/61.88/63.16 | 6271/6118/6364 | 0.4453/0.4317/0.4686 | 83968000/83623936/84066304 | 0.3225/0.3175/0.3249 |
+
+| MiB와 실행 | 첫 행 ms | 전체 ms | peak RSS B | 행 수 |
+| --- | --- | --- | --- | --- |
+| 1024 target/base21/release/kfind --fuzzy | 50.66/49.39/52.23 | 4412.36/4383.97/4571.83 | 68370432/68239360/68485120 | 29696 |
+| 1024 target/release/kfind --fuzzy | 50.26/49.88/52.78 | 4404.71/4373.34/4464.52 | 68304896/68255744/68386816 | 29696 |
+| 1024 target/release/kfind --fuzzy-recall | 50.60/50.03/52.24 | 4401.40/4392.35/4445.34 | 68435968/68337664/68534272 | 29696 |
+| 100 target/base21/release/kfind --fuzzy | 49.35/48.97/50.38 | 476.55/475.65/476.69 | 68272128/68255744/68435968 | 2900 |
+| 100 target/release/kfind --fuzzy | 49.89/48.96/51.38 | 474.86/470.25/480.10 | 68321280/68239360/68354048 | 2900 |
+| 100 target/release/kfind --fuzzy-recall | 49.85/49.31/50.80 | 473.13/471.94/479.55 | 68583424/68354048/68616192 | 2900 |
+
+기준 빌드의 `CARGO_TARGET_DIR`은 `$PWD/target/base21`이다. 위와 같은 자료 이름으로
+`scripts/build-component-resource.sh target/resources21`의 결과와 사전·보강 용언을 준비한다.
+
+```sh
+for m in exploratory high-recall; do for i in target/trace/targets target/ind;do
+scripts/benchmark-run.sh run --name recall-21 -- node $assets/recovery-throughput.mjs "$b" "$c" "$i.jsonl" target/resources21 $m target/resources >"$i.$m.perf21";done; done
+scripts/benchmark-run.sh run --name large-21 -- node $assets/recall-large.mjs target/base21/release/kfind target/release/kfind target/resources target/benchmark/corpora/ko_kaist-ud-test.conllu target/large.txt target/resources21 >target/large21.jsonl
+```
+
 ## 재현
 
 [고정 자료와 생성 순서](2026-12-11-ksl-independent-natural-errors.md#재현),
