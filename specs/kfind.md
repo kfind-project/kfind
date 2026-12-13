@@ -914,6 +914,7 @@ Raw Fuzzy 복합 질의는 복구를 사용하지 않는 Literal atom의 필요�
 
 - [외부 인덱스 조회 계약](../docs/retrieval.md)
 - [SQLite 사용 가이드](../docs/sqlite.md)
+- [PostgreSQL 사용 가이드](../docs/postgres.md)
 
 ## 25. 제품 원칙
 

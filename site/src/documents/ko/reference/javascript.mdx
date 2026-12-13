@@ -103,6 +103,9 @@ TypeScript의 `CandidatePlan`을 받습니다. `version: 1`의 `nodes`는 `all`,
 
 Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 적용됩니다. Raw Fuzzy는 복합 질의의 필수 Literal 항목으로 후보를 좁힐 수 있습니다. 표현 투영을 사용하는 형태 검색과 필수 앵커가 없는 Fuzzy는 전체 범위를 후보로 삼습니다. 같은 snapshot에서 후보의 원문 전체를 읽고 같은 매처의 `search`에 동일한 원문 옵션을 전달합니다.
 
+`postgresSearch(matcher, fields, bound, options)`는 PostgreSQL 조건과 바인딩 값을 만들고 `page`에서 정렬된 후보 행을 검증합니다. `bound`는 기존 바인딩 개수입니다.
+
+- [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 

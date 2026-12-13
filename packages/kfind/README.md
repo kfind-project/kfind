@@ -13,6 +13,11 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+PostgreSQL의 기존 질의에 `postgresSearch(matcher, ["body"], bound, { scope: "raw" })`의
+`sql`과 `parameters`를 결합하면 `page`로 정렬된 행을 검증할 수 있습니다.
+`bound`는 앞에서 바인딩한 값의 개수입니다.
+[PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
 ```js
 import { createKfind } from "@kfind/kfind";
 
