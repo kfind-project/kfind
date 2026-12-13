@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const output = [];
+const integration = process.argv[2] === "--integration";
+const root = integration ? "target/integration/target/pg/" : "target/pg/";
 const metrics = [
   "candidates",
   "bytes",
@@ -32,9 +34,7 @@ const format = (value) =>
   typeof value === "number" ? Number(value.toFixed(3)) : value;
 for (const size of ["10000", "100000", "1000000", "natural"]) {
   const read = (suffix) =>
-    JSON.parse(
-      readFileSync("target/pg/" + size + "-" + suffix + ".json", "utf8"),
-    );
+    JSON.parse(readFileSync(root + size + "-" + suffix + ".json", "utf8"));
   function summarize(rows, plan, qps) {
     const first = rows[0];
     assert.ok(
@@ -65,7 +65,7 @@ for (const size of ["10000", "100000", "1000000", "natural"]) {
         .join("\t"),
     );
   }
-  for (const prefix of ["compare-", ""]) {
+  for (const prefix of integration ? ["compare-"] : ["compare-", ""]) {
     const warm = read(prefix + "0");
     const rounds = [1, 2, 3, 4, 5].flatMap((i) => read(prefix + i));
     for (const item of warm) {
@@ -76,7 +76,7 @@ for (const size of ["10000", "100000", "1000000", "natural"]) {
       summarize(rows, explain);
     }
   }
-  if (size !== "natural") {
+  if (!integration && size !== "natural") {
     const repeated = read("repeat");
     for (const name of ["single", "pair"]) {
       summarize(
@@ -88,6 +88,8 @@ for (const size of ["10000", "100000", "1000000", "natural"]) {
   }
 }
 writeFileSync(
-  "docs/benchmarks/2026-12-13-postgres.tsv",
+  integration
+    ? "docs/benchmarks/2026-12-13-postgres-integration.tsv"
+    : "docs/benchmarks/2026-12-13-postgres.tsv",
   output.join("\n") + "\n",
 );
