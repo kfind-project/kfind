@@ -467,6 +467,36 @@ pub struct SearchMatcher {
 
 #[wasm_bindgen]
 impl SearchMatcher {
+    #[wasm_bindgen(js_name = postgresPredicate, skip_typescript)]
+    pub fn postgres_predicate(
+        &self,
+        fields: JsValue,
+        bound: f64,
+        options: JsValue,
+    ) -> Result<JsValue, JsError> {
+        #[derive(serde::Serialize)]
+        struct Output {
+            sql: String,
+            parameters: Vec<String>,
+            fallback: Option<&'static str>,
+        }
+        let options = JsSourceOptions::parse(options)?;
+        let fields: Vec<String> =
+            serde_wasm_bindgen::from_value(fields).map_err(|e| JsError::new(&e.to_string()))?;
+        let predicate = kfind::postgres::predicate(
+            &self.inner.candidate_plan(options.source_options()),
+            &fields.iter().map(String::as_str).collect::<Vec<_>>(),
+            nonnegative_u32(bound, "bound")?,
+        )
+        .map_err(JsError::new)?;
+        serde_wasm_bindgen::to_value(&Output {
+            sql: predicate.sql,
+            parameters: predicate.parameters,
+            fallback: predicate.fallback,
+        })
+        .map_err(|e| JsError::new(&e.to_string()))
+    }
+
     #[wasm_bindgen(js_name = candidatePlan, skip_typescript)]
     pub fn candidate_plan(&self, options: JsValue) -> Result<JsValue, JsError> {
         let options = JsSourceOptions::parse(options)?;
@@ -669,6 +699,11 @@ export interface Matcher {
 export interface SearchMatcher {
   session(workspaceBytes: number, options?: SourceOptions): SearchSession;
   candidatePlan(options?: SourceOptions): CandidatePlan;
+  postgresPredicate(fields: readonly string[], bound: number, options?: SourceOptions): {
+    readonly sql: string;
+    readonly parameters: readonly string[];
+    readonly fallback?: string;
+  };
   search(text: string, options?: SourceOptions): ScopedSearchResult;
   searchFirst(text: string, options?: Omit<SourceOptions, "limit">): ScopedSearchResult;
   visitMatches(text: string, emit: (match: Match) => boolean | void, options?: SourceOptions): SearchProgress;

@@ -128,9 +128,12 @@ Rust와 JavaScript의 `SearchMatcher`는 검색 범위에 맞는 원문 인덱�
 매처로 후보 원문을 검증해 얻습니다.
 SQLite에서는 기존 연결의 SQL 함수로 직접 검색하거나 1–3 gram 참조 인덱스로
 후보를 좁힐 수 있습니다.
+PostgreSQL에서는 기존 테이블과 권한 필터에 바인딩한 후보 조건을 결합하고,
+정렬된 원문을 검증해 문서 단위로 페이지를 반환합니다.
 
 - [외부 인덱스 조회 계약](docs/retrieval.md)
 - [SQLite 사용 가이드](docs/sqlite.md)
+- [PostgreSQL 사용 가이드](docs/postgres.md)
 
 ## 기본 검색
 

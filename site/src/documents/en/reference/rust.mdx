@@ -48,6 +48,9 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 `kfind-sqlite` provides scalar functions for scanning text on an existing SQLite connection and a reference index based on 1–3 grams of the original text.
 `SourceIndex` indexes an existing TEXT column and lets you combine its candidate IDs with application SQL for access control and tenant scope.
 
+`kfind::postgres::Search` builds a predicate and parameters for your SQL query and verifies each document in the same snapshot.
+
+- [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite integration guide](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)
 

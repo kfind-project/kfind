@@ -1,3 +1,56 @@
+export function postgresSearch(matcher, fields, bound = 0, options = {}) {
+  if (
+    !Array.isArray(fields) ||
+    fields.some(
+      (field) => typeof field !== "string" || /[\uD800-\uDFFF]/u.test(field),
+    )
+  )
+    throw new TypeError("invalid column name");
+  const names = [...fields];
+  const source = { ...options, details: true };
+  if ("limit" in source) throw new TypeError("use the document page limit");
+  const condition = matcher.postgresPredicate(names, bound, source);
+  return {
+    ...condition,
+    async page(rows, limit, visit, signal) {
+      if (!Number.isSafeInteger(limit) || limit < 1)
+        throw new RangeError("invalid document limit");
+      let documents = 0;
+      const verification = new Set();
+      let presentationLimited = false;
+      signal?.throwIfAborted();
+      for await (const row of rows) {
+        signal?.throwIfAborted();
+        const hits = [];
+        for (const name of names) {
+          const text = row[name];
+          if (text === null) continue;
+          if (typeof text !== "string")
+            throw new TypeError("missing or invalid PostgreSQL text field");
+          const result = matcher.search(text, source);
+          verification.add(result.progress.verification);
+          presentationLimited ||= result.progress.presentationLimited;
+          if (result.matches.length) hits.push({ name, result });
+        }
+        if (hits.length) {
+          await visit(row, hits);
+          signal?.throwIfAborted();
+          if (++documents === limit) {
+            return {
+              documents,
+              exhausted: false,
+              verification,
+              presentationLimited,
+            };
+          }
+        }
+      }
+      signal?.throwIfAborted();
+      return { documents, exhausted: true, verification, presentationLimited };
+    },
+  };
+}
+
 export function createSearchEngine(engine, SearchPreparation, load) {
   const resources = new Map();
   let closed = false;
@@ -57,10 +110,14 @@ export function createSearchEngine(engine, SearchPreparation, load) {
 
   return {
     compile(query, options) {
-      return run(query, options, false, (preparation) => preparation.compile(engine));
+      return run(query, options, false, (preparation) =>
+        preparation.compile(engine),
+      );
     },
     search(text, query, options) {
-      return run(query, options, true, (preparation) => preparation.search(engine, text));
+      return run(query, options, true, (preparation) =>
+        preparation.search(engine, text),
+      );
     },
     free() {
       if (!closed) {

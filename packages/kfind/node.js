@@ -7,6 +7,7 @@ import {
   predicateFramesFileUrl,
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
+export { postgresSearch } from "./search.js";
 
 export async function createKfind() {
   const urls = {
@@ -15,7 +16,9 @@ export async function createKfind() {
     component: componentResourceFileUrl,
     predicateFrames: predicateFramesFileUrl,
   };
-  return createSearchEngine(new Kfind(), SearchPreparation, (resource, signal) =>
-    readFile(urls[resource], { signal }),
+  return createSearchEngine(
+    new Kfind(),
+    SearchPreparation,
+    (resource, signal) => readFile(urls[resource], { signal }),
   );
 }

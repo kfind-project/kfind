@@ -31,6 +31,9 @@ Full POS를 포함한 npm 빌드에서는 세 asset을 같은 패키지에서 �
 
 ## 후보 조회 계약
 
+[PostgreSQL 어댑터](postgres.md)는 기존 text·varchar 열에서 후보를 조회하고
+같은 행의 원문을 검증합니다.
+
 공개 `SearchMatcher`는 Rust의 `candidate_plan(source_options)`과 JavaScript의
 `candidatePlan(sourceOptions)`에서 같은 의미의 조건 그래프를 제공합니다. 검색에
 사용할 `scope`를 함께 지정합니다. 형태 검색의 Raw 범위와 물리적 Literal 검색은

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import * as kfind from "@kfind/kfind";
 
 const { createKfind } = kfind;
-assert.deepEqual(Object.keys(kfind), ["createKfind"]);
+assert.deepEqual(Object.keys(kfind), ["createKfind", "postgresSearch"]);
 
 import {
   componentResourceFileUrl,
@@ -47,6 +47,24 @@ try {
   try {
     const literal = await lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });
     assert.equal(literal.matches.length, 1);
+    const matcher = await lazy.compile("a_b", { mode: "literal" });
+    try {
+      const search = kfind.postgresSearch(matcher, ["body"], 1);
+      assert.match(search.sql, /LIKE \$2 /);
+      assert.deepEqual(search.parameters, ["%a!_b%"]);
+      const rows = [{ body: "axb" }, { body: "a_b a_b" }, { body: "a_b" }];
+      const spans = [];
+      const page = await search.page(rows, 1, (_, hits) => {
+        spans.push(...hits[0].result.matches.map(({ start, end }) => [start, end]));
+      });
+      assert.deepEqual(spans, [
+        [0, 3],
+        [4, 7],
+      ]);
+      assert.equal(page.exhausted, false);
+    } finally {
+      matcher.free();
+    }
     await assert.rejects(lazy.compile("v:걷다", { mode: "exact" }), { code: "ENOENT" });
     await cp(fullPosFileUrl, join(assets, "full-pos.bin"));
     await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));

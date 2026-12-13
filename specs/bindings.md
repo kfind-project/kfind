@@ -70,6 +70,21 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 필수 앵커가 없는 Fuzzy는 전체 범위 조건을 반환한다. 후보의 원문 전체를 같은 매처의
 `search` 또는 `visit_matches`로 검증한다.
 
+### PostgreSQL 원문 조회
+
+Rust의 `postgres::predicate`와 WASM의 `SearchMatcher.postgresPredicate`는 PostgreSQL 17
+UTF8의 text·varchar 열에 적용할 괄호 안 조건과 순서 있는 text 인수를 만든다.
+호출자가 이미 사용한 인수 개수부터 이어 붙인다. 각 열에서 독립적으로 필요조건을
+계산하고 열 사이에는 OR를 적용한다. NULL은 원문이 없는 필드다. Contains는 C
+컬레이션에서 LIKE의 특수 문자를 이스케이프한 포함 패턴으로 비교한다. 표현 불가능한
+앵커나 SQL 전개 예산 초과는 전체 후보로 완화하고 사유를 반환한다.
+
+호출자는 권한과 필터가 적용된 원문 행을 안정적인 고유 순서로 같은 snapshot에서
+공급한다. Rust의 `postgres::Search`와 JS의 `postgresSearch`는 계획과 동일한 매처와
+범위로 각 필드의 전체 일치와 진단을 구한다. 문서 제한은 일치한 행에만 적용한다.
+페이지 중단과 후보 소진을 구분하고 미일치 필드에서도 관측한 불완전 상태를 보존한다.
+전송 실패나 취소는 오류로 전달한다.
+
 ### Rust 엔진과 리소스
 
 `InputSearcher::search_path`와 `search_reader`는 수집한 행과 상세 결과 전부를 반환한다.
