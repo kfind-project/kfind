@@ -52,6 +52,10 @@ The default scope searches the original input and recognizes common Markdown and
 
 `--fuzzy` recovers spelling errors, and `--precise` checks syntax and predicate-frame evidence. The result's `progress` records enumeration and verification separately. Rust and the native CLI use UTF-8 byte offsets. JavaScript and the npm CLI use UTF-16 code-unit offsets.
 
+If your npm CLI integration relied on whole-input validation, account for confirmed matches arriving before EOF. A late decoding error or binary detection can leave partial JSON records in the output. Consumers that need complete results should check for exit code 2 and use stderr to identify affected inputs.
+
+`--fuzzy` verifies the morphology of edited candidates. A valid inflection or particle attachment in the original text can suppress a correction. Recovery is limited when spacing and spelling errors occur in the same word.
+
 [Input formats and search options](/reference/cli) · [Results and detailed evidence](/reference/javascript#contextual-api)
 
 ## Runtime costs [#cost]
