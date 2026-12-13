@@ -4,6 +4,10 @@ use crate::ast::{QueryAst, QueryAtom, QueryComposition, QueryGraph};
 use crate::error::{QueryError, QueryErrorKind, SourceSpan};
 use crate::options::{CompileOptions, MAX_GROUPED_PATHS};
 
+// Preserve the full default scalar budget, including malformed inputs, while
+// keeping stack use independent of a caller's larger query length limit.
+const MAX_GROUP_DEPTH: usize = 256;
+
 pub(crate) fn parse_literal_query(
     source: &str,
     options: &CompileOptions,
@@ -33,6 +37,7 @@ pub fn parse_query(source: &str, options: &CompileOptions) -> Result<QueryAst, Q
 
     let mut tokens = Vec::new();
     let mut atom_count = 0;
+    let mut depth = 0usize;
     let mut current: Option<AtomBuilder> = None;
     let mut quote: Option<(char, usize)> = None;
     let mut characters = source.char_indices();
@@ -72,8 +77,16 @@ pub fn parse_query(source: &str, options: &CompileOptions) -> Result<QueryAst, Q
                 finish_atom(&mut current, offset, options, &mut tokens, &mut atom_count)?;
                 let span = SourceSpan::new(offset, offset + character.len_utf8());
                 tokens.push(if character == '(' {
+                    if depth == MAX_GROUP_DEPTH {
+                        return Err(QueryError::new(
+                            QueryErrorKind::MissingDisjunctionOperand,
+                            span,
+                        ));
+                    }
+                    depth += 1;
                     LexedToken::Open(span)
                 } else {
+                    depth = depth.saturating_sub(1);
                     LexedToken::Close(span)
                 });
             }
@@ -606,6 +619,23 @@ mod tests {
         let nested = parse_query("((가 | 나) 다 | 라) 마", &CompileOptions::default()).unwrap();
         assert_eq!(nested.atoms.len(), 5);
         assert_eq!(nested.graph.unwrap().predecessors[4], [2, 3]);
+    }
+
+    #[test]
+    fn large_scalar_budget_still_bounds_group_nesting() {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            limits: Some(PlanLimits {
+                max_query_scalars: 20_000,
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .unwrap();
+        let nested = |n| format!("{}가{}", "(".repeat(n), ")".repeat(n));
+        let error = parse_query(&nested(8192), &options).unwrap_err();
+        assert_eq!(error.kind, QueryErrorKind::MissingDisjunctionOperand);
+        assert_eq!(error.span, SourceSpan::new(256, 257));
+        assert_eq!(parse_query(&nested(256), &options).unwrap().atoms.len(), 1);
     }
 
     #[test]
