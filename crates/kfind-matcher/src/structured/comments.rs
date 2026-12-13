@@ -55,6 +55,14 @@ pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Ra
     )
 }
 
+/// Unhinted Auto only presents slash comments at a line's left margin.
+/// Restart checks still need the lexer state for unfinished quotes and fences.
+pub(super) fn may_have_auto_comment(source: &str) -> bool {
+    let bytes = source.as_bytes();
+    memchr::memchr_iter(b'/', bytes)
+        .any(|at| matches!(bytes.get(at + 1), Some(b'/' | b'*')) && starts_line(source, at))
+}
+
 /// Finds local comment regions for Auto, in source order.
 pub(super) fn auto_sections(
     source: &str,
@@ -126,6 +134,9 @@ pub(super) fn settled_markdown_start(source: &str, hint: Option<InputFormat>) ->
 }
 
 pub(super) fn first_auto_comment_line(source: &str) -> Option<usize> {
+    if !may_have_auto_comment(source) {
+        return None;
+    }
     let mut lexer = Comments::for_auto(source, None);
     while let Some(comment) = lexer.next() {
         if !comment.ends_before_unknown_input(&lexer) {
@@ -152,12 +163,11 @@ pub(super) fn leading_auto_comment_end(source: &str) -> Option<usize> {
 }
 
 fn starts_line(source: &str, offset: usize) -> bool {
-    let prefix = &source[..offset];
-    prefix
-        .rsplit_once('\n')
-        .map_or(prefix, |(_, line)| line)
+    source[..offset]
         .bytes()
-        .all(|byte| matches!(byte, b' ' | b'\t'))
+        .rev()
+        .find(|byte| !matches!(byte, b' ' | b'\t'))
+        .is_none_or(|byte| byte == b'\n')
 }
 
 fn continues_line_comment(
@@ -920,7 +930,32 @@ impl<'a> Comments<'a> {
 
 #[cfg(test)]
 mod boundary_tests {
-    use super::leading_auto_comment_end;
+    use super::{InputFormat, auto_sections, leading_auto_comment_end, may_have_auto_comment};
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn margin_screen_preserves_unhinted_comment_sections(
+            lines in proptest::collection::vec(
+                ("[ \t가/>]{0,6}", prop::sample::select(vec![
+                    "// 주석", "/* 주석 */", "https://example.org", "/*", "*/",
+                    "```", "<!--", "-->", "# 문단", "\"문자열", "일반 문장",
+                ])),
+                1..16,
+            ),
+            newline in prop::sample::select(vec!["\n", "\r\n", "\r"]),
+        ) {
+            let mut source = String::new();
+            for (margin, text) in lines {
+                source.push_str(&margin);
+                source.push_str(text);
+                source.push_str(newline);
+            }
+            if !may_have_auto_comment(&source) {
+                prop_assert!(auto_sections(&source, None).all(|(_, format)| format == InputFormat::Markdown));
+            }
+        }
+    }
 
     #[test]
     fn comment_group_without_sentence_punctuation_ends_before_a_complete_code_line() {

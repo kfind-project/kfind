@@ -601,7 +601,7 @@ impl<'references> InputView<'references> {
     {
         let hint = self.auto_comment_hint();
         let local = self.local_markdown.is_some();
-        let scan_comments = !local && (hint.is_some() || source.as_bytes().contains(&b'/'));
+        let scan_comments = !local && (hint.is_some() || comments::may_have_auto_comment(source));
         let plain = (!scan_comments).then_some((0..source.len(), InputFormat::Markdown));
         let sections = scan_comments.then(|| comments::auto_sections(source, hint));
         plain
