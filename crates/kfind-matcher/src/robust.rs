@@ -563,9 +563,17 @@ impl RobustMatcher {
                                   rule,
                                   word_break: Option<WordBreak>,
                                   target| {
-                    let Ok(repair) =
-                        RecoveredWindow::for_rule(&window, edit.clone(), replacement, rule)
-                    else {
+                    let internal_offset = match target {
+                        EditTarget::NominalParticle { stem_end }
+                        | EditTarget::AspiratedEnding { stem_end } => Some(stem_end - edit.start),
+                        _ => None,
+                    };
+                    let Ok(repair) = RecoveredWindow::for_edit(
+                        &window,
+                        edit.clone(),
+                        replacement,
+                        internal_offset,
+                    ) else {
                         diagnostics.window_rejections += 1;
                         site.record_window(RecoveryTraceStage::EditedWindow, rule, &window, edit);
                         return;
@@ -935,6 +943,30 @@ impl RobustMatcher {
                                             edit,
                                         );
                                     } else {
+                                        if anchor.start == 0
+                                            && matches!(
+                                                rule,
+                                                RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo
+                                            )
+                                            && let Some(nominal) = branch.final_syllable_host()
+                                            && let Some(resolver) = source_resolver
+                                            && let Some(pair) = particles::changed_coda_particle(
+                                                matcher,
+                                                resolver,
+                                                window.normalized(),
+                                                nominal,
+                                            )
+                                        {
+                                            verify(
+                                                edit.start..window.normalized().len(),
+                                                &pair,
+                                                RecoveryRule::ChangeTwoJamo,
+                                                None,
+                                                EditTarget::NominalParticle {
+                                                    stem_end: nominal.len(),
+                                                },
+                                            );
+                                        }
                                         verify(edit, replacement, rule, None, EditTarget::Match);
                                     }
                                 },
@@ -1050,6 +1082,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 enum EditTarget {
     Match,
     PredicateEnding,
+    NominalParticle { stem_end: usize },
     AspiratedEnding { stem_end: usize },
 }
 
@@ -1083,6 +1116,21 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
+            (EditTarget::NominalParticle { stem_end }, _) => {
+                span.start == 0
+                    && span.end == repair.analysis().len()
+                    && analysis_match.atoms.iter().any(|atom| {
+                        atom.core == (0..stem_end)
+                            && atom.origins.iter().any(|origin| {
+                                matches!(
+                                    matcher.plan().atoms[0].analyses
+                                        [usize::from(origin.analysis_index)]
+                                    .coarse_pos,
+                                    CoarsePos::Noun | CoarsePos::Pronoun | CoarsePos::Numeral
+                                )
+                            })
+                    })
+            }
             (EditTarget::AspiratedEnding { stem_end }, _) => {
                 let [atom] = analysis_match.atoms.as_slice() else {
                     continue;

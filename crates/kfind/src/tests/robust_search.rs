@@ -360,12 +360,10 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
         assert_eq!(evidence.raw_edit, cut..cut);
         assert_eq!(evidence.analysis_input, "걸은 뒤");
     }
+    let (matches, _) = matcher.find_all("걸은다");
     assert!(
-        matcher
-            .find_all("걸은다")
-            .0
-            .iter()
-            .all(|item| item.recovery.is_none())
+        matches.iter().all(|item| item.recovery.is_none()),
+        "{matches:?}"
     );
 }
 
@@ -640,10 +638,12 @@ fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
         normalization: NormalizationMode::Canonical,
         ..CompileOptions::default()
     };
-    for (query, stem, suffix) in [
-        ("n:안내소", "안내소에", "거"),
-        ("n:안내소", "안내소에", "거"),
-        ("n:과학자", "과학자", "데게"),
+    for (query, stem, suffix, corrected, short_standard) in [
+        ("n:안내소", "안내소에", "거", "안내소에서", true),
+        ("n:과학자", "과학자에", "께", "과학자에게", false),
+        ("n:안내소", "안내소에", "셔", "안내소에서", true),
+        ("n:안내소", "안내소에", "거", "안내소에서", true),
+        ("n:과학자", "과학자", "데게", "과학자에게", true),
     ] {
         let text = format!("🙂 {stem}{suffix} 봤다.");
         let start = "🙂 ".len();
@@ -666,9 +666,17 @@ fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
             canonical.iter().collect::<Vec<_>>(),
             "{text:?}"
         );
-        if query == "n:안내소" {
-            assert_eq!(canonical[0].span, start..stem_end);
-        }
+        assert_eq!(
+            canonical
+                .iter()
+                .map(|matched| matched.span.clone())
+                .collect::<Vec<_>>(),
+            short_standard
+                .then_some(start..stem_end)
+                .into_iter()
+                .collect::<Vec<_>>(),
+            "{text:?}"
+        );
         let repairs = matches
             .iter()
             .filter(|hit| hit.recovery.is_some())
@@ -678,6 +686,7 @@ fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
         };
         assert_eq!(repaired.matched.span, start..token_end);
         let repair = repaired.recovery.as_ref().unwrap();
+        assert_eq!(repair.analysis_input, corrected);
         assert_eq!(repair.raw_edit, stem_end..token_end);
         assert_eq!(repair.rule, RecoveryRule::DubeolsikSubstituteKey);
     }
@@ -704,6 +713,64 @@ fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
             matches.iter().all(|hit| hit.recovery.is_none()),
             "{text}: {matches:?}"
         );
+    }
+}
+
+#[test]
+fn repairs_correlated_coda_and_particle_without_changing_source_boundaries() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("쇼핑백", "NNG"),
+                component_entry("도서관", "NNG"),
+                component_entry("노트북", "NNG"),
+                component_entry("자전거", "NNG"),
+                component_entry("사진", "NNG"),
+                component_entry("사지", "NNG"),
+                component_entry("는", "JX"),
+                component_entry("은", "JX"),
+                component_entry("을", "JKO"),
+                component_entry("를", "JKO"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, prefix, last, particle, expected) in [
+        ("n:쇼핑백", "쇼핑", "배", "를", "쇼핑백을"),
+        ("n:쇼핑백", "쇼핑", "배", "를", "쇼핑백을"),
+        ("n:노트북", "노트", "부", "는", "노트북은"),
+        ("n:자전거", "자전", "건", "은", "자전거는"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let input = format!("🙂 {prefix}{last}{particle}.");
+        let start = "🙂 ".len();
+        let core_end = start + prefix.len() + last.len();
+        let end = input.len() - 1;
+        let (matches, _) = matcher.find_all(&input);
+        let [hit] = matches.as_slice() else {
+            panic!("expected one corrected token for {input:?}: {matches:?}");
+        };
+        assert_eq!(hit.matched.span, start..end);
+        assert_eq!(hit.matched.atoms[0].core, start..core_end);
+        let evidence = hit.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::ChangeTwoJamo);
+        assert_eq!(evidence.analysis_input, expected);
+        assert_eq!(evidence.raw_edit.start, start + prefix.len());
+        assert_eq!(evidence.raw_edit.end, end);
+    }
+    for (query, input) in [("n:사진", "사지는"), ("n:도서관", "도서과가")] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        assert!(matcher.find_all(input).0.is_empty(), "{input}");
     }
 }
 

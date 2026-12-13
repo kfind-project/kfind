@@ -74,6 +74,11 @@ pub(super) struct SurfaceBranch {
 }
 
 impl SurfaceBranch {
+    pub(super) fn final_syllable_host(&self) -> Option<&str> {
+        (self.edit == SurfaceEdit::Syllable && self.edit_end == self.canonical.len())
+            .then_some(&self.canonical)
+    }
+
     pub(super) fn new(canonical: Arc<str>, edit: SurfaceEdit, range: Range<usize>) -> Self {
         let keys = Keys::from_surface(&canonical[range.clone()])
             .expect("a local branch covers one or two modern syllables");
@@ -189,7 +194,11 @@ impl SurfaceBranch {
     }
 }
 
-fn jamo_difference(observed: char, canonical: char, allow_two: bool) -> Option<RecoveryRule> {
+pub(super) fn jamo_difference(
+    observed: char,
+    canonical: char,
+    allow_two: bool,
+) -> Option<RecoveryRule> {
     let [onset, vowel, raw] = hangul_components(observed);
     let [expected_onset, expected_vowel, expected] = hangul_components(canonical);
     let leading = usize::from(onset != expected_onset) + usize::from(vowel != expected_vowel);
