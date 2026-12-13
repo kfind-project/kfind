@@ -182,6 +182,7 @@ impl InputSearcher {
         }
     }
 
+    /// Collects all requested records outside the input workspace.
     pub fn search_path(
         &mut self,
         matcher: &SearchProgram,
@@ -193,6 +194,7 @@ impl InputSearcher {
         Ok(result)
     }
 
+    /// Collects all requested records, merging open-line batches in memory.
     pub fn search_reader(
         &mut self,
         matcher: &SearchProgram,
@@ -207,7 +209,39 @@ impl InputSearcher {
         Ok(result)
     }
 
-    pub(crate) fn search_path_stream<F>(
+    /// Bounds collected matches across lines and batches. Summary-only
+    /// searches collect no records. Context and source bytes are separate.
+    pub fn search_reader_limit(
+        &mut self,
+        matcher: &SearchProgram,
+        display_path: PathBuf,
+        reader: impl Read,
+        limit: usize,
+    ) -> Result<FileSearchResult, CollectionError> {
+        let mut collected = CollectedRecords::default();
+        let mut remaining = limit;
+        let mut exceeded = false;
+        let mut result = self
+            .search_reader_stream(matcher, display_path, reader, |record| {
+                if let SearchRecord::Line(line) | SearchRecord::MatchBatch(line) = &record {
+                    let Some(left) = remaining.checked_sub(line.matches.len()) else {
+                        exceeded = true;
+                        return false;
+                    };
+                    remaining = left;
+                }
+                collected.push(record)
+            })
+            .map_err(CollectionError::Input)?;
+        if exceeded {
+            return Err(CollectionError::MatchLimit { limit });
+        }
+        result.records = collected.records;
+        Ok(result)
+    }
+
+    /// Visits records using the same batch and stop semantics as `search_reader_stream`.
+    pub fn search_path_stream<F>(
         &mut self,
         matcher: &SearchProgram,
         path: &Path,
@@ -219,7 +253,10 @@ impl InputSearcher {
         self.search_reader_stream(matcher, path.to_path_buf(), File::open(path)?, emit)
     }
 
-    pub(crate) fn search_reader_stream<F>(
+    /// With capture_records, delivers open-line batches and the closing line
+    /// in order. Each batch has local evidence indices. Return false to stop.
+    /// The result contains progress and counts, with an empty records vector.
+    pub fn search_reader_stream<F>(
         &mut self,
         matcher: &SearchProgram,
         display_path: PathBuf,
@@ -243,6 +280,30 @@ impl InputSearcher {
             (self.workspace, self.cancelled.as_deref()),
             emit,
         )
+    }
+}
+
+#[derive(Debug)]
+pub enum CollectionError {
+    Input(InputSearchError),
+    MatchLimit { limit: usize },
+}
+
+impl Display for CollectionError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Input(error) => Display::fmt(error, f),
+            Self::MatchLimit { limit } => write!(f, "match count exceeds limit {limit}"),
+        }
+    }
+}
+
+impl Error for CollectionError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Input(error) => Some(error),
+            Self::MatchLimit { .. } => None,
+        }
     }
 }
 
@@ -1340,6 +1401,32 @@ mod tests {
         .unwrap_err();
         assert!(matches!(quiet, InputSearchError::Encoding(_)));
         assert!(reader.position() < (invalid.len() / 2) as u64);
+    }
+
+    #[test]
+    fn bounded_collection_counts_every_batch_and_line() {
+        let program = matcher("v:걷다");
+        let mut searcher = InputSearcher::new(InputOptions {
+            capture_details: true,
+            ..Default::default()
+        });
+        let text = format!("{}\n걸었다.", "걸었다. ".repeat(4096));
+        let expected = searcher
+            .search_reader(&program, "-".into(), text.as_bytes())
+            .unwrap();
+        assert_eq!(expected.matched_spans, Some(4097));
+        for limit in [0, 1, 4095, 4096] {
+            assert!(
+                matches!(searcher.search_reader_limit(&program,"-".into(),text.as_bytes(),limit),
+                Err(CollectionError::MatchLimit{limit:actual}) if actual==limit)
+            );
+        }
+        assert_eq!(
+            searcher
+                .search_reader_limit(&program, "-".into(), text.as_bytes(), 4097)
+                .unwrap(),
+            expected
+        );
     }
 
     #[test]

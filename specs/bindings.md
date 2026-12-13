@@ -70,6 +70,14 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 
 ### Rust 엔진과 리소스
 
+`InputSearcher::search_path`와 `search_reader`는 수집한 행과 상세 결과 전부를 반환한다.
+이 결과와 `SearchMatcher::search`가 반환하는 배열은 입력 작업 공간과 별도로 커진다.
+`search_reader_limit`은 수집하는 일치 수가 상한을 초과하면 오류를 반환한다.
+`search_path_stream`과 `search_reader_stream`은 `capture_records`가 켜져 있을 때
+열린 행의 `MatchBatch`와 마지막 `Line`을 순서대로 전달한다. 각 배치의 근거 인덱스는
+해당 배치 기준이다. 콜백에서 false를 반환하면 열거를 중단하며 반환된 records는 비어 있다.
+콜백이 계속 보관하는 결과는 호출자가 관리한다.
+
 Rust의 `Engine::new()`는 내장 사전 프로파일을 초기화한다. Full POS, 보강 용언,
 성분 리소스를 함께 쓰려면 `Engine::with_resources(ResourceBundle)`로 구성한다.
 `Engine::load_predicate_frames`는 이후에 컴파일할 Precise 질의에 문형을 설치한다.
@@ -145,6 +153,7 @@ NULL이면 결과도 NULL이다. 빈 원문은 빈 검색 결과를 반환하며
 불완전을 관측하면 SQL 오류를 반환한다. `kfind_matches`는 모든 일치의 원문 byte span,
 atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 JSON으로
 반환한다. 호출자가 일치 결과와 함께 구조 진단을 수집할 때는 `kfind_matches`를 사용한다.
+각 일치를 순서대로 직렬화하며 SQL 반환값은 전체 JSON 문자열을 담을 공간이 필요하다.
 리소스 초기화와 컴파일 오류는 호출자에게 전달한다.
 두 함수는 직접 실행한 SQL에서 사용한다. 스키마에 저장되는 표현에는 리소스와 설정의
 수명이 연결되어 있지 않으므로 SQLite의 `DIRECTONLY` 조건을 적용한다.

@@ -53,12 +53,22 @@ pub fn register_functions(
     connection.create_scalar_function("kfind_matches", 2, flags, move |context| {
         evaluate(context, &engine, &options, |matcher, body| {
             let diagnostics = SearchDiagnostics::default();
-            let matches = matcher.find_all_with_routes_with_diagnostics(body, &diagnostics);
-            Ok(json!({
-                "matches": matches.iter().map(match_json).collect::<Vec<_>>(),
-                "structuralVerificationIncomplete": diagnostics.structural_verification_incomplete(),
-            })
-            .to_string())
+            use std::fmt::Write;
+            let mut output = String::from("{\"matches\":[");
+            matcher.visit_routed_matches(body, &diagnostics, |route| {
+                if !output.ends_with('[') {
+                    output.push(',');
+                }
+                write!(output, "{}", match_json(&route)).expect("writing JSON to a string");
+                true
+            });
+            write!(
+                output,
+                "],\"structuralVerificationIncomplete\":{}}}",
+                diagnostics.structural_verification_incomplete()
+            )
+            .expect("writing JSON to a string");
+            Ok(output)
         })
     })
 }
