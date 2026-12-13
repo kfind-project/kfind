@@ -311,10 +311,10 @@ fn compile_ast(
         let programs = normalize_and_merge(
             drafts,
             &analyses,
-            options.normalization,
-            options.boundary,
+            options,
             one_scalar_atom,
             atom_index,
+            total_programs,
         )?;
         if programs.is_empty() && !analyses.is_empty() {
             return Err(CompileError::new(
@@ -336,15 +336,6 @@ fn compile_ast(
             )
         });
         total_programs += programs.len();
-        if total_programs > options.limits.max_programs {
-            return Err(CompileError::new(
-                Some(atom_index),
-                CompileErrorKind::TooManyPrograms {
-                    actual: total_programs,
-                    limit: options.limits.max_programs,
-                },
-            ));
-        }
         estimated_matcher_bytes += programs.iter().map(estimate_program_bytes).sum::<usize>();
         if estimated_matcher_bytes > options.limits.max_matcher_bytes {
             return Err(CompileError::new(

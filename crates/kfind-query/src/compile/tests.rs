@@ -824,6 +824,26 @@ fn smart_one_scalar_rule_uses_the_source_atom_not_generated_surfaces() {
 }
 
 #[test]
+fn program_limit_counts_merged_programs_across_atoms() {
+    let analyzer = analyzer();
+    let mut options = CompileOptions::default();
+    let query = "걷다 하다";
+    let plan = compile_query(query, &options, &analyzer).unwrap();
+    let actual = plan
+        .atoms
+        .iter()
+        .map(|atom| atom.programs.len())
+        .sum::<usize>();
+    options.limits.max_programs = actual;
+    assert!(compile_query(query, &options, &analyzer).is_ok());
+    options.limits.max_programs = actual - 1;
+    let error = compile_query(query, &options, &analyzer).unwrap_err();
+    assert!(
+        matches!(*error.kind, CompileErrorKind::TooManyPrograms{actual:count,limit} if count==actual && limit==actual-1)
+    );
+}
+
+#[test]
 fn analysis_and_memory_limits_fail_observably() {
     let options = CompileOptions {
         limits: PlanLimits {

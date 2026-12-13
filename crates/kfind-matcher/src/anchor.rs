@@ -76,28 +76,36 @@ impl AnchorEngine {
         anchors: &[impl AsRef<[u8]>],
         limits: AnchorBuildLimits,
     ) -> Result<Self, AnchorBuildError> {
+        let estimated = if anchors.len() == 1 {
+            anchors[0].as_ref().len()
+        } else {
+            anchors.iter().fold(
+                anchors.len().saturating_mul(size_of::<Finder>()),
+                |sum, anchor| sum.saturating_add(anchor.as_ref().len()),
+            )
+        };
+        if estimated > limits.max_memory_bytes {
+            return Err(AnchorBuildError::MemoryLimit {
+                estimated,
+                limit: limits.max_memory_bytes,
+            });
+        }
         if anchors.len() == 1 {
             let anchor = anchors[0].as_ref();
-            let engine = Self::One {
+            return Ok(Self::One {
                 finder: Box::new(Finder::new(anchor).into_owned()),
                 anchor_len: anchor.len(),
-            };
-            return enforce_memory_limit(engine, limits.max_memory_bytes);
+            });
         }
-
-        let finders = anchors
-            .iter()
-            .map(|anchor| Finder::new(anchor.as_ref()).into_owned())
-            .collect::<Box<[_]>>();
-        enforce_memory_limit(
-            Self::Many {
-                finders,
-                automaton: OnceLock::new(),
-                searched_work_bytes: AtomicUsize::new(0),
-                max_memory_bytes: limits.max_memory_bytes,
-            },
-            limits.max_memory_bytes,
-        )
+        Ok(Self::Many {
+            finders: anchors
+                .iter()
+                .map(|anchor| Finder::new(anchor.as_ref()).into_owned())
+                .collect(),
+            automaton: OnceLock::new(),
+            searched_work_bytes: AtomicUsize::new(0),
+            max_memory_bytes: limits.max_memory_bytes,
+        })
     }
 
     pub fn hits<'engine, 'haystack>(
@@ -352,6 +360,10 @@ impl Iterator for DirectAnchorHits<'_, '_> {
 
 fn build_automaton(finders: &[Finder<'static>], max_memory_bytes: usize) -> Option<AhoCorasick> {
     let remaining_memory = max_memory_bytes.checked_sub(direct_memory_usage(finders))?;
+    // All three aho-corasick representations retain a u32 length per pattern.
+    if remaining_memory < finders.len().saturating_mul(size_of::<u32>()) {
+        return None;
+    }
     let build = |kind| {
         let matcher = AhoCorasickBuilder::new()
             .match_kind(MatchKind::Standard)
@@ -450,20 +462,6 @@ fn validate_anchors(anchors: &[Box<[u8]>], max_anchors: usize) -> Result<(), Anc
     Ok(())
 }
 
-fn enforce_memory_limit(
-    engine: AnchorEngine,
-    max_memory_bytes: usize,
-) -> Result<AnchorEngine, AnchorBuildError> {
-    let estimated = engine.memory_usage();
-    if estimated > max_memory_bytes {
-        return Err(AnchorBuildError::MemoryLimit {
-            estimated,
-            limit: max_memory_bytes,
-        });
-    }
-    Ok(engine)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -540,6 +538,37 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_eq!(matcher.find_overlapping(b"ababa", 0), reference);
+    }
+
+    #[test]
+    fn direct_estimate_matches_the_exact_limit_before_promotion() {
+        let values = anchors(&["가", "걷다", "거리"]);
+        let estimated = AnchorEngine::new(&values).unwrap().memory_usage();
+        let build = |max_memory_bytes| {
+            AnchorEngine::new_with_limits(
+                &values,
+                AnchorBuildLimits {
+                    max_anchors: values.len(),
+                    max_memory_bytes,
+                },
+            )
+        };
+        assert_eq!(
+            build(estimated - 1).unwrap_err(),
+            AnchorBuildError::MemoryLimit {
+                estimated,
+                limit: estimated - 1
+            }
+        );
+        let engine = build(estimated).unwrap();
+        let text = "가 걷다 거리 ".repeat(10000);
+        assert_eq!(
+            engine.find_overlapping(text.as_bytes(), 0),
+            AnchorEngine::new(&values)
+                .unwrap()
+                .find_overlapping(text.as_bytes(), 0)
+        );
+        assert_eq!(engine.memory_usage(), estimated);
     }
 
     #[test]
