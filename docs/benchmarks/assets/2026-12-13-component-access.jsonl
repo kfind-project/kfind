@@ -1,0 +1,14 @@
+{"whole":12302905,"baseBytes":8680705,"blocks":351,"total":11225505}
+{"query":"학교","options":["--literal"],"lookups":0,"groups":0,"records":0,"details":0,"tags":{},"blocks":0,"compressed":0,"union":0,"calls":{}}
+{"query":"학교","options":["--exact"],"lookups":0,"groups":0,"records":0,"details":0,"tags":{},"blocks":0,"compressed":0,"union":0,"calls":{}}
+{"query":"학교","options":["--broad"],"lookups":0,"groups":0,"records":0,"details":0,"tags":{},"blocks":0,"compressed":0,"union":0,"calls":{}}
+{"query":"학교","options":[],"lookups":42,"groups":24,"records":220,"details":2,"tags":{"M":12,"N":59,"X":30,"E":26,"I":6,"J":37,"V":50},"blocks":31,"compressed":9059121,"union":31,"calls":{"lookup":42,"positions":58,"refs":16,"tags":113,"parts":181}}
+{"query":"의자","options":[],"lookups":0,"groups":0,"records":0,"details":0,"tags":{},"blocks":0,"compressed":0,"union":31,"calls":{}}
+{"query":"v:걷다","options":[],"lookups":49,"groups":21,"records":200,"details":0,"tags":{"E":44,"N":38,"V":63,"I":4,"M":9,"X":16,"J":26},"blocks":21,"compressed":8948251,"union":42,"calls":{"lookup":49,"positions":41,"refs":27,"tags":165,"parts":213}}
+{"query":"v:걷다","options":["--precise"],"lookups":177,"groups":50,"records":423,"details":0,"tags":{"E":69,"N":102,"V":110,"I":12,"M":23,"X":49,"J":58},"blocks":47,"compressed":9269471,"union":52,"calls":{"lookup":177,"positions":93,"refs":157,"tags":1788,"parts":222}}
+{"query":"v:걷다","options":["--fuzzy"],"lookups":64,"groups":22,"records":202,"details":0,"tags":{"E":46,"N":38,"V":63,"I":4,"M":9,"X":16,"J":26},"blocks":21,"compressed":8948251,"union":52,"calls":{"lookup":64,"positions":47,"refs":38,"tags":249,"parts":332}}
+{"query":"n:사과 v:먹다","options":[],"lookups":47,"groups":9,"records":87,"details":0,"tags":{"E":18,"J":16,"M":4,"N":14,"V":23,"X":11,"I":1},"blocks":15,"compressed":8876318,"union":58,"calls":{"lookup":47,"positions":37,"refs":17,"tags":120,"parts":172}}
+{"query":"n:검색","options":["--derived"],"lookups":41,"groups":16,"records":97,"details":0,"tags":{"N":30,"V":23,"E":8,"I":2,"M":5,"X":21,"J":8},"blocks":16,"compressed":8878881,"union":62,"calls":{"lookup":41,"positions":63,"refs":11,"tags":49,"parts":77}}
+{"query":"j:에서","options":[],"lookups":2,"groups":5,"records":27,"details":0,"tags":{"M":1,"N":9,"X":5,"E":4,"J":6,"V":2},"blocks":5,"compressed":8751967,"union":62,"calls":{"lookup":2,"positions":5}}
+{"query":"adj:좋다","options":[],"lookups":19,"groups":9,"records":87,"details":0,"tags":{"N":24,"V":29,"E":14,"I":2,"J":3,"M":4,"X":11},"blocks":11,"compressed":8826741,"union":64,"calls":{"lookup":19,"refs":5,"tags":56,"parts":79,"positions":19}}
+{"query":"책","options":["--fuzzy","--precise"],"lookups":60,"groups":28,"records":244,"details":0,"tags":{"N":51,"X":30,"E":43,"J":45,"V":57,"M":12,"I":6},"blocks":32,"compressed":9098739,"union":72,"calls":{"lookup":60,"positions":38,"refs":40,"tags":462,"parts":52}}
