@@ -20,6 +20,8 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })` returns `ProjectedMatch` values with physical ranges and discontinuous UTF-8 fragments. `InputScope::Comments` searches comments and accepts `extension` as a format hint. `search_first` stops at the first match, and `visit_matches` stops when the callback returns `false`. `SearchProgress` records how enumeration ended and the verification status at that point. [Input formats](/reference/cli#input-formats)
 
+`matcher.session(options, workspace_bytes)` manages a decoded UTF-8 window. Feed chunks split at character boundaries with `session.push(chunk, eof, emit)`. The callback receives the absolute byte offset of the window, its text and a window-relative match. Add the offset to each range to obtain absolute coordinates. The returned prefix leaves the next window. Set `eof` on the last chunk and check `session.progress()` for completion.
+
 ## Candidate retrieval [#candidate-plan]
 
 `SearchMatcher::candidate_plan(source_options)` provides byte-sequence conditions for selecting candidates from an external index. Raw and Literal searches use anchors, including Precise in Raw scope. Morphology with presentation projection and Fuzzy use the entire scope as candidates. Fetch the original text from the same snapshot and verify it with the same matcher and source options.

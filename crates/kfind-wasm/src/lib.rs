@@ -8,6 +8,7 @@ mod output;
 mod resources;
 #[cfg(feature = "robust")]
 mod robust;
+mod session;
 mod structured;
 
 use kfind::expert::{
@@ -639,10 +640,14 @@ export interface Matcher {
 }
 
 export interface SearchMatcher {
+  session(workspaceBytes: number, options?: SourceOptions): SearchSession;
   candidatePlan(options?: SourceOptions): CandidatePlan;
   search(text: string, options?: SourceOptions): ScopedSearchResult;
   searchFirst(text: string, options?: Omit<SourceOptions, "limit">): ScopedSearchResult;
   visitMatches(text: string, emit: (match: Match) => boolean | void, options?: SourceOptions): SearchProgress;
   readonly [kfindWasmInstance]: void;
+}
+export interface SearchSession {
+  push(text: string, eof: boolean, emit: (match: Match, surface: string, line: number, column: number) => boolean | void): SearchProgress;
 }
 "#;

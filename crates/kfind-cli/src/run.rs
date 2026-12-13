@@ -216,6 +216,16 @@ where
             }
             SearchEvent::FileEnd(result) => {
                 use kfind_matcher::structured::SearchEnumeration;
+                if result.binary_byte_offset.is_some() {
+                    stderr.write_all(b"kfind: ")?;
+                    write_safe_path(stderr, &result.path)?;
+                    writeln!(
+                        stderr,
+                        ": {}",
+                        language.select("binary input", "바이너리 입력")
+                    )?;
+                    record_limited |= result.has_match();
+                }
                 if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
                     record_limited = true;
                     stderr.write_all(b"kfind: ")?;

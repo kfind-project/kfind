@@ -90,6 +90,8 @@ try {
 
 [리소스 프로파일](/reference/resources) · [구조 검증](/internals/structural-verification)
 
+`matcher.session(workspaceBytes, options)`는 입력 하나의 상태를 유지합니다. `session.push(text, eof, emit)`에 유니코드 문자 경계로 나눈 문자열을 전달합니다. 콜백은 절대 UTF-16 범위를 담은 일치, 표면형, 행, 열을 받습니다. `false`를 반환하면 검색이 중단됩니다. 마지막 호출에서 `eof`를 참으로 지정하고 반환된 검증 상태를 확인하세요. `session.pendingBytes`와 새 조각의 UTF-8 바이트 수 합이 입력 창을 초과하면 오류가 발생합니다. 사용 후 `session.free()`를 호출하세요.
+
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
 `engine.compile()`로 준비한 매처에서 `candidatePlan(sourceOptions)`을 호출해

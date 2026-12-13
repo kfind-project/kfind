@@ -196,7 +196,7 @@ pub struct ScopedSearchResult {
 }
 
 /// A reusable search whose input handling, recovery and precision share one policy.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct SearchMatcher {
     pub(crate) program: SearchProgram,
 }
