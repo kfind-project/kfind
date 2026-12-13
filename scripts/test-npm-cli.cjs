@@ -118,7 +118,10 @@ try {
   const duplicateStdin = execute(["v:걷다", "-", "-"], { input: "걸었다.\n" });
   assert.equal(duplicateStdin.status, 2);
   assert.equal(duplicateStdin.stdout, "");
-  assert.match(duplicateStdin.stderr, /표준 입력은 한 번만 지정할 수 있습니다\./u);
+  assert.match(
+    duplicateStdin.stderr,
+    /표준 입력은 한 번만 지정할 수 있습니다\./u,
+  );
   assert.match(duplicateStdin.stderr, /사용법:/u);
 
   const malformed = path.join(fixtureDirectory, "a-invalid.txt");
@@ -135,7 +138,7 @@ try {
   assert.match(validAfterError.stderr, /a-invalid\.txt/u);
   assert.match(validAfterError.stdout, /input\.txt:1:7:걸어/u);
 
-  // A malformed final byte invalidates the entire stdin document, even with an earlier hit.
+  // A late decode error preserves settled matches and does not suppress later files.
   const malformedStdin = execute(
     [
       "--raw",
@@ -157,7 +160,7 @@ try {
     malformedStdin.stderr,
     /<stdin>: 올바르지 않은 utf-8 입력입니다\./u,
   );
-  assert.doesNotMatch(malformedStdin.stdout, /<stdin>/u);
+  assert.match(malformedStdin.stdout, /<stdin>:1:1:걸었다/u);
   assert.match(malformedStdin.stdout, /input\.txt:1:7:걸어/u);
 
   const slowStdout = `
@@ -498,6 +501,41 @@ async function testOutputBeforeEof() {
   }
 }
 
+async function testPartialMorphology(suffix, diagnostic) {
+  const child = spawn(process.execPath, [
+    path.resolve(cliPath),
+    "--raw",
+    "--json",
+    "--encoding",
+    "utf-8",
+    "v:걷다",
+  ]);
+  const close = once(child, "close");
+  const diagnostics = [];
+  child.stderr.on("data", (chunk) => diagnostics.push(chunk));
+  try {
+    child.stdin.write("😀 걸었다.\r\n다음 문장입니다.\n");
+    const [data] = await Promise.race([once(child.stdout, "data"), close]);
+    const match = JSON.parse(data.toString());
+    assert.deepEqual(
+      [
+        match.path,
+        match.line,
+        match.column,
+        match.start,
+        match.surface,
+        match.inputEncoding,
+      ],
+      ["<stdin>", 1, 4, 3, "걸었다", "utf-8"],
+    );
+    child.stdin.end(suffix);
+    assert.deepEqual(await close, [2, null]);
+    assert.match(Buffer.concat(diagnostics).toString(), diagnostic);
+  } finally {
+    child.kill();
+  }
+}
+
 async function testConsumerCancellation() {
   const child = spawn(
     process.execPath,
@@ -550,6 +588,10 @@ async function testMorphologyConsumerCancellation() {
 }
 
 testOutputBeforeEof()
+  .then(() =>
+    testPartialMorphology(Buffer.from([0xff]), /올바르지 않은 utf-8 입력/u),
+  )
+  .then(() => testPartialMorphology("\0", /binary file skipped/u))
   .then(testConsumerCancellation)
   .then(testMorphologyConsumerCancellation)
   .catch((error) => {

@@ -5,11 +5,7 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
-import {
-  isMainThread,
-  parentPort,
-  workerData,
-} from "node:worker_threads";
+import { isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import { inputEncoding } from "./encoding-name.js";
 import { runOutputWorker, workerOutput } from "./worker-output.js";
@@ -203,8 +199,7 @@ async function collectDirectory(root, directory, files, reportError) {
 }
 
 async function collectSources(paths, reportError, stdinIsTTY) {
-  const requested =
-    paths.length > 0 ? paths : stdinIsTTY ? ["."] : ["-"];
+  const requested = paths.length > 0 ? paths : stdinIsTTY ? ["."] : ["-"];
   const files = new Set();
   let stdinRequested = false;
 
@@ -265,13 +260,7 @@ function shiftLiteralMatch(match, offset) {
   };
 }
 
-function matchOutput(
-  path,
-  text,
-  json,
-  inputEncoding,
-  position,
-) {
+function matchOutput(path, text, json, inputEncoding, position) {
   // The matcher enumerates nondecreasing source offsets, including overlaps.
   const offset = position?.offset ?? 0;
   let line = position?.line ?? 1;
@@ -346,30 +335,15 @@ async function runSearch(command, outputWorker) {
   );
   let matchCount = 0;
   let incomplete = false;
-  let inputDecoder;
-  const diagnose = outputWorker?.diagnose ?? ((message) => process.stderr.write(message));
+  const diagnose =
+    outputWorker?.diagnose ?? ((message) => process.stderr.write(message));
   function reportInputError(path, error) {
     incomplete = true;
     diagnose(`kfind: ${path}: ${error.message}\n`);
   }
-  function reportBinary(path) {
+  function reportBinary(path, emitted) {
+    if (emitted) incomplete = true;
     diagnose(`kfind: binary file skipped: ${path}\n`);
-  }
-  async function readText(file, path) {
-    try {
-      inputDecoder ??= await import("./encoding.js");
-      const decoded = file
-        ? inputDecoder.decodeInput(await readFile(file), command.encoding)
-        : await inputDecoder.decodeInputStream(process.stdin, command.encoding);
-      if (decoded.text.includes("\0")) {
-        reportBinary(path);
-        return undefined;
-      }
-      return decoded;
-    } catch (error) {
-      reportInputError(path, error);
-      return undefined;
-    }
   }
   function sourceOptions(file) {
     return {
@@ -409,7 +383,7 @@ async function runSearch(command, outputWorker) {
           command,
           (text) => findMatches(text, file),
           write,
-          () => reportBinary(path),
+          (emitted) => reportBinary(path, emitted),
         );
       } catch (error) {
         if (error === stdoutError || error?.code === "EPIPE") throw error;
@@ -417,24 +391,44 @@ async function runSearch(command, outputWorker) {
       }
       return;
     }
-    const decoded = await readText(file, path);
-    if (decoded) {
-      if (outputWorker) {
-        const output = matchOutput(path, decoded.text, command.json, decoded.encoding);
-        const progress = matcher.visitMatches(decoded.text, (match) => {
-          outputWorker.emit(output.format(match));
-          matchCount += 1;
-          return true;
-        }, sourceOptions(file));
-        outputWorker.flush();
-        reportProgress(progress, file);
-      } else {
-        matchCount += await write(
-          decoded.text,
-          findMatches(decoded.text, file),
-          decoded.encoding,
+    const { streamSource } = await import("./literal.js");
+    const session = matcher.session(256 * 1024 * 1024, sourceOptions(file));
+    const before = matchCount;
+    try {
+      function visit(text, inputEncoding, eof = false) {
+        const progress = session.push(
+          text,
+          eof,
+          (match, surface, line, column) => {
+            const record = command.json
+              ? JSON.stringify({
+                  path,
+                  line,
+                  column,
+                  surface,
+                  inputEncoding,
+                  offsetUnit: "utf16-code-units",
+                  ...match,
+                })
+              : `${path}:${line}:${column}:${surface.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`;
+            outputWorker.emit(`${record}\n`);
+            matchCount += 1;
+          },
         );
+        outputWorker.flush();
+        if (eof) reportProgress(progress, file);
       }
+      await streamSource(
+        file ? createReadStream(file) : process.stdin,
+        command.encoding,
+        visit,
+        () => reportBinary(path, matchCount > before),
+      );
+    } catch (error) {
+      if (error === stdoutError || error?.code === "EPIPE") throw error;
+      reportInputError(path, error);
+    } finally {
+      session.free();
     }
   }
 
@@ -471,7 +465,11 @@ async function main() {
       process.stdout.write(`${metadata.version}\n`);
       return 0;
     }
-    if (command.searchOptions.mode === "literal") return await runSearch(command);
+    if (
+      command.searchOptions.mode === "literal" &&
+      command.scope !== "comments"
+    )
+      return await runSearch(command);
     const result = await runOutputWorker(
       new URL(import.meta.url),
       command,
