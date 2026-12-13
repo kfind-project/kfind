@@ -1968,6 +1968,64 @@ mod tests {
     }
 
     #[test]
+    fn code_and_comments_restart_after_a_closed_comment_and_blank_line() {
+        let program = matcher("n:사용자");
+        for (extension, block, hit) in [
+            (
+                "js",
+                "let status = true;\n// 다시 **걸**었다.\n\n",
+                "// 사용**자**\n\n",
+            ),
+            (
+                "rs",
+                "let x = 1; /* 바깥 /* 안 */ 끝 */\r\n \t\r\n",
+                "/* 사용자 */\r\n\r\n",
+            ),
+            ("py", "x = 1\n# 주석\n\n", "# 사용자\n\n"),
+            ("sql", "select 1; -- 주석\n\n", "-- 사용자\n\n"),
+            ("el", "(foo) ; 주석\n\n", "; 사용자\n\n"),
+            ("html", "<!-- 주석 -->\n\n", "<!-- 사용자 -->\n\n"),
+            ("txt", "x\n// **설명**\n\n", "// 사용자\n\n"),
+        ] {
+            let padding = block.repeat(source::SOURCE_CHUNK_BYTES / block.len() + 1);
+            let input = format!("{padding}{hit}{padding}{hit}");
+            let path = PathBuf::from(format!("source.{extension}"));
+            for scope in [InputScope::Auto, InputScope::Comments] {
+                let options = InputOptions {
+                    format: InputFormatSelection::Scope(scope),
+                    capture_details: true,
+                    before_context: 1,
+                    after_context: 1,
+                    ..InputOptions::default()
+                };
+                let expected =
+                    search_reader(&program, path.clone(), input.as_bytes(), options).unwrap();
+                assert_eq!(expected.matching_lines, 2, "{extension} {scope:?}");
+                let mut bounded = InputSearcher::new(options);
+                bounded.workspace.decoder = source::SOURCE_CHUNK_BYTES;
+                let actual = bounded
+                    .search_reader(&program, path.clone(), input.as_bytes())
+                    .unwrap();
+                assert_eq!(actual, expected, "{extension} {scope:?}");
+                let offsets = actual
+                    .records
+                    .iter()
+                    .filter_map(|record| match record {
+                        SearchRecord::Line(line) if !line.matches.is_empty() => {
+                            Some(line.absolute_byte_offset)
+                        }
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    offsets,
+                    [padding.len() as u64, (input.len() - hit.len()) as u64]
+                );
+            }
+        }
+    }
+
+    #[test]
     fn html_comments_discard_long_non_comment_prefixes() {
         let input = format!(
             "[사용자](https://example.org/{}/권한)\n<!-- 권한 -->\n",

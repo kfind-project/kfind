@@ -339,14 +339,11 @@ impl<'references> InputView<'references> {
         source: &str,
         allow_identity: bool,
     ) -> Option<(usize, Self)> {
-        if self.restrict_to_comments
+        if (self.auto || self.restrict_to_comments)
             && self.complete_source
-            && matches!(
-                self.format,
-                InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
-            )
+            && let Some(format) = self.auto_comment_hint()
         {
-            let end = comments::independent_prefix(source);
+            let end = comments::code_prefix(source, format);
             return (end > 0).then_some((end, self));
         }
         if !self.auto {
@@ -376,9 +373,6 @@ impl<'references> InputView<'references> {
             return (end > 0).then_some((end, self));
         }
         let (bytes, view) = match self.format {
-            InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
-                (comments::independent_prefix(source), self)
-            }
             InputFormat::Raw | InputFormat::Markdown
                 if source
                     .trim_start_matches([' ', '\t', '\r', '\n'])

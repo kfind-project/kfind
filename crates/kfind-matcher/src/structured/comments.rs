@@ -17,6 +17,36 @@ pub(super) fn independent_prefix(source: &str) -> usize {
     cut
 }
 
+/// A blank line after a closed comment separates both the comment group and
+/// the wrapped Raw context. The lexer handles quotes and nested comments.
+pub(super) fn code_prefix(source: &str, format: InputFormat) -> usize {
+    if matches!(
+        format,
+        InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
+    ) {
+        let plain = independent_prefix(source);
+        if plain != 0 {
+            return plain;
+        }
+    }
+    fn finish_line(tail: &str) -> Option<&str> {
+        let margin = tail.trim_start_matches([' ', '\t']);
+        margin
+            .strip_prefix('\r')
+            .unwrap_or(margin)
+            .strip_prefix('\n')
+    }
+
+    let mut lexer = Comments::new(source, format);
+    let mut cut = 0;
+    while lexer.next().is_some() {
+        if let Some(rest) = finish_line(&source[lexer.at..]).and_then(finish_line) {
+            cut = source.len() - rest.len();
+        }
+    }
+    cut
+}
+
 fn independent_lines(source: &str) -> impl Iterator<Item = (usize, bool)> + '_ {
     source.split_inclusive('\n').map_while(|line| {
         let body = line.strip_suffix('\n')?;
@@ -930,7 +960,9 @@ impl<'a> Comments<'a> {
 
 #[cfg(test)]
 mod boundary_tests {
-    use super::{InputFormat, auto_sections, leading_auto_comment_end, may_have_auto_comment};
+    use super::{
+        InputFormat, auto_sections, code_prefix, leading_auto_comment_end, may_have_auto_comment,
+    };
     use proptest::prelude::*;
 
     proptest! {
@@ -954,6 +986,27 @@ mod boundary_tests {
             if !may_have_auto_comment(&source) {
                 prop_assert!(auto_sections(&source, None).all(|(_, format)| format == InputFormat::Markdown));
             }
+        }
+    }
+
+    #[test]
+    fn code_restart_ignores_quoted_delimiters_and_open_groups() {
+        for (format, input) in [
+            (InputFormat::CComments, "const s = `\n// 내용\n\n`;\n"),
+            (InputFormat::RustComments, "/* 바깥 /* 안 */\n\n"),
+            (InputFormat::HashComments, "s = \"\"\"\n# 내용\n\n\"\"\"\n"),
+            (
+                InputFormat::SqlComments,
+                "select $tag$\n-- 설명\n\n$tag$;\n",
+            ),
+            (InputFormat::SemicolonComments, "(foo \"; 주석\n\n\")\n"),
+            (
+                InputFormat::HtmlComments,
+                "<script><!-- 숨김 -->\n\n</script>",
+            ),
+            (InputFormat::GenericComments, "x\n// 미완성\n// 이어짐\n"),
+        ] {
+            assert_eq!(code_prefix(input, format), 0, "{format:?}");
         }
     }
 
