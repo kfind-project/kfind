@@ -22,6 +22,8 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `matcher.session(options, workspace_bytes)` manages a decoded UTF-8 window. Feed chunks split at character boundaries with `session.push(chunk, eof, emit)`. The callback receives the absolute byte offset of the window, its text and a window-relative match. Add the offset to each range to obtain absolute coordinates. The returned prefix leaves the next window. Set `eof` on the last chunk and check `session.progress()` for completion.
 
+Hosts can support replay for large Markdown inputs that depend on later definitions. After each push, check `session.take_replay_prefix()`. If it returns a string, save that prefix and all subsequent input. Feed the saved text in order to `session.scan_references(text, eof)`, then pass the same text through `push` again.
+
 ## Candidate retrieval [#candidate-plan]
 
 `SearchMatcher::candidate_plan(source_options)` provides byte-sequence conditions for selecting candidates from an external index. Raw and Literal searches use anchors, including Precise in Raw scope. Morphology with presentation projection and Fuzzy use the entire scope as candidates. Fetch the original text from the same snapshot and verify it with the same matcher and source options.

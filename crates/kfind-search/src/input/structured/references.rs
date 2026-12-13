@@ -1,18 +1,8 @@
 use std::io::{self, Read};
 use std::sync::atomic::AtomicBool;
 
-use kfind_matcher::structured::{
-    ReferenceBlock, RootCodeFence, collect_reference_labels, reference_root_block,
-    reference_root_checkpoint,
-};
-
-use super::RootHtmlBlock;
 use crate::input::{check_cancelled, source::SOURCE_CHUNK_BYTES};
-
-enum OpenBlock {
-    Html(RootHtmlBlock),
-    Fence(RootCodeFence),
-}
+use kfind_matcher::structured::ReferenceScan;
 
 pub(super) fn collect(
     mut reader: impl Read,
@@ -25,7 +15,7 @@ pub(super) fn collect(
     let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut probe = buffer.len().min(limit);
     let mut definitions = String::new();
-    let mut open = None;
+    let mut scan = ReferenceScan::default();
     loop {
         check_cancelled(cancelled)?;
         let available = (limit - input.len()).clamp(1, buffer.len());
@@ -57,66 +47,16 @@ pub(super) fn collect(
             }
             Err(error) => return Err(io::Error::new(io::ErrorKind::InvalidData, error)),
         };
-        let mut consumed = 0;
-        while consumed < text.len() {
-            let rest = &text[consumed..];
-            if let Some(block) = &mut open {
-                let (end, stays_open) = match block {
-                    OpenBlock::Html(html) => (
-                        html.hidden_prefix(rest, true, false, !eof)
-                            .expect("open HTML block"),
-                        html.is_open(),
-                    ),
-                    OpenBlock::Fence(fence) => {
-                        let (body, close) = fence.body_prefix(rest, !eof);
-                        (close.unwrap_or(body), close.is_none())
-                    }
-                };
-                consumed += end;
-                if !stays_open {
-                    open = None;
-                    continue;
-                }
-                break;
-            }
-            let end = if eof {
-                rest.len()
-            } else {
-                let checkpoint = reference_root_checkpoint(rest, parser_space);
-                if checkpoint > 0 {
-                    checkpoint
-                } else if let Some((start, block)) = reference_root_block(rest, parser_space) {
-                    match block {
-                        ReferenceBlock::Html(end) => {
-                            open = Some(OpenBlock::Html(RootHtmlBlock::Body(end)));
-                            start
-                        }
-                        ReferenceBlock::Fence {
-                            opening_bytes,
-                            fence,
-                        } => {
-                            open = Some(OpenBlock::Fence(fence));
-                            start + opening_bytes
-                        }
-                    }
-                } else {
-                    break;
-                }
-            };
-            let batch = &rest[..end];
-            if memchr::memmem::find(batch.as_bytes(), b"]:").is_some()
-                && !collect_reference_labels(
-                    batch,
-                    auto,
-                    parser_space,
-                    &mut definitions,
-                    super::decoder::has_reference_label,
-                )
-            {
-                return Ok(None);
-            }
-            consumed += end;
-        }
+        let Some(consumed) = scan.consume(
+            text,
+            eof,
+            auto,
+            parser_space,
+            &mut definitions,
+            super::decoder::has_reference_label,
+        ) else {
+            return Ok(None);
+        };
         if eof {
             return Ok(Some(definitions));
         }

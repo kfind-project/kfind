@@ -92,6 +92,8 @@ Prepare both policies with `await engine.compile('v:걷다', { fuzzy: true, prec
 
 `matcher.session(workspaceBytes, options)` tracks one input. Pass strings split at Unicode scalar boundaries to `session.push(text, eof, emit)`. The callback receives a match with absolute UTF-16 ranges, its surface text, line and column. Returning `false` stops the search. Set `eof` on the last call and check the returned verification status. The session reports an error if `session.pendingBytes` plus the UTF-8 byte length of the new chunk exceeds the window. Call `session.free()` when finished.
 
+Hosts can support replay for large Markdown inputs that depend on later definitions. After each push, check `session.takeReplayPrefix()`. If it returns a string, save that prefix and all subsequent input. Feed the saved text in order to `session.scanReferences(text, eof)`, then pass the same text through `push` again.
+
 ## Candidate retrieval [#candidate-plan]
 
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a

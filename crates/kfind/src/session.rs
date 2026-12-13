@@ -1,4 +1,15 @@
-use kfind_matcher::structured::{InputView, SearchProgram};
+use kfind_matcher::structured::{
+    InputView, ReferenceCatalog, ReferenceScan, RootPresentation, SearchProgram,
+    reference_root_block,
+};
+
+const PARSER_SPACE: usize = 16 * 1024 * 1024;
+
+enum References {
+    Unknown,
+    Collecting(String, ReferenceScan),
+    Known(String),
+}
 
 use crate::{
     ProjectedMatch, SearchDiagnostics, SearchEnumeration, SearchMatcher, SearchProgress,
@@ -19,6 +30,9 @@ pub struct SearchSession {
     at: usize,
     probe: usize,
     closed: bool,
+    auto: bool,
+    references: References,
+    presentation: RootPresentation,
 }
 
 impl SearchMatcher {
@@ -42,11 +56,66 @@ impl SearchMatcher {
             at: 0,
             probe: 0,
             closed: false,
+            auto: options.scope == crate::InputScope::Auto,
+            references: References::Unknown,
+            presentation: RootPresentation::new(options.scope == crate::InputScope::Text),
         }
     }
 }
 
 impl SearchSession {
+    /// Moves the unresolved prefix to a caller-owned replay store when
+    /// document-wide reference resolution blocks incremental presentation.
+    pub fn take_replay_prefix(&mut self) -> Option<String> {
+        if self.closed
+            || !matches!(self.references, References::Unknown)
+            || !self.view.has_root_markdown()
+            || self.pending_bytes() < PARSER_SPACE
+            || self
+                .view
+                .uses_raw_source(self.program.standard().plan().explicit_literal)
+        {
+            return None;
+        }
+        self.source.drain(..self.discard);
+        self.discard = 0;
+        self.probe = 0;
+        self.references = References::Collecting(String::new(), ReferenceScan::default());
+        Some(std::mem::take(&mut self.source))
+    }
+
+    /// Scan the saved prefix and remaining input in order. After EOF, replay
+    /// exactly these same decoded scalars through push.
+    pub fn scan_references(&mut self, chunk: &str, eof: bool) -> Result<(), &'static str> {
+        let References::Collecting(labels, scan) = &mut self.references else {
+            return Err("reference scan was not requested");
+        };
+        if self.closed || chunk.len() > self.workspace - self.source.len() {
+            self.closed = true;
+            return Err("reference input window exceeds workspace");
+        }
+        self.source.push_str(chunk);
+        if !eof && self.source.len() < self.probe {
+            return Ok(());
+        }
+        let Some(consumed) =
+            scan.consume(&self.source, eof, self.auto, PARSER_SPACE, labels, |s| {
+                s.contains("]:")
+            })
+        else {
+            self.closed = true;
+            return Err("reference parser exceeds workspace");
+        };
+        self.source.drain(..consumed);
+        if eof {
+            self.references = References::Known(std::mem::take(labels));
+            self.probe = 0;
+        } else {
+            self.probe = self.source.len().saturating_mul(2).min(self.workspace);
+        }
+        Ok(())
+    }
+
     #[must_use]
     pub fn progress(&self) -> SearchProgress {
         self.progress
@@ -66,8 +135,23 @@ impl SearchSession {
         eof: bool,
         mut emit: impl FnMut(u64, &str, ProjectedMatch) -> bool,
     ) -> Result<&str, &'static str> {
+        self.push_with_prefix(chunk, eof, |base, _, window, hit| emit(base, window, hit))
+    }
+
+    /// Also supplies the prefix processed earlier in this call for hosts
+    /// tracking positions in a different character encoding.
+    #[doc(hidden)]
+    pub fn push_with_prefix(
+        &mut self,
+        chunk: &str,
+        eof: bool,
+        mut emit: impl FnMut(u64, &str, &str, ProjectedMatch) -> bool,
+    ) -> Result<&str, &'static str> {
         if self.closed {
             return Err("search session is closed");
+        }
+        if matches!(self.references, References::Collecting(..)) {
+            return Err("finish reference scan before replay");
         }
         if self.remaining == Some(0) {
             self.progress.enumeration = SearchEnumeration::Limited;
@@ -81,77 +165,131 @@ impl SearchSession {
         self.source.drain(..self.discard);
         self.discard = 0;
         self.source.push_str(chunk);
-        let source = &self.source;
-        let len = source.len();
         self.closed = eof;
         let raw = self
             .view
             .uses_raw_source(self.program.standard().plan().explicit_literal);
-        if !eof && len < self.probe && !(raw && chunk.contains('\n')) {
+        if !eof && self.source.len() < self.probe && !(raw && chunk.contains('\n')) {
             return Ok("");
         }
-        let (discard, frontier, end, view) = if eof {
-            (len, len, len, self.view)
-        } else if raw {
-            let Some((discard, frontier, end)) = self.program.raw_window(source, self.at) else {
-                // A wrapped ending can settle as soon as the next word arrives.
-                self.probe = if self.program.uses_wrapped_context() && source.contains('\n') {
-                    0
-                } else {
-                    len.saturating_mul(2).min(self.workspace)
-                };
-                return Ok("");
-            };
-            (discard, frontier, end, self.view)
-        } else {
-            let lines = source.rfind('\n').map_or("", |i| &source[..=i]);
-            let Some((end, view)) = self
-                .program
-                .independent_presentation_prefix(lines, self.view)
-            else {
-                self.probe = len.saturating_mul(2).min(self.workspace);
-                return Ok("");
-            };
-            (end, end, end, view)
+        let catalog;
+        let view = match &self.references {
+            References::Known(labels) if labels.is_empty() => {
+                self.view.without_reference_definitions()
+            }
+            References::Known(labels) => {
+                catalog = ReferenceCatalog::from_label_definitions(labels);
+                self.view.with_reference_catalog(&catalog)
+            }
+            _ => self.view,
         };
-        let window = &source[..end];
-        let diagnostics = SearchDiagnostics::with_verification_starts(self.at..frontier);
-        let mut next = frontier;
-        let consumes = raw && self.program.consumes_raw_span();
-        let (_, status) = self.program.visit_source_matches(
-            window,
-            view.with_raw_match_start(self.at),
-            &diagnostics,
-            self.details,
-            |hit| {
-                let span = &hit.routed.matched.span;
-                if span.start >= frontier {
-                    return false;
+        let replay = matches!(self.references, References::Known(_));
+        loop {
+            let (prefix, source) = self.source.split_at(self.discard);
+            let len = source.len();
+            let lines = if raw || eof {
+                source
+            } else {
+                source.rfind('\n').map_or("", |i| &source[..=i])
+            };
+            let block = if replay && !lines.is_empty() {
+                self.presentation.prefix(lines, view, true, !eof)
+            } else {
+                None
+            };
+            let (discard, frontier, end, view) = if let Some((end, block_view)) = block {
+                if block_view.is_none() && !self.auto {
+                    self.offset += end as u64;
+                    self.discard += end;
+                    self.probe = 0;
+                    if end == 0 || end == len {
+                        break;
+                    }
+                    continue;
                 }
-                if consumes {
-                    next = next.max(span.end);
-                }
-                if !emit(self.offset, window, hit) {
-                    self.progress.enumeration = SearchEnumeration::Stopped;
-                    return false;
-                }
-                if let Some(remaining) = &mut self.remaining {
-                    *remaining -= 1;
-                    if *remaining == 0 {
-                        self.progress.enumeration = SearchEnumeration::Limited;
+                (
+                    end,
+                    end,
+                    end,
+                    block_view.unwrap_or_else(|| crate::InputScope::Raw.for_extension("")),
+                )
+            } else if eof {
+                (len, len, len, view)
+            } else if raw {
+                let Some((discard, frontier, end)) = self.program.raw_window(source, self.at)
+                else {
+                    // A wrapped ending can settle as soon as the next word arrives.
+                    self.probe = if self.program.uses_wrapped_context() && source.contains('\n') {
+                        0
+                    } else {
+                        len.saturating_mul(2).min(self.workspace)
+                    };
+                    break;
+                };
+                (discard, frontier, end, self.view)
+            } else {
+                let Some((end, view)) = self
+                    .program
+                    .independent_presentation_prefix(lines, view)
+                    .or_else(|| {
+                        if !replay || self.auto {
+                            return None;
+                        }
+                        let (start, _) = reference_root_block(lines, PARSER_SPACE)?;
+                        Some((lines[..start].rfind('\n')? + 1, view))
+                    })
+                else {
+                    self.probe = len.saturating_mul(2).min(self.workspace);
+                    break;
+                };
+                (end, end, end, view)
+            };
+            let window = &source[..end];
+            let diagnostics = SearchDiagnostics::with_verification_starts(self.at..frontier);
+            let mut next = frontier;
+            let consumes = raw && self.program.consumes_raw_span();
+            let (_, status) = self.program.visit_source_matches(
+                window,
+                view.with_raw_match_start(self.at),
+                &diagnostics,
+                self.details,
+                |hit| {
+                    let span = &hit.routed.matched.span;
+                    if span.start >= frontier {
                         return false;
                     }
-                }
-                true
-            },
-        );
-        self.progress.observe_verification(status, &diagnostics);
-        self.closed |= self.progress.enumeration != SearchEnumeration::Complete;
-        self.at = next - discard;
-        self.discard = discard;
-        self.offset += discard as u64;
-        self.probe = 0;
-        Ok(&source[..discard])
+                    if consumes {
+                        next = next.max(span.end);
+                    }
+                    if !emit(self.offset, prefix, window, hit) {
+                        self.progress.enumeration = SearchEnumeration::Stopped;
+                        return false;
+                    }
+                    if let Some(remaining) = &mut self.remaining {
+                        *remaining -= 1;
+                        if *remaining == 0 {
+                            self.progress.enumeration = SearchEnumeration::Limited;
+                            return false;
+                        }
+                    }
+                    true
+                },
+            );
+            self.progress.observe_verification(status, &diagnostics);
+            self.closed |= self.progress.enumeration != SearchEnumeration::Complete;
+            self.at = next - discard;
+            self.discard += discard;
+            self.offset += discard as u64;
+            self.probe = 0;
+            if !replay
+                || discard == 0
+                || discard == len
+                || self.progress.enumeration != SearchEnumeration::Complete
+            {
+                break;
+            }
+        }
+        Ok(&self.source[..self.discard])
     }
 }
 

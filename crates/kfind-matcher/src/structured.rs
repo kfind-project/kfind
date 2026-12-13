@@ -14,6 +14,9 @@ mod policy;
 mod program;
 mod progress;
 mod projection;
+mod replay;
+#[doc(hidden)]
+pub use replay::{ReferenceScan, RootPresentation};
 mod scope;
 mod sentence;
 
