@@ -17,12 +17,16 @@ const makeText = (line) =>
 const corpus = {
   plain: makeText("🙂 길을 걸었다.\r\n"),
   markdown: makeText("🙂 길을 **걸었다**.\n\n"),
+  comments: makeText("// 길을 **걸었다**.\n\n"),
   sparse: makeText("🙂 입력을 읽었다.\n") + "길을 걸었다.\n",
   absent: makeText("🙂 입력을 읽었다.\n"),
   small: "길을 걸었다.\n",
 };
+function inputPath(kind) {
+  return join(root, kind === "comments" ? "comments.js" : kind + ".md");
+}
 for (const [kind, text] of Object.entries(corpus)) {
-  writeFileSync(join(root, kind + ".md"), text);
+  writeFileSync(inputPath(kind), text);
 }
 writeFileSync(
   join(root, "utf16.md"),
@@ -30,6 +34,17 @@ writeFileSync(
 );
 
 const workouts = [
+  {
+    name: "comments-json",
+    type: "comments",
+    options: ["--comments", "--json"],
+  },
+  {
+    name: "mixed-json",
+    type: "plain",
+    options: ["--raw", "--json", "--precise", "--fuzzy"],
+    query: "(n:길 | n:산) v:걷다",
+  },
   { name: "dense-raw-file", type: "plain", options: ["--raw", "--json"] },
   { name: "dense-auto-file", type: "markdown", options: ["--json"] },
   {
@@ -84,7 +99,7 @@ const workouts = [
 ];
 
 async function probe(cli, workout) {
-  const file = join(root, workout.type + ".md");
+  const file = inputPath(workout.type);
   const args = [
     ...workout.options,
     workout.query ?? "v:걷다",
@@ -125,6 +140,7 @@ async function probe(cli, workout) {
   }
   const [code, signal] = await once(child, "close");
   assert.equal(signal, null, stderr);
+  if (workout.type === "comments") assert.ok(bytes > 0, stderr);
   const rss = /^(\s*\d+)\s+maximum resident set size$/m.exec(stderr);
   assert.ok(rss, stderr);
   const user = /^user\s+([\d.]+)/m.exec(stderr);

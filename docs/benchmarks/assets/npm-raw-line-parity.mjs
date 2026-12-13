@@ -16,12 +16,12 @@ const positions = {
   pronoun: "pro",
   determiner: "det",
   numeral: "num",
+  interjection: "intj",
   bound_noun: "n",
 };
 const options = { scope: "raw", details: true };
 let tested = 0;
 let mismatch = 0;
-let skipped = 0;
 
 function spans(result, offset) {
   return result.matches.map(({ start, end, atoms }) => [
@@ -44,26 +44,18 @@ try {
     const columns = header.split("\t");
     for (const record of records) {
       const fields = record.split("\t");
-      const pos = positions[fields[columns.indexOf("pos")]];
+      const kind = fields[columns.indexOf("pos")];
+      const pos = positions[kind];
       const lemma = fields[columns.indexOf("query")];
       const text = fields[columns.indexOf("text")];
-      if (!pos || !lemma || !text) {
-        skipped += 1;
-        continue;
-      }
-      const query = `${pos}:${lemma}`;
+      if ((!pos && kind !== "literal") || !lemma || !text)
+        throw new Error(`Invalid fixture in ${file}: ${record}`);
+      // Literal fixture rows contain the complete query, including POS tags.
+      const query = kind === "literal" ? lemma : `${pos}:${lemma}`;
       if (!matchers.has(query)) {
-        try {
-          matchers.set(query, await engine.compile(query));
-        } catch {
-          matchers.set(query, undefined);
-        }
+        matchers.set(query, await engine.compile(query));
       }
       const matcher = matchers.get(query);
-      if (!matcher) {
-        skipped += 1;
-        continue;
-      }
       for (const { index } of text.matchAll(/ /gu)) {
         const head = `${text.slice(0, index)}\n`;
         const tail = text.slice(index + 1);
@@ -98,9 +90,7 @@ try {
       }
     }
   }
-  console.log(
-    JSON.stringify({ tested, mismatch, skipped, queries: matchers.size }),
-  );
+  console.log(JSON.stringify({ tested, mismatch, queries: matchers.size }));
 } finally {
   for (const matcher of matchers.values()) matcher?.free();
   engine.free();
