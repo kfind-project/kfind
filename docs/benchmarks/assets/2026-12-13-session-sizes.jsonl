@@ -1,0 +1,14 @@
+{"inputBytes":16777216,"encoding":"utf-16le","hash":"9d3dbd3597a8317f034f018f5ea227dadc033dc6d051c1ee40bf88fd957ea673","node":"v26.15.0","arch":"arm64"}
+{"transport":"stdin","label":"candidate","run":1,"status":0,"firstMs":327.47620800000004,"ms":597.476625,"rss":262258688,"diagnostic":"","stdout":"3b63991f4adf21adc991bc20633160552ecfa9a7764728a17e165f957a1bf6ac"}
+{"transport":"stdin","label":"baseline","run":1,"status":0,"firstMs":371.6695000000001,"ms":638.8514170000001,"rss":335429632,"diagnostic":"","stdout":"3b63991f4adf21adc991bc20633160552ecfa9a7764728a17e165f957a1bf6ac"}
+{"inputBytes":268435456,"encoding":"utf-16le","hash":"6aa4e80d707d6c3321ace9dc8140935e4c086573177d37b39534552e01e324cc","node":"v26.15.0","arch":"arm64"}
+{"transport":"stdin","label":"candidate","run":1,"status":0,"firstMs":324.93683300000004,"ms":1740.0418750000001,"rss":319389696,"diagnostic":"","stdout":"0a1aa21bf8ec8a84a04c9d344700920dc703071af8b3ed3c2aec8f68172aa3c3"}
+{"transport":"stdin","label":"baseline","run":1,"status":0,"firstMs":733.106333,"ms":2597.993625,"rss":1402568704,"diagnostic":"","stdout":"0a1aa21bf8ec8a84a04c9d344700920dc703071af8b3ed3c2aec8f68172aa3c3"}
+{"inputBytes":1073741824,"encoding":"utf-16le","hash":"431605207d7da63c550910d68f2efe7e3beb37c42524fc14797b069ca39a520c","node":"v26.15.0","arch":"arm64"}
+{"transport":"file","label":"candidate","run":1,"status":0,"firstMs":340.222084,"ms":6070.7898749999995,"rss":303464448,"diagnostic":"","stdout":"39d6aec65c44626b2b06c540617fa7e6afc86a4132b198e057d9c87e404a4da6"}
+{"transport":"file","label":"baseline","run":1,"status":2,"firstMs":null,"ms":1060.6767919999993,"rss":2374975488,"diagnostic":"kfind: <temporary>/input.txt: Invalid string length","stdout":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"transport":"stdin","label":"candidate","run":1,"status":0,"firstMs":315.86025000000063,"ms":5756.453624999999,"rss":323780608,"diagnostic":"","stdout":"826ed6960615d36b24044122df0841d485528ef08b4c9282fce8a41fabf3e69c"}
+{"transport":"stdin","label":"baseline","run":1,"status":2,"firstMs":null,"ms":1237.8537499999984,"rss":1522384896,"diagnostic":"kfind: <stdin>: Invalid string length","stdout":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"inputBytes":2147483648,"encoding":"utf-16le","hash":"6cc61a436023ef188d862e7240163ba89d0e9d899a384a3b5e2311502ac93bc8","node":"v26.15.0","arch":"arm64"}
+{"transport":"stdin","label":"candidate","run":1,"status":0,"firstMs":316.171417,"ms":11559.305499999999,"rss":369950720,"diagnostic":"","stdout":"7c1168e27df40980b44491d5d3b62198683828f7104d12e7d90684fda59c8758"}
+{"transport":"stdin","label":"baseline","run":1,"status":2,"firstMs":null,"ms":2443.4047919999994,"rss":2753265664,"diagnostic":"kfind: <stdin>: Invalid string length","stdout":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
