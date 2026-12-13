@@ -375,12 +375,15 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   keyboard focus를 옮기지 않는다. 입력 text가 바뀌면 새 검색 결과를 표시할 때 Match 목록의
   scroll을 처음으로 되돌린다.
 - Playground 입력은 browser 밖으로 보내지 않는다. 기본 및 고급 검색은 공통 검색 API로
-  실행한다. Full POS와 보강 용언을 배포 자원으로 제공하며, 35.4 MiB의 형태 구성 요소 판정
+  실행한다. Full POS와 보강 용언을 배포 자원으로 제공하며, 약 36 MiB의 형태 구성 요소 판정
   리소스는 필요한 프로파일에서 적재한다. 이 compact index는 `smart` 경계 판정에서 원문 token
   내부의 같은 품사 component span과 인접 token 구조만 확인하며, full POS 사전처럼 문장 전체를
   분석하거나 검색어를 확장하지 않는다. 기본 검색의 질의 계획에서 성분이 필요하거나 사용자가
   켰을 때, 또는 고급 검색을 실행할 때 같은 origin의 Pages Function에서 리소스를 받아
-  WASM 엔진에 적재한다. 검증된 응답은 browser
+  WASM 엔진에 적재한다. 현재 사이트의 Pages Function은 Brotli를 허용하는 요청에
+  미리 압축한 성분 자료를 스트리밍하고 그 밖의 요청에는 원본을 보낸다.
+  응답은 `Vary: Accept-Encoding`으로 구분한다. 브라우저가 압축을 푼 바이트를
+  엔진에서 검증한다. 검증된 응답은 browser
   Cache Storage에 보관하고 호환되는 resource revision으로 playground에 다시 들어오면 network 요청
   없이 자동으로 복원해 사용을 켠다. Cache key는 생성한 component artifact의 고정 SHA-256을
   사용한다. Resource byte가 같으면 release tag, Git commit과 working tree 상태가 달라도 key를
@@ -414,7 +417,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - 기존 `kfind` Pages project는 direct upload 방식을 유지한다. GitHub Actions는 pull request에서
   site format, lint, type check와 build를 검증한다. Format과 lint는 각각 `Site format`,
   `Site lint` 독립 status check이며 `main` branch protection의 required check다. `main` push에서는
-  component resource를 생성해 R2에 먼저 upload한 뒤 production site를 배포한다. 배포 인증은
+  component resource 원본과 압축 해제 후 원본 일치를 확인한 Brotli 파일을 R2에
+  먼저 upload한 뒤 production site를 배포한다. 배포 인증은
   repository의 `CLOUDFLARE_ACCOUNT_ID`와 `CLOUDFLARE_API_TOKEN` secret을 사용한다. Production
   branch는 `main`, Pages project 이름은 `kfind`로 고정한다.
 
