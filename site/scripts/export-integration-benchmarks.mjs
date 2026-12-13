@@ -9,8 +9,8 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
 }
 const check = args.includes('--check');
 const root = new URL('../../docs/benchmarks/', import.meta.url);
-const asset = 'assets/2026-12-05-p2-m1/';
-const qualityAsset = 'assets/2026-12-11-p2-integration/';
+const asset = 'assets/2026-12-13-release-21/';
+const qualityAsset = asset;
 const source = (path) => new URL(path, root);
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const [report, labels, natural100, natural1024] = await Promise.all([
@@ -177,8 +177,8 @@ const naturalChart = graph(
   'Korean Wikipedia Raw count throughput',
   'MiB/s',
   [
-    { name: 'f9176857', color: '#687691' },
-    { name: '8df91f27', color: '#24776d' },
+    { name: 'v2.0.0', color: '#687691' },
+    { name: '1448ec90', color: '#24776d' },
   ],
   [
     ...throughput(natural100, '100 MiB', 100),

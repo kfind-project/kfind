@@ -1,10 +1,10 @@
-import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-05-p2-m1/integrated-regression/natural-scale.svg';
+import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-13-release-21/integrated-regression/natural-scale.svg';
 
 <Eyebrow>Benchmarks · performance</Eyebrow>
 
 # Performance measurements
 
-One-shot CLI runs measure from process startup through output. Prepared matcher runs reuse a compiled query. The [evaluation report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md) contains observations and reproduction commands.
+One-shot CLI runs measure from process startup through output. Prepared matcher runs reuse a compiled query. The [evaluation report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md) contains observations and reproduction commands.
 
 ## Workloads [#workloads]
 
@@ -30,7 +30,7 @@ The Windows Native measurements use the same decoded text in UTF-8, CP949, and U
 
 ### Large natural inputs [#natural-input]
 
-The Apple M1 runs measured Raw counts on 100 MiB and 1 GiB of Korean Wikipedia text, with one warm-up followed by five alternating measurements. [Source checksums and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#자연-원문의-표현-경계)
+The Apple M1 Max runs measured Raw counts on 100 MiB and 1 GiB of Korean Wikipedia text, with one warm-up followed by five alternating measurements. [Source checksums and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md#자연-원문의-표현-경계)
 
 A single-threaded native release build searched 1 GiB of continuous Wikimedia text for `걷다` on an Apple M1 Max. After one warm-up, five alternating runs gave [median count times](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-structured-large.md) of 2.41 s for Raw, 12.62 s for Auto and 12.03 s for Text. Separate [detailed JSON measurements in Auto](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-search-stability.md) gave medians of 2.27 s to first output and 12.69 s overall.
 
@@ -47,7 +47,7 @@ A Raw Precise phrase query selected 259 candidates from 10,000 Kubernetes text r
 
 ## Distribution size and statistics [#statistics]
 
-Distribution assets include WASM, Full POS, components, enriched predicates, and frames. The [artifact size report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#배포-산출물-크기) records original and compressed sizes in bytes.
+Distribution assets include WASM, Full POS, components, enriched predicates, and frames. The [artifact size report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md#배포-산출물-크기) records original and compressed sizes in bytes.
 
 ## Regression evaluation [#regression]
 

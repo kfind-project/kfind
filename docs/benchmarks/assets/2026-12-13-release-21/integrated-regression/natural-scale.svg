@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 295" role="img"><title>Korean Wikipedia Raw count throughput</title>
+<desc>Source SHA-256 5499e4dc960c91688e5ade48919c0f4bb2332bf8f8da2966edf99491669fe2b0, a79707edba994fe66e57e33b58b5181faa8b1e8d6a579aa9b575a508ec8fbec6. Values in MiB/s.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#172842">
+<text x="15" y="31" font-size="19">Korean Wikipedia Raw count throughput (MiB/s)</text>
+<rect x="187" y="47" width="12" height="12" fill="#687691"/><text x="206" y="58" font-size="14">v2.0.0</text>
+<rect x="367" y="47" width="12" height="12" fill="#24776d"/><text x="386" y="58" font-size="14">1448ec90</text>
+<text x="15" y="97" font-size="14">100 MiB · Literal</text>
+<rect x="187" y="75" width="430" height="14" fill="#687691"/><text x="624" y="87" font-size="12">1938</text>
+<rect x="187" y="93" width="433" height="14" fill="#24776d"/><text x="627" y="105" font-size="12">1953</text>
+<text x="15" y="146" font-size="14">100 MiB · Smart</text>
+<rect x="187" y="124" width="77" height="14" fill="#687691"/><text x="271" y="136" font-size="12">349</text>
+<rect x="187" y="142" width="80" height="14" fill="#24776d"/><text x="274" y="154" font-size="12">361</text>
+<text x="15" y="195" font-size="14">1 GiB · Literal</text>
+<rect x="187" y="173" width="538" height="14" fill="#687691"/><text x="732" y="185" font-size="12">2427</text>
+<rect x="187" y="191" width="543" height="14" fill="#24776d"/><text x="737" y="203" font-size="12">2449</text>
+<text x="15" y="244" font-size="14">1 GiB · Smart</text>
+<rect x="187" y="222" width="92" height="14" fill="#687691"/><text x="286" y="234" font-size="12">413</text>
+<rect x="187" y="240" width="95" height="14" fill="#24776d"/><text x="289" y="252" font-size="12">430</text>
+</g>
+</svg>
