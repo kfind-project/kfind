@@ -5,8 +5,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
-use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
+use crossbeam_channel::{Receiver, bounded};
+mod runs;
 use ignore::{DirEntry, Error as IgnoreError, WalkParallel, WalkState};
+use runs::Sources;
 
 use super::handoff::{FileChannels, FileSender};
 use super::memory::WorkAllocation;
@@ -16,6 +18,7 @@ use super::{
     SearchSummary, panic_message, send_stdin, send_worker_event,
 };
 
+#[derive(Debug, PartialEq, Eq)]
 enum OrderedSource {
     File(PathBuf),
     Stdin,
@@ -68,7 +71,8 @@ where
         allocation,
         cancelled,
     } = execution;
-    let sources = collect_sources(walker, search_stdin);
+    let sources = collect_sources(walker, search_stdin)
+        .map_err(|error| SearchRunError::Input(error.into()))?;
     let mut stdin = Some(stdin);
     let capacity = execution_options.channel_capacity.max(1);
     let streams = FileChannels::new(capacity, allocation);
@@ -96,10 +100,18 @@ where
         }
         drop(job_receiver);
 
+        let mut read_error = None;
         for source in sources {
             if cancelled.load(Ordering::Acquire) {
                 break;
             }
+            let source = match source {
+                Ok(source) => source,
+                Err(error) => {
+                    read_error = Some(error);
+                    break;
+                }
+            };
             match source {
                 OrderedSource::File(path) => {
                     let (stream_sender, stream_receiver) = streams.file();
@@ -156,58 +168,65 @@ where
         }
         drop(sender);
 
-        writer
+        let summary = writer
             .join()
-            .map_err(|payload| SearchRunError::WriterPanic(panic_message(payload)))?
+            .map_err(|payload| SearchRunError::WriterPanic(panic_message(payload)))??;
+        if let Some(error) = read_error {
+            return Err(SearchRunError::Input(error.into()));
+        }
+        Ok(summary)
     })
 }
 
-fn collect_sources(walker: Option<WalkParallel>, search_stdin: bool) -> Vec<OrderedSource> {
-    let (sender, receiver) = unbounded();
+fn collect_sources(
+    walker: Option<WalkParallel>,
+    search_stdin: bool,
+) -> io::Result<Box<dyn Iterator<Item = io::Result<OrderedSource>>>> {
+    let mut sources = Sources::default();
     if let Some(walker) = walker {
-        let traversal_sender = sender.clone();
+        let pending = std::sync::Mutex::new(Ok(sources));
         let traversal = panic::catch_unwind(AssertUnwindSafe(|| {
             walker.run(|| {
-                let sender = traversal_sender.clone();
-                Box::new(move |entry| {
-                    collect_entry(entry, &sender);
+                Box::new(|entry| {
+                    let mut pending = pending.lock().expect("ordered source collection");
+                    let Ok(sources) = pending.as_mut() else {
+                        return WalkState::Quit;
+                    };
+                    if let Err(error) = collect_entry(entry, sources) {
+                        *pending = Err(error);
+                        return WalkState::Quit;
+                    }
                     WalkState::Continue
                 })
             });
         }));
+        sources = pending
+            .into_inner()
+            .map_err(|_| io::Error::other("ordered source collection panicked"))??;
         if let Err(payload) = traversal {
-            let _ = sender.send(OrderedSource::Issue(SearchIssue::worker_panic(
+            sources.push(OrderedSource::Issue(SearchIssue::worker_panic(
                 None, payload,
-            )));
+            )))?;
         }
     }
     if search_stdin {
-        let _ = sender.send(OrderedSource::Stdin);
+        sources.push(OrderedSource::Stdin)?;
     }
-    drop(sender);
-
-    let mut sources = receiver.into_iter().collect::<Vec<_>>();
-    sources.sort_by(|left, right| left.path().cmp(&right.path()));
-    sources
+    sources.finish()
 }
 
-fn collect_entry(entry: Result<DirEntry, IgnoreError>, sender: &Sender<OrderedSource>) {
+fn collect_entry(entry: Result<DirEntry, IgnoreError>, sources: &mut Sources) -> io::Result<()> {
     let entry = match entry {
         Ok(entry) => entry,
-        Err(error) => {
-            let _ = sender.send(OrderedSource::Issue(SearchIssue::walk(&error)));
-            return;
-        }
+        Err(error) => return sources.push(OrderedSource::Issue(SearchIssue::walk(&error))),
     };
     if let Some(error) = entry.error() {
-        let _ = sender.send(OrderedSource::Issue(SearchIssue::walk(error)));
+        sources.push(OrderedSource::Issue(SearchIssue::walk(error)))?;
     }
-    if entry
-        .file_type()
-        .is_some_and(|file_type| file_type.is_file())
-    {
-        let _ = sender.send(OrderedSource::File(entry.into_path()));
+    if entry.file_type().is_some_and(|kind| kind.is_file()) {
+        sources.push(OrderedSource::File(entry.into_path()))?;
     }
+    Ok(())
 }
 
 fn run_worker(
