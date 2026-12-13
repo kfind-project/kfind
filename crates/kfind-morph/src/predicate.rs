@@ -949,16 +949,21 @@ fn compile_rieul_eu_endings(
     for (base, suffix, rule_id) in [
         (stem, "면서", "ending.simultaneous-myeonseo"),
         (&dropped, "나", "ending.connective-na"),
-        (&dropped, "니만큼", "ending.causal-nimankeum"),
-        (&dropped, "니만치", "ending.causal-nimankeum"),
-        (&dropped, "나마", "ending.concessive-nama"),
+    ]
+    .into_iter()
+    .chain(
+        continuation::causal::BASE
+            .iter()
+            .map(|ending| (dropped.as_str(), ending.surface, continuation::causal::RULE)),
+    )
+    .chain([
+        (dropped.as_str(), "나마", "ending.concessive-nama"),
         (&dropped, "나요", "ending.interrogative-na"),
         (&dropped, "나이다", "ending.archaic-naida"),
         (&dropped, "나이까", "ending.archaic-naida"),
         (&dropped, "와", "ending.humble-wa"),
         (&dropped, "사", "ending.archaic-honorific-sa"),
-    ]
-    .into_iter()
+    ])
     .chain(
         entry
             .pos
@@ -1000,6 +1005,7 @@ fn compile_rieul_eu_endings(
         for ending in [continuation::NEUNI, continuation::NEUNIMAN]
             .into_iter()
             .chain(continuation::NEURAGO_ENDINGS.iter().copied())
+            .chain(continuation::causal::ACTION.iter().copied())
         {
             push_branch(
                 branches,
