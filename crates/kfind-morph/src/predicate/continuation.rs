@@ -1337,7 +1337,7 @@ fn starts_prospective(following: &str, prefix: &str) -> bool {
 }
 
 macro_rules! question {
-    ($surface:literal, $rule:literal $(, $prior:literal)*) => {
+    ($surface:expr, $rule:literal $(, $prior:literal)*) => {
         &[
             suffix($surface, &[$($prior,)* $rule]),
             suffix(concat!($surface, "고"), &[$($prior,)* $rule, "ending.quotative-go"]),
@@ -1361,10 +1361,43 @@ macro_rules! background {
     };
 }
 
-const NYA: &[Suffix] = question!("냐", "ending.interrogative-nya");
-const NEUNYA: &[Suffix] = question!("느냐", "ending.interrogative-neunya");
-const SI_NYA: &[Suffix] = question!("시냐", "ending.interrogative-nya", "ending.honorific");
-const SI_NEUNYA: &[Suffix] = question!("시느냐", "ending.interrogative-neunya", "ending.honorific");
+// The bare question is also the anchor for generated branches.
+macro_rules! questions {
+    ($prefix:literal $(, $prior:literal)*) => {
+        [
+            question!(concat!($prefix, "냐"), "ending.interrogative-nya" $(, $prior)*),
+            question!(concat!($prefix, "느냐"), "ending.interrogative-neunya" $(, $prior)*),
+        ]
+    };
+}
+
+const PLAIN: [&[Suffix]; 2] = questions!("");
+const HONORIFIC: [&[Suffix]; 2] = questions!("시", "ending.honorific");
+const HONORIFIC_PAST: [&[Suffix]; 2] = questions!("셨", "ending.honorific", "ending.past");
+const HONORIFIC_FUTURE: [&[Suffix]; 2] = questions!("시겠", "ending.honorific", "ending.future");
+
+pub(super) const NYA: &Suffix = &PLAIN[0][0];
+pub(super) const NEUNYA: &Suffix = &PLAIN[1][0];
+
+pub(super) fn honorific_questions() -> impl Iterator<Item = &'static Suffix> {
+    HONORIFIC.into_iter().map(|forms| &forms[0])
+}
+
+fn question_endings(state: ContinuationState, following: &str) -> Option<&'static [Suffix]> {
+    let families = match state {
+        ContinuationState::StemEnding => &PLAIN[..1],
+        ContinuationState::Past | ContinuationState::Future => &PLAIN[..],
+        ContinuationState::Eu if following.starts_with("시겠") => &HONORIFIC_FUTURE[..],
+        ContinuationState::Eu if following.starts_with('시') => &HONORIFIC[..],
+        ContinuationState::Eu if following.starts_with('셨') => &HONORIFIC_PAST[..],
+        _ => return None,
+    };
+    families
+        .iter()
+        .copied()
+        .find(|forms| following.starts_with(forms[0].surface))
+}
+
 const DEONDE: &[Suffix] = background!("던데", "ending.connective-deonde");
 const NEUNDE: &[Suffix] = background!("는데", "ending.connective-neunde");
 const SINDE: &[Suffix] = background!("신데", "ending.connective-neunde", "ending.honorific");
@@ -1387,30 +1420,6 @@ const NEUNDEPSYO: Suffix = suffix("는뎁쇼", &["ending.formal-depsyo"]);
 const SINDEPSYO: Suffix = suffix("신뎁쇼", &["ending.honorific", "ending.formal-depsyo"]);
 pub(super) const SINEUNDEPSYO: Suffix =
     suffix("시는뎁쇼", &["ending.honorific", "ending.formal-depsyo"]);
-const SYEOT_NYA: &[Suffix] = question!(
-    "셨냐",
-    "ending.interrogative-nya",
-    "ending.honorific",
-    "ending.past"
-);
-const SYEOT_NEUNYA: &[Suffix] = question!(
-    "셨느냐",
-    "ending.interrogative-neunya",
-    "ending.honorific",
-    "ending.past"
-);
-const SIGET_NYA: &[Suffix] = question!(
-    "시겠냐",
-    "ending.interrogative-nya",
-    "ending.honorific",
-    "ending.future"
-);
-const SIGET_NEUNYA: &[Suffix] = question!(
-    "시겠느냐",
-    "ending.interrogative-neunya",
-    "ending.honorific",
-    "ending.future"
-);
 
 const INTERROGATIVE: &[Suffix] = &[
     suffix("의", &["particle.genitive"]),
@@ -3400,14 +3409,7 @@ fn verify_simple_continuation(
         ContinuationState::Eu if nieun_tail(following, "시는") => SINEUN_EXTENSIONS,
         ContinuationState::Eu if nieun_tail(following, "셨는") => SYEOTNEUN_EXTENSIONS,
         ContinuationState::Eu if nieun_tail(following, "시겠는") => SIGETNEUN_EXTENSIONS,
-        ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
-            if following.starts_with('냐') =>
-        {
-            NYA
-        }
-        ContinuationState::Past | ContinuationState::Future if following.starts_with("느냐") => {
-            NEUNYA
-        }
+        _ if let Some(forms) = question_endings(state, following) => forms,
         ContinuationState::StemEnding | ContinuationState::Past
             if following.starts_with("던데") =>
         {
@@ -3463,13 +3465,7 @@ fn verify_simple_continuation(
         ContinuationState::Past | ContinuationState::Future if following.starts_with("는데") => {
             NEUNDE
         }
-        ContinuationState::Eu if following.starts_with("시냐") => SI_NYA,
         ContinuationState::Eu if following.starts_with("시로") => HONORIFIC_RO_ENDINGS,
-        ContinuationState::Eu if following.starts_with("시느냐") => SI_NEUNYA,
-        ContinuationState::Eu if following.starts_with("셨냐") => SYEOT_NYA,
-        ContinuationState::Eu if following.starts_with("셨느냐") => SYEOT_NEUNYA,
-        ContinuationState::Eu if following.starts_with("시겠냐") => SIGET_NYA,
-        ContinuationState::Eu if following.starts_with("시겠느냐") => SIGET_NEUNYA,
         ContinuationState::Eu if following.starts_with("신데") => SINDE,
         ContinuationState::Eu if following.starts_with("시는데") => SINEUNDE,
         ContinuationState::Eu if following.starts_with("셨는데") => SYEOTNEUNDE,
