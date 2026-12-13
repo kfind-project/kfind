@@ -1,25 +1,25 @@
 use std::collections::HashSet;
 use std::env;
-use std::fs::{self, OpenOptions};
-use std::io::{self, Read, Write};
+use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dialoguer::MultiSelect;
 
 use crate::output::write_safe_text;
 use crate::{AgentArg, Args, Language};
 
+mod destination;
 mod error;
 mod hook_config;
 mod uninstall;
 
+use destination::Destination;
 pub use error::InitError;
 pub use uninstall::run_uninstall_with_io;
 pub(crate) const SKILL_CONTENT: &str = include_str!("../../../skills/kfind/SKILL.md");
 const MANAGED_MARKER: &str = "<!-- managed by kfind init -->";
 const MAX_STDIN_BYTES: u64 = 4 * 1024;
-static NEXT_TEMP_FILE: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone, Debug)]
 enum SkillSource {
@@ -103,16 +103,26 @@ where
     let mut hook_installations = Vec::new();
     for agent in agents.iter().copied().filter(|agent| agent.installs_file()) {
         let path = agent.skill_path(root);
-        let action = inspect_destination(&path, &source)?;
-        installations.push((agent, path, action));
+        let original = inspect_skill(&path)?;
+        let action = match &original {
+            Destination::Missing => InstallAction::Install,
+            Destination::Link(target) if source.matches_link(target) => InstallAction::Unchanged,
+            Destination::File(contents, _)
+                if matches!(source, SkillSource::Embedded) && contents == SKILL_CONTENT =>
+            {
+                InstallAction::Unchanged
+            }
+            _ => InstallAction::Update,
+        };
+        installations.push((agent, path, action, original));
         if let Some(installation) = hook_config::prepare_hook_installation(root, agent)? {
             hook_installations.push(installation);
         }
     }
 
-    for (agent, path, action) in &installations {
+    for (agent, path, action, original) in &installations {
         if *action != InstallAction::Unchanged {
-            install_skill(path, &source)?;
+            install_skill(path, &source, original)?;
         }
         write_install_status(stderr, language, *agent, path, *action)?;
     }
@@ -222,50 +232,29 @@ fn deduplicate(agents: &[AgentArg]) -> Vec<AgentArg> {
         .collect()
 }
 
-fn inspect_destination(path: &Path, source: &SkillSource) -> Result<InstallAction, InitError> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(InstallAction::Install),
-        Err(source) => {
-            return Err(InitError::Inspect {
-                path: path.to_path_buf(),
-                source,
-            });
-        }
-    };
-
-    if metadata.file_type().is_symlink() {
-        let target = fs::read_link(path).map_err(|source| InitError::Inspect {
-            path: path.to_path_buf(),
-            source,
-        })?;
-        if source.matches_link(&target) {
-            return Ok(InstallAction::Unchanged);
-        }
-        if is_managed_homebrew_link(&target) {
-            return Ok(InstallAction::Update);
-        }
-        return Err(InitError::UnmanagedDestination(path.to_path_buf()));
-    }
-    if !metadata.is_file() {
-        return Err(InitError::UnmanagedDestination(path.to_path_buf()));
-    }
-
-    let contents = fs::read_to_string(path).map_err(|source| InitError::Inspect {
+fn inspect_skill(path: &Path) -> Result<Destination, InitError> {
+    let original = Destination::read(path).map_err(|source| InitError::Inspect {
         path: path.to_path_buf(),
         source,
     })?;
-    if !contents.contains(MANAGED_MARKER) {
-        return Err(InitError::UnmanagedDestination(path.to_path_buf()));
-    }
-    if matches!(source, SkillSource::Embedded) && contents == SKILL_CONTENT {
-        Ok(InstallAction::Unchanged)
+    let managed = match &original {
+        Destination::Missing => true,
+        Destination::Link(target) => is_managed_homebrew_link(target),
+        Destination::File(contents, _) => contents.contains(MANAGED_MARKER),
+        Destination::Other => false,
+    };
+    if managed {
+        Ok(original)
     } else {
-        Ok(InstallAction::Update)
+        Err(InitError::UnmanagedDestination(path.to_path_buf()))
     }
 }
 
-fn install_skill(path: &Path, source: &SkillSource) -> Result<(), InitError> {
+fn install_skill(
+    path: &Path,
+    source: &SkillSource,
+    original: &Destination,
+) -> Result<(), InitError> {
     let parent = path.parent().ok_or_else(|| InitError::InvalidDestination {
         path: path.to_path_buf(),
     })?;
@@ -273,35 +262,19 @@ fn install_skill(path: &Path, source: &SkillSource) -> Result<(), InitError> {
         path: parent.to_path_buf(),
         source,
     })?;
-    let temporary = temporary_path(parent);
-    let result = match source {
-        SkillSource::Embedded => write_embedded_skill(&temporary),
+    match source {
+        SkillSource::Embedded => original.write(path, SKILL_CONTENT),
         #[cfg(unix)]
-        SkillSource::Homebrew(target) => std::os::unix::fs::symlink(target, &temporary),
-    };
-    result.map_err(|source| InitError::Write {
-        path: temporary.clone(),
-        source,
-    })?;
-    if let Err(source) = fs::rename(&temporary, path) {
-        let _ = fs::remove_file(&temporary);
-        return Err(InitError::Write {
-            path: path.to_path_buf(),
-            source,
-        });
+        SkillSource::Homebrew(target) => tempfile::Builder::new()
+            .make_in(parent, |temporary| {
+                std::os::unix::fs::symlink(target, temporary)
+            })
+            .and_then(|link| original.publish(path, link.into_temp_path())),
     }
-    Ok(())
-}
-
-fn write_embedded_skill(path: &Path) -> io::Result<()> {
-    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
-    file.write_all(SKILL_CONTENT.as_bytes())?;
-    file.sync_all()
-}
-
-fn temporary_path(parent: &Path) -> PathBuf {
-    let sequence = NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed);
-    parent.join(format!(".SKILL.md.kfind-{}-{sequence}", std::process::id()))
+    .map_err(|source| InitError::Write {
+        path: path.to_path_buf(),
+        source,
+    })
 }
 
 fn resolve_skill_source() -> Result<SkillSource, InitError> {

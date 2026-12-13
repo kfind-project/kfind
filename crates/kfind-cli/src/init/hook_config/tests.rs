@@ -2,6 +2,56 @@ use serde_json::json;
 
 use super::*;
 
+#[test]
+fn colliding_config_file_survives() {
+    let root = tempfile::tempdir().unwrap();
+    let installation = prepare_hook_installation(root.path(), AgentArg::Codex)
+        .unwrap()
+        .unwrap();
+    let parent = installation.path.parent().unwrap();
+    fs::create_dir_all(parent).unwrap();
+    let name = installation.path.file_name().unwrap().to_str().unwrap();
+    let collision = parent.join(format!(".{name}.kfind-{}-0", std::process::id()));
+    fs::write(&collision, "mine").unwrap();
+    installation.write().unwrap();
+    assert_eq!(fs::read_to_string(&collision).unwrap(), "mine");
+}
+
+#[test]
+fn concurrent_edit_survives_install_and_removal() {
+    for agent in [AgentArg::Codex, AgentArg::ClaudeCode, AgentArg::Gemini] {
+        let root = tempfile::tempdir().unwrap();
+        let prepare = || {
+            prepare_hook_installation(root.path(), agent)
+                .unwrap()
+                .unwrap()
+        };
+        let initial = prepare();
+        let path = &initial.path;
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "{}").unwrap();
+        assert!(initial.write().is_err());
+        let update = prepare();
+        fs::write(path, r#"{"mine":true}"#).unwrap();
+        assert!(update.write().is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), r#"{"mine":true}"#);
+        for original in ["{}", r#"{"theme":"dark"}"#] {
+            fs::write(path, original).unwrap();
+            prepare().write().unwrap();
+            let removal = prepare_hook_removal(root.path(), agent).unwrap().unwrap();
+            fs::remove_file(path).unwrap();
+            fs::write(path, "replacement").unwrap();
+            assert!(removal.apply().is_err());
+            assert_eq!(fs::read_to_string(path).unwrap(), "replacement");
+        }
+        fs::write(path, "{}").unwrap();
+        let update = prepare();
+        fs::remove_file(path).unwrap();
+        assert!(update.write().is_err());
+        assert!(!path.exists());
+    }
+}
+
 fn contracts(agent: AgentArg) -> AgentHookContracts {
     AgentHookContracts::for_agent(agent).unwrap()
 }
