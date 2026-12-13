@@ -32,6 +32,8 @@ SELECT id, kfind_matches(body, :query) FROM documents;
 UTF-8·타입 오류는 SQL 오류입니다. `kfind_match`는 boolean을 반환하고 관측한 구조
 검증 불완전 상태를 오류로 보고합니다. `kfind_matches`는 JSON 원문 byte offset,
 route, provenance와 `structuralVerificationIncomplete`를 반환합니다.
+일치가 많으면 반환할 JSON 문자열도 커집니다. 문서별 결과 수를 제한할 때는
+`SearchOptions::max_matches_per_document` 또는 `verify_rows`의 상한을 사용합니다.
 
 ## 참조 인덱스 생성 및 검색
 

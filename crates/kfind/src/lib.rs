@@ -389,6 +389,28 @@ impl Matcher {
             .expect("a match vector cannot exceed usize::MAX entries")
     }
 
+    /// Visits the same routed matches in order, retaining only the current match.
+    /// Returns false when the visitor stops enumeration.
+    pub fn visit_routed_matches(
+        &self,
+        input: &[u8],
+        diagnostics: &SearchDiagnostics,
+        mut visit: impl FnMut(RoutedMatch) -> bool,
+    ) -> bool {
+        self.inner
+            .visit_with_provenance(input, diagnostics, false, |matched, route, _| {
+                let query_atom_indices = if self.inner.plan().graph.is_none() {
+                    (0..matched.atoms.len()).collect()
+                } else {
+                    route
+                };
+                visit(RoutedMatch {
+                    matched,
+                    query_atom_indices,
+                })
+            })
+    }
+
     /// Collects up to `max_matches` non-overlapping matches.
     ///
     /// Returns an error if another match exists beyond the limit.

@@ -13,9 +13,9 @@ pub use executor::{
     SearchRunError, SearchSummary, execute_search, execute_search_with_stdin,
 };
 pub use input::{
-    FileMatchEvidence, FileSearchResult, InputEncoding, InputFormatSelection, InputOptions,
-    InputSearchError, InputSearcher, RecordFile, RecordSource, SearchLine, SearchLineKind,
-    SearchRecord, search_path, search_reader,
+    CollectionError, FileMatchEvidence, FileSearchResult, InputEncoding, InputFormatSelection,
+    InputOptions, InputSearchError, InputSearcher, RecordFile, RecordSource, SearchLine,
+    SearchLineKind, SearchRecord, search_path, search_reader,
 };
 pub use kfind_matcher::structured::{InputFormat, InputScope, SearchProgram};
 pub use walker::{WalkConfigError, WalkOptions, build_walker, resolve_search_paths};
