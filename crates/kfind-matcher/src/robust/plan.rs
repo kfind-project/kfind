@@ -38,19 +38,23 @@ pub(super) enum RecoveryBranch {
 }
 
 pub(super) fn irregular_bieup_stem(analysis: &Analysis) -> Option<&str> {
+    if analysis.coarse_pos != CoarsePos::Adjective {
+        return None;
+    }
+    bieup_past(analysis).map(|(stem, _)| stem)
+}
+
+pub(super) fn bieup_past(analysis: &Analysis) -> Option<(&str, char)> {
     let Morphology::Predicate(entry) = &analysis.morphology else {
         return None;
     };
-    if analysis.coarse_pos != CoarsePos::Adjective
-        || !matches!(
-            entry.alternation,
-            LexicalAlternation::BToWo | LexicalAlternation::BToWa
-        )
-    {
-        return None;
-    }
+    let past = match entry.alternation {
+        LexicalAlternation::BToWo => '웠',
+        LexicalAlternation::BToWa => '왔',
+        _ => return None,
+    };
     let stem = entry.lemma.strip_suffix('다')?;
-    (decompose_syllable(stem.chars().next_back()?)?.jongseong == JONG_BIEUP).then_some(stem)
+    (decompose_syllable(stem.chars().next_back()?)?.jongseong == JONG_BIEUP).then_some((stem, past))
 }
 
 impl RecoveryBranch {
@@ -325,7 +329,25 @@ impl RobustPlan {
                 }
             }
             if recall && !limited {
-                for analysis in &atom.analyses {
+                'analyses: for analysis in &atom.analyses {
+                    if let Some((stem, past)) = bieup_past(analysis)
+                        && let Some((at, last)) = stem.char_indices().next_back()
+                        && let Some(vowel) = drop_final(last)
+                    {
+                        let canonical = format!("{}{vowel}{past}", &stem[..at]);
+                        for ending in ['았', '었'] {
+                            if !registry.add_edit(
+                                &canonical,
+                                at..canonical.len(),
+                                &format!("{last}{ending}"),
+                                RecoveryRule::RegularizedBieupPast,
+                            ) {
+                                limited = true;
+                                break 'analyses;
+                            }
+                        }
+                        continue;
+                    }
                     let Morphology::Predicate(entry) = &analysis.morphology else {
                         continue;
                     };
@@ -358,11 +380,8 @@ impl RobustPlan {
                             },
                         ) {
                             limited = true;
-                            break;
+                            break 'analyses;
                         }
-                    }
-                    if limited {
-                        break;
                     }
                 }
             }

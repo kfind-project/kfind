@@ -69,6 +69,7 @@ pub enum RecoveryRule {
     AspiratedPredicateEnding,
     ChangeTwoJamo,
     IrregularBieupEnding,
+    RegularizedBieupPast,
     RieulFormal,
     RieulFormalVowel,
     NameAlternative,
@@ -103,6 +104,7 @@ impl RecoveryRule {
             Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
             Self::ChangeTwoJamo => "hangul-typo.change-two-jamo",
             Self::IrregularBieupEnding => "nonstandard-morphology.irregular-bieup-ending",
+            Self::RegularizedBieupPast => "nonstandard-morphology.regularized-bieup-past",
             Self::RieulFormal => "nonstandard-morphology.rieul-formal",
             Self::RieulFormalVowel => "nonstandard-morphology.rieul-formal-vowel",
             Self::NameAlternative => "alternative.proper-name-particle",
@@ -112,7 +114,10 @@ impl RecoveryRule {
 
     const fn edit_cost(self) -> u8 {
         match self {
-            Self::ChangeTwoJamo | Self::IrregularBieupEnding | Self::RieulFormalVowel => 2,
+            Self::ChangeTwoJamo
+            | Self::IrregularBieupEnding
+            | Self::RieulFormalVowel
+            | Self::RegularizedBieupPast => 2,
             _ => 1,
         }
     }
@@ -787,6 +792,20 @@ impl RobustMatcher {
                         }
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
+                            if edit.rule == RecoveryRule::RegularizedBieupPast {
+                                if anchor.start != 0 || component.is_none() {
+                                    continue;
+                                }
+                                if has_source_competitor() {
+                                    site.record_window(
+                                        RecoveryTraceStage::AttestedSourceCompetition,
+                                        edit.rule,
+                                        &window,
+                                        start..start + edit.observed_bytes,
+                                    );
+                                    continue;
+                                }
+                            }
                             if edit.rule == RecoveryRule::RemoveInternalSpace
                                 && component.is_some_and(|resource| {
                                     let text = window.normalized();
@@ -1279,7 +1298,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
-            (EditTarget::Formal, _) => {
+            (EditTarget::Formal, _) | (_, RecoveryRule::RegularizedBieupPast) => {
                 span == &(0..repair.analysis().len())
                     && analysis_match.atoms.iter().any(|atom| {
                         atom.core == (0..edit.end)
@@ -1289,11 +1308,18 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                                 matches!(
                                     analysis.coarse_pos,
                                     CoarsePos::Verb | CoarsePos::Adjective
-                                ) && analysis
-                                    .lemma
-                                    .strip_suffix('다')
-                                    .and_then(|stem| stem.chars().next_back())
-                                    .is_some_and(kfind_morph::hangul::has_rieul_final)
+                                ) && if rule == RecoveryRule::RegularizedBieupPast {
+                                    plan::bieup_past(analysis).is_some_and(|(stem, past)| {
+                                        repair.source().starts_with(stem)
+                                            && repair.analysis()[edit.clone()].ends_with(past)
+                                    })
+                                } else {
+                                    analysis
+                                        .lemma
+                                        .strip_suffix('다')
+                                        .and_then(|stem| stem.chars().next_back())
+                                        .is_some_and(kfind_morph::hangul::has_rieul_final)
+                                }
                             })
                     })
             }
