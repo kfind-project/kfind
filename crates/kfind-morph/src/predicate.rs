@@ -851,10 +851,15 @@ fn compile_productive(
             push_branch(
                 branches,
                 entry,
-                format!("{question_stem}느냐"),
+                format!("{question_stem}{}", continuation::NEUNYA.surface),
                 present.core_len,
                 ContinuationState::Interrogative,
-                vec![rule("ending.interrogative-neunya")],
+                continuation::NEUNYA
+                    .rules
+                    .iter()
+                    .copied()
+                    .map(rule)
+                    .collect(),
             );
             push_branch(
                 branches,
@@ -935,8 +940,9 @@ fn push_adjective_question(
     entry: &PredicateEntry,
     mut base: DerivedSurface,
 ) {
-    base.surface.push('냐');
-    base.rules.push(rule("ending.interrogative-nya"));
+    let ending = continuation::NYA;
+    base.surface.push_str(ending.surface);
+    base.rules.extend(ending.rules.iter().copied().map(rule));
     push_derived(branches, entry, base, ContinuationState::Interrogative);
 }
 
@@ -1197,17 +1203,14 @@ fn compile_rieul_honorific(
             vec![rule("ending.honorific")],
         );
     }
-    for (suffix, ending) in [
-        ("시냐", "ending.interrogative-nya"),
-        ("시느냐", "ending.interrogative-neunya"),
-    ] {
+    for ending in continuation::honorific_questions() {
         push_branch(
             branches,
             entry,
-            format!("{base}{suffix}"),
+            format!("{base}{}", ending.surface),
             core_len,
             ContinuationState::Interrogative,
-            vec![rule("ending.honorific"), rule(ending)],
+            ending.rules.iter().copied().map(rule).collect(),
         );
     }
     for (surface, rules) in [
@@ -1353,20 +1356,13 @@ fn compile_copula(
             rule("ending.past-adnominal"),
         ],
     );
-    for (surface, ending) in [
-        ("이냐", "ending.interrogative-nya"),
-        ("이시냐", "ending.interrogative-nya"),
-        ("이시느냐", "ending.interrogative-neunya"),
-    ] {
+    for ending in std::iter::once(continuation::NYA).chain(continuation::honorific_questions()) {
         let mut rules = vec![rule("lexical.copula")];
-        if surface.starts_with("이시") {
-            rules.push(rule("ending.honorific"));
-        }
-        rules.push(rule(ending));
+        rules.extend(ending.rules.iter().copied().map(rule));
         push_branch(
             branches,
             entry,
-            surface.to_owned(),
+            format!("이{}", ending.surface),
             stem.len(),
             ContinuationState::Interrogative,
             rules,
