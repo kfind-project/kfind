@@ -437,6 +437,7 @@ struct CommentRegion<'a, 'limits> {
     line_local: bool,
     workspace: Option<(usize, &'limits crate::SearchDiagnostics)>,
     anchors: Option<markdown::ProjectionAnchors>,
+    skip_projection: bool,
     reserved: usize,
     exhausted: bool,
 }
@@ -457,6 +458,9 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
             line_local,
             workspace,
             anchors,
+            // Keep scanning comment boundaries and charging the workspace even
+            // when none of the original scalars can start an anchor.
+            skip_projection: anchors.is_some_and(|required| !required.could_match(source)),
             reserved: 0,
             exhausted: false,
         }
@@ -481,6 +485,9 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
             }
             self.reserved = reserved;
         }
+        if self.skip_projection {
+            return;
+        }
         if self.markdown_enabled && !self.has_markdown {
             let text = self
                 .builder
@@ -504,7 +511,7 @@ impl<'a, 'limits> CommentRegion<'a, 'limits> {
         visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         self.reserved = 0;
-        if std::mem::take(&mut self.exhausted) {
+        if std::mem::take(&mut self.exhausted) || self.skip_projection {
             return ControlFlow::Continue(());
         }
         if std::mem::take(&mut self.has_markdown) {
@@ -971,6 +978,39 @@ mod boundary_tests {
         InputFormat, auto_sections, code_prefix, leading_auto_comment_end, may_have_auto_comment,
     };
     use proptest::prelude::*;
+
+    #[test]
+    fn skipped_comment_projection_keeps_workspace_and_entity_semantics() {
+        use std::ops::ControlFlow;
+        let anchors = super::markdown::ProjectionAnchors::from_anchors(&["걸".as_bytes()]);
+        for (source, budget, limited, expected) in [
+            ("// 일반 문장", usize::MAX, false, false),
+            ("// **일반 문장**", 0, true, false),
+            ("// **걸**었다", usize::MAX, false, true),
+            ("// &#xAC78;었다", usize::MAX, false, true),
+            ("// **&#xAC78;**었다", usize::MAX, false, false),
+        ] {
+            let diagnostics = crate::SearchDiagnostics::default();
+            let mut found = false;
+            let _ = super::visit(
+                source,
+                InputFormat::RustComments,
+                true,
+                false,
+                Some((budget, &diagnostics)),
+                anchors,
+                |region| {
+                    found |= region.text().contains("걸었다");
+                    ControlFlow::<()>::Continue(())
+                },
+            );
+            assert_eq!(
+                (diagnostics.presentation_limited(), found),
+                (limited, expected),
+                "{source}"
+            );
+        }
+    }
 
     proptest! {
         #[test]
