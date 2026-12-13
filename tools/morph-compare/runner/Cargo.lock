@@ -162,6 +162,7 @@ dependencies = [
  "kfind-query",
  "memchr",
  "pulldown-cmark",
+ "unicase",
  "unicode-general-category",
  "unicode-normalization",
 ]
