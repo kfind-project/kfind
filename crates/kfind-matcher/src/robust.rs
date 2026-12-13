@@ -398,7 +398,7 @@ impl RobustMatcher {
     #[doc(hidden)]
     pub fn recovery_anchor_count(&self) -> usize {
         match &self.recovery {
-            RecoveryPlanState::Ready(plan) => plan.branches.len(),
+            RecoveryPlanState::Ready(plan) => plan.branch_ids.len(),
             _ => 0,
         }
     }
@@ -496,7 +496,7 @@ impl RobustMatcher {
                     component,
                 };
                 site.record_anchor(RecoveryTraceStage::Anchor);
-                let branches = &plan.branches[hit.anchor_index];
+                let branches = &plan.branches[plan.branch_ids[hit.anchor_index]];
                 let whole_standard = standard.token_contains(input, &hit.span);
                 if whole_standard
                     && !branches
