@@ -1,4 +1,4 @@
-export function postgresSearch(matcher, fields, bound = 0, options = {}) {
+function postgresSource(fields, options) {
   if (
     !Array.isArray(fields) ||
     fields.some(
@@ -9,6 +9,64 @@ export function postgresSearch(matcher, fields, bound = 0, options = {}) {
   const names = [...fields];
   const source = { ...options, details: true };
   if ("limit" in source) throw new TypeError("use the document page limit");
+  return { names, source };
+}
+
+export async function postgresSearchAsync(
+  matcher,
+  fields,
+  bound = 0,
+  options = {},
+) {
+  const { names, source } = postgresSource(fields, options);
+  const condition = await matcher.postgresPredicate(names, bound, source);
+  return {
+    ...condition,
+    async visitMatchesAsync(rows, limit, emit, flow = {}) {
+      if (!Number.isSafeInteger(limit) || limit < 1)
+        throw new RangeError("invalid document limit");
+      const page = {
+        documents: 0,
+        consumed: 0,
+        verification: new Set(),
+        presentationLimited: false,
+      };
+      const { signal } = flow;
+      signal?.throwIfAborted();
+      for await (const row of rows) {
+        signal?.throwIfAborted();
+        let matched = false;
+        for (const name of names) {
+          const text = row[name];
+          if (text === null) continue;
+          if (typeof text !== "string")
+            throw new TypeError("missing or invalid PostgreSQL text field");
+          const { progress, consumed, stopped } =
+            await matcher.visitMatchesAsync(
+              text,
+              (hit) => emit(row, name, hit),
+              source,
+              flow,
+            );
+          signal?.throwIfAborted();
+          page.verification.add(progress.verification);
+          page.presentationLimited ||= progress.presentationLimited;
+          page.consumed += consumed;
+          if (stopped)
+            return { ...page, reason: "consumer-stop", exhausted: false };
+          matched ||= consumed > 0;
+        }
+        if (matched && ++page.documents === limit)
+          return { ...page, reason: "document-limit", exhausted: false };
+      }
+      signal?.throwIfAborted();
+      return { ...page, reason: "exhausted", exhausted: true };
+    },
+  };
+}
+
+export function postgresSearch(matcher, fields, bound = 0, options = {}) {
+  const { names, source } = postgresSource(fields, options);
   const condition = matcher.postgresPredicate(names, bound, source);
   return {
     ...condition,

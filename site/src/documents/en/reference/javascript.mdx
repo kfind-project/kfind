@@ -144,6 +144,10 @@ Use `visitMatches` to receive one match at a time. Returning false from the sync
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite example](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 
+Use `await postgresSearchAsync(matcher, fields)` with an asynchronous matcher.
+`visitMatchesAsync(rows, limit, emit, flow)` awaits each callback.
+When `reason` is `consumer-stop`, restart with the interrupted document.
+
 ## UTF-16 spans [#spans]
 
 Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An emoji outside the Basic Multilingual Plane takes two code units.

@@ -49,6 +49,10 @@ Worker를 종료합니다. 실행 중인 쓰기 작업에도 같은 신호를 �
 
 ## PostgreSQL
 
+비동기 매처는 `await postgresSearchAsync(matcher, ["body"])`로 후보 조건을 준비합니다.
+`visitMatchesAsync(rows, limit, emit, flow)`에서 비동기 콜백이 끝날 때까지 기다립니다.
+문서 중간에서 중단하면 `reason`이 `consumer-stop`이고 해당 문서부터 다시 읽습니다.
+
 PostgreSQL의 기존 질의에 `postgresSearch(matcher, ["body"], bound, { scope: "raw" })`의
 `sql`과 `parameters`를 결합하면 `page`로 정렬된 행을 검증할 수 있습니다.
 `bound`는 앞에서 바인딩한 값의 개수입니다.

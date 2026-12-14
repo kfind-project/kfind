@@ -10,14 +10,17 @@ export async function connect() {
 }
 
 // Each generator owns one cursor on the caller's transaction and connection.
-export async function* stream(db, sql, params, signal) {
+export async function* stream(db, sql, params, signal, fetchSize = 1024) {
+  if (!Number.isSafeInteger(fetchSize) || fetchSize < 1)
+    throw new RangeError("invalid fetch size");
+  signal?.throwIfAborted();
   await db.query("DECLARE candidates NO SCROLL CURSOR FOR " + sql, params);
   try {
     while (true) {
       signal?.throwIfAborted();
-      const { rows } = await db.query("FETCH 1024 FROM candidates");
+      const { rows } = await db.query(`FETCH ${fetchSize} FROM candidates`);
       yield* rows;
-      if (rows.length < 1024) return;
+      if (rows.length < fetchSize) return;
     }
   } finally {
     await db.query("CLOSE candidates");

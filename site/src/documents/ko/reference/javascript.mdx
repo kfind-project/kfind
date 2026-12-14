@@ -144,6 +144,10 @@ Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 �
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 
+비동기 매처는 `await postgresSearchAsync(matcher, fields)`로 준비합니다.
+`visitMatchesAsync(rows, limit, emit, flow)`는 일치별 콜백을 기다립니다.
+`reason`이 `consumer-stop`이면 중단된 문서부터 다시 읽습니다.
+
 ## UTF-16 범위 [#spans]
 
 일치와 각 질의 단위의 `start`와 `end`는 UTF-16 코드 단위입니다. JavaScript `slice(start, end)`에 바로 사용할 수 있습니다.

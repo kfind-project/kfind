@@ -22,6 +22,16 @@ Worker는 전송 중인 한 배치와 크기를 검사하는 현재 일치 하�
 종료한다. 이미 실행 중인 소비자 작업의 취소는 소비자가 담당한다.
 브라우저는 모듈 Worker와 SharedArrayBuffer를 사용할 수 있는 격리 환경이 필요하다.
 
+### PostgreSQL 비동기 소비
+
+`await postgresSearchAsync(matcher, fields, bound, options)`는 비동기 매처의
+후보 조건과 `visitMatchesAsync(rows, documentLimit, emit, flow)`를 제공한다.
+각 필드의 배치를 처리한 뒤 다음 필드와 행을 읽는다. 반환값의 `reason`은
+후보 소진 `exhausted`, 문서 한도 `document-limit`, 콜백 중단 `consumer-stop`을
+구분한다. 중단한 문서는 끝까지 처리한 문서 수에 포함하지 않는다. 호출자는
+같은 스냅샷에서 그 문서부터 다시 처리한다. 검증 상태는 별도로 누적한다.
+취소와 오류는 행 반복자를 닫고 요청을 거절한다.
+
 ### 검색 정책과 조합
 
 Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exact`,

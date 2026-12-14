@@ -10,11 +10,15 @@ import { pathToFileURL } from "node:url";
 import * as kfind from "@kfind/kfind";
 
 const { createKfind } = kfind;
-assert.deepEqual(Object.keys(kfind), ["compileAsync", "createKfind", "postgresSearch"]);
+assert.deepEqual(Object.keys(kfind), ["compileAsync", "createKfind", "postgresSearch", "postgresSearchAsync"]);
 const worker = await kfind.compileAsync("API", { mode: "literal" });
 try {
   const result = await worker.visitMatchesAsync("API API", async () => {}, { scope: "raw" });
   assert.equal(result.consumed, 2);
+  const search = await kfind.postgresSearchAsync(worker, ["body"]);
+  const page = await search.visitMatchesAsync([{body:"API API"}], 2, async () => {});
+  assert.equal(page.consumed, 2);
+  assert.equal(page.reason, "exhausted");
 } finally {
   worker.free();
 }

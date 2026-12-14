@@ -29,8 +29,29 @@ Rust 방문자는 키 참조, 필드 번호와 일치를 받고 `Result<bool, E>
   문서 중간에 멈추면 그 키 다음부터 읽을 때 남은 일치가 빠집니다.
 - JS는 다음 행을 요청하기 전에 현재 행의 동기 콜백을 마칩니다. 콜백이 Promise를
   반환하면 열거를 멈추고 해당 Promise의 실패 또는 형식 오류를 전달합니다.
-  비동기 출력이 필요하면 문서별로 기다리는 `page`를 사용합니다.
+  문서별로 기다릴 때는 `page`, 일치별로 기다릴 때는 `postgresSearchAsync`를 사용합니다.
   취소와 출력 오류는 호출자에게 전달되며 커서 정리는 행 반복자가 담당합니다.
+
+## 비동기 일치 스트림
+
+`const matcher = await compileAsync(query, options)`로 만든 Worker 매처를
+`await postgresSearchAsync(matcher, ["title", "body"], bound, source)`에 전달합니다.
+반환된 조건을 접근 권한과 정렬 조건에 결합합니다. `visitMatchesAsync(rows, limit,
+emit, flow)`는 원문을 순서대로 검색하며 각 `emit(row, field, hit)`가 완료될 때까지
+기다립니다. `flow`에는 `signal`, `batchSize`, `batchBytes`를 지정할 수 있습니다.
+매처는 한 번에 한 요청에 사용하고 완료 후 `free()`로 해제합니다.
+
+`reason`이 `document-limit`이면 마지막 완료 문서 다음부터 조회합니다.
+`consumer-stop`은 콜백이 false를 반환한 경우입니다. 중단한 문서는
+`documents`에서 제외하며 같은 스냅샷에서 해당 문서부터 다시 처리합니다.
+이미 전달된 결과는 중복될 수 있습니다. `exhausted`는 후보를 소진한 상태이며
+검증 완료 여부는 `verification`과 `presentationLimited`에서 확인합니다.
+
+[Writable 예제](../tools/postgres/async-stream.mjs)는 16행씩 가져오며 출력이
+밀리면 drain을 기다립니다. [HTTP 서버와 연결 풀 테스트](../tools/postgres/test-async.mjs)는
+연결 종료를 AbortSignal에 연결합니다. 중단이나 오류가 발생하면 커서를 닫고
+롤백한 뒤 연결을 풀에 돌려줍니다. 이미 진행 중인 DB 요청은 드라이버가 반환할
+때까지 기다립니다. 트랜잭션이 열린 동안 느린 소비자가 연결을 점유합니다.
 
 ## Node.js와 TypeScript
 
@@ -42,6 +63,7 @@ Rust 방문자는 키 참조, 필드 번호와 일치를 받고 `Result<bool, E>
 scripts/build-npm-package.sh
 npm install --prefix target/pg --no-save --no-package-lock pg@8
 PGHOST=localhost PGDATABASE=postgres node tools/postgres/example.mjs
+PGHOST=localhost PGDATABASE=postgres node tools/postgres/test-async.mjs
 ```
 
 애플리케이션에서는 `@kfind/kfind`의 `createKfind`와 `postgresSearch`를 가져옵니다.
