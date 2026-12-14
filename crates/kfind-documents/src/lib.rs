@@ -2,13 +2,13 @@
 
 use kfind::{InputScope, ProjectedMatch, SearchMatcher, SearchProgress, SourceOptions};
 use kfind_search::{DocumentHeader, document_header};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::time::Instant;
 
 mod office;
 mod pdf;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Format {
     Pdf,
@@ -16,7 +16,7 @@ pub enum Format {
     Hwpx,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Location {
     Pdf {
@@ -31,7 +31,7 @@ pub enum Location {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Story {
     Body,
@@ -41,14 +41,14 @@ pub enum Story {
     Endnote,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cell {
     pub table: usize,
     pub row: usize,
     pub column: usize,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Region {
     pub location: Location,
     pub text: String,
@@ -73,7 +73,7 @@ impl Region {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Document {
     pub id: String,
@@ -92,7 +92,7 @@ pub struct Limits {
     pub deadline: Option<Instant>,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Error {
     Limit,
     Encrypted,

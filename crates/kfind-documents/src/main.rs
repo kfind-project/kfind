@@ -1,4 +1,5 @@
 use clap::Parser;
+mod isolated;
 mod resources;
 use kfind::{
     Engine, ProjectedAnalysis, SearchMatcher, SearchMode, SearchQueryOptions, SearchStatus,
@@ -93,7 +94,13 @@ struct Args {
     /// 내부 구조로 판별한 문서 형식 (여러 번 지정 가능)
     #[arg(long="type",value_parser=parse_format)]
     formats: Vec<Format>,
-    /// 파일별 추출 시간 예산 (밀리초, 작업 경계에서 검사)
+    /// 문서마다 별도 프로세스에서 추출
+    #[arg(long)]
+    isolate: bool,
+    /// 자식 프로세스의 JSON 응답 바이트 상한
+    #[arg(long)]
+    max_extract_bytes: Option<std::num::NonZeroUsize>,
+    /// 파일별 추출 시간 예산 (밀리초, 초과 시 자식 종료)
     #[arg(long)]
     timeout_ms: Option<u64>,
     /// 검색식
@@ -167,15 +174,16 @@ struct Outcome {
     incomplete: bool,
 }
 
-fn read(path: &Path, limits: &Limits) -> io::Result<Vec<u8>> {
+fn read(path: &Path, limits: &Limits, isolated: bool) -> io::Result<(File, Vec<u8>)> {
     let mut file = File::open(path)?;
     let mut data = Vec::new();
     Read::by_ref(&mut file).take(8).read_to_end(&mut data)?;
-    if kfind_search::document_header(&data).is_some() {
-        file.take((limits.input_bytes + 1 - data.len()) as u64)
+    if !isolated && kfind_search::document_header(&data).is_some() {
+        Read::by_ref(&mut file)
+            .take((limits.input_bytes + 1 - data.len()) as u64)
             .read_to_end(&mut data)?;
     }
-    Ok(data)
+    Ok((file, data))
 }
 
 fn search(
@@ -192,25 +200,25 @@ fn search(
             "문서 경로를 UTF-8로 표현할 수 없습니다",
         )
     })?;
-    let limits = Limits {
-        input_bytes: 64 << 20,
-        decoded_bytes: 128 << 20,
-        objects: 1_000_000,
-        pages: 10_000,
-        regions: 100_000,
-        deadline: args
-            .timeout_ms
-            .map(|ms| {
-                Instant::now()
-                    .checked_add(Duration::from_millis(ms))
-                    .ok_or_else(|| {
-                        io::Error::new(io::ErrorKind::InvalidInput, "시간 예산이 너무 큽니다")
-                    })
-            })
-            .transpose()?,
+    let mut limits = isolated::limits();
+    limits.deadline = args
+        .timeout_ms
+        .map(|ms| {
+            Instant::now()
+                .checked_add(Duration::from_millis(ms))
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "시간 예산이 너무 큽니다")
+                })
+        })
+        .transpose()?;
+    let isolate = args.isolate || args.timeout_ms.is_some() || args.max_extract_bytes.is_some();
+    let (file, data) = read(path, &limits, isolate)?;
+    let parsed = if isolate && kfind_search::document_header(&data).is_some() {
+        isolated::parse(file, id, &limits, args.max_extract_bytes)?
+    } else {
+        extract(id.into(), &data, &limits)
     };
-    let data = read(path, &limits)?;
-    let doc = match extract(id.into(), &data, &limits) {
+    let doc = match parsed {
         Ok(doc) => doc,
         Err(Error::Unsupported) if !explicit => return Ok(()),
         Err(error) => {
@@ -345,6 +353,13 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|s| s == "--extract-stdin")
+    {
+        isolated::child()?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let args = Args::parse();
     if args
         .caller_version
