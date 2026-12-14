@@ -11,6 +11,9 @@ use kfind_query::{
 use serde::Deserialize;
 use serde_json::json;
 
+#[path = "contextual/phrase.rs"]
+mod phrase;
+
 #[derive(Deserialize)]
 struct Task {
     id: String,
@@ -69,6 +72,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ..CompileOptions::default()
         };
         let plan = Arc::new(compile_query(&task.query, &options, &analyzer)?);
+        if plan.atoms.len() > 1 || plan.graph.is_some() {
+            let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&component))?;
+            let results = phrase::inspect(&matcher, &resolver, &task.text)?;
+            serde_json::to_writer(
+                &mut output,
+                &json!({ "id": task.id, "positional": results }),
+            )?;
+            writeln!(output)?;
+            continue;
+        }
         let matcher =
             if plan.requires_component_resource() || plan.has_optional_component_programs() {
                 MorphMatcher::with_component_resource(plan, Arc::clone(&component))?

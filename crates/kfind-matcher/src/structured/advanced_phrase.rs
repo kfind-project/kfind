@@ -162,8 +162,12 @@ impl CompoundSearch {
                         #[cfg(feature = "contextual-evidence")]
                         let relation_status = std::cell::Cell::new(SearchStatus::Complete);
                         #[cfg(feature = "contextual-evidence")]
-                        let mut crosses =
+                        let mut boundary =
                             self.matcher.sentence_boundary_check(text, &relation_status);
+                        #[cfg(feature = "contextual-evidence")]
+                        let mut crosses = |end, start| {
+                            matches!(boundary(end, start), kfind_morph::Judgment::Violated(_))
+                        };
                         let selection = VerifiedSelection {
                             #[cfg(feature = "contextual-evidence")]
                             crosses_sentence: matches!(verification, Verification::Precise(_))
