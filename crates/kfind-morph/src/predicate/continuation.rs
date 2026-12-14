@@ -960,6 +960,26 @@ pub(super) const HONORIFIC_CONNECTIVE_BASES: &[(&str, &[&str])] = &[
     ),
 ];
 
+const HONORIFIC_DA: Suffix = suffix("시다", &["ending.honorific", "ending.final-da"]);
+const HONORIFIC_GO: Suffix = suffix("시고", &["ending.honorific", "ending.connective-go"]);
+const HONORIFIC_MYEON: Suffix = suffix("시면", &["ending.honorific", "ending.conditional"]);
+const HONORIFIC_MYEONSEO: Suffix = suffix(
+    "시면서",
+    &["ending.honorific", "ending.simultaneous-myeonseo"],
+);
+const HONORIFIC_N: Suffix = suffix("신", &["ending.honorific", "ending.past-adnominal"]);
+const HONORIFIC_L: Suffix = suffix("실", &["ending.honorific", "ending.future-adnominal"]);
+
+// ㄹ drops before the same honorific suffixes that follow the 으 anchor.
+pub(super) const RIEUL_HONORIFIC: &[Suffix] = &[
+    HONORIFIC_DA,
+    HONORIFIC_GO,
+    HONORIFIC_MYEON,
+    HONORIFIC_MYEONSEO,
+    HONORIFIC_N,
+    HONORIFIC_L,
+];
+
 const EU_SUFFIXES: &[Suffix] = &[
     suffix("시구", &["ending.honorific", "ending.connective-go"]),
     suffix(
@@ -1135,16 +1155,13 @@ const EU_SUFFIXES: &[Suffix] = &[
         &["ending.honorific", "ending.past", "ending.connective-go"],
     ),
     suffix("십니다", &["ending.honorific", "ending.polite-declarative"]),
-    suffix("시다", &["ending.honorific", "ending.final-da"]),
+    HONORIFIC_DA,
     suffix("시는", &["ending.honorific", "ending.present-adnominal"]),
-    suffix("시고", &["ending.honorific", "ending.connective-go"]),
-    suffix("시면", &["ending.honorific", "ending.conditional"]),
-    suffix(
-        "시면서",
-        &["ending.honorific", "ending.simultaneous-myeonseo"],
-    ),
-    suffix("신", &["ending.honorific", "ending.past-adnominal"]),
-    suffix("실", &["ending.honorific", "ending.future-adnominal"]),
+    HONORIFIC_GO,
+    HONORIFIC_MYEON,
+    HONORIFIC_MYEONSEO,
+    HONORIFIC_N,
+    HONORIFIC_L,
     CONDITIONAL,
     COORDINATE,
     suffix("니까는", &["ending.connective-ni"]),

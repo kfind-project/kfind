@@ -1213,35 +1213,9 @@ fn compile_rieul_honorific(
             ending.rules.iter().copied().map(rule).collect(),
         );
     }
-    for (surface, rules) in [
-        (
-            format!("{base}시다"),
-            vec![rule("ending.honorific"), rule("ending.final-da")],
-        ),
-        (
-            format!("{base}시고"),
-            vec![rule("ending.honorific"), rule("ending.connective-go")],
-        ),
-        (
-            format!("{base}시면"),
-            vec![rule("ending.honorific"), rule("ending.conditional")],
-        ),
-        (
-            format!("{base}시면서"),
-            vec![
-                rule("ending.honorific"),
-                rule("ending.simultaneous-myeonseo"),
-            ],
-        ),
-        (
-            format!("{base}신"),
-            vec![rule("ending.honorific"), rule("ending.past-adnominal")],
-        ),
-        (
-            format!("{base}실"),
-            vec![rule("ending.honorific"), rule("ending.future-adnominal")],
-        ),
-    ] {
+    for ending in continuation::RIEUL_HONORIFIC {
+        let surface = format!("{base}{}", ending.surface);
+        let rules = ending.rules.iter().copied().map(rule).collect();
         let continuation = if !entry.pos.is_action() && surface.ends_with("시다") {
             ContinuationState::Declarative
         } else {
