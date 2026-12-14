@@ -6,6 +6,9 @@
 
 ## 종합 검색 워크로드
 
+[자연 원문 평가기](../../tools/morph-compare/natural/README.md)는 출처별로 분리한
+원문과 교정문의 문서 적중, 전체 범위, 분석 근거와 미완료를 비교한다.
+
 [종합 실행기](../../tools/morph-compare/workflows/README.md)는 원문 검색,
 표제어·품사 검색, 색인 후보와 원문 검증을 같은 UTF-8 범위 형식으로 수집한다.
 고정 품질 fixture와 실제 문서 규모·갱신·반복 질의를 각각 실행할 수 있다.
