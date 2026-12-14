@@ -2,6 +2,30 @@ use std::cell::OnceCell;
 
 use kfind_morph::{ConstraintResolver, Judgment, Uncertainty};
 
+pub(super) fn following_nominal(resolver: &ConstraintResolver, tail: &str) -> bool {
+    let Some(rest) = tail.strip_prefix(' ') else {
+        return false;
+    };
+    let Some(word) = next_token(rest) else {
+        return false;
+    };
+    resolver.has_attested_nominal_with_verified_particles(word.normalized())
+        || resolver.has_explicit_copula_after_nominal(word.normalized())
+}
+
+fn next_token(rest: &str) -> Option<crate::window::AnalysisWindowRef<'_>> {
+    let first = rest
+        .chars()
+        .next()
+        .filter(|&c| crate::boundary::is_token_character(c))?;
+    crate::window::AnalysisWindowRef::extract(
+        rest.as_bytes(),
+        0..first.len_utf8(),
+        crate::DEFAULT_ANALYSIS_WINDOW_LIMITS,
+    )
+    .ok()
+}
+
 // A complete parse supports the source. A failed dictionary probe leaves it open.
 pub(super) fn independent_word(resolver: &ConstraintResolver, word: &str) -> Judgment<()> {
     if resolver.has_nominal_with_optional_particles(word)

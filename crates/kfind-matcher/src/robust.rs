@@ -1051,7 +1051,28 @@ impl RobustMatcher {
                                 &plan.particle_keys,
                                 source_resolver,
                                 |edit, replacement, rule| {
-                                    if has_source_competitor() {
+                                    if has_source_competitor()
+                                        || source_resolver.is_some_and(|resolver| {
+                                            let (host, tail) =
+                                                window.normalized().split_at(anchor.end);
+                                            resolver.has_exact_common_noun_surface(host)
+                                                && resolver.has_exact_common_noun_surface(tail)
+                                                && matcher.plan().particle_allomorphs.iter().any(
+                                                    |form| {
+                                                        form.rule_id.as_str()
+                                                            == "particle.comitative"
+                                                            && form.surface.as_ref() == tail
+                                                            && !form.condition.accepts(
+                                                                host.chars().next_back().unwrap(),
+                                                            )
+                                                    },
+                                                )
+                                                && competition::following_nominal(
+                                                    resolver,
+                                                    &input[raw.end..],
+                                                )
+                                        })
+                                    {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
                                             rule,
@@ -1499,14 +1520,47 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             if rule == RecoveryRule::RemoveInternalSpace
                 && span != &(0..repair.analysis().len())
                 && let Some((left, right)) = source.split_once(' ')
-                && matches!(
-                    competition::independent_word(resolver, left),
-                    Judgment::Satisfied(())
-                )
-                && matches!(
-                    competition::independent_word(resolver, right),
-                    Judgment::Satisfied(())
-                )
+                && ((span.start > 0
+                    && resolver.has_exact_nominal_surface(&left[..span.start])
+                    && matcher
+                        .particle_verifier()
+                        .verify_exact(&left[..span.start], &left[span.start..])
+                        .is_some())
+                    || (matches!(
+                        competition::independent_word(resolver, left),
+                        Judgment::Satisfied(())
+                    ) && matches!(
+                        competition::independent_word(resolver, right),
+                        Judgment::Satisfied(())
+                    )))
+            {
+                record(RecoveryTraceStage::AttestedSourceCompetition, None);
+                continue;
+            }
+            if rule == RecoveryRule::ReplaceJamo
+                && edit.start == 0
+                && source
+                    .get(..edit.end)
+                    .is_some_and(|stem| resolver.has_exact_non_copula_predicate_surface(stem))
+                && source
+                    .chars()
+                    .next()
+                    .zip(repair.analysis().chars().next())
+                    .is_some_and(|(a, b)| {
+                        surface::hangul_components(a)[0] != surface::hangul_components(b)[0]
+                    })
+                && analysis_match.atoms.iter().any(|atom| {
+                    atom.core == edit
+                        && atom.origins.iter().any(|origin| {
+                            matches!(
+                                matcher.plan().atoms[0].analyses
+                                    [usize::from(origin.analysis_index)]
+                                .coarse_pos,
+                                CoarsePos::Verb | CoarsePos::Adjective
+                            )
+                        })
+                })
+                && resolver.has_attested_predicate_ending_path(source)
             {
                 record(RecoveryTraceStage::AttestedSourceCompetition, None);
                 continue;
