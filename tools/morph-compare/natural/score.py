@@ -156,7 +156,18 @@ def inventory(docs):
 
 
 if __name__ == "__main__":
-    docs = list(documents())
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-review", action="store_true")
+    args = parser.parse_args()
+    if args.self_review:
+        from self_review import reviewed
+        with (WORK / "natural-self-review.jsonl").open("w") as sheet:
+            docs = list(reviewed(documents(), sheet))
+        output = "natural-self-report.json"
+    else:
+        docs = list(documents())
+        output = "natural-report.json"
     requests = list(inputs(docs))
     reports = {}
     for name in NATIVE + EXTERNAL:
@@ -170,4 +181,5 @@ if __name__ == "__main__":
     for field in ("genre", "split", "version", "error"):
         for key in sorted({d[field] for d in docs}):
             totals[field + "/" + key] = inventory([d for d in docs if d[field] == key])
-    (WORK / "natural-report.json").write_text(json.dumps(dict(totals=totals, reports=reports)))
+    (WORK / output).write_text(json.dumps(dict(totals=totals, reports=reports,
+        gold_digest=DIGEST, layer="self" if args.self_review else "raw")))
