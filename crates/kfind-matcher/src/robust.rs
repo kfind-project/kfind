@@ -1580,29 +1580,19 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                 record(RecoveryTraceStage::AttestedSourceCompetition, None);
                 continue;
             }
-            if rule == RecoveryRule::ReplaceJamo
-                && edit.start == 0
-                && source
-                    .get(..edit.end)
-                    .is_some_and(|stem| resolver.has_exact_non_copula_predicate_surface(stem))
-                && source
-                    .chars()
-                    .next()
-                    .zip(repair.analysis().chars().next())
-                    .is_some_and(|(a, b)| {
-                        surface::hangul_components(a)[0] != surface::hangul_components(b)[0]
-                    })
-                && analysis_match.atoms.iter().any(|atom| {
-                    atom.core == edit
-                        && atom.origins.iter().any(|origin| {
-                            matches!(
-                                matcher.plan().atoms[0].analyses
-                                    [usize::from(origin.analysis_index)]
-                                .coarse_pos,
-                                CoarsePos::Verb | CoarsePos::Adjective
-                            )
-                        })
+            if let [atom] = analysis_match.atoms.as_slice()
+                && atom.core.start == 0
+                && atom.origins.iter().all(|origin| {
+                    matches!(
+                        matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                            .coarse_pos,
+                        CoarsePos::Verb | CoarsePos::Adjective
+                    )
                 })
+                && let Some(end) = competition::competing_stem_end(repair, rule, atom)
+                && source
+                    .get(..end)
+                    .is_some_and(|stem| resolver.has_exact_non_copula_predicate_surface(stem))
                 && resolver.has_attested_predicate_ending_path(source)
             {
                 record(RecoveryTraceStage::AttestedSourceCompetition, None);
