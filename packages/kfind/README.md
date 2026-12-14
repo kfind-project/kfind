@@ -95,6 +95,38 @@ try {
 일치를 순서대로 전달하며 콜백이 `false`를 반환하면 멈춥니다. 모든 메서드가 준비한 복구와
 정밀 검증 정책을 적용합니다.
 
+### 비동기 원문 입력
+
+한 문서를 여러 조각으로 읽을 때는 매처의 `visitStreamAsync`에 문자열을 생성하는
+AsyncIterable을 전달합니다. Node.js 파일 스트림은 인코딩을 지정하고 브라우저의 바이트
+스트림은 `TextDecoderStream`으로 디코딩합니다. 조각은 유니코드 문자 경계에서 끝나야 합니다.
+
+```js
+import { createReadStream } from "node:fs";
+import { compileAsync } from "@kfind/kfind";
+
+const matcher = await compileAsync("평가");
+try {
+  const report = await matcher.visitStreamAsync(
+    createReadStream("report.txt", { encoding: "utf8" }),
+    (match) => console.log(match.start, match.end),
+    { scope: "raw" },
+    { workspaceBytes: 1024 * 1024 },
+  );
+  console.log(report.inputExhausted, report.progress);
+} finally {
+  matcher.free();
+}
+```
+
+입력 요청은 현재 조각의 출력 배치 소비가 끝나면 재개합니다. 동일한 세션에서
+전체 원문의 UTF-16 위치를 유지합니다. `workspaceBytes`는 미확정 입력과 다음 조각의
+UTF-8 합계에 적용합니다. `inputExhausted`는 입력 끝의 관측 여부이며 결과 소비와 검증
+상태는 `stopped`, `progress`로 확인합니다. 세션 오류나 취소 시 매처가 종료됩니다.
+Markdown의 늦은 참조 때문에 재탐색이 필요하면 RangeError가 발생합니다.
+
+### 동기 세션
+
 `matcher.session(workspaceBytes, options)`는 입력 하나의 점진 검색을 준비합니다.
 `session.push(text, eof, emit)`에 유니코드 문자 경계에서 디코딩한 문자열을 차례로 전달합니다.
 콜백은 절대 UTF-16 범위가 담긴 일치, 표면형, 행, 열을 받습니다. 마지막 호출에서
