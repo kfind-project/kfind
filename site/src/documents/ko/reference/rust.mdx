@@ -2,6 +2,30 @@
 
 # Rust API
 
+## 관계와 발생 위치 [#relations]
+
+`kfind`의 `robust`와 `contextual-evidence` 기능을 함께 켜고 성분 사전을 준비합니다. [관계 링크](/cli/phrases#relations)는 완전한 Raw 영역의 표준 형태 매처에 전달합니다.
+
+```rust
+use kfind::{Engine, RelationQuery};
+
+fn main() {
+    let data = std::fs::read("target/component-resource/morphology-component-compact.kfc").unwrap();
+    let engine = Engine::with_component_resource(data).unwrap();
+    let matcher = engine.compile("n:평가 v:마감되다", Default::default()).unwrap();
+    let links = RelationQuery::new(vec![(0, 1, "subject".into())], "confirmed").unwrap();
+    let progress = matcher.visit_relations("평가가 마감되었다.", &links, |hit| {
+        println!("{:?} {} {:?}", hit.route.matched.span, hit.confirmed, hit.uncertainty);
+        true
+    }).unwrap();
+    println!("{:?}", progress.verification);
+}
+```
+
+`visit_relations`는 `Result<SearchProgress, &'static str>`를 반환합니다. 콜백이 false를 반환하면 열거가 중단됩니다. `possible`은 미판정도 전달하므로 검증 상태와 `RelationMatch.uncertainty`를 함께 확인합니다. Fuzzy·Precise와 스트림 세션은 별도 검색으로 실행합니다.
+
+`match_occurrences(&matches)`는 상세 일치 배열을 `primary_index`와 `alternative_indices`로 묶습니다. `matcher.visit_occurrences(source, options, max_pending_matches, occurrence_limit, emit)`은 같은 시작점에 모을 분석 수와 선택적인 발생 위치 수를 `NonZeroUsize`로 받습니다. 콜백의 인덱스는 함께 받은 슬라이스 기준입니다. 문서는 `kfind_documents::extract`로 추출하고 `Document.regions`마다 `region.visit(&matcher, emit)`의 진행 상태와 UTF-8 범위를 보존합니다.
+
 사용자 지정 리소스 프로필에서 Precise 검색의 문형을 사용하려면 컴파일하기 전에 `Engine::load_predicate_frames`로 자료를 적재합니다. `SearchProgress.precision_profile`에서 통사 또는 통사와 문형이 선택됐는지 확인할 수 있습니다.
 
 ## 안정적 facade [#facade]

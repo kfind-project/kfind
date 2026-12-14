@@ -8,6 +8,77 @@ kfind는 형태 분석을 [검색 질의](/reference/glossary#query)와 실제 �
 
 </Lead>
 
+## 제품 실행 경로 [#execution-paths]
+
+<svg
+  role="img"
+  aria-label="입력과 질의에서 검증과 소비까지"
+  viewBox="0 0 360 382"
+  width="100%"
+  style={{ maxWidth: 560 }}
+>
+  <g stroke="currentColor" fill="none" opacity=".65">
+    <path d="M180 39V52H60V67M180 52V67M180 52H300V67M60 127V140H300V127M180 127V155M174 149L180 155L186 149M180 192V204H90V218M270 218V204H180M90 270V282H270V270M180 282V295M174 289L180 295L186 289M180 328V341" />
+  </g>
+  <g fill="#147d78" fillOpacity=".12" stroke="#31958e">
+    <rect x="46" y="4" width="268" height="35" rx="8" />
+    <rect x="3" y="67" width="114" height="60" rx="8" />
+    <rect x="123" y="67" width="114" height="60" rx="8" />
+    <rect x="243" y="67" width="114" height="60" rx="8" />
+    <rect x="46" y="157" width="268" height="35" rx="8" />
+    <rect x="5" y="218" width="170" height="52" rx="8" />
+    <rect x="185" y="218" width="170" height="52" rx="8" />
+    <rect x="12" y="295" width="336" height="33" rx="8" />
+    <rect x="12" y="341" width="336" height="37" rx="8" />
+  </g>
+  <g textAnchor="middle" fill="currentColor" fontSize="12">
+    <text x="180" y="26">
+      질의 컴파일 · Anchor
+    </text>
+    <text x="60" y="93">
+      일반 텍스트
+    </text>
+    <text x="60" y="111">
+      판별 · 디코딩
+    </text>
+    <text x="180" y="93">
+      문서 추출
+    </text>
+    <text x="180" y="111">
+      영역 · 구조 위치
+    </text>
+    <text x="300" y="93">
+      CandidatePlan
+    </text>
+    <text x="300" y="111">
+      DB별 후보 원문
+    </text>
+    <text x="180" y="179">
+      원문 앵커 탐색 · 형태 검증
+    </text>
+    <text x="90" y="239">
+      일반 검색 · 선택 복구
+    </text>
+    <text x="90" y="257">
+      발생 위치 · 분석 대안
+    </text>
+    <text x="270" y="239">
+      Raw 표준 형태
+    </text>
+    <text x="270" y="257">
+      명시적 관계 검증
+    </text>
+    <text x="180" y="316">
+      원문 좌표 · 검증과 열거 상태
+    </text>
+    <text x="180" y="364">
+      동기 visitor 또는 Worker 풀 · 비동기 소비 대기
+    </text>
+  </g>
+</svg>
+
+입력별로 경로 하나를 선택합니다. DB 어댑터는 질의에서 얻은 후보 조건으로 원문을 읽습니다. 문서 추출은 별도 프로세스 또는 Rust에서 수행합니다. 관계 검증은 완전한 Raw 영역을 요구합니다. JavaScript Worker 풀은 매처를 임대하고 소비자가 배치를 처리할 때까지 다음 전송을 기다립니다.
+
 ## 검색 질의 경로와 말뭉치 경로 [#query-and-corpus-lanes]
 
 질의를 구문 분석하고 정규화한 뒤, 사전과 형태 규칙을 적용해 [후보 프로그램](/reference/glossary#candidate-program)을 만듭니다. 프로그램은 고정 앵커, 핵심 범위의 원문 좌표를 구하는 방법, 뒤따르는 조사·어미 전이와 판정 조건을 담습니다. 여러 파일에 같은 검색 계획을 재사용합니다.

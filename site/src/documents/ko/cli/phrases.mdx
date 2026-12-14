@@ -2,6 +2,20 @@
 
 # 구 검색
 
+## 명시적 통사 관계 [#relations]
+
+일반 구는 순서와 간격을 검사합니다. `평가가 마감되었다`의 주격처럼 두 성분 사이의 관계가 필요하면 Native CLI의 첫 옵션으로 `--relation`을 지정합니다.
+
+```bash
+kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .
+kfind --relation 0:1:object --json 'n:평가 v:작성하다' .
+kfind --relation 0:1:topic --relation-policy possible --json 'n:평가 v:마감되다' .
+```
+
+선택한 경로의 atom을 0부터 세어 앞 위치에서 뒤 위치로 연결합니다. `subject`(주격), `object`(목적격), `modifier`(관형 수식), `genitive`(관형격), `determiner`(관형사), `negative-auxiliary`와 `vowel-auxiliary`(보조 용언)는 옵션을 반복해 하나의 구조에서 함께 확인합니다. `topic`(주제)과 `adverb`(부사)는 단일 링크 전용입니다.
+
+기본 Confirmed는 확인한 경로를 선택합니다. 결과가 비면 Possible로 미판정 사유를 확인하세요. 두 정책 모두 위반을 제외합니다. 경로 선택 전에 판정하므로 Possible 결과를 사후 필터링하면 Confirmed와 범위가 달라질 수 있습니다. [검증 상태](/reference/jsonl#relations)도 확인하세요.
+
 ## 질의 단위의 순서 [#atom-order]
 
 각 질의 단위의 후보를 따로 검증합니다. 구 매처는 앞 후보가 소비한 범위의 끝에서 또는 그 뒤에서 시작하는 다음 후보를 연결합니다.

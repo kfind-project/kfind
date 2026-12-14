@@ -2,6 +2,15 @@
 
 # CLI 명세
 
+## 전용 실행 경로 [#specialized]
+
+Native CLI에서 첫 인자로 [`--relation`](/cli/phrases#relations) 또는 [`--documents`](/guide/installation#documents)를 지정합니다. npm CLI는 일반 텍스트를 검색합니다. 관계 경로는 UTF-8 물리 행을 Raw로 읽습니다. `--raw`를 추가할 필요가 없습니다. `--relation-policy confirmed|possible`, `--max-gap`, `--derived`, `--data-dir`, `--hidden`, `--no-ignore`, `--glob`, `--json`을 받습니다. 관계는 표준 형태 검색 전용이며 Literal·Fuzzy·Precise·스트림과 결합하면 오류입니다.
+
+```bash
+kfind --relation 0:1:subject --help
+kfind --documents --help
+```
+
 ## Native CLI [#native]
 
 구문은 `kfind [OPTIONS] QUERY [PATH]...`입니다. `--exact`는 독립 어절의 활용형을, `--broad`는 어절 내부 후보까지 찾습니다. `--derived`는 파생 표제어를 포함합니다. 품사를 좁힐 때는 `n:`, `v:` 등의 질의 태그를 사용합니다.

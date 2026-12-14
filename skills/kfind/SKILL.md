@@ -1,6 +1,6 @@
 ---
 name: kfind
-description: 한국어 코드·문서에서 표제어와 활용형을 찾을 때 사용합니다. 정확한 표면형 검색은 kfind --literal 또는 고정 문자열 검색 도구를 사용할 수 있습니다.
+description: 한국어 표제어·활용형, 오타, 통사 관계와 PDF·DOCX·HWPX 본문을 검색합니다. 정확한 표기는 kfind --literal 또는 고정 문자열로 찾습니다.
 ---
 
 <!-- managed by kfind init -->
@@ -24,11 +24,6 @@ For Korean lemma and inflection searches in source code or documentation, load a
 
 ## 에이전트 검색 절차
 
-Native CLI에서 PDF·DOCX·HWPX는 같은 버전의 문서 CLI를 설치하고
-`kfind --documents --json 평가 ./reports`로 검색합니다. 주격 관계를 확인하려면
-`kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .`를 씁니다.
-`--relation-policy possible`에서는 `relationConfirmed`와 검증 상태를 함께 확인합니다.
-
 1. 경로, `--glob` 또는 `--type`으로 대상을 좁히고 각 형태 atom에 품사를 지정합니다.
 2. 일반적인 표제어 검색은 `--json`으로 시작합니다. 기본 Smart는 조사·어미와 어절
    내부의 성분을 확인합니다. 설치된 full POS 사전을 자동으로 사용합니다.
@@ -51,6 +46,10 @@ kfind --json 'v:검증하다' src docs
 
 | 목적 | 선택 |
 | --- | --- |
+| 표기·코드 식별자·오류 메시지 그대로 | `--literal` 또는 고정 문자열 검색 |
+| 표제어와 활용형 | 기본 Smart |
+| 문법 관계의 근거 확인 | `--relation` 기본 Confirmed, 미판정도 조사할 때만 `--relation-policy possible` |
+| PDF·DOCX·HWPX | Native CLI 첫 인자로 `--documents` |
 | 독립 어절의 활용형·조사 결합 | `--exact`를 사용합니다. 복합어 내부의 성분은 빠질 수 있습니다. |
 | 어절 내부의 부분 일치까지 빠르게 수집 | `--broad`를 사용합니다. `pro:저`가 `먼저` 안의 `저`도 반환하므로 후보를 직접 검토합니다. |
 | 주변 통사 구조로 경쟁 분석 검토 | `--precise`는 독립 문장을 가로지르는 구 연결을 제외합니다. 문법적으로 가능한 복수 분석은 남을 수 있습니다. |
@@ -72,6 +71,28 @@ kfind --fuzzy --json n:영화 docs
 같은 위치에서 시작하는 범위를 수정할 때는 겹치는 부분을 한 번만 처리합니다.
 일치가 없으면 경로와 품사, 질의 분절을 확인합니다. 옵션을 바꿔 다시 검색할 때는
 각 실행의 결과를 구분합니다.
+
+## 관계와 문서 검색
+
+```sh
+kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .
+kfind --relation 0:1:object --json 'n:평가 v:작성하다' .
+kfind --relation 0:1:topic --relation-policy possible --json 'n:평가 v:마감되다' .
+kfind --documents --json n:평가 ./reports
+kfind --documents --relation 0:1:subject --json 'n:평가 v:마감되다' ./reports
+```
+
+선택된 구 경로의 atom을 0부터 세어 앞에서 뒤로 연결합니다. subject, object,
+modifier, genitive, determiner, negative-auxiliary, vowel-auxiliary는 `--relation`을
+반복해 한 구조에서 검증합니다. topic과 adverb는 단일 링크만 허용합니다.
+관계는 Raw 영역의 표준 형태 검색에 적용합니다. Literal·Fuzzy·Precise·스트리밍과의
+결합은 지원 범위 밖입니다.
+
+Confirmed가 비면 Possible에서 미판정 근거와 원문을 확인합니다. 두 정책 모두
+명백한 위반을 제외합니다. 검증 한도에서 Confirmed는 영역 결과를 보류합니다.
+Possible은 한도로 미판정인 일치도 반환할 수 있어 검증 상태를 따로 읽습니다.
+문서 검색에는 같은 버전의 `kfind-documents`를 별도로 설치합니다. 혼합 디렉터리는
+일반 텍스트와 문서를 따로 검색하고 실행 파일 누락이나 미완료 페이지를 보고합니다.
 
 ## 복합 질의와 표면형
 
@@ -143,13 +164,24 @@ kfind --json \
   --glob '*.rs' --glob '!target/**' 'n:사용자' crates
 ```
 
-`type: "match"` record를 일치 결과로 읽습니다. 각 record에는 `path`, `line`,
+Native CLI 일반 검색에서 `type: "match"`를 읽습니다. 각 record에는 `path`, `line`,
 `text`, `spans`가 있습니다. 각 span은 구의 `atom`, `core`와 완성된 `token`의 byte
 범위, 일치한 `surface`, lemma·POS·rule provenance를 담은 `origins`를 제공합니다.
 `offset_unit`을 확인하고 레코드 안의 상대 범위에 `absolute_byte_offset`을 더해
 디코딩한 원문에서의 위치를 구합니다. `core_fragments`와 `token_fragments`가 있으면
 각 조각의 범위를 확인합니다. UTF-8이 아닌 path나 text는 Base64 field를 사용합니다.
 문맥 옵션을 사용하면 `context`와 `context_break` record를 별도로 처리합니다.
+
+- Native 관계 검색은 `coordinates: "line-utf8"`과 행 기준 `span`을 씁니다.
+  `relationConfirmed`, `relationUncertainty`를 확인하고 `verification` 레코드는
+  해당 행의 검증 미완료로 처리합니다.
+- 문서는 `document`, `region`과 PDF 페이지 또는 XML 부품·문단·셀 위치를 보존합니다.
+  `match.span`은 영역 논리 문자열의 UTF-8 바이트 범위입니다. 추출 실패와
+  `end.complete`, `pagesWithoutText`, `enumeration`을 확인합니다.
+- npm CLI는 최상위 `start`, `end`, `surface`, `atoms`를 사용합니다.
+  JavaScript 좌표는 UTF-16 단위입니다. SDK 상세 분석을 발생 위치로 묶으면
+  `primary`와 `alternatives`를 함께 검토합니다. 의도한 limit과 소비자 중단은
+  각각 남은 열거 범위를 보고하고, 검증 실패와 구분합니다.
 
 종료 코드 0은 하나 이상의 일치, 1은 일치 없음, 2는 사용법·검색 질의·데이터·I/O
 또는 검색 오류를 뜻합니다. 모든 입력이 바이너리로 사전 판별되어 제외돼도 1입니다.

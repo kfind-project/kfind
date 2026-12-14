@@ -2,6 +2,8 @@
 
 # Integration contract
 
+Select the [output format](/reference/jsonl#relations) first. Ordinary native matches use `spans[]`, relations use `span`, documents use `match.span` and npm uses `start` and `end`. Record unresolved links, verification limits, skipped inputs and extraction errors separately. Check remaining input after exit 2, intentional limits or callback stops.
+
 ## Input contract [#input-contract]
 
 A query contains one or more atoms with optional POS tags. Paths, encoding, boundary, and expansion remain execution options outside the query text.

@@ -2,6 +2,21 @@
 
 # 설치와 첫 검색
 
+## 입력과 실행 환경 [#entry-points]
+
+| 환경          | 입력과 검색                                                | 결과와 실행                                    |
+| ------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| Native CLI    | 파일·stdin, UTF-8 행의 [관계 검색](/cli/phrases#relations) | UTF-8 바이트, 에이전트 설치                    |
+| npm CLI       | 파일·stdin, 일반 형태·복구·정밀 검색                       | UTF-16, 일치별 JSON                            |
+| 선택 문서 CLI | PDF·DOCX·HWPX 추출, 영역별 검색과 관계                     | 페이지·XML 위치, 영역 UTF-8                    |
+| Rust          | 문자열·관계·발생 위치, `kfind-documents`로 추출            | UTF-8, 동기 방문자와 DB 연동                   |
+| Node.js Core  | 문자열·관계·발생 위치, 추출된 Document                     | UTF-16, Worker 풀·배치·스트림, Markdown 재탐색 |
+| Browser Core  | 문자열·관계·발생 위치, 추출된 Document                     | UTF-16, 격리 환경에서 Worker 풀·배치·스트림    |
+
+[Playground](/playground)는 입력한 텍스트의 경계, Fuzzy와 정밀 검증을 시험합니다. 명시적 관계는 Native CLI나 SDK에서, 문서 추출은 문서 CLI나 Rust에서 실행하세요.
+
+기본 CLI로 텍스트를 검색하세요. PDF·DOCX·HWPX에는 같은 버전의 [문서 CLI](/guide/installation#documents)가 필요합니다.
+
 네이티브 CLI는 일치한 줄을 출력하고, [npm CLI](#npm-installation)는 일치한 문자열을 출력합니다. 두 실행 방식의 자원과 파일 탐색은 [설치 안내](/guide/installation)에 나와 있습니다.
 
 ## 네이티브 CLI 설치 [#cli-installation]

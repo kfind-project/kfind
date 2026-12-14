@@ -13,6 +13,12 @@
   복수 링크를 요청하고 `--relation-policy possible`로 미판정을 포함한다.
   JSONL의 line은 1부터, span은 행 시작부터 UTF-8 바이트로 센다. 문서 관계는
   `--documents --relation`으로 요청하며 [영역 좌표](bindings.md#추출-문서-영역)를 쓴다.
+  일반 관계 검색은 Raw 행을 사용한다. JSONL 일치에는 `coordinates: "line-utf8"`,
+  `span`, `queryAtomIndices`, `relationConfirmed`와 `relationUncertainty`를 담는다.
+  미판정은 Possible에서만 반환하고 위반은 두 정책 모두 제외한다. 검증 한도에
+  도달하면 Confirmed는 해당 행의 일치를 보류한다. Possible은 한도에 따른
+  미판정 일치도 반환할 수 있다. `type: "verification"`에 verification과 enumeration을
+  기록한다. 이때 전체 종료 코드는 2다.
 
 - 기본 검색은 디코딩된 원문 전체의 일치에 문서·주석의 표현 형식을 걷어낸 일치를
   합친다. 같은 원문 범위는 한 번 반환한다. `--raw`는 원문을 그대로 읽는다.

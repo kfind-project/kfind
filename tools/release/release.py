@@ -23,14 +23,9 @@ STABLE_TAG_PATTERN = re.compile(
 )
 CHOCOLATEY_RC_WIDTH = 4
 CURRENT_VERSION_FILES = (
-    Path("README.md"),
-    Path("packages/kfind/README.md"),
     Path("packages/kfind/package.json"),
     Path("packages/contextual/package.json"),
-    Path("packages/contextual/README.md"),
     Path("site/package.json"),
-    Path("site/src/documents/ko/guide/installation.mdx"),
-    Path("site/src/documents/en/guide/installation.mdx"),
     Path("specs/kfind.md"),
 )
 LOCKFILE_MANIFESTS = (

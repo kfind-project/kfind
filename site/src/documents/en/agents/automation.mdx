@@ -4,7 +4,7 @@
 
 ## JSON Lines pipeline [#jsonl-pipeline]
 
-Each record independently contains the source path, span, surface form, and atom provenance. A line-oriented parser can process it without buffering the full output.
+Use the [format for each entry point](/reference/jsonl) to distinguish matches, verification records and document endings. Process one line at a time and check the final exit status.
 
 A parser may ignore unknown fields but must reject invalid types for fields it requires.
 

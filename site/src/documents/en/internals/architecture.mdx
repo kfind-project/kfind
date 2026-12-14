@@ -8,6 +8,77 @@ kfind confines morphology to [query](/reference/glossary#query) compilation and 
 
 </Lead>
 
+## Execution paths [#execution-paths]
+
+<svg
+  role="img"
+  aria-label="From input and query to verification and consumption"
+  viewBox="0 0 360 382"
+  width="100%"
+  style={{ maxWidth: 560 }}
+>
+  <g stroke="currentColor" fill="none" opacity=".65">
+    <path d="M180 39V52H60V67M180 52V67M180 52H300V67M60 127V140H300V127M180 127V155M174 149L180 155L186 149M180 192V204H90V218M270 218V204H180M90 270V282H270V270M180 282V295M174 289L180 295L186 289M180 328V341" />
+  </g>
+  <g fill="#147d78" fillOpacity=".12" stroke="#31958e">
+    <rect x="46" y="4" width="268" height="35" rx="8" />
+    <rect x="3" y="67" width="114" height="60" rx="8" />
+    <rect x="123" y="67" width="114" height="60" rx="8" />
+    <rect x="243" y="67" width="114" height="60" rx="8" />
+    <rect x="46" y="157" width="268" height="35" rx="8" />
+    <rect x="5" y="218" width="170" height="52" rx="8" />
+    <rect x="185" y="218" width="170" height="52" rx="8" />
+    <rect x="12" y="295" width="336" height="33" rx="8" />
+    <rect x="12" y="341" width="336" height="37" rx="8" />
+  </g>
+  <g textAnchor="middle" fill="currentColor" fontSize="12">
+    <text x="180" y="26">
+      Query compilation · Anchors
+    </text>
+    <text x="60" y="93">
+      Plain text
+    </text>
+    <text x="60" y="111">
+      Detect · Decode
+    </text>
+    <text x="180" y="93">
+      Extraction
+    </text>
+    <text x="180" y="111">
+      Regions · Location
+    </text>
+    <text x="300" y="93">
+      CandidatePlan
+    </text>
+    <text x="300" y="111">
+      DB adapters
+    </text>
+    <text x="180" y="179">
+      Anchor scan · Morphology
+    </text>
+    <text x="90" y="239">
+      Optional recovery
+    </text>
+    <text x="90" y="257">
+      Occurrences · Alternatives
+    </text>
+    <text x="270" y="239">
+      Standard Raw
+    </text>
+    <text x="270" y="257">
+      Explicit relations
+    </text>
+    <text x="180" y="316">
+      Offsets · Verification · Enumeration
+    </text>
+    <text x="180" y="364">
+      Sync visitor or Worker pool · Backpressure
+    </text>
+  </g>
+</svg>
+
+Choose a source path. DB adapters retrieve original text using query-derived conditions. Extract documents separately with the CLI or Rust. Relations require complete Raw regions. The JavaScript Worker pool leases matchers and waits for the consumer to finish each batch before sending another.
+
 ## Query lane and corpus lane [#query-and-corpus-lanes]
 
 The query lane parses and normalizes the input, resolves [lexicon](/reference/glossary#lexicon) analyses, and compiles candidate programs. Each program carries a fixed anchor, source-core mapping, suffix consumption, and a decision constraint. Files reuse the same plan.

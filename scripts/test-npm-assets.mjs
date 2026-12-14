@@ -175,6 +175,24 @@ try {
 
 const engine = await createKfind();
 try {
+  const phrase = "평가가 마감되었다.";
+  const relationQuery = "n:평가 v:마감되다";
+  const links = [[0, 1, "subject"]];
+  const confirmed = await engine.search(phrase, relationQuery, {
+    scope: "raw", relations: { links },
+  });
+  assert.deepEqual(confirmed.matches.map(hit => [
+    hit.start, hit.end, hit.relationConfirmed, hit.relationUncertainty,
+  ]), [[0, 9, true, undefined]]);
+  assert.equal(confirmed.progress.verification, "complete");
+  // One step deliberately exhausts verification before a relation can be confirmed.
+  const limited = await engine.search(phrase, relationQuery, {
+    scope: "raw", relations: { links, steps: 1 },
+  });
+  assert.deepEqual(limited.matches, []);
+  assert.equal(limited.progress.verification, "verification-limit");
+  assert.equal(limited.progress.enumeration, "stopped");
+
   const source = "🙂 사용자의 입력을 검증했다.";
   const query = "n:사용자 v:검증하다";
   const matcher = await engine.compile(query);

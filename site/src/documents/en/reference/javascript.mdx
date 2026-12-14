@@ -2,6 +2,37 @@
 
 # JavaScript API
 
+Include `ESNext.Disposable` in TypeScript’s `lib` for `Symbol.dispose` in the generated WASM declarations.
+
+## Relation queries [#relations]
+
+In Node.js and browsers, pass [earlier index, later index and relation](/cli/phrases#relations) tuples in `SearchQueryOptions.relations.links` from `@kfind/kfind`. The default `policy` is `confirmed`. With `possible`, inspect reasons for uncertainty. Defaults are 1 MiB for `workspaceBytes` and 100,000 for `steps`.
+
+```javascript
+import { createKfind } from '@kfind/kfind';
+
+const engine = await createKfind();
+try {
+  const matcher = await engine.compile('n:평가 v:마감되다', {
+    relations: { links: [[0, 1, 'subject']], policy: 'possible' },
+  });
+  try {
+    const { matches, progress } = matcher.search('평가가 마감되었다.', {
+      scope: 'raw',
+    });
+    for (const hit of matches)
+      console.log(hit.relationConfirmed, hit.relationUncertainty);
+    console.log(progress.verification, progress.enumeration);
+  } finally {
+    matcher.free();
+  }
+} finally {
+  engine.free();
+}
+```
+
+Supply one complete Raw region. Auto also uses raw text here. Text, Comments, Fuzzy, Precise and stream sessions are incompatible. Offsets count UTF-16 code units.
+
 ## Package exports [#exports]
 
 Browser bundlers and Node.js ES modules use `createKfind()`. The package's `/expert` entry point provides the resource-building and research bindings.
@@ -18,7 +49,7 @@ try {
 }
 ```
 
-`await engine.compile(query, options)` prepares a synchronous matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, `fuzzyRecall`, and `precise`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
+`await engine.compile(query, options)` prepares a synchronous matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, `fuzzyRecall`, `precise`, and `relations`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
 
 Use `fuzzy: true` for typos and separated particles. Select [`fuzzyRecall: true`](/reference/cli#optional-search) to also consider possible proper names as common-noun typos. Both settings work with `precise: true`.
 
@@ -110,6 +141,8 @@ Preserve the original text and order during both passes. Chunk boundaries may ch
 
 ## Asynchronous matches [#async-matches]
 
+Freeing an idle matcher returns its Worker to the pool for reuse. An unreleased matcher keeps one slot occupied. `withMatcher` releases it even on errors. Pass `flow.signal` to cancel an active search. In browsers without cross-origin isolation or SharedArrayBuffer, use a synchronous matcher.
+
 `engine.visitDocument(document, matcher, emit)` searches the parsed JSON output of
 `kfind-documents --extract PATH`. The callback receives a document ID, region index,
 location and match with UTF-16 offsets within that region. Check `complete` and
@@ -166,6 +199,10 @@ The callback receives an input index and a match relative to that string. The `p
 array covers inputs the engine started in order. Stopping consumption can leave some matches undelivered.
 
 ## Candidate retrieval [#candidate-plan]
+
+SQLite, PostgreSQL, MySQL and MongoDB use CandidatePlan to select candidates and verify original text in the same snapshot. When translation exceeds the budget, keep authorization filters and consider every permitted document. SQLite reference indexes and PostgreSQL pg_trgm depend on selectivity and query plans. MySQL ngram FULLTEXT can miss candidates due to token size, stopwords or commit timing. MongoDB auxiliary grams need atomic updates with the original, so the default predicate uses source strings.
+
+`postgresSearch`, `mysqlSearch` and `mongoSearch` expose document pages via `page` and individual matches via `visitMatches`. Their `Async` variants wait for consumers in `visitMatchesAsync`. Distinguish document limits from match limits. Even after cursor exhaustion, check accumulated verification and enumeration across fields.
 
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a
 typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`, `contains`, `and`, and `or` conditions. `root` identifies the final condition, and children precede their parents. Retrieve candidates using the UTF-8 bytes of `contains.text`.

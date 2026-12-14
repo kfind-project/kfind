@@ -2,6 +2,8 @@
 
 # 종료 코드
 
+관계 검증 미완료, 문서 CLI 누락·버전 불일치, 문서 추출 실패와 텍스트 없는 PDF 페이지는 종료 코드 2입니다. [부분 결과](/reference/jsonl#relations)는 보존합니다. 문서 `--count`는 분석 대안을 합쳐 문서별 일치 수를 셉니다. `--limit`은 문서별로 열거를 멈추며 `complete: false`와 `enumeration: "limited"`여도 일치 시 0일 수 있습니다. `--quiet`은 전체 첫 일치에서 멈춥니다.
+
 ## Native CLI [#native]
 
 0은 하나 이상의 일치, 1은 검색 결과가 없는 정상 종료, 2는 사용법·I/O·리소스·컴파일 오류를 뜻합니다. 구조 context 판정 불가도 stderr 진단과 함께 2를 반환합니다.

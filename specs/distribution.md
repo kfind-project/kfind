@@ -719,7 +719,9 @@ stable이 `1.1.0`이고 `2.0.0` 계열의 RC가 없으면 `major + stable`은 `2
 `major + prerelease`는 `2.0.0-rc.1`이다.
 
 Release workflow는 계산한 version을 workspace package, lockfile, npm·site metadata, 현재 버전을
-보여 주는 문서와 component resource header·checksum에 동기화한다. 고정 Rust toolchain의 source,
+표시하는 `specs/kfind.md`와 component resource header·checksum에 동기화한다.
+README와 한·영 설치 예제는 빌드하거나 다운로드한 npm 압축본의 파일명을 사용한다.
+고정 Rust toolchain의 source,
 resource, Core·Contextual npm과 site 검증을 통과한 변경만 release commit으로 `main`에 반영한다. Windows archive와
 Chocolatey package, source, full POS, component, 문형, CLI asset과 Homebrew formula를 모두 만든 뒤 해당
 commit에 annotated tag를 붙이고 GitHub Release를 생성한다. RC는 GitHub prerelease로 표시한다.

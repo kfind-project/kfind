@@ -4,6 +4,29 @@ import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-13-
 
 # Performance measurements
 
+## Document and SDK costs [#sdk-costs]
+
+In the [macOS arm64 measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-product-validation.md), extracting 1,000 HWPX paragraphs took 7.44 ms directly and 11.13 ms in isolation. Across two PDFs and controls, all 1,474 regions retained their page and text. Two pages without text remained incomplete.
+
+| Input                                                                                                          | Execution                    | Total (ms)               |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------ |
+| 10k occurrences, 20k analyses                                                                                  | Array / sync / Worker        | 235.93 / 208.28 / 336.40 |
+| Smart × 100, 2 Workers                                                                                         | Manual release / withMatcher | 302.28 / 303.90          |
+| [1,000 rows](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-async-input-batch.md) | Individual / batch           | 67.06 / 32.51            |
+| 1 GiB                                                                                                          | Strings / bytes              | 5118.84 / 5205.06        |
+
+Compare configurations within each row. First match took 12.61 → 15.25 ms for batching and 16.38 → 14.65 ms for 1 GiB. The measured build sizes in bytes were 15,663,392 for native, 4,044,622 and 4,085,986 for Core and Contextual WASM, and 15,057,088 and 1,428,127 for their npm archives.
+
+## Database candidate costs [#database-costs]
+
+Each row compares a full scan with candidate retrieval on 100,000 Wikipedia lines within one database. Verification fell to 144 rows but the first match arrived later. The SQLite section below uses a separate corpus.
+
+| DB                                                                                                            | Total (ms)       | First match (ms) |
+| ------------------------------------------------------------------------------------------------------------- | ---------------- | ---------------- |
+| [PostgreSQL](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-postgres-natural.md) | 526 → 188        | 17 → 187         |
+| [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-database-adapters.md)     | 727.08 → 226.07  | 5.01 → 222.31    |
+| [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-database-adapters.md)   | 1049.89 → 304.19 | 6.91 → 298.20    |
+
 One-shot CLI runs measure from process startup through output. Prepared matcher runs reuse a compiled query. The [evaluation report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md) contains observations and reproduction commands.
 
 ## Workloads [#workloads]

@@ -2,9 +2,15 @@
 
 # JSON Lines
 
+## 관계와 문서 레코드 [#relations]
+
+- Native 관계 일치는 `path`, 1부터 세는 `line`, `coordinates: "line-utf8"`, `span`, `text`, `queryAtomIndices`를 제공합니다. `평가가 마감되었다.`에서 주격 구는 UTF-8 바이트 [0, 25)입니다. `relationConfirmed`가 참이면 `relationUncertainty`는 null입니다. Possible에서 거짓이면 미판정 사유를 읽습니다.
+- `type: "verification"`은 행의 `verification`과 `enumeration`을 알립니다. 한도에서 Confirmed는 해당 영역 결과를 보류합니다. Possible에서는 한도로 미판정인 일치도 나올 수 있습니다.
+- 문서의 `document`는 경로, `region`은 0부터 세는 순번, `location`은 페이지 또는 XML 위치입니다. `coordinates: "region-utf8"`의 `match.span`은 영역 논리 문자열 기준입니다. `matchedText`와 `alternatives`를 함께 읽습니다. 영역 검증에는 `presentationLimited`도 있습니다. 문서별 `end`에서 `error`, `pagesWithoutText`, `complete`, `enumeration`을 확인하세요.
+
 ## 레코드 형식 [#record]
 
-네이티브 CLI의 일치 레코드에는 `type: "match"`, `path`, `line`, `text`, `spans`가 포함됩니다. 개별 표면형은 `spans[].surface`에 들어 있습니다. npm CLI의 일치 레코드는 `path`, `line`, `column`, `start`, `end`, `surface`, `atoms`를 최상위 필드로 제공합니다.
+네이티브 CLI 일반 검색의 일치 레코드에는 `type: "match"`, `path`, `line`, `text`, `spans`가 포함됩니다. 개별 표면형은 `spans[].surface`에 들어 있습니다. npm CLI의 일치 레코드는 `path`, `line`, `column`, `start`, `end`, `surface`, `atoms`를 최상위 필드로 제공합니다.
 
 한 줄에는 JSON 객체 하나가 들어갑니다. 진단은 표준 오류에 기록합니다.
 네이티브 CLI는 원문 필드를 출력하면서 이스케이프하거나 base64로 인코딩합니다.

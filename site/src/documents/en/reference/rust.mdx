@@ -2,6 +2,30 @@
 
 # Rust API
 
+## Relations and occurrences [#relations]
+
+Enable both `robust` and `contextual-evidence` on `kfind` and prepare the component dictionary. Pass [relation links](/cli/phrases#relations) to a standard morphology matcher over one complete Raw region.
+
+```rust
+use kfind::{Engine, RelationQuery};
+
+fn main() {
+    let data = std::fs::read("target/component-resource/morphology-component-compact.kfc").unwrap();
+    let engine = Engine::with_component_resource(data).unwrap();
+    let matcher = engine.compile("n:평가 v:마감되다", Default::default()).unwrap();
+    let links = RelationQuery::new(vec![(0, 1, "subject".into())], "confirmed").unwrap();
+    let progress = matcher.visit_relations("평가가 마감되었다.", &links, |hit| {
+        println!("{:?} {} {:?}", hit.route.matched.span, hit.confirmed, hit.uncertainty);
+        true
+    }).unwrap();
+    println!("{:?}", progress.verification);
+}
+```
+
+`visit_relations` returns `Result<SearchProgress, &'static str>`. Returning false stops enumeration. With `possible`, read both verification status and `RelationMatch.uncertainty`. Run Fuzzy, Precise and stream sessions separately.
+
+`match_occurrences(&matches)` groups detailed matches by `primary_index` and `alternative_indices`. `matcher.visit_occurrences(source, options, max_pending_matches, occurrence_limit, emit)` takes a `NonZeroUsize` bound on pending analyses at one start and an optional nonzero occurrence count. Callback indices refer to the accompanying slice. For `kfind_documents::extract`, retain UTF-8 spans and progress from `region.visit(&matcher, emit)` for each entry in `Document.regions`.
+
 For a custom resource profile, load predicate frames with `Engine::load_predicate_frames` before compiling a Precise search. Its `SearchProgress.precision_profile` identifies syntax verification with or without frames.
 
 ## Stable facade [#facade]

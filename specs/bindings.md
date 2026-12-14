@@ -271,7 +271,8 @@ determiner, negative-auxiliary, vowel-auxiliary 및 subject는 하나의 구조�
 확인할 수 있다. topic과 adverb는 단일 링크로 지정한다.
 
 `SearchMatcher::visit_relations`는 Raw 영역에서 표준 형태 후보를 검증한다.
-관계 검증 한도에 도달하면 영역 결과를 보류하고 검증 상태를 전달한다.
+영역 검증 자체가 실패하면 결과를 보류한다. Possible에서는 그래프나 작업 공간
+한도로 미판정인 일치를 사유와 함께 반환할 수 있다. 검증 상태도 별도로 확인한다.
 JavaScript의 `relations.links`도 같은 경로 위치를 사용한다. 반환 범위는 Rust에서
 UTF-8 바이트, JavaScript에서 UTF-16 코드 단위다. Fuzzy·Precise와의 결합은 오류다.
 
