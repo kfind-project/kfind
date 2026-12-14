@@ -121,7 +121,7 @@ pub struct Args {
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy_recall: bool,
 
-    /// Verify candidates using local syntax evidence.
+    /// Verify local syntax and exclude phrase links across confirmed sentence boundaries.
     #[arg(long, conflicts_with = "literal")]
     pub precise: bool,
 

@@ -85,6 +85,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `SearchQueryOptions`의 `fuzzy`와 `precise`는 각각 복구와 정밀 검증을 선택합니다. `load_predicate_frames`로 문형을 적재한 엔진에서 Precise를 컴파일하면 통사와 문형을 사용합니다. [네이티브 실행 예제](/reference/cli#optional-search)
 
+Precise는 구의 허용 간격 안에서도 [독립 문장 경계](/reference/cli#optional-search)를 검사합니다. 관계를 확정하기 어려운 관형절이나 생략 구문은 일치를 유지합니다.
+
 `engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?`은 같은 옵션에서 복구를 Fuzzy Recall로 설정합니다. `robust` 기능과 성분 자료가 필요합니다.
 
 ## expert API [#expert]

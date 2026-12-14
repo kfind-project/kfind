@@ -159,7 +159,17 @@ impl CompoundSearch {
                      candidates: Vec<Vec<VerifiedSpan>>,
                      recovery_workspace: &mut RecoveryWorkspace| {
                         let text = region.text();
+                        #[cfg(feature = "contextual-evidence")]
+                        let relation_status = std::cell::Cell::new(SearchStatus::Complete);
+                        #[cfg(feature = "contextual-evidence")]
+                        let mut crosses =
+                            self.matcher.sentence_boundary_check(text, &relation_status);
                         let selection = VerifiedSelection {
+                            #[cfg(feature = "contextual-evidence")]
+                            crosses_sentence: matches!(verification, Verification::Precise(_))
+                                .then_some(&mut crosses),
+                            #[cfg(not(feature = "contextual-evidence"))]
+                            crosses_sentence: None,
                             representatives: &representatives,
                             start: starts.start,
                             preserve_routes: details,
@@ -270,6 +280,7 @@ impl CompoundSearch {
                                         emit(hit)
                                     },
                                 );
+                            status = status.max(relation_status.get());
                             return if finished {
                                 ControlFlow::Continue(())
                             } else {
@@ -475,6 +486,10 @@ impl CompoundSearch {
                                 emit(hit)
                             },
                         );
+                        #[cfg(feature = "contextual-evidence")]
+                        {
+                            status = status.max(relation_status.get());
+                        }
                         if finished {
                             ControlFlow::Continue(())
                         } else {

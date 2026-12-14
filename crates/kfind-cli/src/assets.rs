@@ -46,7 +46,8 @@ kfind --exact --json v:걷다 src docs
 kfind --broad --json v:걷다 src docs
 .EE
 Use --exact for independent words and --broad to collect partial matches
-inside words for review. Use --precise for local syntax checks. For suspected
+inside words for review. Use --precise for local syntax checks and to exclude
+phrase links across confirmed sentence boundaries. For suspected
 typos, use --fuzzy with smart boundaries or --exact. Inspect the source context
 before editing.
 .SS Agent integration setup

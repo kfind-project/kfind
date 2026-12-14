@@ -36,6 +36,9 @@ Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exa
 일치는 복구로 표시한다. Fuzzy는 Smart와 Exact에서 적용한다. Exact의 복구는 표준
 형태를 검증한 뒤 투영된 원문 범위의 양끝도 독립 어절 경계인지 확인한다. Precise는
 Smart·Exact·Broad의 후보에 근거가 확인된 경쟁 분석을 적용한다.
+Precise는 원문에서 구를 결합할 때 독립 문장 경계를 검증한다. Rust의 `precise`와
+JavaScript의 `precise: true`는 복구 여부와 관계없이 같은 검증을 사용한다.
+관계가 모호하면 결과를 유지하고 구조 탐색 한도는 검증 진행 상태에 반영한다.
 Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 반환한다.
 Rust의 `Engine::prepare_fuzzy_recall`은 Fuzzy를 켜고 추가 복구를 준비한다.
 반환한 계획의 `compile`과 JavaScript의 `fuzzyRecall: true`는 같은 정책을 선택한다.

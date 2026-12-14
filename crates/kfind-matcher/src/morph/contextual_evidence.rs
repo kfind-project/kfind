@@ -21,6 +21,8 @@ mod adnominal;
 mod clause;
 mod compound;
 mod partial;
+#[cfg(feature = "robust")]
+mod phrase;
 mod selection;
 
 pub use clause::ContextualClauseArgument;
