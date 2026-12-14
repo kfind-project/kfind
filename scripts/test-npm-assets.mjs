@@ -53,7 +53,7 @@ assert.equal(fullPosFileUrl.protocol, "file:");
 const isolated = await mkdtemp(join(tmpdir(), "kfind-lazy-assets-"));
 try {
   const installed = new URL("../", componentResourceFileUrl);
-  for (const name of ["package.json", "node.js", "search.js", "assets.js", "node"]) {
+  for (const name of ["package.json", "node.js", "search.js", "assets.js", "node", "bin"]) {
     await cp(new URL(name, installed), join(isolated, name), { recursive: true });
   }
   await mkdir(join(isolated, "generated"));
