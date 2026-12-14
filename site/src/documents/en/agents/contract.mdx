@@ -16,6 +16,8 @@ Identify a result by its path and span because parallel execution can change the
 
 ## Failure contract [#failure-contract]
 
+The CLI also exits with status 1 if it skips all inputs during binary detection. Check stderr for skipped files passed explicitly and for skipped stdin.
+
 Compile errors, missing required resources, decode failures, and I/O failures appear on stderr with a failure status. Keep them distinct from a normal no-match result.
 
 An I/O failure can occur after partial output. Accept stdout as complete only after checking the final exit status.

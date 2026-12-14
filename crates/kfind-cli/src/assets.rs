@@ -48,8 +48,10 @@ kfind --broad --json v:걷다 src docs
 Use --exact for independent words and --broad to collect partial matches
 inside words for review. Use --precise for local syntax checks and to exclude
 phrase links across confirmed sentence boundaries. For suspected
-typos, use --fuzzy with smart boundaries or --exact. Inspect the source context
-before editing.
+typos, use --fuzzy with smart boundaries or --exact. Use --fuzzy-recall
+to include separated particles. Correctly spelled names can match, so check
+spans[].recoveries[].supporting_rules and the source before editing.
+If all inputs are identified as binary and skipped, the exit status is 1.
 .SS Agent integration setup
 Run the interactive checkbox selector in a project directory, or name targets
 explicitly for automation. Supported targets install both the kfind skill and a
@@ -223,7 +225,8 @@ mod tests {
             "kfind --json",
             "--exact",
             "--precise",
-            "--fuzzy",
+            "kfind --fuzzy --json",
+            "kfind --fuzzy-recall --json",
             "kfind --broad --json",
             "v:검증하다",
             "--literal",
