@@ -269,10 +269,14 @@ fn compile_stem(
         push_branch(
             branches,
             entry,
-            format!("{stem}기"),
+            format!("{stem}{}", continuation::NOMINALIZER_GI.surface),
             stem.len(),
             ContinuationState::Terminal,
-            vec![rule("ending.nominalizer-gi")],
+            continuation::NOMINALIZER_GI
+                .rules
+                .iter()
+                .map(|id| rule(id))
+                .collect(),
         );
         let nominalizer = nominalizer_surface(entry, stem)?;
         let mut merya_rules = nominalizer.rules.clone();
@@ -565,7 +569,9 @@ fn compile_productive(
             surface,
             core_len,
             ContinuationState::Terminal,
-            vec![rule("contraction.ha-gi"), rule("ending.nominalizer-gi")],
+            std::iter::once(rule("contraction.ha-gi"))
+                .chain(continuation::NOMINALIZER_GI.rules.iter().map(|id| rule(id)))
+                .collect(),
         );
     }
     for ending in continuation::STEM_FIXED_ENDINGS {

@@ -1,25 +1,8 @@
 use crate::ContinuationState;
 
-use super::{
-    JIMAN, JIMANEUN, JIYO, JYO, MAE, PredicateContinuationMatch, Suffix, auxiliary, suffix,
-};
+use super::{PredicateContinuationMatch, auxiliary};
 
 const AUXILIARY: &str = "ending.auxiliary-boda";
-const STEM_ENDINGS: &[Suffix] = &[
-    JIYO,
-    JYO,
-    suffix("다", &["ending.final-da"]),
-    suffix("고요", &["ending.connective-go", "ending.polite-yo"]),
-    suffix("네요", &["ending.final-ne", "ending.polite-yo"]),
-    suffix("네", &["ending.final-ne"]),
-    JIMAN,
-    JIMANEUN,
-    suffix("므로", &["ending.connective-meuro"]),
-    MAE,
-    suffix("기에", &["ending.connective-gie"]),
-    suffix("는구나", &["ending.final-neun-exclamative"]),
-    suffix("는군", &["ending.final-neun-exclamative"]),
-];
 
 pub(super) fn verify(anchor_len: usize, following: &str) -> Option<PredicateContinuationMatch> {
     use ContinuationState::{
@@ -54,16 +37,13 @@ pub(super) fn verify(anchor_len: usize, following: &str) -> Option<PredicateCont
         {
             ("보는", NieunEnding, Some("ending.present-adnominal"))
         }
-        '보' if following.starts_with("보기") => {
-            ("보기", Terminal, Some("ending.nominalizer-gi"))
-        }
         '보' => {
             return auxiliary::verify_stem(
                 anchor_len,
                 "보",
                 &following["보".len()..],
                 AUXILIARY,
-                STEM_ENDINGS,
+                &[],
             );
         }
         _ => return None,
