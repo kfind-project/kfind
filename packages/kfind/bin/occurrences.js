@@ -1,3 +1,50 @@
+export function visitOccurrences(matcher, text, emit, options) {
+  const { maxPendingMatches, occurrenceLimit, ...source } = options;
+  for (const n of [
+    maxPendingMatches,
+    ...(occurrenceLimit === undefined ? [] : [occurrenceLimit]),
+  ])
+    if (!Number.isSafeInteger(n) || n < 1)
+      throw new RangeError("invalid occurrence bound");
+  if (source.limit !== undefined || source.details === false)
+    throw new TypeError("occurrences require unlimited detailed matches");
+  if (typeof emit !== "function") throw new TypeError("invalid visitor");
+  const pending = [];
+  let count = 0,
+    enumeration;
+  function flush() {
+    for (const { primaryIndex, alternativeIndices } of matchOccurrences(
+      pending,
+    )) {
+      const next = emit({
+        primary: pending[primaryIndex],
+        alternatives: alternativeIndices.map((i) => pending[i]),
+      });
+      if (typeof next?.then === "function")
+        throw new TypeError("visitOccurrences requires a synchronous callback");
+      if (next === false) enumeration = "stopped";
+      else if (++count === occurrenceLimit) enumeration = "limited";
+      if (enumeration) return false;
+    }
+    pending.length = 0;
+    return true;
+  }
+  const progress = matcher.visitMatches(
+    text,
+    (hit) => {
+      if (pending.length && hit.start !== pending[0].start && !flush())
+        return false;
+      if (pending.length === maxPendingMatches)
+        throw new RangeError("maxPendingMatches exceeded");
+      pending.push(hit);
+      return true;
+    },
+    { ...source, details: true },
+  );
+  if (progress.enumeration === "complete") flush();
+  return enumeration ? { ...progress, enumeration } : progress;
+}
+
 function sameSpan(a, b) {
   return a.start === b.start && a.end === b.end;
 }

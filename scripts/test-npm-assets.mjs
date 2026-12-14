@@ -21,6 +21,7 @@ assert.deepEqual(Object.keys(kfind), [
   "mysqlSearchAsync",
   "postgresSearch",
   "postgresSearchAsync",
+  "visitOccurrences",
 ]);
 assert.deepEqual(kfind.matchOccurrences([]), []);
 const pool = await kfind.createAsyncKfind({

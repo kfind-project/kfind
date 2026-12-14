@@ -1,3 +1,5 @@
+import { visitOccurrences } from "./occurrences.js";
+
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send, openReplay) {
   let matcher, shared, session, stream, store;
@@ -117,7 +119,7 @@ export function serve(create, listen, send, openReplay) {
 
 function visit(
   matcher,
-  { text, texts, source, credit, batchSize, batchBytes, eof },
+  { text, texts, source, credit, batchSize, batchBytes, eof, occurrences },
   send,
 ) {
   const encoder = new TextEncoder();
@@ -145,6 +147,8 @@ function visit(
   let progress;
   if (eof !== undefined) {
     progress = matcher.push(text, eof, append);
+  } else if (occurrences) {
+    progress = visitOccurrences(matcher, text, append, source);
   } else if (texts) {
     progress = [];
     for (let i = 0; i < texts.length && !stopped; i++) {

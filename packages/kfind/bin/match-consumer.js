@@ -124,6 +124,9 @@ function connection(worker, pool, legacyDecoder) {
       postgresPredicate(fields, bound, source) {
         return run({ kind: "predicate", fields, bound, source });
       },
+      visitOccurrencesAsync(text, emit, source, flow) {
+        return visit({ text, occurrences: true }, emit, source, flow);
+      },
       visitMatchesAsync(text, emit, source, flow) {
         return visit({ text }, emit, source, flow);
       },

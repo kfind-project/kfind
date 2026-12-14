@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { createKfind, matchOccurrences } from "../packages/kfind/node.js";
+import {
+  createKfind,
+  matchOccurrences,
+  visitOccurrences,
+  compileAsync,
+} from "../packages/kfind/node.js";
 const engine = await createKfind();
 try {
   for (const word of ["영화", "사과"]) {
@@ -14,6 +19,53 @@ try {
         details: true,
       });
       const groups = matchOccurrences(result.matches);
+      const opts = { scope: "raw", maxPendingMatches: 2 };
+      const expected = groups.map((g) => ({
+        primary: result.matches[g.primaryIndex],
+        alternatives: g.alternativeIndices.map((i) => result.matches[i]),
+      }));
+      const matcher = await engine.compile("n:" + word, { fuzzy: true });
+      const worker = await compileAsync("n:" + word, { fuzzy: true });
+      try {
+        const sync = [],
+          received = [];
+        assert.equal(
+          visitOccurrences(
+            matcher,
+            text,
+            (v) => {
+              sync.push(v);
+            },
+            opts,
+          ).enumeration,
+          "complete",
+        );
+        assert.deepEqual(sync, expected);
+        const report = await worker.visitOccurrencesAsync(
+          text,
+          async (v) => {
+            received.push(v);
+          },
+          { ...opts, occurrenceLimit: 1 },
+          { batchSize: 1 },
+        );
+        assert.equal(report.progress.enumeration, "limited");
+        assert.equal(report.consumed, 1);
+        assert.deepEqual(received, expected.slice(0, 1));
+        assert.throws(
+          () =>
+            visitOccurrences(
+              matcher,
+              text,
+              () => assert.fail("incomplete group"),
+              { ...opts, maxPendingMatches: 1 },
+            ),
+          /maxPendingMatches exceeded/,
+        );
+      } finally {
+        matcher.free();
+        worker.free();
+      }
       assert.deepEqual(groups, [
         { primaryIndex: 0, alternativeIndices: [1] },
         { primaryIndex: 2, alternativeIndices: [3] },

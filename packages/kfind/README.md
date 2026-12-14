@@ -35,6 +35,14 @@ try {
 
 ## 발생 위치와 분석 대안
 
+`visitOccurrences(matcher, text, emit, { maxPendingMatches: 64 })`는 같은 시작점의
+분석을 모아 `{ primary, alternatives }`를 전달합니다. Worker에서는
+`await matcher.visitOccurrencesAsync(text, emit, options, flow)`를 사용합니다.
+`occurrenceLimit`으로 발생 위치 수를 제한합니다. 분석 수 제한인 `limit`과 함께 쓰거나
+같은 시작점의 분석이 `maxPendingMatches`를 초과하면 오류가 납니다.
+묶음 전체가 Worker의 `batchBytes` 안에 들어가야 합니다. 검색이 끝나면
+`verification`으로 검증이 완료됐는지 확인합니다.
+
 한 입력에서 `details: true`로 얻은 `matches`에 `matchOccurrences(matches)`를 적용합니다.
 각 항목의 `primaryIndex`와 `alternativeIndices`는 원래 배열을 가리킵니다.
 `n:영화`로 `영화 를 봤다`를 Fuzzy 검색하면 대표 일치는 `영화`이며
