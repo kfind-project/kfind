@@ -697,11 +697,15 @@ pub(super) fn next_word_on_line(bytes: &[u8], at: usize) -> Option<(usize, Cow<'
 
 pub(super) fn normalized_token(bytes: &[u8], span: Range<usize>) -> Option<Cow<'_, str>> {
     let token = std::str::from_utf8(bytes.get(span)?).ok()?;
-    Some(if is_nfc(token) {
+    Some(normalize_token(token))
+}
+
+pub(super) fn normalize_token(token: &str) -> Cow<'_, str> {
+    if is_nfc(token) {
         Cow::Borrowed(token)
     } else {
         Cow::Owned(token.nfc().collect())
-    })
+    }
 }
 
 fn previous_character(bytes: &[u8], at: usize) -> Result<Option<(usize, char)>, ()> {

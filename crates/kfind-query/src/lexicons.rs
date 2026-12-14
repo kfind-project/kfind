@@ -4,9 +4,8 @@ use std::sync::{Arc, LazyLock};
 
 use kfind_data::{
     DataError, DataFinePos, DecodedPosLexicon, DerivationRule, EndingCategory, LexiconData,
-    LexiconSources, RuleSet, RuleSources, UserLexicon, decode_pos_lexicon,
-    has_superseded_mecab_predicate_pos, parse_lexicons, parse_predicates_tsv, parse_rule_set,
-    validate_predicates,
+    LexiconSources, RuleSet, UserLexicon, decode_pos_lexicon, has_superseded_mecab_predicate_pos,
+    parse_lexicons, parse_predicates_tsv, validate_predicates,
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation, PredicateEntry, PredicatePos, RuleId};
 
@@ -18,22 +17,7 @@ const PREDICATES: &str = include_str!("../../../data/lexicon/predicates.tsv");
 const NOMINALS: &str = include_str!("../../../data/lexicon/nominals.tsv");
 const MODIFIERS: &str = include_str!("../../../data/lexicon/modifiers.tsv");
 const PARTICLES: &str = include_str!("../../../data/lexicon/particles.tsv");
-const ENDINGS: &str = include_str!("../../../data/rules/endings.toml");
-const ALTERNATIONS: &str = include_str!("../../../data/rules/alternations.toml");
-const CONTRACTIONS: &str = include_str!("../../../data/rules/contractions.toml");
-const DERIVATIONS: &str = include_str!("../../../data/rules/derivations.toml");
-const PARTICLE_RULES: &str = include_str!("../../../data/rules/particles.toml");
-
-static EMBEDDED_RULES: LazyLock<Result<Arc<RuleSet>, DataError>> = LazyLock::new(|| {
-    parse_rule_set(RuleSources {
-        endings: ENDINGS,
-        alternations: ALTERNATIONS,
-        contractions: CONTRACTIONS,
-        derivations: DERIVATIONS,
-        particles: PARTICLE_RULES,
-    })
-    .map(Arc::new)
-});
+use kfind_morph::EMBEDDED_RULES;
 
 static FINAL_ENDING_IDS: LazyLock<Box<[&str]>> =
     LazyLock::new(|| ending_ids(EndingCategory::Final));

@@ -4,12 +4,12 @@ use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
 use kfind_data::{
-    DataFinePos, ParticleHost, ParticleRuleRole, ParticleSelection,
-    has_superseded_mecab_predicate_pos, is_mecab_inflected_predicate_alias,
+    DataFinePos, ParticleHost, ParticleRuleRole, has_superseded_mecab_predicate_pos,
+    is_mecab_inflected_predicate_alias,
 };
 use kfind_morph::{
-    CoarsePos, FinalCondition, FinePos, ParticleAllomorph, ParticleKind, ParticleRole,
-    ParticleTransition, PredicateEntry, PredicatePos, QueryMorphPattern, RuleId,
+    CoarsePos, FinePos, ParticleAllomorph, ParticleChainModel, ParticleTransition, PredicateEntry,
+    PredicatePos, QueryMorphPattern, RuleId,
 };
 
 use crate::compile::ContinuationRuleGaps;
@@ -166,53 +166,14 @@ impl ParticleCompileRules {
             .all_ids()
             .map(Box::<str>::from)
             .collect::<HashSet<_>>();
-        let mut allomorphs = Vec::new();
-        for rule in &lexicons.rules().particles {
-            let role = match rule.role {
-                ParticleRuleRole::Plural => continue,
-                ParticleRuleRole::Case => ParticleRole::Case,
-                ParticleRuleRole::Auxiliary => ParticleRole::Auxiliary,
-            };
-            for (index, surface) in rule.forms.iter().enumerate() {
-                let condition = match (rule.selection, index) {
-                    (ParticleSelection::Literal, _) => FinalCondition::Any,
-                    (ParticleSelection::FinalPair, 0) => FinalCondition::Consonant,
-                    (ParticleSelection::FinalPair, _) => FinalCondition::Vowel,
-                    (ParticleSelection::EuroRo, 0) => FinalCondition::ConsonantExceptRieul,
-                    (ParticleSelection::EuroRo, _) => FinalCondition::VowelOrRieul,
-                };
-                allomorphs.push(ParticleAllomorph::new(
-                    ParticleKind::Catalog,
-                    role,
-                    surface.clone(),
-                    condition,
-                    rule.id.clone(),
-                ));
-            }
-        }
-        let transitions = lexicons
-            .rules()
-            .particles
-            .iter()
-            .map(|rule| {
-                ParticleTransition::new(
-                    rule.id.clone(),
-                    rule.next
-                        .iter()
-                        .cloned()
-                        .map(RuleId::from)
-                        .collect::<Vec<_>>()
-                        .into_boxed_slice(),
-                )
-            })
-            .collect::<Vec<_>>();
+        let model = ParticleChainModel::default();
         Self {
             predicate: collect_allowed_rules(&known, |_| true),
             particle: collect_allowed_rules(&known, |id| id.starts_with("particle.")),
             continuation_gaps: ContinuationRuleGaps::from_known(&known),
             known: Arc::new(known),
-            allomorphs: allomorphs.into(),
-            transitions: transitions.into(),
+            allomorphs: model.allomorphs,
+            transitions: model.transitions,
             auxiliary: collect_particle_rules(lexicons, |rule| {
                 rule.role == ParticleRuleRole::Auxiliary
             }),

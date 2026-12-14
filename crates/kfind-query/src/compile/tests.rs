@@ -515,6 +515,49 @@ fn adverb_particle_program_uses_data_driven_hosts_and_auxiliary_transitions() {
 }
 
 #[test]
+fn generated_particle_paths_reach_the_structural_verifier() {
+    use kfind_morph::{ParticleChainModel, ParticleVerifier};
+    let plan = compile_query("학교", &CompileOptions::default(), &analyzer()).unwrap();
+    let direct = ParticleVerifier::new(ParticleChainModel::with_graph(
+        plan.particle_allomorphs,
+        plan.particle_transitions,
+    ));
+    let structural = ParticleVerifier::default();
+    let mut differences = Vec::new();
+    for host in ["학교", "책", "길"] {
+        for form in direct.model().allomorphs.iter() {
+            let surface = form.surface.as_ref();
+            let matched = direct.verify_exact(host, surface);
+            if form.condition.accepts(host.chars().next_back().unwrap()) {
+                assert_eq!(
+                    matched.as_ref().unwrap().rule_path,
+                    std::slice::from_ref(&form.rule_id),
+                    "{host}{surface}"
+                );
+            }
+            for suffix in std::iter::once("").chain(
+                direct
+                    .model()
+                    .allomorphs
+                    .iter()
+                    .map(|next| next.surface.as_ref()),
+            ) {
+                let tail = format!("{surface}{suffix}");
+                if direct.verify_prefix(host, &tail) != structural.verify_prefix(host, &tail) {
+                    differences.push(format!("{host}{tail}"));
+                }
+            }
+        }
+    }
+    assert!(
+        differences.is_empty(),
+        "{} differences: {:?}",
+        differences.len(),
+        differences.iter().take(8).collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn query_plan_materializes_particle_allomorphs_from_rule_data() {
     let plan = compile_query(
         "학생",

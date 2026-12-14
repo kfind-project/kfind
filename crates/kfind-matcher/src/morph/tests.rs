@@ -2057,6 +2057,62 @@ fn malformed_neighbors_do_not_panic_or_extend_the_match() {
 }
 
 #[test]
+fn particle_anchors_verify_the_written_host_and_keep_original_ranges() {
+    use kfind_query::{
+        CompileOptions, LexiconQueryAnalyzer, Lexicons, NormalizationMode, compile_query,
+    };
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..Default::default()
+    };
+    for (query, rule, host, marker, wrong) in [
+        (
+            "j:든",
+            "particle.alternative.ideun-deun",
+            "학교",
+            "든",
+            "이든",
+        ),
+        (
+            "j:든지",
+            "particle.alternative.ideunji-deunji",
+            "책",
+            "이든지",
+            "든지",
+        ),
+        ("j:란", "particle.topic.iran-ran", "바다", "란", "이란"),
+        ("j:로", "particle.direction", "길", "로", "으로"),
+        ("j:로", "particle.direction", "집", "으로", "로"),
+    ] {
+        let matcher =
+            MorphMatcher::new(Arc::new(compile_query(query, &options, &analyzer).unwrap()))
+                .unwrap();
+        let text = format!("{host}{marker} {host}{wrong}");
+        for (input, start, end) in [
+            (text.clone(), host.len(), host.len() + marker.len()),
+            (
+                text.nfd().collect(),
+                host.nfd().map(char::len_utf8).sum(),
+                format!("{host}{marker}").nfd().map(char::len_utf8).sum(),
+            ),
+        ] {
+            let found = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(found.len(), 1, "{query} {input} {found:?}");
+            let atom = &found[0].atoms[0];
+            assert_eq!(atom.core, start..end);
+            assert_eq!(atom.token, start..end);
+            assert!(!atom.origins.is_empty());
+            assert!(
+                atom.origins
+                    .iter()
+                    .all(|origin| origin.rule_path == [RuleId::from(rule)])
+            );
+        }
+    }
+}
+
+#[test]
 fn nfd_branches_verify_nfc_morphology_and_preserve_original_offsets() {
     let predicate_anchor = "걸었".nfd().collect::<String>();
     let predicate_core_len = "걸".nfd().collect::<String>().len();

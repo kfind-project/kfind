@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use kfind_data::ParticleTransitionRule;
+use kfind_data::{ParticleRuleRole, ParticleSelection, ParticleTransitionRule};
 
-use crate::RuleId;
-use crate::hangul::{decompose_syllable, has_final, has_rieul_final};
+use crate::hangul::{JONG_RIEUL, decompose_syllable};
+use crate::{Judgment, RuleId, Uncertainty};
 
 const CONTRACTED_CASE_TOPICS: &[(&str, &str, &str)] = &[
     ("에겐", "에게", "particle.dative"),
@@ -66,18 +66,30 @@ pub enum FinalCondition {
 }
 
 impl FinalCondition {
+    pub fn judge(self, previous: char) -> Judgment<Self> {
+        if self == Self::Any {
+            return Judgment::Satisfied(self);
+        }
+        let Some(last) = decompose_syllable(previous) else {
+            return Judgment::Undetermined(Uncertainty::UnknownPronunciation);
+        };
+        let accepted = match self {
+            Self::Any => true,
+            Self::Vowel => last.jongseong == 0,
+            Self::Consonant => last.jongseong != 0,
+            Self::VowelOrRieul => matches!(last.jongseong, 0 | JONG_RIEUL),
+            Self::ConsonantExceptRieul => !matches!(last.jongseong, 0 | JONG_RIEUL),
+        };
+        if accepted {
+            Judgment::Satisfied(self)
+        } else {
+            Judgment::Violated(self)
+        }
+    }
+
     #[must_use]
     pub fn accepts(self, previous: char) -> bool {
-        match self {
-            Self::Any => true,
-            Self::Vowel => {
-                decompose_syllable(previous).is_some_and(|syllable| syllable.jongseong == 0)
-            }
-            Self::Consonant => has_final(previous),
-            Self::VowelOrRieul => decompose_syllable(previous)
-                .is_some_and(|syllable| syllable.jongseong == 0 || has_rieul_final(previous)),
-            Self::ConsonantExceptRieul => has_final(previous) && !has_rieul_final(previous),
-        }
+        matches!(self.judge(previous), Judgment::Satisfied(_))
     }
 }
 
@@ -191,157 +203,90 @@ impl ParticleChainModel {
 
 impl Default for ParticleChainModel {
     fn default() -> Self {
-        use FinalCondition::{Any, Consonant, ConsonantExceptRieul, Vowel, VowelOrRieul};
-        use ParticleKind::{
-            Additive, Alternative, Comitative, Comparison, Concessive, Conformance, Connector,
-            Contrast, Dative, Distributive, Even, Exclusion, Extent, HonorificSubject,
-            InformalComitative, Instrumental, Limit, Locative, Object, Possessive, Restrictive,
-            Similarity, Source, StartingPoint, Subject, Topic,
-        };
-        use ParticleRole::{Auxiliary, Case};
+        static MODEL: std::sync::LazyLock<ParticleChainModel> = std::sync::LazyLock::new(|| {
+            let rules = &crate::EMBEDDED_RULES
+                .as_ref()
+                .expect("validated embedded rules")
+                .particles;
+            let mut allomorphs = Vec::new();
+            for rule in rules {
+                let role = match rule.role {
+                    ParticleRuleRole::Plural => continue,
+                    ParticleRuleRole::Case => ParticleRole::Case,
+                    ParticleRuleRole::Auxiliary => ParticleRole::Auxiliary,
+                };
+                let kind = particle_kind(&rule.id);
+                for (index, surface) in rule.forms.iter().enumerate() {
+                    let condition = match (rule.selection, index) {
+                        (ParticleSelection::Literal, _) => FinalCondition::Any,
+                        (ParticleSelection::FinalPair, 0) => FinalCondition::Consonant,
+                        (ParticleSelection::FinalPair, _) => FinalCondition::Vowel,
+                        (ParticleSelection::EuroRo, 0) => FinalCondition::ConsonantExceptRieul,
+                        (ParticleSelection::EuroRo, _) => FinalCondition::VowelOrRieul,
+                    };
+                    allomorphs.push(ParticleAllomorph::new(
+                        kind,
+                        role,
+                        surface.clone(),
+                        condition,
+                        rule.id.clone(),
+                    ));
+                }
+            }
+            let transitions = rules
+                .iter()
+                .map(|rule| {
+                    ParticleTransition::new(
+                        rule.id.clone(),
+                        rule.next
+                            .iter()
+                            .cloned()
+                            .map(RuleId::from)
+                            .collect::<Vec<_>>()
+                            .into_boxed_slice(),
+                    )
+                })
+                .collect::<Vec<_>>();
+            ParticleChainModel::with_graph(allomorphs.into(), transitions.into())
+        });
+        MODEL.clone()
+    }
+}
 
-        let forms = [
-            allomorph(Source, Case, "에게서", Any, "source.egeseo"),
-            allomorph(Source, Case, "한테서", Any, "source.hanteseo"),
-            allomorph(
-                Instrumental,
-                Case,
-                "으로서",
-                ConsonantExceptRieul,
-                "capacity.roseo",
-            ),
-            allomorph(
-                Instrumental,
-                Case,
-                "으로써",
-                ConsonantExceptRieul,
-                "instrument.rosseo",
-            ),
-            allomorph(Instrumental, Case, "로서", VowelOrRieul, "capacity.roseo"),
-            allomorph(
-                Instrumental,
-                Case,
-                "로써",
-                VowelOrRieul,
-                "instrument.rosseo",
-            ),
-            allomorph(
-                Concessive,
-                Auxiliary,
-                "이라도",
-                Consonant,
-                "concessive.irado-rado",
-            ),
-            allomorph(
-                Concessive,
-                Auxiliary,
-                "이나마",
-                Consonant,
-                "concessive.inama-nama",
-            ),
-            allomorph(
-                Instrumental,
-                Case,
-                "으로",
-                ConsonantExceptRieul,
-                "direction",
-            ),
-            allomorph(Instrumental, Case, "로", VowelOrRieul, "direction"),
-            allomorph(Dative, Case, "에게", Any, "dative"),
-            allomorph(Dative, Case, "한테", Any, "dative"),
-            allomorph(HonorificSubject, Case, "께서", Any, "subject.honorific"),
-            allomorph(Similarity, Case, "같이", Any, "similarity.gachi"),
-            allomorph(Conformance, Auxiliary, "대로", Any, "conformance.daero"),
-            allomorph(Dative, Case, "더러", Any, "dative.deoreo"),
-            allomorph(Distributive, Auxiliary, "마다", Any, "distributive.mada"),
-            allomorph(Extent, Auxiliary, "만큼", Any, "extent.mankeum"),
-            allomorph(Exclusion, Auxiliary, "밖에", Any, "exclusive.bakke"),
-            allomorph(Dative, Case, "보고", Any, "dative.bogo"),
-            allomorph(Comparison, Case, "보다", Any, "comparison.boda"),
-            allomorph(Restrictive, Auxiliary, "뿐", Any, "restrictive.ppun"),
-            allomorph(Similarity, Case, "처럼", Any, "similarity.cheoreom"),
-            allomorph(Contrast, Auxiliary, "커녕", Any, "contrast.keonyeong"),
-            allomorph(
-                Alternative,
-                Auxiliary,
-                "이나",
-                Consonant,
-                "alternative.ina-na",
-            ),
-            allomorph(
-                InformalComitative,
-                Case,
-                "이랑",
-                Consonant,
-                "comitative.irang-rang",
-            ),
-            allomorph(Dative, Case, "께", Any, "dative"),
-            allomorph(Source, Case, "에서", Any, "source"),
-            allomorph(Source, Case, "서", Any, "source"),
-            allomorph(Locative, Case, "에", Any, "locative"),
-            allomorph(Possessive, Case, "의", Any, "genitive"),
-            allomorph(Subject, Case, "이", Consonant, "subject"),
-            allomorph(Subject, Case, "가", Vowel, "subject"),
-            allomorph(Object, Case, "을", Consonant, "object"),
-            allomorph(Object, Case, "를", Vowel, "object"),
-            allomorph(Comitative, Case, "과", Consonant, "comitative"),
-            allomorph(Comitative, Case, "와", Vowel, "comitative"),
-            allomorph(ParticleKind::Catalog, Case, "아", Consonant, "vocative"),
-            allomorph(ParticleKind::Catalog, Case, "야", Vowel, "vocative"),
-            allomorph(InformalComitative, Case, "하고", Any, "comitative.hago"),
-            allomorph(Connector, Case, "이면", Consonant, "connector-myeon"),
-            allomorph(Connector, Case, "면", Vowel, "connector-myeon"),
-            allomorph(Topic, Auxiliary, "은", Consonant, "topic"),
-            allomorph(Topic, Auxiliary, "는", Vowel, "topic"),
-            allomorph(Additive, Auxiliary, "도", Any, "additive"),
-            allomorph(Restrictive, Auxiliary, "만", Any, "only"),
-            allomorph(
-                ParticleKind::Catalog,
-                Auxiliary,
-                "이야말로",
-                Consonant,
-                "emphasis.yamallo",
-            ),
-            allomorph(
-                ParticleKind::Catalog,
-                Auxiliary,
-                "야말로",
-                Vowel,
-                "emphasis.yamallo",
-            ),
-            allomorph(Limit, Auxiliary, "까지", Any, "limit.ggaji"),
-            allomorph(StartingPoint, Auxiliary, "부터", Any, "from"),
-            allomorph(Even, Auxiliary, "조차", Any, "even.jocha"),
-            allomorph(Even, Auxiliary, "마저", Any, "even.majeo"),
-            allomorph(
-                Concessive,
-                Auxiliary,
-                "라도",
-                Vowel,
-                "concessive.irado-rado",
-            ),
-            allomorph(
-                Concessive,
-                Auxiliary,
-                "나마",
-                Vowel,
-                "concessive.inama-nama",
-            ),
-            allomorph(Alternative, Auxiliary, "나", Vowel, "alternative.ina-na"),
-            allomorph(
-                InformalComitative,
-                Case,
-                "랑",
-                Vowel,
-                "comitative.irang-rang",
-            ),
-        ];
-        Self {
-            allomorphs: Arc::from(forms),
-            transitions: default_particle_transitions(),
-            allow_plural: true,
-            max_rules: 4,
+fn particle_kind(id: &str) -> ParticleKind {
+    use ParticleKind::*;
+    match id {
+        "particle.subject" => Subject,
+        "particle.subject.honorific" => HonorificSubject,
+        "particle.object" => Object,
+        "particle.topic" | "particle.topic.iran-ran" => Topic,
+        "particle.comitative" => Comitative,
+        "particle.comitative.irang-rang" | "particle.comitative.hago" => InformalComitative,
+        "particle.connector-myeon" => Connector,
+        "particle.direction" | "particle.capacity.roseo" | "particle.instrument.rosseo" => {
+            Instrumental
         }
+        "particle.dative" | "particle.dative.deoreo" | "particle.dative.bogo" => Dative,
+        "particle.locative" | "particle.locative.edaga" => Locative,
+        "particle.source" | "particle.source.egeseo" | "particle.source.hanteseo" => Source,
+        "particle.genitive" => Possessive,
+        "particle.additive" => Additive,
+        "particle.only" | "particle.restrictive.ppun" => Restrictive,
+        "particle.limit.ggaji" => Limit,
+        "particle.from" => StartingPoint,
+        "particle.even.jocha" | "particle.even.majeo" => Even,
+        "particle.similarity.gachi" | "particle.similarity.cheoreom" => Similarity,
+        "particle.conformance.daero" => Conformance,
+        "particle.distributive.mada" => Distributive,
+        "particle.extent.mankeum" => Extent,
+        "particle.exclusive.bakke" => Exclusion,
+        "particle.comparison.boda" => Comparison,
+        "particle.contrast.keonyeong" => Contrast,
+        "particle.alternative.ina-na"
+        | "particle.alternative.ideun-deun"
+        | "particle.alternative.ideunji-deunji" => Alternative,
+        "particle.concessive.irado-rado" | "particle.concessive.inama-nama" => Concessive,
+        _ => Catalog,
     }
 }
 
@@ -441,7 +386,7 @@ impl ParticleVerifier {
             previous_rule = Some(&plural);
         }
 
-        while rule_path.len() < self.model.max_rules {
+        while consumed < following.len() && rule_path.len() < self.model.max_rules {
             let remaining = &following[consumed..];
             if nominal_host
                 && rule_path.len() + 2 <= self.model.max_rules
@@ -524,41 +469,66 @@ impl ParticleVerifier {
     }
 
     pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
-        self.conflicting_allomorphs(core, following).is_some()
+        matches!(
+            self.judge_single_allomorph(core, following),
+            Judgment::Violated(_)
+        )
     }
 
-    /// Returns the offending readings only if every reading rejects the host.
-    #[doc(hidden)]
-    pub fn conflicting_allomorphs<'a>(
+    /// The iterator retains all readings of the claimed marker. A violation
+    /// requires every reading to conflict with the same host.
+    pub fn judge_single_allomorph<'a>(
         &'a self,
         core: &str,
         following: &'a str,
-    ) -> Option<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
-        let previous = core.chars().next_back()?;
-        // A longer tail can admit other splits or an unsupported particle chain.
-        if decompose_syllable(previous).is_none()
-            || !following.chars().next().is_some_and(|character| {
-                following.len() == character.len_utf8() && decompose_syllable(character).is_some()
-            })
+    ) -> Judgment<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
+        let (Some(previous), Some(marker)) = (core.chars().next_back(), following.chars().next())
+        else {
+            return Judgment::Undetermined(Uncertainty::InsufficientSpan);
+        };
+        if decompose_syllable(previous).is_none() {
+            return Judgment::Undetermined(Uncertainty::UnknownPronunciation);
+        }
+        if following.len() != marker.len_utf8()
             || (self.model.allow_plural && following == "들")
             || CONTRACTED_CASE_TOPICS
                 .iter()
                 .any(|(short, _, _)| *short == following)
         {
-            return None;
+            return Judgment::Undetermined(Uncertainty::MissingContext);
+        }
+        if decompose_syllable(marker).is_none() {
+            return Judgment::Undetermined(Uncertainty::UnsupportedRule);
         }
         let mut forms = self
             .model
             .allomorphs
             .iter()
             .filter(move |form| form.surface.as_ref() == following);
-        let first = forms.next()?;
-        if first.condition.accepts(previous)
-            || forms.clone().any(|form| form.condition.accepts(previous))
+        let Some(first) = forms.next() else {
+            return Judgment::Undetermined(Uncertainty::UnsupportedRule);
+        };
+        let readings = std::iter::once(first).chain(forms);
+        if readings
+            .clone()
+            .any(|form| form.condition.accepts(previous))
         {
-            return None;
+            Judgment::Satisfied(readings)
+        } else {
+            Judgment::Violated(readings)
         }
-        Some(std::iter::once(first).chain(forms))
+    }
+
+    #[doc(hidden)]
+    pub fn conflicting_allomorphs<'a>(
+        &'a self,
+        core: &str,
+        following: &'a str,
+    ) -> Option<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
+        match self.judge_single_allomorph(core, following) {
+            Judgment::Violated(forms) => Some(forms),
+            _ => None,
+        }
     }
 
     /// Verifies a non-empty particle chain whose every rule is auxiliary.
@@ -627,317 +597,39 @@ impl ParticleVerifier {
     }
 }
 
-fn allomorph(
-    kind: ParticleKind,
-    role: ParticleRole,
-    surface: &str,
-    condition: FinalCondition,
-    rule_suffix: &str,
-) -> ParticleAllomorph {
-    ParticleAllomorph::new(
-        kind,
-        role,
-        surface,
-        condition,
-        RuleId::from(format!("particle.{rule_suffix}")),
-    )
-}
-
-fn default_particle_transitions() -> Arc<[ParticleTransition]> {
-    // Fallback for callers that construct a verifier without a compiled QueryPlan.
-    // Product plans replace this table with data/rules/particles.toml.
-    const FOCUS: &[&str] = &[
-        "particle.additive",
-        "particle.only",
-        "particle.limit.ggaji",
-        "particle.even.jocha",
-        "particle.even.majeo",
-        "particle.topic",
-    ];
-    const SUBJECT_OBJECT_TAILS: &[&str] = &[
-        "particle.only",
-        "particle.limit.ggaji",
-        "particle.even.jocha",
-        "particle.even.majeo",
-    ];
-    Arc::from([
-        transition(
-            "particle.plural",
-            &[
-                "particle.subject",
-                "particle.subject.honorific",
-                "particle.object",
-                "particle.vocative",
-                "particle.topic",
-                "particle.comitative",
-                "particle.comitative.irang-rang",
-                "particle.comitative.hago",
-                "particle.direction",
-                "particle.capacity.roseo",
-                "particle.instrument.rosseo",
-                "particle.dative",
-                "particle.dative.deoreo",
-                "particle.dative.bogo",
-                "particle.locative",
-                "particle.source",
-                "particle.source.egeseo",
-                "particle.source.hanteseo",
-                "particle.from",
-                "particle.genitive",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.similarity.gachi",
-                "particle.similarity.cheoreom",
-                "particle.conformance.daero",
-                "particle.distributive.mada",
-                "particle.extent.mankeum",
-                "particle.comparison.boda",
-                "particle.restrictive.ppun",
-                "particle.exclusive.bakke",
-                "particle.contrast.keonyeong",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition("particle.subject", SUBJECT_OBJECT_TAILS),
-        transition("particle.object", SUBJECT_OBJECT_TAILS),
-        transition("particle.topic", &["particle.contrast.keonyeong"]),
-        transition(
-            "particle.comitative",
-            &[
-                "particle.genitive",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-            ],
-        ),
-        transition("particle.connector-myeon", &[]),
-        transition("particle.vocative", &[]),
-        transition(
-            "particle.direction",
-            &[
-                "particle.from",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition("particle.capacity.roseo", FOCUS),
-        transition("particle.instrument.rosseo", FOCUS),
-        transition(
-            "particle.dative",
-            &[
-                "particle.direction",
-                "particle.from",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.locative",
-            &[
-                "particle.direction",
-                "particle.from",
-                "particle.genitive",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.source",
-            &[
-                "particle.from",
-                "particle.genitive",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.source.egeseo",
-            &[
-                "particle.from",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.source.hanteseo",
-            &[
-                "particle.from",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.from",
-            &[
-                "particle.genitive",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.limit.ggaji",
-                "particle.even.jocha",
-                "particle.even.majeo",
-                "particle.alternative.ina-na",
-                "particle.concessive.inama-nama",
-                "particle.concessive.irado-rado",
-                "particle.emphasis.yamallo",
-            ],
-        ),
-        transition(
-            "particle.genitive",
-            &[
-                "particle.only",
-                "particle.even.jocha",
-                "particle.even.majeo",
-            ],
-        ),
-        transition("particle.additive", &[]),
-        transition("particle.only", &["particle.topic", "particle.additive"]),
-        transition(
-            "particle.limit.ggaji",
-            &[
-                "particle.genitive",
-                "particle.topic",
-                "particle.additive",
-                "particle.only",
-                "particle.even.jocha",
-                "particle.even.majeo",
-            ],
-        ),
-        transition("particle.even.jocha", &["particle.additive"]),
-        transition("particle.even.majeo", &["particle.additive"]),
-        transition("particle.subject.honorific", FOCUS),
-        transition(
-            "particle.similarity.gachi",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.conformance.daero",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.dative.deoreo",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.distributive.mada",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.extent.mankeum",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.exclusive.bakke",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.dative.bogo",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.comparison.boda",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.restrictive.ppun",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition(
-            "particle.similarity.cheoreom",
-            &["particle.topic", "particle.additive", "particle.only"],
-        ),
-        transition("particle.contrast.keonyeong", &[]),
-        transition("particle.alternative.ina-na", &[]),
-        transition("particle.concessive.inama-nama", &[]),
-        transition("particle.concessive.irado-rado", &[]),
-        transition("particle.emphasis.yamallo", &[]),
-        transition(
-            "particle.only.nominal-initial",
-            &[
-                "particle.topic",
-                "particle.additive",
-                "particle.subject",
-                "particle.object",
-                "particle.genitive",
-                "particle.direction",
-            ],
-        ),
-        transition("particle.comitative.irang-rang", FOCUS),
-        transition("particle.comitative.hago", FOCUS),
-    ])
-}
-
-fn transition(rule_id: &str, next: &[&str]) -> ParticleTransition {
-    ParticleTransition::new(
-        rule_id,
-        next.iter()
-            .copied()
-            .map(RuleId::from)
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_marker_proof_preserves_the_rule_and_reason_for_deferral() {
+        let verifier = ParticleVerifier::default();
+        for (host, marker, reason) in [
+            ("", "가", Uncertainty::InsufficientSpan),
+            ("AI", "가", Uncertainty::UnknownPronunciation),
+            ("학교", "을도", Uncertainty::MissingContext),
+            ("학교", "들", Uncertainty::MissingContext),
+            ("학교", "엔", Uncertainty::MissingContext),
+            ("학교", "힣", Uncertainty::UnsupportedRule),
+        ] {
+            assert!(
+                matches!(verifier.judge_single_allomorph(host, marker), Judgment::Undetermined(actual) if actual == reason)
+            );
+        }
+        for (open, closed) in [("학교", "책"), ("바다", "길")] {
+            let Judgment::Satisfied(mut valid) = verifier.judge_single_allomorph(open, "든")
+            else {
+                panic!("{open}")
+            };
+            let Judgment::Violated(mut invalid) = verifier.judge_single_allomorph(closed, "든")
+            else {
+                panic!("{closed}")
+            };
+            let form = valid.next().unwrap();
+            assert_eq!(form.rule_id.as_str(), "particle.alternative.ideun-deun");
+            assert_eq!(invalid.next(), Some(form));
+        }
+    }
 
     #[test]
     fn one_licensed_reading_prevents_an_allomorph_conflict() {

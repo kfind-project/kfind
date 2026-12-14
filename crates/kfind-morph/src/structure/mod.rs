@@ -118,6 +118,19 @@ pub struct ConstraintDecision {
 }
 
 impl ConstraintDecision {
+    /// Whether the evidence establishes one structural signature.
+    /// Partial exclusions and competing supports remain on the decision.
+    pub fn unique_analysis(&self) -> crate::Judgment<&Self> {
+        use crate::{Judgment, Uncertainty};
+        match self.outcome {
+            ConstraintOutcome::Supported => Judgment::Satisfied(self),
+            ConstraintOutcome::Violated(_) => Judgment::Violated(self),
+            ConstraintOutcome::Ambiguous => Judgment::Undetermined(Uncertainty::MultipleAnalyses),
+            ConstraintOutcome::Unavailable(reason) => Judgment::Undetermined(reason.uncertainty()),
+            ConstraintOutcome::Contradicted => Judgment::Undetermined(Uncertainty::NoSelectedPath),
+        }
+    }
+
     fn unavailable(reason: ConstraintUnavailable) -> Self {
         Self {
             outcome: ConstraintOutcome::Unavailable(reason),
@@ -135,6 +148,17 @@ impl ConstraintDecision {
     }
 }
 
+impl ConstraintUnavailable {
+    #[must_use]
+    pub fn uncertainty(self) -> crate::Uncertainty {
+        match self {
+            Self::InvalidSpans => crate::Uncertainty::InsufficientSpan,
+            Self::NodeLimit { .. } => crate::Uncertainty::GraphLimit,
+            Self::NoPatternEvidence => crate::Uncertainty::MissingContext,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ProductPolicy {
     RecallFirst,
@@ -145,12 +169,12 @@ impl ProductPolicy {
     #[must_use]
     pub fn accepts(self, decision: &ConstraintDecision) -> bool {
         !decision.supported.is_empty()
-            && match self {
-                Self::RecallFirst => matches!(
-                    decision.outcome,
-                    ConstraintOutcome::Supported | ConstraintOutcome::Ambiguous
-                ),
-                Self::Unambiguous => decision.outcome == ConstraintOutcome::Supported,
+            && match decision.unique_analysis() {
+                crate::Judgment::Satisfied(_) => true,
+                crate::Judgment::Undetermined(crate::Uncertainty::MultipleAnalyses) => {
+                    self == Self::RecallFirst
+                }
+                _ => false,
             }
     }
 }

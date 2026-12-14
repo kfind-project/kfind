@@ -790,7 +790,7 @@ impl MorphMatcher {
             }
             CandidateConsumption::DirectParticleHost { rule_id } => {
                 if requires_direct_particle_host(branch)
-                    && !self.accepts_direct_particle(haystack, &hit.span, rule_id)
+                    && !self.accepts_direct_particle(haystack, &hit.span, anchor, rule_id)
                 {
                     return None;
                 }

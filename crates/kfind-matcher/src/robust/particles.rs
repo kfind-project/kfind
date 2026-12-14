@@ -207,10 +207,13 @@ pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
         return None;
     }
     let particles = &matcher.plan().particle_allomorphs;
-    let observed = matcher
+    let kfind_morph::Judgment::Violated(mut conflicts) = matcher
         .particle_verifier()
-        .conflicting_allomorphs(nominal, tail)?
-        .find(|item| item.condition.accepts(raw))?;
+        .judge_single_allomorph(nominal, tail)
+    else {
+        return None;
+    };
+    let observed = conflicts.find(|item| item.condition.accepts(raw))?;
     let expected = particles.iter().find(|item| {
         item.rule_id == observed.rule_id
             && item.condition.accepts(corrected)

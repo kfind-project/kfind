@@ -5,14 +5,35 @@ mod domain;
 mod lattice;
 mod structure;
 
+use kfind_data::{DataError, RuleSet, RuleSources, parse_rule_set};
+use std::sync::{Arc, LazyLock};
+
+const ENDINGS: &str = include_str!("../../../data/rules/endings.toml");
+const ALTERNATIONS: &str = include_str!("../../../data/rules/alternations.toml");
+const CONTRACTIONS: &str = include_str!("../../../data/rules/contractions.toml");
+const DERIVATIONS: &str = include_str!("../../../data/rules/derivations.toml");
+const PARTICLE_RULES: &str = include_str!("../../../data/rules/particles.toml");
+
+#[doc(hidden)]
+pub static EMBEDDED_RULES: LazyLock<Result<Arc<RuleSet>, DataError>> = LazyLock::new(|| {
+    parse_rule_set(RuleSources {
+        endings: ENDINGS,
+        alternations: ALTERNATIONS,
+        contractions: CONTRACTIONS,
+        derivations: DERIVATIONS,
+        particles: PARTICLE_RULES,
+    })
+    .map(Arc::new)
+});
+
 pub mod hangul;
 pub mod particle;
 pub mod predicate;
 
 pub use constraint::{
     AdjacentSide, AdjacentTokenConstraint, CandidateSpans, CandidateTokenRelation,
-    ComponentCapability, CopularFrameRole, MorphContinuation, QueryMorphPattern,
-    StructuralSignature,
+    ComponentCapability, CopularFrameRole, Judgment, MorphContinuation, QueryMorphPattern,
+    StructuralSignature, Uncertainty,
 };
 pub use domain::{
     CoarsePos, ContinuationState, EndingCategory, EndingInitial, EndingSpec, FinePos,

@@ -65,6 +65,8 @@ fn local_case_chains_preserve_the_verified_case_through_auxiliary_particles() {
     let resolver = resolver_from_entries([
         atomic("광장", "NNG"),
         atomic("연필", "NNG"),
+        atomic("에다가", "JKB"),
+        atomic("에다", "JKB"),
         atomic("어르신", "NNG"),
         atomic("친구", "NNG"),
         atomic("에서", "JKB"),
@@ -79,6 +81,8 @@ fn local_case_chains_preserve_the_verified_case_through_auxiliary_particles() {
     ]);
     for (word, role, pieces) in [
         ("광장에서는", LocalSyntaxRole::Adverbial, 3),
+        ("광장에다가는", LocalSyntaxRole::Adverbial, 3),
+        ("연필에다", LocalSyntaxRole::Adverbial, 2),
         ("광장에서부터는", LocalSyntaxRole::Adverbial, 4),
         ("연필로만", LocalSyntaxRole::Adverbial, 3),
         ("어르신께서", LocalSyntaxRole::Subject, 2),
@@ -2613,6 +2617,10 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
         ("밭", "으로", true),
         ("길", "을", true),
         ("밭", "로", false),
+        ("바다", "든", true),
+        ("길", "든", false),
+        ("나무", "란", true),
+        ("꽃", "란", false),
     ] {
         let pattern = nominal_pattern(DataFinePos::Nng, host);
         let text = format!("{host}{suffix}");
