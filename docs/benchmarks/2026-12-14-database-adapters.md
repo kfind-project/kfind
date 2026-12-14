@@ -1,6 +1,6 @@
 # MySQL과 MongoDB 원문 검색
 
-기준은 821e42665, 어댑터는 2387550f0, 측정 도구는 e0a94e61a다.
+기준은 821e42665, 어댑터는 2387550f0(머지 feee7ddea), 측정 도구는 042109f3c다.
 macOS arm64, Docker 29.6.1, MySQL 8.4.13 InnoDB utf8mb4, MongoDB 8.0.40
 단일 노드 replica set, Node 26.15.0, Rust 1.97.0에서 실행했다.
 [실행 안내](../../tools/database/README.md)의 mysql2 3.26.6, mongodb 7.10.0과
