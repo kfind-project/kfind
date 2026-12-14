@@ -22,7 +22,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
-use kfind_morph::{CoarsePos, ConstraintResolver};
+use kfind_morph::{CoarsePos, ConstraintResolver, Judgment};
 use kfind_query::{BoundaryPolicy, PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
@@ -531,6 +531,7 @@ impl RobustMatcher {
                     input,
                     trace,
                     component,
+                    resolver: self.resolver.as_ref().filter(|_| CHECK_SOURCE),
                 };
                 site.record_anchor(RecoveryTraceStage::Anchor);
                 let branches = &plan.branches[plan.branch_ids[hit.anchor_index]];
@@ -1212,6 +1213,7 @@ struct RecoverySite<'a, T> {
     input: &'a str,
     trace: &'a T,
     component: Option<&'a ComponentResource>,
+    resolver: Option<&'a ConstraintResolver>,
 }
 
 impl<T: RecoveryTrace> RecoverySite<'_, T> {
@@ -1450,6 +1452,45 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         if !uses_edit {
             record(RecoveryTraceStage::EditSupport, None);
             continue;
+        }
+        if let Some(resolver) = site.resolver {
+            let source = repair.source();
+            if rule == RecoveryRule::RemoveInternalSpace
+                && span != &(0..repair.analysis().len())
+                && let Some((left, right)) = source.split_once(' ')
+                && matches!(
+                    competition::independent_word(resolver, left),
+                    Judgment::Satisfied(())
+                )
+                && matches!(
+                    competition::independent_word(resolver, right),
+                    Judgment::Satisfied(())
+                )
+            {
+                record(RecoveryTraceStage::AttestedSourceCompetition, None);
+                continue;
+            }
+            if matches!(
+                rule,
+                RecoveryRule::ReplaceJamo | RecoveryRule::ChangeTwoJamo
+            ) && let [atom] = analysis_match.atoms.as_slice()
+                && atom.core == atom.token
+                && atom.origins.iter().any(|origin| {
+                    matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)].coarse_pos
+                        == CoarsePos::Noun
+                })
+                && atom.origins.iter().all(|origin| {
+                    matches!(
+                        matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                            .coarse_pos,
+                        CoarsePos::Noun | CoarsePos::Adverb
+                    )
+                })
+                && resolver.has_attested_predicate_ending_path(source)
+            {
+                record(RecoveryTraceStage::AttestedSourceCompetition, None);
+                continue;
+            }
         }
         let analysis_match = match repair.raw_span(span.clone()) {
             Some(raw) if repair.raw_edit().start >= raw.start => {

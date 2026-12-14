@@ -117,7 +117,7 @@ pub struct Args {
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy: bool,
 
-    /// Extend fuzzy recovery with morphological evidence.
+    /// Extend fuzzy recovery with morphological evidence, including possible name matches.
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy_recall: bool,
 

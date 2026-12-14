@@ -243,6 +243,38 @@ const bundled = Kfind.withResources({
 assert.equal(bundled.enrichedPredicatesLoaded, true);
 assert.equal(bundled.componentResourceLoaded, true);
 for (const precise of [false, true]) {
+  for (const fuzzy of [{ fuzzy: true }, { fuzzyRecall: true }]) {
+    for (const [query, source, expected] of [
+      ["n:일보", "일본에 일본의 일본에서 일보를", ["일보를"]],
+      ["n:일본", "일본에", ["일본에"]],
+      ["n:학교", "문학 교사와 학 교", ["학 교"]],
+      ["v:가다", "숙소가 되네요", []],
+      ["n:사용", "다양한 수학적 속성", []],
+      ["n:최고", "최고의 명작이 되고", ["최고의"]],
+      ["n:아버지", "아파지하고", ["아파지하고"]],
+    ]) {
+      const matcher = bundled.compileSearch(query, {
+        ...fuzzy, precise, derived: query === "n:사용",
+      });
+      try {
+        for (const form of ["NFC", "NFD"]) {
+          const text = source.normalize(form);
+          const result = matcher.search(text, { scope: "raw", details: true });
+          assert.deepEqual(
+            result.matches.map(m => [m.start, m.end]),
+            expected.map(word => {
+              const s = word.normalize(form);
+              const start = text.lastIndexOf(s);
+              return [start, start + s.length];
+            }),
+            query + " " + form,
+          );
+        }
+      } finally {
+        matcher.free();
+      }
+    }
+  }
   for (const noun of ["라벨", "학생"]) {
     const extended = bundled.compileSearch("n:" + noun, { fuzzyRecall: true, precise });
     try {
@@ -265,6 +297,8 @@ for (const precise of [false, true]) {
     }
   }
   for (const [query, word] of [
+    ["n:가을", "가울에는"],
+    ["n:피로", "피료를"],
     ["v:만들다", "만둘습니다"],
     ["v:흔들다", "흔둘습니다"],
     ["adj:덥다", "덥었습니다"],
