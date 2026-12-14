@@ -137,32 +137,10 @@ pub(in crate::structure) fn nominal_derivation_predicate_prefixes(
     prefixes.into_boxed_slice()
 }
 
-pub(in crate::structure) fn derivational_suffix_starts(
-    text: &str,
-    graph: &EdgeGraph<'_>,
-    complete: &[bool],
-) -> Box<[usize]> {
-    let mut starts = graph
-        .edges()
-        .iter()
-        .enumerate()
-        .filter(|(index, edge)| {
-            let positions = graph.positions(edge);
-            complete[*index]
-                && matches!(
-                    positions.first().copied(),
-                    Some(StructuralPos::XSV | StructuralPos::XSA)
-                )
-                && (positions.len() == 1
-                    || !ha_aspirates_after(&text[..edge.span.start])
-                    || graph.components(edge).next().is_some()
-                    || !mecab_has_unwritten_ha(&text[edge.span.clone()], positions))
-        })
-        .map(|(_, edge)| edge.span.start)
-        .collect::<Vec<_>>();
-    starts.sort_unstable();
-    starts.dedup();
-    starts.into_boxed_slice()
+pub(in crate::structure) struct DerivationBoundaries {
+    pub suffix_starts: Box<[usize]>,
+    pub adnominal_starts: Box<[usize]>,
+    pub base_ends: Box<[usize]>,
 }
 
 fn mecab_has_unwritten_ha(surface: &str, positions: &[StructuralPos]) -> bool {
@@ -173,57 +151,94 @@ fn mecab_has_unwritten_ha(surface: &str, positions: &[StructuralPos]) -> bool {
         .any(|&(_, analysis)| analysis == positions)
 }
 
-pub(in crate::structure) fn adnominal_derivation_suffix_starts(
-    text_len: usize,
+#[derive(Clone, Copy, Default)]
+struct EndingPaths {
+    adnominal: bool,
+    complete: bool,
+}
+
+fn closes_predicate(positions: &[StructuralPos], end: usize, suffix: &[EndingPaths]) -> bool {
+    if end + 1 == suffix.len() {
+        matches!(positions, [prefinals @ .., StructuralPos::EF | StructuralPos::EC | StructuralPos::ETM | StructuralPos::ETN]
+            if prefinals.iter().all(|&pos| pos == StructuralPos::EP))
+    } else {
+        suffix[end].complete && positions.iter().all(|&pos| pos == StructuralPos::EP)
+    }
+}
+
+pub(in crate::structure) fn derivation_boundaries(
+    text: &str,
     graph: &EdgeGraph<'_>,
     common_nominal_prefix: &[[bool; 2]],
-) -> Box<[usize]> {
-    let edges = graph.edges();
+    complete: &[bool],
+) -> DerivationBoundaries {
+    let text_len = text.len();
 
-    let mut adnominal_ending_suffix = vec![false; text_len + 1];
+    let mut suffix = vec![EndingPaths::default(); text_len + 1];
     for start in (0..text_len).rev() {
-        adnominal_ending_suffix[start] = graph.starting_at(start).iter().any(|edge| {
-            ending_path_reaches_adnominal_boundary(
-                graph.positions(edge),
-                edge.span.end,
-                text_len,
-                &adnominal_ending_suffix,
-            )
-        });
+        let mut paths = EndingPaths::default();
+        for edge in graph.starting_at(start) {
+            let positions = graph.positions(edge);
+            paths.adnominal |=
+                ending_path_reaches_adnominal_boundary(positions, edge.span.end, text_len, &suffix);
+            paths.complete |= closes_predicate(positions, edge.span.end, &suffix);
+            if paths.adnominal && paths.complete {
+                break;
+            }
+        }
+        suffix[start] = paths;
     }
 
-    let mut starts = edges
-        .iter()
-        .filter_map(|edge| {
-            if !common_nominal_prefix[edge.span.start]
-                .iter()
-                .any(|&reachable| reachable)
-            {
-                return None;
-            }
-            let (first, endings) = graph.positions(edge).split_first()?;
-            if !matches!(*first, StructuralPos::XSV | StructuralPos::XSA) {
-                return None;
-            }
-            let complete = ending_path_reaches_adnominal_boundary(
-                endings,
-                edge.span.end,
-                text_len,
-                &adnominal_ending_suffix,
-            );
-            complete.then_some(edge.span.start)
-        })
-        .collect::<Vec<_>>();
-    starts.sort_unstable();
-    starts.dedup();
-    starts.into_boxed_slice()
+    let mut suffix_starts = Vec::new();
+    let mut adnominal_starts = Vec::new();
+    let mut base_ends = Vec::new();
+    for (index, edge) in graph.edges().iter().enumerate() {
+        let positions = graph.positions(edge);
+        let [StructuralPos::XSV | StructuralPos::XSA, endings @ ..] = positions else {
+            continue;
+        };
+        let start = edge.span.start;
+        let [root, nominal] = common_nominal_prefix[start];
+        if (root || nominal)
+            && ending_path_reaches_adnominal_boundary(endings, edge.span.end, text_len, &suffix)
+        {
+            adnominal_starts.push(start);
+        }
+        if !complete[index]
+            || (!endings.is_empty()
+                && ha_aspirates_after(&text[..start])
+                && graph.components(edge).next().is_none()
+                && mecab_has_unwritten_ha(&text[edge.span.clone()], positions))
+        {
+            continue;
+        }
+        suffix_starts.push(start);
+        if closes_predicate(endings, edge.span.end, &suffix)
+            && (nominal
+                || (root
+                    && graph.starting_at(0).iter().any(|base| {
+                        base.span.end == start && graph.positions(base) == [StructuralPos::XR]
+                    })))
+        {
+            base_ends.push(start);
+        }
+    }
+    // EdgeGraph groups all analyses with the same start.
+    suffix_starts.dedup();
+    adnominal_starts.dedup();
+    base_ends.dedup();
+    DerivationBoundaries {
+        suffix_starts: suffix_starts.into_boxed_slice(),
+        adnominal_starts: adnominal_starts.into_boxed_slice(),
+        base_ends: base_ends.into_boxed_slice(),
+    }
 }
 
 fn ending_path_reaches_adnominal_boundary(
     positions: &[StructuralPos],
     end: usize,
     text_len: usize,
-    suffix: &[bool],
+    suffix: &[EndingPaths],
 ) -> bool {
     let mut saw_adnominal = false;
     let mut last = None;
@@ -237,7 +252,7 @@ fn ending_path_reaches_adnominal_boundary(
     if saw_adnominal {
         last == Some(StructuralPos::ETM) && end == text_len
     } else {
-        suffix[end]
+        suffix[end].adnominal
     }
 }
 

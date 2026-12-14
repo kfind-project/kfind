@@ -1,8 +1,8 @@
 use crate::structure::graph::{EdgeGraph, Unit, UnitGraph};
 use crate::structure::lexical::{has_grammatical_particle_chain, numeric_unit_path};
 use crate::structure::paths::nominal::{
-    adnominal_derivation_suffix_starts, derivational_suffix_starts, nominal_copula_hosts,
-    nominal_derivation_predicate_prefixes, runtime_nominal_derivation_spans,
+    derivation_boundaries, nominal_copula_hosts, nominal_derivation_predicate_prefixes,
+    runtime_nominal_derivation_spans,
 };
 use crate::structure::paths::numeral::{hangul_numeral_spans, numeral_sequence_spans};
 use crate::structure::paths::predicate::{
@@ -52,6 +52,7 @@ pub(super) struct TokenEvidence {
     pub(super) runtime_nominal_derivation_spans: Box<[Range<usize>]>,
     pub(super) nominal_derivation_predicate_prefixes: Box<[Range<usize>]>,
     pub(super) derivational_suffix_starts: Box<[usize]>,
+    pub(super) derived_base_ends: Box<[usize]>,
     pub(super) adnominal_derivation_suffix_starts: Box<[usize]>,
     pub(super) numeric_spans: Box<[Range<usize>]>,
     pub(super) ordinal_counter_starts: Box<[usize]>,
@@ -77,6 +78,7 @@ impl TokenEvidence {
             + self.runtime_nominal_derivation_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.nominal_derivation_predicate_prefixes.len() * std::mem::size_of::<Range<usize>>()
             + self.derivational_suffix_starts.len() * std::mem::size_of::<usize>()
+            + self.derived_base_ends.len() * std::mem::size_of::<usize>()
             + self.adnominal_derivation_suffix_starts.len() * std::mem::size_of::<usize>()
             + self.numeric_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.ordinal_counter_starts.len() * std::mem::size_of::<usize>()
@@ -187,9 +189,7 @@ impl TokenEvidence {
         } else {
             Box::default()
         };
-        let derivational_suffix_starts = derivational_suffix_starts(text, &graph, &complete);
-        let adnominal_derivation_suffix_starts =
-            adnominal_derivation_suffix_starts(text.len(), &graph, &path_facts.nominal_prefix);
+        let derivation = derivation_boundaries(text, &graph, &path_facts.nominal_prefix, &complete);
         let attached_auxiliary_spans = if include_attached_auxiliary {
             attached_auxiliary_spans(
                 text.len(),
@@ -508,8 +508,9 @@ impl TokenEvidence {
             leading_predicate_spans,
             runtime_nominal_derivation_spans,
             nominal_derivation_predicate_prefixes,
-            derivational_suffix_starts,
-            adnominal_derivation_suffix_starts,
+            derivational_suffix_starts: derivation.suffix_starts,
+            derived_base_ends: derivation.base_ends,
+            adnominal_derivation_suffix_starts: derivation.adnominal_starts,
             numeric_spans,
             ordinal_counter_starts: ordinal_counter_starts.into_boxed_slice(),
             numeric_dependent_tail: numeric_path.and_then(|path| path.dependent_tail),
