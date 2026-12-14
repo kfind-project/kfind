@@ -1,0 +1,31 @@
+{
+  "collected": "2026-12-14",
+  "ynat.json": {
+    "url": "https://raw.githubusercontent.com/KLUE-benchmark/KLUE/3efd98708a40ff49251fddde35453f8fbb11f536/klue_benchmark/ynat-v1.1/ynat-v1.1_train.json",
+    "sha256": "e1ceadbcfc654bfbd241ac8170fe825ceeb6e7c0686f05181befeaef778d0031",
+    "credit": "KLUE authors, Yonhap News",
+    "license": "CC BY-SA 4.0",
+    "unit": "기사 URL별 제목"
+  },
+  "klue-nli.json": {
+    "url": "https://raw.githubusercontent.com/KLUE-benchmark/KLUE/3efd98708a40ff49251fddde35453f8fbb11f536/klue_benchmark/klue-nli-v1.1/klue-nli-v1.1_train.json",
+    "sha256": "8d32e7e4ff97804a23f277fee8740f1341ac82e1c0c7b34f1be21952e4813996",
+    "credit": "KLUE authors, Airbnb, 대한민국 정책브리핑, Wikipedia contributors",
+    "license": "CC BY-SA 4.0",
+    "unit": "airbnb, policy, wikipedia의 premise 발췌문"
+  },
+  "tf.tar.gz": {
+    "url": "https://codeload.github.com/tensorflow/docs-l10n/tar.gz/7cb584af651df3863a3bebc93674163f8dc6db7b",
+    "sha256": "21d71dda5392f4223bd5d8aafc079c3f273ed057ab48f28403f0d6a745a42d8c",
+    "credit": "The TensorFlow Authors and translators",
+    "license": "Apache-2.0, 문서별 CC BY 4.0 표시 유지",
+    "unit": "site/ko Markdown 또는 노트북 파일당 한 줄"
+  },
+  "nsmc.tsv": {
+    "url": "https://raw.githubusercontent.com/e9t/nsmc/cc0670e872d4ac27bfe36c87456783004b39ef6c/ratings_train.txt",
+    "sha256": "e03b7d14e9e41be8d464a28057cd25d7396c53e67aa7fd5f7e552c59b0ee2940",
+    "credit": "Lucy Park, Naver sentiment movie corpus v1.0",
+    "license": "CC0 1.0",
+    "unit": "리뷰 ID별 원문과 표적 한 곳의 교정문"
+  }
+}
