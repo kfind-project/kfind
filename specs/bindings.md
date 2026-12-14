@@ -6,6 +6,22 @@
 
 이 절은 뒤의 일반 설명보다 우선한다.
 
+### 비동기 일치 전달
+
+JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.
+한 매처는 한 번에 한 요청을 받는다. `visitMatchesAsync(text, emit, source, flow)`는
+동기 visitor의 순서와 좌표를 보존하고 배치마다 소비 완료를 기다린다.
+`batchSize`와 `batchBytes`는 각각 한 배치의 건수와 개별 일치 JSON의 UTF-8 크기 합을
+제한한다. 기본값은 256건과 256 KiB다. 더 큰 단일 결과는 RangeError로 종료한다.
+Worker는 전송 중인 한 배치와 크기를 검사하는 현재 일치 하나를 보유할 수 있다.
+원문과 검색 작업 공간, 소비자가 저장한 결과는 별도다.
+
+반환값의 `progress`는 엔진의 열거 및 검증 상태다. `consumed`는 콜백이 처리한 수,
+`stopped`는 콜백의 false 반환 여부다. 마지막 배치를 처리할 때 엔진이 이미
+완료될 수 있다. 소비자 오류, 취소, `free()`는 진행 중인 요청을 거절하고 Worker를
+종료한다. 이미 실행 중인 소비자 작업의 취소는 소비자가 담당한다.
+브라우저는 모듈 Worker와 SharedArrayBuffer를 사용할 수 있는 격리 환경이 필요하다.
+
 ### 검색 정책과 조합
 
 Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exact`,

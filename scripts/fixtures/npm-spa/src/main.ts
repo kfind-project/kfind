@@ -1,4 +1,4 @@
-import { createKfind } from "@kfind/kfind";
+import { compileAsync, createKfind } from "@kfind/kfind";
 import { Kfind, type CandidatePlan } from "@kfind/kfind/expert";
 import {
   componentResourceFileUrl,
@@ -87,4 +87,16 @@ try {
 } finally {
   globalThis.fetch = fetchAsset;
   search.free();
+}
+
+if (crossOriginIsolated) {
+  const matcher = await compileAsync("영화", { fuzzyRecall: true });
+  try {
+    await matcher.visitMatchesAsync("영화 를 봤다", async (hit) => {
+      await new Promise(requestAnimationFrame);
+      document.body.append(document.createTextNode(String(hit.end)));
+    }, { scope: "raw" }, { batchSize: 1 });
+  } finally {
+    matcher.free();
+  }
 }
