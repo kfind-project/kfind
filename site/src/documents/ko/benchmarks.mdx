@@ -8,6 +8,69 @@ kfind의 검색 품질을 원문 범위로 평가합니다. 실행 비용에는 
 
 </Lead>
 
+## 복구와 관계 검증 [#recovery-relations]
+
+[Fuzzy](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-derived-predicate-boundary.md)와 [Fuzzy Recall](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-product-validation.md)은 원문에 한 건이라도 일치한 문서·질의 쌍을 셉니다. [GSD](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-sdk-relations.md)는 주격·목적격 4,230쌍을 정책별로 직접 검색했습니다. 두 정책 모두 3,901쌍(92.22%)에서 검증을 마쳤습니다. 미완료 329쌍(양성 141, 음성 188)을 분모에 포함합니다. [완료한 쌍의 평가](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-document-sdk-integration.md)도 따로 제공합니다.
+
+<svg
+  role="img"
+  aria-label="GSD · Precision / Recall (%)"
+  width="100%"
+  viewBox="0 0 340 134"
+  style={{ maxWidth: 540 }}
+>
+  <g fill="currentColor" fontSize="12">
+    <text x="90" y="14">
+      Precision
+    </text>
+    <text x="225" y="14">
+      Recall
+    </text>
+    <text x="4" y="47">
+      Confirmed
+    </text>
+    <text x="4" y="103">
+      Possible
+    </text>
+    <text x="90" y="38">
+      94.08%
+    </text>
+    <text x="225" y="38">
+      83.00%
+    </text>
+    <text x="90" y="94">
+      55.49%
+    </text>
+    <text x="225" y="94">
+      94.71%
+    </text>
+  </g>
+  <path
+    stroke="currentColor"
+    opacity=".12"
+    strokeWidth="12"
+    d="M90 52h100M225 52h100M90 108h100M225 108h100"
+  />
+  <path stroke="#18857a" strokeWidth="12" d="M90 52h94.08M90 108h55.49" />
+  <path stroke="#627dd6" strokeWidth="12" d="M225 52h83M225 108h94.71" />
+</svg>
+
+각 칸은 TP/FP/TN/FN과 정밀도/재현율/F1(%)입니다. 독립 검수는 0건입니다. 영화평의 core와 token에는 130건의 계약 검토를 적용했습니다. 나머지는 계약 검토 0건으로 두 값이 같습니다.
+
+| 대상                  | Raw                                   | Contract-adjusted                     |
+| --------------------- | ------------------------------------- | ------------------------------------- |
+| KSL Fuzzy             | 126/0/202/76 · 100/62.38/76.83        | 126/0/202/76 · 100/62.38/76.83        |
+| KSL Recall            | 129/0/202/73 · 100/63.86/77.95        | 129/0/202/73 · 100/63.86/77.95        |
+| KoLLA Fuzzy           | 32/0/47/15 · 100/68.09/81.01          | 32/0/47/15 · 100/68.09/81.01          |
+| KoLLA Recall          | 33/0/47/14 · 100/70.21/82.50          | 33/0/47/14 · 100/70.21/82.50          |
+| GSD Confirmed         | 1240/78/2658/254 · 94.08/83.00/88.19  | 1240/78/2658/254 · 94.08/83.00/88.19  |
+| GSD Possible          | 1415/1135/1601/79 · 55.49/94.71/69.98 | 1415/1135/1601/79 · 55.49/94.71/69.98 |
+| Fuzzy · core          | 1530/190/996/152 · 88.95/90.96/89.95  | 1660/60/996/152 · 96.51/91.61/94.00   |
+| Fuzzy · token         | 1500/339/996/182 · 81.57/89.18/85.20  | 1630/209/996/182 · 88.64/89.96/89.29  |
+| Fuzzy / Recall · edit | 196/145/0/986 · 57.48/16.58/25.74     | 196/145/0/986 · 57.48/16.58/25.74     |
+
+[영화평](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-product-validation.md)은 고유 core와 대안을 포함한 전체 token을 구분합니다. 분석 1,839건을 발생 위치 1,726개로 묶었습니다. [편집 평가](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-14-fuzzy-policy.md)는 다양성 원문의 실제 교정 구간을 대조합니다.
+
 ## 평가 범위 [#evaluation-scope]
 
 Canonical은 검토한 표준 표기의 양성 500건과 음성 500건입니다. Query Matrix는 같은 문장에 여러 양성·음성 질의를 적용한 2,604건입니다. Robust는 KSL 자연 오류의 양성 250건과 음성 250건입니다. 외부 분석기는 분석 토큰에서 표제어와 품사가 맞는 원문 범위를 찾습니다. 비교 조건과 구현별 반환 범위의 차이는 [평가 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-13-release-21.md)에 있습니다.
