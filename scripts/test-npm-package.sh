@@ -16,6 +16,7 @@ node "$repo_root/scripts/test-npm-package.cjs" \
   "$enriched_asset"
 
 node "$repo_root/scripts/test-input-encoding.mjs"
+node "$repo_root/scripts/test-browser-resources.mjs"
 node "$repo_root/scripts/test-occurrences.mjs"
 node --unhandled-rejections=strict "$repo_root/scripts/test-async-matches.mjs"
 node --unhandled-rejections=strict "$repo_root/scripts/test-npm-resource-cancellation.mjs" \
