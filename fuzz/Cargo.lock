@@ -450,7 +450,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-cli"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "base64",
  "clap",
@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-data"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "serde",
  "sha2",
@@ -496,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-matcher"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "aho-corasick",
  "grep-matcher",
@@ -512,14 +512,14 @@ dependencies = [
 
 [[package]]
 name = "kfind-morph"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "kfind-data",
 ]
 
 [[package]]
 name = "kfind-query"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "kfind-data",
  "kfind-morph",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-search"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "crossbeam-channel",
  "encoding_rs",
