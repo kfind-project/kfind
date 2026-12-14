@@ -20,14 +20,17 @@ SPEC.loader.exec_module(release)
 
 class ReleaseVersionTest(unittest.TestCase):
     @patch.object(release, "refresh_lockfiles")
-    def test_patch_updates_packaged_and_site_installation_examples(self, refresh) -> None:
+    def test_patch_preserves_installation_examples(self, refresh) -> None:
         current = release.workspace_version()
         target = release.next_version([f"v{current}"], "patch", False)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             guides = [
-                Path(f"site/src/documents/{locale}/guide/installation.mdx")
-                for locale in ("ko", "en")
+                Path("README.md"),
+                Path("packages/kfind/README.md"),
+                Path("packages/contextual/README.md"),
+                Path("site/src/documents/ko/guide/installation.mdx"),
+                Path("site/src/documents/en/guide/installation.mdx"),
             ]
             for path in {
                 Path("Cargo.toml"),
@@ -40,11 +43,22 @@ class ReleaseVersionTest(unittest.TestCase):
 
             release.set_version(target, root)
 
-            for path in [Path("README.md"), Path("packages/kfind/README.md"), *guides]:
+            for path in (
+                Path("packages/kfind/package.json"),
+                Path("packages/contextual/package.json"),
+                Path("site/package.json"),
+                Path("specs/kfind.md"),
+            ):
                 with self.subTest(path=path):
-                    self.assertIn(
-                        f"kfind-kfind-{target}.tgz",
-                        (root / path).read_text(encoding="utf-8"),
+                    self.assertIn(target, (root / path).read_text(encoding="utf-8"))
+            for path in guides:
+                with self.subTest(path=path):
+                    example = (root / path).read_text(encoding="utf-8")
+                    self.assertEqual(
+                        example, (release.REPOSITORY_ROOT / path).read_text(encoding="utf-8")
+                    )
+                    self.assertNotRegex(
+                        example, r"kfind-(?:kfind|contextual)-\d+\.\d+\.\d+[^\s]*\.tgz"
                     )
             refresh.assert_called_once_with(root)
 
