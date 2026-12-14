@@ -6,6 +6,9 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 소스에서 빌드할 때는 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)에
 따라 패키지를 만든 뒤 `npm install /path/to/kfind-kfind-2.2.0.tgz`로 설치합니다.
 
+브라우저는 검색 자료의 전송이나 본문 읽기에서 `TypeError`가 발생하면 HTTP 캐시를
+거치지 않고 한 번 재시도합니다. HTTP 오류와 취소는 바로 전달합니다.
+
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다.
 `await engine.search()`와 `await engine.compile()`은 질의에 필요한 자료를 자동으로
 준비합니다. Literal 검색은 검색 자료를 읽지 않습니다. 같은 엔진에서 여러 질의가
