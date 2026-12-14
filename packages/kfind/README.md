@@ -13,6 +13,42 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+## 비동기 결과 처리
+
+`compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서
+순차 처리하면 초기화 비용을 공유합니다. 브라우저에서는 모듈 Worker와
+`crossOriginIsolated` 환경이 필요합니다. Node.js에서는 내장 worker_threads를 사용합니다.
+
+```js
+import { compileAsync } from "@kfind/kfind";
+import { once } from "node:events";
+
+const controller = new AbortController();
+const matcher = await compileAsync("영화", { fuzzyRecall: true }, controller.signal);
+try {
+  const result = await matcher.visitMatchesAsync(
+    "영화 를 봤다",
+    async (hit) => {
+      if (!process.stdout.write(JSON.stringify(hit) + "\n"))
+        await once(process.stdout, "drain", { signal: controller.signal });
+    },
+    { scope: "raw", details: true },
+    { signal: controller.signal, batchSize: 64, batchBytes: 65536 },
+  );
+  console.error(result.consumed, result.progress);
+} finally {
+  matcher.free();
+}
+```
+
+기본 배치는 최대 256건, 개별 JSON의 UTF-8 합계 256 KiB입니다. 하나가 한도를
+넘으면 RangeError가 발생합니다. 소비자가 false를 반환하면 `stopped`가 참입니다.
+엔진의 `progress.enumeration`은 이미 완료된 마지막 배치에서 complete일 수 있습니다.
+취소하려면 `controller.abort()`를 호출합니다. 취소와 콜백 오류는 요청을 거절하고
+Worker를 종료합니다. 실행 중인 쓰기 작업에도 같은 신호를 전달하세요.
+
+## PostgreSQL
+
 PostgreSQL의 기존 질의에 `postgresSearch(matcher, ["body"], bound, { scope: "raw" })`의
 `sql`과 `parameters`를 결합하면 `page`로 정렬된 행을 검증할 수 있습니다.
 `bound`는 앞에서 바인딩한 값의 개수입니다.

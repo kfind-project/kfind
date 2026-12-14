@@ -100,6 +100,30 @@ Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트�
 
 참조 수집과 재생 모두 원래 문자열과 순서를 유지하세요. 조각 경계는 바꿀 수 있습니다. 앞선 창의 정의를 포함해 같은 레이블의 첫 정의를 사용합니다. 재생용 저장 공간은 호스트가 관리합니다.
 
+## 비동기 일치 전달 [#async-matches]
+
+`compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와
+SharedArrayBuffer를 사용할 수 있도록 교차 출처 격리를 설정합니다.
+콜백이 끝나면 다음 일치를 전달합니다. 아래 예제는 화면 갱신마다 한 건씩 표시합니다.
+
+```js
+import { compileAsync } from '@kfind/kfind';
+
+const matcher = await compileAsync('영화');
+try {
+  await matcher.visitMatchesAsync('영화 한 편과 영화 두 편', async (hit) => {
+    await new Promise(requestAnimationFrame);
+    document.body.append(String(hit.start));
+  }, { scope: 'raw' }, { batchSize: 1 });
+} finally {
+  matcher.free();
+}
+```
+
+기본 한도는 배치당 256건과 JSON 합계 256 KiB입니다. 한 건이 `batchBytes`를 넘으면
+RangeError가 발생합니다. 네 번째 인수의 `signal`로 취소하거나 소비자가 오류를 내면
+Worker가 종료됩니다. 콜백이 false를 반환하면 `stopped`가 참입니다.
+
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
 `engine.compile()`로 준비한 매처에서 `candidatePlan(sourceOptions)`을 호출해
