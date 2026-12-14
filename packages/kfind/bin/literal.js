@@ -50,7 +50,9 @@ export async function searchLiteral(chunks, command, search, write, binary) {
     pending = source.slice(frontier);
   }
 
-  await streamSource(chunks, command.encoding, visit, () => binary(total));
+  await streamSource(chunks, command.encoding, visit, (early) =>
+    binary(total, early),
+  );
   return total;
 }
 
@@ -88,7 +90,7 @@ export async function streamSource(chunks, requested, visit, binary) {
   let asciiPrefix;
   async function consume(text, encoding) {
     if (text.includes("\0")) {
-      binary();
+      binary(false);
       return false;
     }
     if (!encoding) {
@@ -121,7 +123,9 @@ export async function streamSource(chunks, requested, visit, binary) {
   }
 
   try {
-    const encoding = await streamInput(chunks, requested, consume);
+    const encoding = await streamInput(chunks, requested, consume, () =>
+      binary(true),
+    );
     if (encoding) {
       await consume("", encoding);
       await visit("", encoding, true);

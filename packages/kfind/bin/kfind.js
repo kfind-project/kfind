@@ -52,6 +52,7 @@ function usage() {
   -V, --version             버전 출력
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
+디코딩 전에 바이너리로 판별한 파일과 표준 입력은 건너뜁니다.
 `;
 }
 
@@ -203,13 +204,13 @@ async function collectSources(paths, reportError, stdinIsTTY) {
     }
   }
   files.sort();
-  if (!directories.length) return { files, stdinRequested };
+  if (!directories.length) return { files, stdinRequested, roots };
   const { filesInOrder, mergeSources } = await import("./sources.js");
   const streams = directories.map((root) =>
     filesInOrder(root, (path, error) => reportError(displayPath(path), error)),
   );
   if (files.length) streams.push(files.values());
-  return { files: mergeSources(streams), stdinRequested };
+  return { files: mergeSources(streams), stdinRequested, roots };
 }
 
 function displayPath(absolutePath) {
@@ -348,7 +349,10 @@ async function runSearch(command, outputWorker) {
     return result.matches;
   }
 
-  async function searchSource(path, file = "") {
+  async function searchSource(path, file = "", explicit = true) {
+    function binary(emitted, early) {
+      if (explicit || !early) reportBinary(path, emitted);
+    }
     const write = (text, matches, encoding, position) =>
       writeMatches(path, text, matches, command.json, encoding, position);
     if (
@@ -362,7 +366,7 @@ async function runSearch(command, outputWorker) {
           command,
           (text) => findMatches(text, file),
           write,
-          (emitted) => reportBinary(path, emitted),
+          binary,
         );
       } catch (error) {
         if (error === stdoutError || error?.code === "EPIPE") throw error;
@@ -403,7 +407,7 @@ async function runSearch(command, outputWorker) {
         command.encoding,
         session,
         visit,
-        () => reportBinary(path, matchCount > before),
+        (early) => binary(matchCount > before, early),
       );
     } catch (error) {
       if (error === stdoutError || error?.code === "EPIPE") throw error;
@@ -414,7 +418,7 @@ async function runSearch(command, outputWorker) {
   }
 
   try {
-    const { files, stdinRequested } = await collectSources(
+    const { files, stdinRequested, roots } = await collectSources(
       command.paths,
       reportInputError,
       outputWorker?.stdinIsTTY ?? process.stdin.isTTY,
@@ -427,7 +431,7 @@ async function runSearch(command, outputWorker) {
     for (const file of files) {
       if (file === previous) continue;
       previous = file;
-      await searchSource(displayPath(file), file);
+      await searchSource(displayPath(file), file, roots.has(file));
     }
   } finally {
     matcher.free();

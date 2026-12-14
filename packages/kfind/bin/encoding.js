@@ -1,6 +1,7 @@
 import { isAscii, isUtf8 } from "node:buffer";
 
 import iconv from "iconv-lite";
+import { headerBytes, isBinary, needsMore, probeLimit } from "./binary.js";
 
 export { inputEncoding } from "./encoding-name.js";
 const ambiguousPrefixBytes = 8 * 1024;
@@ -117,9 +118,10 @@ export function decodeInput(bytes, requested = "auto") {
   return { text: text.join(""), encoding };
 }
 
-export async function streamInput(chunks, requested, consume) {
+export async function streamInput(chunks, requested, consume, skipBinary) {
   let decoded = [];
-  const header = Buffer.alloc(3);
+  const minimum = skipBinary ? headerBytes : 3;
+  let header;
   let headerLength = 0;
   let headerRead = false;
   let probe;
@@ -168,27 +170,39 @@ export async function streamInput(chunks, requested, consume) {
     if (bytes.length > 0) append(decoder.write(bytes));
   }
 
-  function decodeHeader() {
-    const bytes = header.subarray(0, headerLength);
+  function decodeHeader(bytes) {
+    if (skipBinary && isBinary(bytes, requested)) {
+      skipBinary();
+      return false;
+    }
     const selected = resolveBom(bytes, requested);
     if (selected.encoding) select(selected.encoding);
     decodeChunk(bytes.subarray(selected.size));
     headerRead = true;
+    return true;
   }
 
   for await (const chunk of chunks) {
-    let start = 0;
-    if (!headerRead) {
-      start = Math.min(chunk.length, header.length - headerLength);
-      chunk.copy(header, headerLength, 0, start);
-      headerLength += start;
-      if (headerLength < header.length) continue;
-      decodeHeader();
+    if (headerRead) {
+      decodeChunk(chunk);
+    } else if (!headerLength && chunk.length >= minimum) {
+      if (!decodeHeader(chunk)) return undefined;
+    } else {
+      header ??= Buffer.allocUnsafe(skipBinary ? probeLimit : minimum);
+      const take = chunk.copy(header, headerLength);
+      headerLength += take;
+      const bytes = header.subarray(0, headerLength);
+      if (skipBinary ? needsMore(bytes) : headerLength < minimum) continue;
+      if (!decodeHeader(bytes)) return undefined;
+      decodeChunk(chunk.subarray(take));
     }
-    decodeChunk(chunk.subarray(start));
     if (!(await receive())) return undefined;
   }
-  if (!headerRead) decodeHeader();
+  if (
+    !headerRead &&
+    !decodeHeader(header?.subarray(0, headerLength) ?? Buffer.alloc(0))
+  )
+    return undefined;
   if (probe) {
     const prefix = probe.subarray(0, probeLength);
     select(detect(prefix));
