@@ -30,6 +30,32 @@ pub fn build_walker(
     paths: &[PathBuf],
     options: &WalkOptions,
 ) -> Result<WalkParallel, WalkConfigError> {
+    Ok(configured_walker(paths, options)?.build_parallel())
+}
+
+pub fn walk_files(
+    paths: &[PathBuf],
+    options: &WalkOptions,
+    sorted: bool,
+) -> Result<impl Iterator<Item = Result<(PathBuf, bool), ignore::Error>>, WalkConfigError> {
+    let mut builder = configured_walker(paths, options)?;
+    if sorted {
+        builder.sort_by_file_path(std::path::Path::cmp);
+    }
+    Ok(builder.build().filter_map(|entry| match entry {
+        Ok(e) if e.file_type().is_some_and(|t| t.is_dir()) => None,
+        Ok(e) if e.depth() == 0 || e.file_type().is_some_and(|t| t.is_file()) => {
+            Some(Ok((e.path().to_owned(), e.depth() == 0)))
+        }
+        Ok(_) => None,
+        Err(error) => Some(Err(error)),
+    }))
+}
+
+fn configured_walker(
+    paths: &[PathBuf],
+    options: &WalkOptions,
+) -> Result<WalkBuilder, WalkConfigError> {
     let (first, remaining) = paths.split_first().ok_or(WalkConfigError::NoPaths)?;
     let mut builder = WalkBuilder::new(first);
     for path in remaining {
@@ -90,7 +116,7 @@ pub fn build_walker(
         }
     }
 
-    Ok(builder.build_parallel())
+    Ok(builder)
 }
 
 pub(crate) fn worker_threads(options: &WalkOptions) -> usize {

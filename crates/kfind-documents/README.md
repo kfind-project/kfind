@@ -36,8 +36,29 @@ target/release/kfind-documents --literal --type pdf --type hwpx 평가 ./reports
 target/release/kfind-documents --component target/component-resource/morphology-component-compact.kfc --fuzzy n:평가 report.docx
 ```
 
-디렉터리 안의 일반 파일을 재귀적으로 방문하며 숨김 파일도 검사합니다. 심볼릭 링크는
-건너뜁니다. PDF 버전 헤더와 ZIP 시그니처로 후보를 골라 내부 구조를 검사합니다.
+## 파일 탐색과 검색 옵션
+
+`kfind --documents`는 같은 버전의 문서 CLI를 실행 파일 옆에서 찾고 이어서 PATH에서 찾습니다.
+첫 인자로 지정합니다. 기본 출력은 경로와 페이지 또는 XML 부품·문단, 영역 텍스트입니다.
+`--json`으로 JSONL을 선택합니다. 직접 실행하는 `kfind-documents`는 JSONL이 기본이고
+`--plain`으로 텍스트를 선택합니다.
+
+```sh
+kfind --documents --precise 'n:평가 v:마감되다' ./reports
+kfind --documents --count --glob '*.hwpx' --sort path 평가 .
+kfind --documents --json --fuzzy-recall --limit 5 평가 ./reports
+```
+
+기본 Smart 외에 `--exact`, `--broad`, `--literal`을 선택할 수 있습니다.
+형태 검색은 `--derived`, `--max-gap`, `--fuzzy`, `--fuzzy-recall`, `--precise`를 지원합니다.
+`--data-dir`, `KFIND_DATA_DIR` 순으로 사전 디렉터리를 지정할 수 있습니다. 자동 탐색은
+실행 파일 기준 `../share/kfind`, XDG 사용자 데이터 경로, 저장소 생성 경로와 Homebrew 경로를
+확인합니다. `--component`는 성분 파일을 직접 지정합니다. 설치한 Full POS와 보강 용언,
+Precise 문형 자료도 함께 사용합니다.
+
+재귀 탐색은 기본 CLI의 ignore 규칙을 따릅니다. `--hidden`으로 숨김 파일을 포함하고
+`--no-ignore`로 ignore 규칙을 해제하며 `--follow`로 링크를 따라갑니다.
+PDF 버전 헤더와 ZIP 시그니처로 후보를 골라 내부 구조를 검사합니다.
 디렉터리에서 일반 텍스트와 지원 범위 밖의 형식은 건너뜁니다. 같은 파일을 직접 지정하면
 `Unsupported`로 보고합니다. 일반 텍스트와 표준 입력에는 `kfind`를 사용합니다.
 
@@ -68,7 +89,10 @@ XML 위치의 `story`는 본문(`body`), 머리말(`header`), 꼬리말(`footer`
 각주(`footnote`), 미주(`endnote`)를 구분합니다. 부품의 루트 요소가
 관계나 manifest의 종류와 다르면 `Invalid`를 반환합니다.
 
-`end.complete`는 추출과 검증의 완료 여부입니다. PDF에서 읽은 텍스트가 없는 페이지는
+`--count`와 `end.count`는 문서 안에서 반환한 물리적 일치 수입니다. 같은 일치에 딸린
+대안은 한 번만 셉니다. `--limit`에 도달하면 해당 문서의 열거를 멈추고
+`enumeration=limited`를 기록합니다. `--quiet`은 전체 검색의 첫 일치에서 종료합니다.
+`end.complete`는 추출과 검증, 열거의 완료 여부입니다. PDF에서 읽은 텍스트가 없는 페이지는
 `pagesWithoutText`에 남기고 미완료로 보고합니다. OCR은 수행하지 않습니다.
 암호화 감지, 손상, 한도 초과는 각각 `Encrypted`, `Invalid`, `Limit`로 전달합니다.
 미완료나 오류가 있으면 종료 코드 2, 그 외에는 일치 시 0, 미일치 시 1입니다.
