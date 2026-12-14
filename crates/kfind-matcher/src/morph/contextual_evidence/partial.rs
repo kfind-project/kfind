@@ -5,6 +5,42 @@ use unicode_normalization::UnicodeNormalization;
 use crate::window::AnalysisWindowRef;
 use crate::{AnalysisWindowError, AnalysisWindowLimits, is_token_character};
 
+// A complete prefix contains every possible preceding object and determiner.
+// Appending tokens cannot remove a possible adnominal head or an unresolved
+// token already seen to the right. Reuse the full precision demand test.
+pub(super) fn prefix_decides_retention(
+    text: &str,
+    target: Range<usize>,
+    limits: AnalysisWindowLimits,
+    resolver: &kfind_morph::ConstraintResolver,
+    demand: kfind_morph::LocalPrecisionDemand,
+) -> bool {
+    let Ok(prefix) = window(text, target.clone(), limits) else {
+        return false;
+    };
+    let span = prefix.raw_span();
+    let Ok(full) = super::sentence_span(&text[..span.end], target.clone(), limits) else {
+        return false;
+    };
+    // The token window omits leading whitespace and punctuation.
+    if full.start > span.start || text[full.start..span.start].chars().any(is_token_character) {
+        return false;
+    }
+    let Some(core) = prefix.normalized_span(target) else {
+        return false;
+    };
+    matches!(
+        resolver.local_syntax_for_precision(
+            prefix.normalized(),
+            core,
+            demand,
+            kfind_morph::DEFAULT_LATTICE_NODE_LIMIT,
+            is_token_character
+        ),
+        Ok(None)
+    )
+}
+
 pub(super) fn terminal_object_clause(
     text: &str,
     token: Range<usize>,
