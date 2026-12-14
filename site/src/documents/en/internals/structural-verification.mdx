@@ -8,6 +8,8 @@ A query pattern declares the core range, fine-grained POS, particle and ending t
 
 For example, `사용` in `사용가치를` lies on the complete path `사용 + 가치 + 를`. The two nominals and the following particle must reach the end of the same word to support that range. If a particle allomorph violates the final-consonant constraint, the violation belongs to that path. Other paths over the same span are judged on their own evidence.
 
+When a predicate starts inside a base and overlaps a derivational suffix, Smart checks how it joins the preceding text. In `화면을 렌더하는 함수`, the string `더하는` crosses the boundary between `렌더` and `-하-`. A search for `더하다` matches the independent verb `더하는` in `값을 더하는 함수`. Smart checks compound and auxiliary predicates using dictionary components and connective endings.
+
 <TechnicalArc
   kind="lattice"
   labels={[]}

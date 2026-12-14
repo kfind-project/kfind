@@ -69,14 +69,22 @@ fn internal_predicate_has_join_evidence(
     spans: &CandidateSpans,
     evidence: &TokenEvidence,
 ) -> bool {
-    let needs_join = matches!(
+    if !matches!(
         pattern.fine_pos,
-        DataFinePos::Vv | DataFinePos::Va | DataFinePos::Vx
-    ) && matches!(pattern.continuation, MorphContinuation::Predicate { .. })
-        && spans.token.start < spans.core.start
-        && spans.core.start == spans.consumed.start
+        DataFinePos::Vv | DataFinePos::Va | DataFinePos::Vx | DataFinePos::Vcn
+    ) || !matches!(pattern.continuation, MorphContinuation::Predicate { .. })
+        || spans.token.start >= spans.core.start
+        || spans.core.start != spans.consumed.start
+        || !evidence.has_complete_path
+    {
+        return true;
+    }
+    let crosses_base = evidence
+        .derived_base_ends
+        .iter()
+        .any(|&end| spans.core.start < end && end < spans.core.end);
+    let follows_inflection = pattern.fine_pos != DataFinePos::Vcn
         && spans.consumed.end == spans.token.end
-        && evidence.has_complete_path
         && ((spans.core.end < spans.consumed.end
             && evidence
                 .inflected_predicate_ends
@@ -86,7 +94,7 @@ fn internal_predicate_has_join_evidence(
                 .terminal_ending_positions
                 .binary_search(&spans.core.start)
                 .is_ok());
-    !needs_join
+    !(crosses_base || follows_inflection)
         || compound_predicate_component_is_supported(pattern, spans, evidence)
         || attached_auxiliary_is_supported(pattern, spans, evidence)
 }

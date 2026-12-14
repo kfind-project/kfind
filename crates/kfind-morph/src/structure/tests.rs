@@ -5493,6 +5493,97 @@ fn attached_request_checks_ending_alignment_and_preserves_other_analyses() {
 }
 
 #[test]
+fn predicate_crossing_a_derived_base_boundary_requires_a_join() {
+    let resolver = resolver_from_entries([
+        atomic("렌", "NNG"),
+        atomic("더", "NNG"),
+        atomic("더하", "VV"),
+        atomic("하", "XSV"),
+        atomic("직렬", "NNG"),
+        atomic("화", "XSN"),
+        atomic("화하", "VV"),
+        atomic("다", "EF"),
+        atomic("인덱싱", "NNG"),
+        atomic("시", "NNG"),
+        atomic("시키", "VV"),
+        atomic("시키", "XSV"),
+        expression("키", "XSV+ETN", "하/XSV/*+기/ETN/*"),
+        atomic("는데", "EC"),
+        atomic("는", "ETM"),
+    ]);
+    for (prefix, stem) in [("렌", "더하"), ("직렬", "화하")] {
+        let text = format!("{prefix}{stem}다");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(
+                prefix.len()..prefix.len() + stem.len(),
+                prefix.len()..text.len(),
+            ),
+            &[
+                predicate_pattern(DataFinePos::Va, stem),
+                predicate_pattern(DataFinePos::Vcn, stem),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+        );
+        let text = format!("{prefix}{stem}는데");
+        let end = prefix.len() + stem.len();
+        let mut partial = spans(prefix.len()..end, prefix.len()..end + "는".len());
+        partial.token = 0..text.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            partial,
+            &[predicate_pattern(DataFinePos::Vv, stem)],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+        );
+        for left in [prefix, ""] {
+            let text = format!("{left}{stem}는");
+            let decision = resolver.resolve_candidate(
+                BoundedTokenContext::current(&text),
+                spans(left.len()..left.len() + stem.len(), left.len()..text.len()),
+                &[
+                    predicate_pattern(DataFinePos::Vv, stem),
+                    predicate_pattern(DataFinePos::Vx, stem),
+                ],
+                128,
+            );
+            if left.is_empty() {
+                assert!(
+                    ProductPolicy::RecallFirst.accepts(&decision),
+                    "{text} {decision:?}"
+                );
+            } else {
+                assert_eq!(
+                    decision.outcome,
+                    ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+                    "{text}"
+                );
+            }
+        }
+    }
+    // The nominalizer in 키 cannot be followed directly by the adnominal ending 는.
+    let text = "인덱싱시키는";
+    let start = "인덱싱".len();
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        spans(start..start + "시키".len(), start..text.len()),
+        &[predicate_pattern(DataFinePos::Vv, "시키")],
+        128,
+    );
+    assert!(
+        ProductPolicy::RecallFirst.accepts(&decision),
+        "{decision:?}"
+    );
+}
+
+#[test]
 fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate() {
     let resolver = resolver_from_entries([
         expression("닫았다", "VV+EP+EF", "닫/VV/*+았/EP/*+다/EF/*"),
