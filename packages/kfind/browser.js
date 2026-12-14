@@ -1,4 +1,4 @@
-export { matchOccurrences } from "./bin/occurrences.js";
+export { matchOccurrences, visitOccurrences } from "./bin/occurrences.js";
 import * as bindings from "./generated/kfind.js";
 import { browserEngine } from "./bin/browser-engine.js";
 

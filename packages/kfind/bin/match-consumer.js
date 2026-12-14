@@ -117,6 +117,9 @@ function connection(worker, pool) {
       visitMatchesAsync(text, emit, source, flow) {
         return visit({ text }, emit, source, flow);
       },
+      visitOccurrencesAsync(text, emit, source, flow) {
+        return visit({ text, occurrences: true }, emit, source, flow);
+      },
       async visitStreamAsync(chunks, emit, source, flow) {
         const { workspaceBytes, signal } = flow;
         if (

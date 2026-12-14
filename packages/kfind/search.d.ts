@@ -31,6 +31,24 @@ export interface MatchOccurrence {
   readonly alternativeIndices: readonly number[];
 }
 
+export interface OccurrenceOptions extends Omit<
+  SourceOptions,
+  "limit" | "details"
+> {
+  maxPendingMatches: number;
+  occurrenceLimit?: number;
+}
+export interface Occurrence {
+  primary: Match;
+  alternatives: readonly Match[];
+}
+export declare function visitOccurrences(
+  matcher: SearchMatcher,
+  text: string,
+  emit: (value: Occurrence) => boolean | void,
+  options: OccurrenceOptions,
+): SearchProgress;
+
 export declare function matchOccurrences(
   matches: readonly Match[],
 ): MatchOccurrence[];
@@ -136,6 +154,12 @@ export declare function createAsyncKfind(limits: {
 }>;
 
 export interface StreamSearchMatcher extends BatchSearchMatcher {
+  visitOccurrencesAsync(
+    text: string,
+    emit: (value: Occurrence) => boolean | void | Promise<boolean | void>,
+    options: OccurrenceOptions,
+    flow?: MatchFlow,
+  ): ReturnType<AsyncSearchMatcher["visitMatchesAsync"]>;
   visitStreamAsync(
     chunks: AsyncIterable<string>,
     emit: (match: Match) => boolean | void | Promise<boolean | void>,

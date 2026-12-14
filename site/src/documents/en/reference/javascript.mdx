@@ -106,6 +106,8 @@ Preserve the original text and order during both passes. Chunk boundaries may ch
 
 `matchOccurrences(matches)` returns a `primaryIndex` and `alternativeIndices` into the detailed matches for one input. Matches must share a start, query path, and each atom's core, core fragments, and analysis indices. Standard matches take priority, then longer spans. Read the recovery edits for each interpretation from the original array.
 
+`visitOccurrences(matcher, text, emit, { maxPendingMatches: 64 })` and the Worker method `matcher.visitOccurrencesAsync(text, emit, options, flow)` emit `{ primary, alternatives }` by start offset. Use `occurrenceLimit` to cap occurrences. Passing `limit` or exceeding `maxPendingMatches` at one offset raises an error.
+
 ## Asynchronous matches [#async-matches]
 
 `engine.visitDocument(document, matcher, emit)` searches the parsed JSON output of

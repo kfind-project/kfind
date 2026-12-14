@@ -1,4 +1,66 @@
-use crate::ProjectedMatch;
+use crate::{ProjectedMatch, SearchEnumeration, SearchMatcher, SearchProgress, SourceOptions};
+use std::num::NonZeroUsize;
+
+impl SearchMatcher {
+    /// Visits complete runs of detailed matches sharing a start. Group indices
+    /// refer to the borrowed run. The verifier's status applies to the whole visit.
+    pub fn visit_occurrences(
+        &self,
+        source: &str,
+        mut options: SourceOptions<'_>,
+        max_pending_matches: NonZeroUsize,
+        occurrence_limit: Option<NonZeroUsize>,
+        mut emit: impl FnMut(&[ProjectedMatch], MatchOccurrence) -> bool,
+    ) -> Result<SearchProgress, &'static str> {
+        if options.limit.is_some() {
+            return Err("physical limit cannot be used with occurrences");
+        }
+        options.details = true;
+        let mut count = 0;
+        let mut flush = |run: &mut Vec<ProjectedMatch>| {
+            for group in match_occurrences(run) {
+                if !emit(run, group) {
+                    return SearchEnumeration::Stopped;
+                }
+                count += 1;
+                if occurrence_limit.is_some_and(|limit| limit.get() == count) {
+                    return SearchEnumeration::Limited;
+                }
+            }
+            run.clear();
+            SearchEnumeration::Complete
+        };
+        let mut pending: Vec<ProjectedMatch> = Vec::new();
+        let mut end = SearchEnumeration::Complete;
+        let mut overflow = false;
+        let mut progress = self.visit_matches(source, options, |hit| {
+            if pending.first().is_some_and(|first| {
+                first.routed.matched.span.start != hit.routed.matched.span.start
+            }) {
+                end = flush(&mut pending);
+                if end != SearchEnumeration::Complete {
+                    return false;
+                }
+            }
+            if pending.len() == max_pending_matches.get() {
+                overflow = true;
+                return false;
+            }
+            pending.push(hit);
+            true
+        });
+        if overflow {
+            return Err("max_pending_matches exceeded");
+        }
+        if progress.enumeration == SearchEnumeration::Complete {
+            end = flush(&mut pending);
+        }
+        if end != SearchEnumeration::Complete {
+            progress.enumeration = end;
+        }
+        Ok(progress)
+    }
+}
 
 /// Indices into detailed results from one query and one input.
 #[derive(Debug, PartialEq, Eq)]

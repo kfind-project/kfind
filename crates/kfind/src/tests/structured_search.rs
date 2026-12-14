@@ -41,6 +41,32 @@ fn occurrence_indices_keep_standard_and_recovered_tokens() {
         }]
     );
     assert!(!matches[1].recoveries.is_empty());
+    let matcher = engine.compile("n:영화", options).unwrap();
+    let one = std::num::NonZeroUsize::MIN;
+    let mut visited = 0;
+    let progress = matcher
+        .visit_occurrences(
+            "영화 를 봤다 영화 를",
+            source,
+            one.saturating_add(1),
+            Some(one),
+            |run, group| {
+                visited += 1;
+                assert_eq!(group.primary_index, 0);
+                assert_eq!(group.alternative_indices, [1]);
+                assert!(!run[1].recoveries.is_empty());
+                true
+            },
+        )
+        .unwrap();
+    assert_eq!(visited, 1);
+    assert_eq!(progress.enumeration, SearchEnumeration::Limited);
+    assert_eq!(
+        matcher.visit_occurrences("영화 를", source, one, None, |_, _| panic!(
+            "incomplete group"
+        )),
+        Err("max_pending_matches exceeded")
+    );
     matches.reverse();
     assert_eq!(
         match_occurrences(&matches),
