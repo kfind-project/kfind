@@ -1,15 +1,20 @@
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send) {
-  let matcher;
+  let matcher, shared;
   listen(async (request) => {
     try {
       if (request.kind === "compile") {
-        const engine = await create();
+        if (request.pooled) shared ??= await create();
+        const engine = shared ?? (await create());
         try {
           matcher = await engine.compile(request.query, request.options);
         } finally {
-          engine.free();
+          if (!shared) engine.free();
         }
+        send({ value: true });
+      } else if (request.kind === "release") {
+        matcher.free();
+        matcher = undefined;
         send({ value: true });
       } else if (request.kind === "predicate") {
         send({
@@ -28,7 +33,11 @@ export function serve(create, listen, send) {
   });
 }
 
-function visit(matcher, { text, source, credit, batchSize, batchBytes }, send) {
+function visit(
+  matcher,
+  { text, texts, source, credit, batchSize, batchBytes },
+  send,
+) {
   const encoder = new TextEncoder();
   let batch = [],
     bytes = 0,
@@ -43,18 +52,25 @@ function visit(matcher, { text, source, credit, batchSize, batchBytes }, send) {
     stopped = Atomics.load(credit, 0) === 2;
     return !stopped;
   }
-  const progress = matcher.visitMatches(
-    text,
-    (hit) => {
-      const size = encoder.encode(JSON.stringify(hit)).byteLength;
-      if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
-      if (bytes + size > batchBytes && !flush()) return false;
-      batch.push(hit);
-      bytes += size;
-      return batch.length < batchSize || flush();
-    },
-    source,
-  );
+  function append(hit) {
+    const size = encoder.encode(JSON.stringify(hit)).byteLength;
+    if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
+    if (bytes + size > batchBytes && !flush()) return false;
+    batch.push(hit);
+    bytes += size;
+    return batch.length < batchSize || flush();
+  }
+  let progress;
+  if (texts) {
+    progress = [];
+    for (let i = 0; i < texts.length && !stopped; i++) {
+      progress.push(
+        matcher.visitMatches(texts[i], (hit) => append([i, hit]), source),
+      );
+    }
+  } else {
+    progress = matcher.visitMatches(text, append, source);
+  }
   if (!stopped) flush();
   send({ value: progress });
 }

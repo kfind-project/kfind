@@ -72,14 +72,46 @@ export interface AsyncSearchMatcher {
   free(): void;
 }
 
+export interface InputBatchFlow extends MatchFlow {
+  inputCount: number;
+  inputBytes: number;
+}
+
+export interface BatchSearchMatcher extends AsyncSearchMatcher {
+  visitBatchAsync(
+    texts: readonly string[],
+    emit: (
+      index: number,
+      match: Match,
+    ) => boolean | void | Promise<boolean | void>,
+    source: SourceOptions | undefined,
+    flow: InputBatchFlow,
+  ): Promise<{
+    progress: SearchProgress[];
+    consumed: number;
+    stopped: boolean;
+    maxBatchSize: number;
+    maxBatchBytes: number;
+  }>;
+}
+
+export declare function createAsyncKfind(limits: {
+  workers: number;
+  maxPendingRequests: number;
+  maxPendingBytes: number;
+}): Promise<{
+  compile: typeof compileAsync;
+  free(): Promise<void>;
+}>;
+
 export declare function compileAsync(
   query: string,
   options?: SearchQueryOptions,
   signal?: AbortSignal,
-): Promise<AsyncSearchMatcher>;
+): Promise<BatchSearchMatcher>;
 
-export declare function postgresSearchAsync(
-  matcher: AsyncSearchMatcher,
+export declare function postgresSearchAsync<M extends AsyncSearchMatcher>(
+  matcher: M,
   fields: readonly string[],
   bound?: number,
   options?: Omit<SourceOptions, "limit" | "details">,
@@ -93,7 +125,9 @@ export declare function postgresSearchAsync(
         name: string,
         hit: Match,
       ) => boolean | void | Promise<boolean | void>,
-      flow?: MatchFlow,
+      flow?: M extends BatchSearchMatcher
+        ? MatchFlow | InputBatchFlow
+        : MatchFlow,
     ): Promise<{
       documents: number;
       consumed: number;

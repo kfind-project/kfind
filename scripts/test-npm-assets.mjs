@@ -12,12 +12,31 @@ import * as kfind from "@kfind/kfind";
 const { createKfind } = kfind;
 assert.deepEqual(Object.keys(kfind), [
   "compileAsync",
+  "createAsyncKfind",
   "createKfind",
   "matchOccurrences",
   "postgresSearch",
   "postgresSearchAsync",
 ]);
 assert.deepEqual(kfind.matchOccurrences([]), []);
+const pool = await kfind.createAsyncKfind({
+  workers: 1,
+  maxPendingRequests: 1,
+  maxPendingBytes: 64,
+});
+try {
+  for (const query of ["API", "SDK"]) {
+    const matcher = await pool.compile(query, { mode: "literal" });
+    try {
+      const result = await matcher.visitMatchesAsync(query, () => {});
+      assert.equal(result.consumed, 1);
+    } finally {
+      matcher.free();
+    }
+  }
+} finally {
+  await pool.free();
+}
 const worker = await kfind.compileAsync("API", { mode: "literal" });
 try {
   const result = await worker.visitMatchesAsync("API API", async () => {}, { scope: "raw" });

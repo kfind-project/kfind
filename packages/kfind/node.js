@@ -10,6 +10,15 @@ import {
 import { createSearchEngine } from "./search.js";
 export { postgresSearch, postgresSearchAsync } from "./search.js";
 
+export async function createAsyncKfind(limits) {
+  const { Worker } = await import("node:worker_threads");
+  const { workerPool } = await import("./bin/match-consumer.js");
+  return workerPool(
+    () => new Worker(new URL("./bin/node-matches.js", import.meta.url)),
+    limits,
+  );
+}
+
 export async function compileAsync(query, options, signal) {
   signal?.throwIfAborted();
   const { Worker } = await import("node:worker_threads");

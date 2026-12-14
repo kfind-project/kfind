@@ -108,6 +108,13 @@ Preserve the original text and order during both passes. Chunk boundaries may ch
 
 ## Asynchronous matches [#async-matches]
 
+Use `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`
+to reuse Workers and their individual WASM instances and dictionaries.
+Each matcher returned by `await engine.compile(query, options, signal)` occupies one Worker.
+Call `matcher.free()` in a `finally` block. Exceeding the queued request count or total UTF-8
+query byte budget raises a `RangeError`. Cancellation removes a queued request or terminates
+the active Worker. Call `await engine.free()` to shut down the pool.
+
 `compileAsync` runs the search in a dedicated Worker. Browsers need module workers
 and cross-origin isolation for SharedArrayBuffer. Each callback finishes before
 the next match is delivered. This example displays one match per frame.
@@ -134,6 +141,11 @@ try {
 Each batch defaults to 256 matches and 256 KiB of JSON. A single match exceeding
 `batchBytes` raises RangeError. Aborting via `signal` in the fourth argument or
 throwing in the callback terminates the Worker. Returning false sets `stopped` to true.
+
+Use `matcher.visitBatchAsync(texts, emit, source, flow)` to send short documents together.
+Set `flow.inputCount` and `flow.inputBytes` to bound the array length and total UTF-8 size.
+The callback receives an input index and a match relative to that string. The `progress`
+array covers inputs the engine started in order. Stopping consumption can leave some matches undelivered.
 
 ## Candidate retrieval [#candidate-plan]
 
