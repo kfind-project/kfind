@@ -86,6 +86,15 @@ export interface BatchSearchMatcher extends AsyncSearchMatcher {
   }>;
 }
 
+export declare function createAsyncKfind(limits: {
+  workers: number;
+  maxPendingRequests: number;
+  maxPendingBytes: number;
+}): Promise<{
+  compile: typeof compileAsync;
+  free(): Promise<void>;
+}>;
+
 export declare function compileAsync(
   query: string,
   options?: SearchQueryOptions,
