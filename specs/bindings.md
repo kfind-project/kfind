@@ -35,11 +35,23 @@ Worker는 전송 중인 한 배치와 크기를 검사하는 현재 일치 하�
 종료한다. 이미 실행 중인 소비자 작업의 취소는 소비자가 담당한다.
 브라우저는 모듈 Worker와 SharedArrayBuffer를 사용할 수 있는 격리 환경이 필요하다.
 
+### 다중 입력 배치
+
+`compileAsync` 결과의 `visitBatchAsync(texts, emit, source, flow)`는 문자열 배열을 한 요청으로
+전달한다. `inputCount`와 `inputBytes`로 입력 개수와 UTF-8 합계를 지정한다. 한도를 넘으면
+전송 전에 RangeError로 거절한다. 각 입력은 독립적으로 검색하며 콜백은 배열 인덱스와
+일치를 받는다. 출력 바이트 한도는 [인덱스, 일치] 쌍의 JSON 크기를 합산한다.
+반환된 progress 배열은 검색을 시작한 입력 순서이며 소비 중단 시 앞서 검색한 입력을 포함한다.
+
 ### PostgreSQL 비동기 소비
 
 `await postgresSearchAsync(matcher, fields, bound, options)`는 비동기 매처의
 후보 조건과 `visitMatchesAsync(rows, documentLimit, emit, flow)`를 제공한다.
-각 필드의 배치를 처리한 뒤 다음 필드와 행을 읽는다. 반환값의 `reason`은
+기본적으로 각 필드의 배치를 처리한 뒤 다음 필드와 행을 읽는다. `flow`에
+`inputCount`와 `inputBytes`를 함께 주면 한 요청에 여러 행을 묶는다. 입력 개수는
+선택한 열 수와 행 수의 곱이며 한 행이 두 한도 중 하나를 넘으면 RangeError가 발생한다.
+남은 문서 한도까지 행을 읽고, 바이트 한도를 확인할 때 다음 한 행을 보유할 수 있다.
+콜백 중단 시 선행 검색이 끝난 필드도 검증 상태에 포함한다. 반환값의 `reason`은
 후보 소진 `exhausted`, 문서 한도 `document-limit`, 콜백 중단 `consumer-stop`을
 구분한다. 중단한 문서는 끝까지 처리한 문서 수에 포함하지 않는다. 호출자는
 같은 스냅샷에서 그 문서부터 다시 처리한다. 검증 상태는 별도로 누적한다.

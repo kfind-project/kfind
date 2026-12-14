@@ -257,7 +257,13 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
-        self.search_reader_stream(matcher, path.to_path_buf(), File::open(path)?, emit)
+        self.search_input(
+            matcher,
+            path.to_path_buf(),
+            File::open(path)?,
+            binary::Probe::File,
+            emit,
+        )
     }
 
     /// With capture_records, delivers open-line batches and the closing line
@@ -273,6 +279,17 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
+        self.search_input(matcher, display_path, reader, binary::Probe::Stream, emit)
+    }
+
+    fn search_input(
+        &self,
+        matcher: &SearchProgram,
+        display_path: PathBuf,
+        reader: impl Read,
+        probe: binary::Probe,
+        emit: impl FnMut(SearchRecord) -> bool,
+    ) -> Result<FileSearchResult, InputSearchError> {
         let format = self.options.format.resolve(&display_path);
         let reader = CancelledReader {
             reader,
@@ -284,7 +301,11 @@ impl InputSearcher {
             reader,
             format,
             self.options,
-            (self.workspace, self.cancelled.as_deref(), self.probe_binary),
+            (
+                self.workspace,
+                self.cancelled.as_deref(),
+                self.probe_binary.then_some(probe),
+            ),
             emit,
         )
     }
@@ -2781,7 +2802,7 @@ mod tests {
                     source.as_bytes(),
                     InputFormat::Raw.into(),
                     options,
-                    (Workspace::partition(48 * 1024 * 1024), None, false),
+                    (Workspace::partition(48 * 1024 * 1024), None, None),
                     |record| collected.push(record),
                 )
                 .unwrap();

@@ -52,48 +52,182 @@ export async function prepareWorker(worker, query, options, signal) {
     }
   }
 
+  async function visit(input, emit, source, flow = {}) {
+    const { batchSize = 256, batchBytes = 262144, signal } = flow;
+    if (![batchSize, batchBytes].every((n) => Number.isSafeInteger(n) && n > 0))
+      throw new RangeError("invalid batch limit");
+    if (typeof emit !== "function") throw new TypeError("invalid visitor");
+    const credit = new Int32Array(new SharedArrayBuffer(4));
+    const stats = {
+      consumed: 0,
+      stopped: false,
+      maxBatchSize: 0,
+      maxBatchBytes: 0,
+    };
+    const progress = await run(
+      { kind: "visit", ...input, source, credit, batchSize, batchBytes },
+      signal,
+      async ({ batch, bytes }) => {
+        stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
+        stats.maxBatchBytes = Math.max(stats.maxBatchBytes, bytes);
+        for (const hit of batch) {
+          const next = await emit(hit);
+          if (closed) return;
+          stats.consumed++;
+          if (next === false) {
+            stats.stopped = true;
+            break;
+          }
+        }
+        Atomics.store(credit, 0, stats.stopped ? 2 : 1);
+        Atomics.notify(credit, 0);
+      },
+    );
+    return { progress, ...stats };
+  }
+
   await run({ kind: "compile", query, options }, signal);
   return {
     postgresPredicate(fields, bound, source) {
       return run({ kind: "predicate", fields, bound, source });
     },
-    async visitMatchesAsync(text, emit, source, flow = {}) {
-      const { batchSize = 256, batchBytes = 262144, signal } = flow;
+    visitMatchesAsync(text, emit, source, flow) {
+      return visit({ text }, emit, source, flow);
+    },
+    async visitBatchAsync(texts, emit, source, flow) {
+      const { inputCount, inputBytes, signal } = flow;
+      signal?.throwIfAborted();
+      if (typeof emit !== "function" || !Array.isArray(texts))
+        throw new TypeError("invalid input batch");
       if (
-        ![batchSize, batchBytes].every((n) => Number.isSafeInteger(n) && n > 0)
+        ![inputCount, inputBytes].every(
+          (n) => Number.isSafeInteger(n) && n > 0,
+        ) ||
+        texts.length > inputCount
       )
-        throw new RangeError("invalid batch limit");
-      if (typeof emit !== "function") throw new TypeError("invalid visitor");
-      const credit = new Int32Array(new SharedArrayBuffer(4));
-      const stats = {
-        consumed: 0,
-        stopped: false,
-        maxBatchSize: 0,
-        maxBatchBytes: 0,
-      };
-      const progress = await run(
-        { kind: "visit", text, source, credit, batchSize, batchBytes },
-        signal,
-        async ({ batch, bytes }) => {
-          stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
-          stats.maxBatchBytes = Math.max(stats.maxBatchBytes, bytes);
-          for (const hit of batch) {
-            const next = await emit(hit);
-            if (closed) return;
-            stats.consumed++;
-            if (next === false) {
-              stats.stopped = true;
-              break;
-            }
-          }
-          Atomics.store(credit, 0, stats.stopped ? 2 : 1);
-          Atomics.notify(credit, 0);
-        },
+        throw new RangeError("invalid input batch limit");
+      const snapshot = [];
+      let remaining = inputBytes;
+      for (const text of texts) {
+        if (typeof text !== "string") throw new TypeError("invalid input text");
+        if (snapshot.length === inputCount || text.length > remaining)
+          throw new RangeError("input exceeds batch limit");
+        remaining -= utf8Length(text);
+        if (remaining < 0) throw new RangeError("input exceeds batch limit");
+        snapshot.push(text);
+      }
+      return visit(
+        { texts: snapshot },
+        ([index, hit]) => emit(index, hit),
+        source,
+        flow,
       );
-      return { progress, ...stats };
     },
     free() {
       close(new Error("search worker has been freed"));
     },
   };
+}
+
+function utf8Length(text) {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.codePointAt(i);
+    if (code > 65535) i++;
+    bytes += code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+  }
+  return bytes;
+}
+
+export async function visitRows(
+  matcher,
+  rows,
+  names,
+  source,
+  page,
+  limit,
+  emit,
+  flow,
+) {
+  const { inputCount, inputBytes, signal } = flow;
+  if (
+    ![inputCount, inputBytes].every((n) => Number.isSafeInteger(n) && n > 0) ||
+    inputCount < names.length ||
+    !names.length
+  )
+    throw new RangeError("invalid input batch limit");
+  const capacity = Math.floor(inputCount / names.length);
+  const fields = [];
+  let count = 0,
+    bytes = 0;
+  async function flush() {
+    if (fields.length) {
+      let last = -1;
+      function receive(index, hit) {
+        const { row, name, ordinal } = fields[index];
+        if (last !== ordinal) {
+          if (last !== -1) page.documents++;
+          last = ordinal;
+        }
+        return emit(row, name, hit);
+      }
+      const single = fields.length === 1;
+      const result = single
+        ? await matcher.visitMatchesAsync(
+            fields[0].text,
+            (hit) => receive(0, hit),
+            source,
+            flow,
+          )
+        : await matcher.visitBatchAsync(
+            fields.map((f) => f.text),
+            receive,
+            source,
+            flow,
+          );
+      signal?.throwIfAborted();
+      for (const progress of single ? [result.progress] : result.progress) {
+        page.verification.add(progress.verification);
+        page.presentationLimited ||= progress.presentationLimited;
+      }
+      page.consumed += result.consumed;
+      if (result.stopped)
+        return { ...page, reason: "consumer-stop", exhausted: false };
+      if (last !== -1) page.documents++;
+      if (page.documents === limit)
+        return { ...page, reason: "document-limit", exhausted: false };
+    }
+    fields.length = 0;
+    count = bytes = 0;
+  }
+  signal?.throwIfAborted();
+  for await (const row of rows) {
+    signal?.throwIfAborted();
+    const next = [];
+    let size = 0;
+    for (const name of names) {
+      const text = row[name];
+      if (text === null) continue;
+      if (typeof text !== "string")
+        throw new TypeError("missing or invalid PostgreSQL text field");
+      if (text.length > inputBytes - size)
+        throw new RangeError("row exceeds inputBytes");
+      size += utf8Length(text);
+      if (size > inputBytes) throw new RangeError("row exceeds inputBytes");
+      next.push({ row, name, text });
+    }
+    if (bytes + size > inputBytes) {
+      const done = await flush();
+      if (done) return done;
+    }
+    for (const field of next) fields.push({ ...field, ordinal: count });
+    bytes += size;
+    count++;
+    if (count === capacity || count === limit - page.documents) {
+      const done = await flush();
+      if (done) return done;
+    }
+  }
+  signal?.throwIfAborted();
+  return (await flush()) ?? { ...page, reason: "exhausted", exhausted: true };
 }

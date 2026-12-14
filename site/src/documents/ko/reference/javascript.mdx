@@ -131,6 +131,11 @@ try {
 RangeError가 발생합니다. 네 번째 인수의 `signal`로 취소하거나 소비자가 오류를 내면
 Worker가 종료됩니다. 콜백이 false를 반환하면 `stopped`가 참입니다.
 
+짧은 문서를 함께 보낼 때는 `matcher.visitBatchAsync(texts, emit, source, flow)`를 사용합니다.
+`flow.inputCount`와 `flow.inputBytes`로 배열 길이와 UTF-8 합계를 제한합니다.
+콜백은 입력 인덱스와 해당 문자열 기준 일치를 받습니다. 검색을 시작한 입력 순서대로
+`progress`가 반환되며 소비자가 중단하면 검색한 결과 일부가 전달되기 전에 종료될 수 있습니다.
+
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
 `engine.compile()`로 준비한 매처에서 `candidatePlan(sourceOptions)`을 호출해

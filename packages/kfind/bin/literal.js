@@ -24,7 +24,14 @@ async function replayStore() {
   };
 }
 
-export async function searchLiteral(chunks, command, search, write, binary) {
+export async function searchLiteral(
+  chunks,
+  command,
+  search,
+  write,
+  binary,
+  sourceKind,
+) {
   const overlap = command.query.length - 1;
   let pending = "";
   let total = 0;
@@ -50,13 +57,24 @@ export async function searchLiteral(chunks, command, search, write, binary) {
     pending = source.slice(frontier);
   }
 
-  await streamSource(chunks, command.encoding, visit, (early) =>
-    binary(total, early),
+  await streamSource(
+    chunks,
+    command.encoding,
+    visit,
+    (early) => binary(total, early),
+    sourceKind,
   );
   return total;
 }
 
-export async function streamSession(chunks, requested, session, visit, binary) {
+export async function streamSession(
+  chunks,
+  requested,
+  session,
+  visit,
+  binary,
+  sourceKind,
+) {
   let store;
   async function consume(text, encoding, eof) {
     if (!store) {
@@ -79,13 +97,19 @@ export async function streamSession(chunks, requested, session, visit, binary) {
     visit("", encoding, true);
   }
   try {
-    await streamSource(chunks, requested, consume, binary);
+    await streamSource(chunks, requested, consume, binary, sourceKind);
   } finally {
     await store?.close();
   }
 }
 
-export async function streamSource(chunks, requested, visit, binary) {
+export async function streamSource(
+  chunks,
+  requested,
+  visit,
+  binary,
+  sourceKind,
+) {
   let spool;
   let asciiPrefix;
   async function consume(text, encoding) {
@@ -123,8 +147,12 @@ export async function streamSource(chunks, requested, visit, binary) {
   }
 
   try {
-    const encoding = await streamInput(chunks, requested, consume, () =>
-      binary(true),
+    const encoding = await streamInput(
+      chunks,
+      requested,
+      consume,
+      () => binary(true),
+      sourceKind,
     );
     if (encoding) {
       await consume("", encoding);
