@@ -22,6 +22,11 @@ PDF·DOCX·HWPX는 GitHub Release에서 선택 설치하는 [문서 검색 CLI](
 
 ## 제품 범위
 
+일반 구문 검색은 지정한 순서와 간격을 적용합니다. 주격 관계가 확인된 결과는
+`kfind --relation 0:1:subject 'n:평가 v:마감되다' .`로 찾습니다.
+문서는 `kfind --documents --relation 0:1:subject 'n:평가 v:마감되다' ./reports`로 검색합니다.
+관계와 미판정 처리 기준은 [검색 API 사양](specs/bindings.md#명시적-관계)에 있습니다.
+
 kfind는 코드와 문서에서 한국어 형태 후보를 수집하는 query-directed text
 matcher입니다. 형태 분석은 검색 계획과 일치 후보 검증에 사용하며, 결과에는 원문
 span과 생성 근거를 보존합니다.

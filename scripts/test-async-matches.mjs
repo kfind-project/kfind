@@ -8,6 +8,35 @@ import {
   postgresSearchAsync,
 } from "../packages/kfind/node.js";
 
+const relationEngine = await createAsyncKfind({
+  workers: 1,
+  maxPendingRequests: 1,
+  maxPendingBytes: 4096,
+});
+try {
+  const text = "보낸 평가는 마감된 평가 목록에서 확인 가능";
+  for (const policy of ["confirmed", "possible"]) {
+    const m = await relationEngine.compile("n:평가 v:마감되다", {
+      relations: { links: [[0, 1, "topic"]], policy },
+    });
+    try {
+      const hits = [];
+      const { progress } = await m.visitMatchesAsync(text, (hit) =>
+        hits.push(hit),
+      );
+      assert.equal(progress.verification, "complete");
+      assert.deepEqual(
+        hits.map((h) => [text.slice(h.start, h.end), h.relationConfirmed]),
+        policy === "possible" ? [["평가는 마감된", false]] : [],
+      );
+    } finally {
+      m.free();
+    }
+  }
+} finally {
+  await relationEngine.free();
+}
+
 const streamText =
   "😀 길을 걸었다.\r\n길을 걸어 갔다.\n".normalize("NFD") +
   "// 길을 걸엇다.\n\n**걸었다**.";

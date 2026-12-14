@@ -13,6 +13,26 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+## 명시적 관계
+
+```js
+const matcher = await engine.compile("n:평가 v:마감되다", {
+  relations: { links: [[0, 1, "subject"]], policy: "confirmed" },
+});
+try {
+  const result = matcher.search("평가가 마감되었다.");
+  console.log(result.matches, result.progress);
+} finally {
+  matcher.free();
+}
+```
+
+경로의 앞 위치와 뒤 위치를 0부터 셉니다. `confirmed`는 확인한 관계를 반환하며
+`possible`은 미판정도 포함합니다. `relationConfirmed`와 `relationUncertainty`로
+각 판정을 확인합니다. 완전한 Raw 영역을 입력하며 Fuzzy, Precise, 스트림 세션과의
+조합은 오류입니다. 기본 영역당 작업 예산은 `workspaceBytes` 1 MiB와 `steps` 100,000입니다.
+자원 한도에 도달하면 `progress.verification`을 확인합니다.
+
 ## 발생 위치와 분석 대안
 
 한 입력에서 `details: true`로 얻은 `matches`에 `matchOccurrences(matches)`를 적용합니다.

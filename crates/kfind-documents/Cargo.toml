@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-kfind.workspace = true
+kfind = { workspace = true, features = ["robust", "contextual-evidence"] }
 kfind-search.workspace = true
 clap.workspace = true
 serde = { version = "1.0.219", features = ["derive"] }

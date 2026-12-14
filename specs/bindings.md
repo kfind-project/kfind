@@ -228,6 +228,19 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 `engine.free()`는 준비 중인 호출을 거절하고 엔진이 시작한 리소스 읽기를 취소한다.
 이미 반환된 매처는 자신의 `free()`를 호출할 때까지 사용할 수 있다.
 
+### 명시적 관계
+
+`RelationQuery`의 링크는 선택한 경로에서 0부터 센 앞 위치, 뒤 위치, 관계 이름으로
+구성한다. 기본 Confirmed는 근거가 확인된 경로를, Possible은 미판정 경로도 반환한다.
+주격과 주제 표지를 각각 subject와 topic으로 지정한다. object, modifier, genitive,
+determiner, negative-auxiliary, vowel-auxiliary 및 subject는 하나의 구조에서 함께
+확인할 수 있다. topic과 adverb는 단일 링크로 지정한다.
+
+`SearchMatcher::visit_relations`는 Raw 영역에서 표준 형태 후보를 검증한다.
+관계 검증 한도에 도달하면 영역 결과를 보류하고 검증 상태를 전달한다.
+JavaScript의 `relations.links`도 같은 경로 위치를 사용한다. 반환 범위는 Rust에서
+UTF-8 바이트, JavaScript에서 UTF-16 코드 단위다. Fuzzy·Precise와의 결합은 오류다.
+
 ### 추출 문서 영역
 
 GitHub Release의 선택 설치 파일 `kfind-documents-<Rust 호스트 트리플>-<버전>.tar.gz`는

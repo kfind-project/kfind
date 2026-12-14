@@ -60,6 +60,10 @@ impl Budget {
 }
 
 impl MorphMatcher {
+    pub(crate) fn has_relation_resource(&self) -> bool {
+        self.constraint_resolver.is_some()
+    }
+
     /// Searches a logical region. Each dependency indexes positions on a complete route.
     pub fn find_relations(
         &self,

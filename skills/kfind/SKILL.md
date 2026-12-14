@@ -24,6 +24,11 @@ For Korean lemma and inflection searches in source code or documentation, load a
 
 ## 에이전트 검색 절차
 
+Native CLI에서 PDF·DOCX·HWPX는 같은 버전의 문서 CLI를 설치하고
+`kfind --documents --json 평가 ./reports`로 검색합니다. 주격 관계를 확인하려면
+`kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .`를 씁니다.
+`--relation-policy possible`에서는 `relationConfirmed`와 검증 상태를 함께 확인합니다.
+
 1. 경로, `--glob` 또는 `--type`으로 대상을 좁히고 각 형태 atom에 품사를 지정합니다.
 2. 일반적인 표제어 검색은 `--json`으로 시작합니다. 기본 Smart는 조사·어미와 어절
    내부의 성분을 확인합니다. 설치된 full POS 사전을 자동으로 사용합니다.

@@ -43,6 +43,7 @@ pub fn walk_files(
         builder.sort_by_file_path(std::path::Path::cmp);
     }
     Ok(builder.build().filter_map(|entry| match entry {
+        Ok(e) if e.is_stdin() => Some(Ok((PathBuf::from("-"), true))),
         Ok(e) if e.file_type().is_some_and(|t| t.is_dir()) => None,
         Ok(e) if e.depth() == 0 || e.file_type().is_some_and(|t| t.is_file()) => {
             Some(Ok((e.path().to_owned(), e.depth() == 0)))

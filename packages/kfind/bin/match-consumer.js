@@ -261,7 +261,13 @@ export function workerPool(
         throw new TypeError("invalid search query options");
       if (closing) throw freed;
       signal?.throwIfAborted();
-      const size = utf8Length(query);
+      const relations =
+        options.relations === undefined
+          ? undefined
+          : structuredClone(options.relations);
+      const size =
+        utf8Length(query) +
+        (relations === undefined ? 0 : utf8Length(JSON.stringify(relations)));
       if (
         !idle.size &&
         slots.size === workers &&
@@ -271,7 +277,15 @@ export function workerPool(
       return new Promise((resolve, reject) => {
         const job = {
           query,
-          options: { mode, derived, maxGap, fuzzy, fuzzyRecall, precise },
+          options: {
+            mode,
+            derived,
+            maxGap,
+            fuzzy,
+            fuzzyRecall,
+            precise,
+            relations,
+          },
           size,
           signal,
           resolve,

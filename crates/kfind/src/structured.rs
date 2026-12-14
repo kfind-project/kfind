@@ -219,6 +219,20 @@ pub struct SearchMatcher {
 }
 
 impl SearchMatcher {
+    /// Checks link positions and compatibility with this query's search mode.
+    pub fn validate_relations(&self, query: &crate::RelationQuery) -> Result<(), &'static str> {
+        query.validate(&self.program)
+    }
+    /// Verifies a complete raw region before visiting non-overlapping relation matches.
+    /// Inspect verification separately from enumeration, including when no match was emitted.
+    pub fn visit_relations(
+        &self,
+        text: &str,
+        query: &crate::RelationQuery,
+        emit: impl FnMut(crate::RelationMatch) -> bool,
+    ) -> Result<SearchProgress, &'static str> {
+        query.visit(&self.program, text, emit)
+    }
     /// Returns a document-level necessary condition over the original UTF-8 bytes.
     ///
     /// Use the same source scope when verifying candidates with this matcher.

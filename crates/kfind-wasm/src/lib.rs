@@ -64,6 +64,12 @@ export interface ScopedSearchResult {
   readonly progress: SearchProgress;
 }
 export interface SearchQueryOptions {
+  relations?: {
+    links: readonly (readonly [number, number, "subject" | "topic" | "object" | "modifier" | "genitive" | "determiner" | "adverb" | "negative-auxiliary" | "vowel-auxiliary"])[];
+    policy?: "confirmed" | "possible";
+    workspaceBytes?: number;
+    steps?: number;
+  };
   mode?: "smart" | "exact" | "broad" | "literal";
   derived?: boolean;
   maxGap?: number;
@@ -111,6 +117,8 @@ export interface MatchAtom {
 }
 
 export interface Match {
+  readonly relationConfirmed?: boolean;
+  readonly relationUncertainty?: string;
   readonly start: number;
   readonly end: number;
   readonly atoms: readonly MatchAtom[];
@@ -321,15 +329,15 @@ impl Kfind {
             options.fuzzy_recall.unwrap_or_default(),
         )?
         .compile_syntax(&self.inner)
-        .map(|inner| SearchMatcher { inner })
         .map_err(compile_search_error)
+        .and_then(|inner| SearchMatcher::bind(inner, options.relation_query()?))
     }
 
     #[wasm_bindgen(skip_typescript)]
     pub fn search(&self, text: &str, query: &str, options: JsValue) -> Result<JsValue, JsValue> {
         let options = JsSearchOptions::parse(options, true)?;
         let matcher = self.compile_search_options(query, &options)?;
-        Ok(matcher.search_source(text, &options.source)?)
+        matcher.search_source(text, &options.source)
     }
 }
 
@@ -346,8 +354,8 @@ impl Kfind {
             options.fuzzy_recall.unwrap_or_default(),
         )?
         .compile(&self.inner)
-        .map(|inner| SearchMatcher { inner })
         .map_err(compile_search_error)
+        .and_then(|inner| SearchMatcher::bind(inner, options.relation_query()?))
     }
 }
 
@@ -387,6 +395,7 @@ fn initialization_error(error: impl std::fmt::Display) -> JsError {
 /// A query and execution options held while the JavaScript host supplies resources.
 #[wasm_bindgen]
 pub struct SearchPreparation {
+    relations: Option<kfind::RelationQuery>,
     draft: Option<(String, SearchQueryOptions)>,
     fuzzy_recall: bool,
     plan: Option<PreparedSearchQuery>,
@@ -405,6 +414,7 @@ impl SearchPreparation {
             .map_err(compile_search_error)?;
         Ok(Self {
             draft: Some((query, query_options)),
+            relations: options.relation_query()?,
             fuzzy_recall: options.fuzzy_recall.unwrap_or_default(),
             plan: None,
             source: options.source,
@@ -437,16 +447,12 @@ impl SearchPreparation {
     }
 
     pub fn compile(self, engine: &Kfind) -> Result<SearchMatcher, JsValue> {
-        Ok(SearchMatcher {
-            inner: finalize_plan(self.plan, engine)?,
-        })
+        SearchMatcher::bind(finalize_plan(self.plan, engine)?, self.relations)
     }
 
     pub fn search(self, engine: &Kfind, text: &str) -> Result<JsValue, JsValue> {
-        let matcher = SearchMatcher {
-            inner: finalize_plan(self.plan, engine)?,
-        };
-        Ok(matcher.search_source(text, &self.source)?)
+        let matcher = SearchMatcher::bind(finalize_plan(self.plan, engine)?, self.relations)?;
+        matcher.search_source(text, &self.source)
     }
 }
 
@@ -463,6 +469,7 @@ fn finalize_plan(
 #[wasm_bindgen]
 pub struct SearchMatcher {
     inner: RustSearchMatcher,
+    relations: Option<kfind::RelationQuery>,
 }
 
 #[wasm_bindgen]
@@ -504,15 +511,20 @@ impl SearchMatcher {
     }
 
     #[wasm_bindgen(skip_typescript)]
-    pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
+    pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsValue> {
         self.search_source(text, &JsSourceOptions::parse(options)?)
     }
 
     #[wasm_bindgen(js_name = searchFirst, skip_typescript)]
-    pub fn search_first(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
+    pub fn search_first(&self, text: &str, options: JsValue) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse_first(options)?;
+        if let Some(query) = &self.relations {
+            let mut source = options.source_options();
+            source.limit = Some(1);
+            return output::relations(&self.inner, text, query, source, None);
+        }
         let result = self.inner.search_first(text, options.source_options());
-        serialize_scoped_result(text, &result, self.inner.plan())
+        serialize_scoped_result(text, &result, self.inner.plan()).map_err(Into::into)
     }
 
     #[wasm_bindgen(js_name = visitMatches, skip_typescript)]
@@ -523,6 +535,15 @@ impl SearchMatcher {
         options: JsValue,
     ) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse(options)?;
+        if let Some(query) = &self.relations {
+            return output::relations(
+                &self.inner,
+                text,
+                query,
+                options.source_options(),
+                Some(emit),
+            );
+        }
         let plan = self.inner.plan();
         let mut cursor = (0, 0);
         let mut error = None;
@@ -548,9 +569,21 @@ impl SearchMatcher {
 }
 
 impl SearchMatcher {
-    fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsError> {
+    fn bind(
+        inner: RustSearchMatcher,
+        relations: Option<kfind::RelationQuery>,
+    ) -> Result<Self, JsValue> {
+        if let Some(q) = &relations {
+            inner.validate_relations(q).map_err(JsError::new)?;
+        }
+        Ok(Self { inner, relations })
+    }
+    fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsValue> {
+        if let Some(query) = &self.relations {
+            return output::relations(&self.inner, text, query, options.source_options(), None);
+        }
         let result = self.inner.search(text, options.source_options());
-        serialize_scoped_result(text, &result, self.inner.plan())
+        serialize_scoped_result(text, &result, self.inner.plan()).map_err(Into::into)
     }
 }
 
