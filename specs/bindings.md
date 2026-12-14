@@ -12,8 +12,14 @@
 문자열의 AsyncIterable을 한 SearchSession에서 검색한다. `flow.workspaceBytes`는
 미확정 구간과 새 조각의 UTF-8 바이트 예산이다. 출력 배치 소비와 현재 조각의
 검색을 마친 뒤 다음 조각을 요청한다. 원문 좌표는 문서 전체의 UTF-16 단위다.
-반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Markdown 참조가
-재탐색을 요구하는 경우 RangeError를 전달한다. 재탐색은 동기 세션에서 처리한다.
+반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Node.js에서는
+`flow.replayBytes`로 Markdown 재탐색에 쓸 임시 파일 바이트 예산을 지정한다.
+재탐색이 필요한 시점부터 미확정 원문을 UTF-8로 보관한다. 예산이 없거나 부족한 경우,
+브라우저에서 재탐색이 필요한 경우 RangeError를 전달한다.
+
+`visitByteStreamAsync`는 Uint8Array 조각을 순서대로 디코딩한다. 기본 auto는 BOM으로
+UTF-8과 UTF-16LE/BE를 선택하고 BOM이 없으면 UTF-8로 읽는다. CP949는 명시한다.
+위치는 BOM을 제외한 문자열의 UTF-16 단위다. 디코딩 오류와 바이너리 입력은 거절한다.
 
 ### 명시적 통사 관계
 
@@ -29,6 +35,8 @@ JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질�
 `await createAsyncKfind({ workers, maxPendingRequests, maxPendingBytes })`는 Worker를
 필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
 Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.
+`engine.withMatcher(query, options, use, signal)`은 콜백 결과를 기다리고 성공·오류 시
+매처를 해제한다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
 대기 중인 컴파일은 FIFO로 처리하며 요청 수와 질의 UTF-8 바이트 합계 중 한도를 넘으면
 RangeError로 거절한다. 두 대기 한도는 0부터 지정할 수 있다.
 매처의 `free()`가 유휴 Worker를 반환한다. 대기 중 취소하면 대기열에서 제거하고 실행 중
@@ -67,7 +75,8 @@ Worker는 전송 중인 한 배치와 크기를 검사하는 현재 일치 하�
 콜백 중단 시 선행 검색이 끝난 필드도 검증 상태에 포함한다. 반환값의 `reason`은
 후보 소진 `exhausted`, 문서 한도 `document-limit`, 콜백 중단 `consumer-stop`을
 구분한다. 중단한 문서는 끝까지 처리한 문서 수에 포함하지 않는다. 호출자는
-같은 스냅샷에서 그 문서부터 다시 처리한다. 검증 상태는 별도로 누적한다.
+같은 스냅샷에서 그 문서부터 다시 처리한다. `enumerations`와 `verification`은
+검색한 필드들의 열거와 검증 상태를 각각 집합으로 누적한다.
 취소와 오류는 행 반복자를 닫고 요청을 거절한다.
 
 ### 검색 정책과 조합
@@ -149,6 +158,21 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 복합 질의의 Literal atom에만 원문 조건을 적용한다. 표현 투영을 사용하는 형태 검색과
 필수 앵커가 없는 Fuzzy는 전체 범위 조건을 반환한다. 후보의 원문 전체를 같은 매처의
 `search` 또는 `visit_matches`로 검증한다.
+
+### MySQL과 MongoDB 원문 조회
+
+Rust의 `mysql::predicate`와 `mongodb::filter`, WASM의 `mysqlPredicate`와
+`mongoFilter`는 필드마다 같은 CandidatePlan을 적용하고 OR로 결합한다.
+MySQL은 utf8mb4 VARCHAR·TEXT를 이진 LIKE로 비교하고 각 물음표에 순서대로
+패턴을 바인딩한다. MongoDB는 문자열과 객체 경로의 리터럴 정규식을 사용한다.
+표현 한도 초과 시 전체 후보와 사유를 반환한다. 호출자는 접근 조건과 AND로
+결합하고 같은 읽기 시점의 원문과 고유 키를 전달한다.
+
+두 모듈의 Search와 JS의 `mysqlSearch`, `mongoSearch`는 PostgreSQL과 같은
+문서 페이지와 일치 방문자를 제공한다. JS의 Async 변형은 같은 Worker 배치와
+소비 완료 대기를 사용한다. MongoDB의 누락·null은 건너뛰고 배열 요소는
+인덱스를 포함한 독립 경로로 검증한다. 문서 내부에서 중단하면 직전 완료
+문서의 키부터 재개해 중단한 문서를 다시 검증한다.
 
 ### PostgreSQL 원문 조회
 

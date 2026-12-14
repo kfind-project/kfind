@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { open, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 const [, , entry, mode, workload] = process.argv;
@@ -11,8 +15,19 @@ const chunk = dense
 const count = dense ? 100 : workload === "1GiB" ? 4096 : 400;
 let first,
   seen = 0;
+let file;
 async function* source() {
-  for (let i = 0; i < count; i++) yield chunk;
+  if (file) {
+    yield* file.createReadStream({
+      start: 0,
+      autoClose: false,
+      encoding: mode === "bytes" ? undefined : "utf8",
+      highWaterMark: chunk.length,
+    });
+    return;
+  }
+  const part = mode === "bytes" ? Buffer.from(chunk) : chunk;
+  for (let i = 0; i < count; i++) yield part;
 }
 async function emit(hit) {
   first ??= performance.now();
@@ -22,15 +37,19 @@ async function emit(hit) {
   if (dense && seen % 4096 === 0) await delay(1);
 }
 try {
+  if (process.argv[5] === "file") {
+    const path = join(tmpdir(), "kfind-bench-" + randomUUID());
+    file = await open(path, "wx+", 0o600);
+    await unlink(path);
+    const data = Buffer.from(chunk);
+    for (let i = 0; i < count; i++) await file.writeFile(data);
+  }
   const begin = performance.now();
   const report =
-    mode === "stream"
-      ? await matcher.visitStreamAsync(
-          source(),
-          emit,
-          { scope: "raw" },
-          { workspaceBytes: 1 << 20 },
-        )
+    mode === "stream" || mode === "bytes"
+      ? await matcher[
+          mode === "bytes" ? "visitByteStreamAsync" : "visitStreamAsync"
+        ](source(), emit, { scope: "raw" }, { workspaceBytes: 1 << 20 })
       : await matcher.visitMatchesAsync(chunk.repeat(count), emit, {
           scope: "raw",
         });
@@ -39,7 +58,8 @@ try {
   assert.equal(report.progress.enumeration, "complete");
   assert.equal(seen, dense ? 1000000 : count);
   assert.equal(report.consumed, seen);
-  if (mode === "stream") assert.equal(report.inputExhausted, true);
+  if (mode === "stream" || mode === "bytes")
+    assert.equal(report.inputExhausted, true);
   console.log(
     mode,
     workload,
@@ -51,4 +71,5 @@ try {
   );
 } finally {
   matcher.free();
+  await file?.close();
 }

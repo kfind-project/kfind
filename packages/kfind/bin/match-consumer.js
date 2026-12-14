@@ -1,8 +1,18 @@
-export async function prepareWorker(worker, query, options, signal) {
-  return connection(worker).compile(query, options, signal);
+export async function prepareWorker(
+  worker,
+  query,
+  options,
+  signal,
+  legacyDecoder,
+) {
+  return connection(worker, undefined, legacyDecoder).compile(
+    query,
+    options,
+    signal,
+  );
 }
 
-function connection(worker, pool) {
+function connection(worker, pool, legacyDecoder) {
   let current, closed;
   function close(error = new Error("search worker has been freed")) {
     if (closed) return closed;
@@ -104,15 +114,35 @@ function connection(worker, pool) {
     }
 
     await run({ kind: "compile", query, options, pooled: !!pool }, signal);
-    return {
+    const matcher = {
+      mysqlPredicate(fields, bound, source) {
+        return run({ kind: "mysql", fields, bound, source });
+      },
+      mongoFilter(fields, source) {
+        return run({ kind: "mongo", fields, source });
+      },
       postgresPredicate(fields, bound, source) {
         return run({ kind: "predicate", fields, bound, source });
       },
       visitMatchesAsync(text, emit, source, flow) {
         return visit({ text }, emit, source, flow);
       },
+      async visitByteStreamAsync(chunks, emit, source, flow) {
+        const { decodeBytes } = await import("./byte-stream.js");
+        return matcher.visitStreamAsync(
+          decodeBytes(chunks, flow, legacyDecoder),
+          emit,
+          source,
+          flow,
+        );
+      },
       async visitStreamAsync(chunks, emit, source, flow) {
         const { workspaceBytes, signal } = flow;
+        if (
+          flow.replayBytes !== undefined &&
+          (!Number.isSafeInteger(flow.replayBytes) || flow.replayBytes < 0)
+        )
+          throw new RangeError("invalid replayBytes");
         if (
           !Number.isSafeInteger(workspaceBytes) ||
           workspaceBytes <= 0 ||
@@ -136,7 +166,7 @@ function connection(worker, pool) {
         }
         try {
           const report = await visit(
-            { kind: "stream", workspaceBytes },
+            { kind: "stream", workspaceBytes, replayBytes: flow.replayBytes },
             emit,
             source,
             flow,
@@ -191,12 +221,14 @@ function connection(worker, pool) {
           }, close);
       },
     };
+    return matcher;
   }
 }
 
 export function workerPool(
   create,
   { workers, maxPendingRequests, maxPendingBytes },
+  legacyDecoder,
 ) {
   if (
     ![workers, maxPendingRequests, maxPendingBytes].every(
@@ -235,7 +267,7 @@ export function workerPool(
       try {
         if (slot) idle.delete(slot);
         else {
-          slot = connection(create(), pool);
+          slot = connection(create(), pool, legacyDecoder);
           slots.add(slot);
         }
         slot
@@ -246,7 +278,18 @@ export function workerPool(
       }
     }
   }
-  return {
+  const engine = {
+    async withMatcher(query, options, use, signal) {
+      if (typeof use !== "function")
+        throw new TypeError("invalid matcher callback");
+      const matcher = await engine.compile(query, options, signal);
+      try {
+        signal?.throwIfAborted();
+        return await use(matcher);
+      } finally {
+        matcher.free();
+      }
+    },
     async compile(query, options = {}, signal) {
       const { mode, derived, maxGap, fuzzy, fuzzyRecall, precise } = options;
       if (
@@ -314,6 +357,7 @@ export function workerPool(
       return closing;
     },
   };
+  return engine;
 }
 
 function utf8Length(text) {
@@ -335,6 +379,7 @@ export async function visitRows(
   limit,
   emit,
   flow,
+  extract,
 ) {
   const { inputCount, inputBytes, signal } = flow;
   if (
@@ -374,6 +419,7 @@ export async function visitRows(
           );
       signal?.throwIfAborted();
       for (const progress of single ? [result.progress] : result.progress) {
+        page.enumerations.add(progress.enumeration);
         page.verification.add(progress.verification);
         page.presentationLimited ||= progress.presentationLimited;
       }
@@ -392,18 +438,16 @@ export async function visitRows(
     signal?.throwIfAborted();
     const next = [];
     let size = 0;
-    for (const name of names) {
-      const text = row[name];
-      if (text === null) continue;
-      if (typeof text !== "string")
-        throw new TypeError("missing or invalid PostgreSQL text field");
+    for (const { name, text } of extract(row)) {
+      if (next.length === inputCount)
+        throw new RangeError("row exceeds inputCount");
       if (text.length > inputBytes - size)
         throw new RangeError("row exceeds inputBytes");
       size += utf8Length(text);
       if (size > inputBytes) throw new RangeError("row exceeds inputBytes");
       next.push({ row, name, text });
     }
-    if (bytes + size > inputBytes) {
+    if (bytes + size > inputBytes || fields.length + next.length > inputCount) {
       const done = await flush();
       if (done) return done;
     }

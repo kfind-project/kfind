@@ -8,7 +8,7 @@ const ambiguousPrefixBytes = 8 * 1024;
 const utf16ChunkBytes = 16 * 1024 * 1024;
 const hangul = /[\uac00-\ud7a3]/u;
 
-function createDecoder(encoding) {
+export function createDecoder(encoding) {
   if (encoding === "cp949") {
     const decoder = iconv.getDecoder(encoding);
     function strict(text) {

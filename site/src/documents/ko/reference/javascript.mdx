@@ -114,6 +114,8 @@ UTF-16 범위를 가진 일치를 받습니다. 반환값의 `complete`와 영�
 
 `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로
 Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
+`await engine.withMatcher(query, options, use, signal)`은 콜백의 비동기 작업이
+끝나면 매처를 해제합니다. Worker 수보다 많은 질의를 동시에 처리할 때 사용합니다.
 `await engine.compile(query, options, signal)`로 받은 매처가 Worker 하나를 점유합니다.
 사용 후 `finally`에서 `matcher.free()`로 반환하세요. 대기 중인 요청 수나 질의 UTF-8
 바이트 합이 한도를 넘으면 `RangeError`가 발생합니다. 대기 중 취소하면 해당 요청을 제거하고
@@ -121,8 +123,11 @@ Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
 
 `matcher.visitStreamAsync(chunks, emit, source, { workspaceBytes })`는 문자열
 AsyncIterable을 하나의 문서로 검색합니다. 유니코드 문자 경계에서 조각을 나누세요.
-미확정 입력과 새 조각의 UTF-8 바이트 합이 예산을 넘거나 Markdown 참조를 다시 읽어야
-하면 RangeError가 발생합니다. `inputExhausted`는 입력 끝의 관측 여부이며
+바이트 조각에는 `visitByteStreamAsync`를 사용합니다. BOM 없는 입력은 UTF-8로 읽으며
+CP949는 `encoding: 'cp949'`로 지정합니다. 위치는 디코딩한 문자열의 UTF-16 단위입니다.
+Node.js에서는 `replayBytes`로 Markdown 참조 재탐색용 임시 파일 한도를 지정합니다.
+작업 예산이 부족하거나 브라우저에서 재탐색이 필요하면 RangeError가 발생합니다.
+`inputExhausted`는 입력 끝의 관측 여부이며
 `stopped`와 `progress`는 소비 중단 여부와 검색 상태를 표시합니다.
 
 `compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와
@@ -169,6 +174,10 @@ Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 �
 문서 안의 일치를 한 건씩 받으려면 `visitMatches`를 사용합니다. 동기 방문자가 false를 반환하면 현재 문서에서 열거가 멈추며 검증 상태는 처리한 범위에 적용됩니다.
 
 - [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
+`mysqlSearch`와 `mongoSearch`는 동기 방문자를, `mysqlSearchAsync`와 `mongoSearchAsync`는 Worker 배치를 제공합니다. 후보 조건과 접근 조건은 AND로 결합합니다.
+
+- [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 
