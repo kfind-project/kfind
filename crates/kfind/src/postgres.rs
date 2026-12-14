@@ -1,8 +1,14 @@
 //! PostgreSQL predicates and ordered document verification. The caller owns the snapshot.
 pub use crate::database::Page;
 use crate::{CandidateExpr, CandidatePlan, SearchMatcher, SourceOptions};
+use crate::{ProjectedMatch, ScopedSearchResult, SearchEnumeration};
 use std::fmt::Write;
-pub type Search<'a> = crate::database::Search<'a, Predicate>;
+use std::num::NonZeroUsize;
+
+/// Prepared once per query and source scope.
+pub struct Search<'a> {
+    inner: crate::database::Search<'a, Predicate>,
+}
 
 /// A parenthesized SQL condition. Append parameters after the existing bindings.
 #[derive(Debug)]
@@ -140,11 +146,33 @@ impl<'a> Search<'a> {
         options.limit = None;
         options.details = true;
         let condition = predicate(&matcher.candidate_plan(options), fields, bound)?;
-        Ok(Self::prepare(matcher, options, fields.len(), condition))
+        Ok(Self {
+            inner: crate::database::Search::prepare(matcher, options, fields.len(), condition),
+        })
     }
 
     #[must_use]
     pub fn predicate(&self) -> &Predicate {
-        self.condition()
+        self.inner.condition()
+    }
+
+    /// Emit matches in field order until the visitor stops or the page fills.
+    pub fn visit_matches<K, T: AsRef<str>, E: From<&'static str>>(
+        &self,
+        rows: impl IntoIterator<Item = Result<(K, Vec<Option<T>>), E>>,
+        limit: NonZeroUsize,
+        emit: impl FnMut(&K, usize, ProjectedMatch) -> Result<bool, E>,
+    ) -> Result<(Page, SearchEnumeration), E> {
+        self.inner.visit_matches(rows, limit, emit)
+    }
+
+    /// Resume with the same snapshot and the last completed document key.
+    pub fn page<K, T: AsRef<str>, E: From<&'static str>>(
+        &self,
+        rows: impl IntoIterator<Item = Result<(K, Vec<Option<T>>), E>>,
+        limit: NonZeroUsize,
+        visit: impl FnMut(K, Vec<(usize, ScopedSearchResult)>) -> Result<(), E>,
+    ) -> Result<Page, E> {
+        self.inner.page(rows, limit, visit)
     }
 }
