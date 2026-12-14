@@ -114,11 +114,11 @@ function connection(worker, pool) {
       postgresPredicate(fields, bound, source) {
         return run({ kind: "predicate", fields, bound, source });
       },
-      visitMatchesAsync(text, emit, source, flow) {
-        return visit({ text }, emit, source, flow);
-      },
       visitOccurrencesAsync(text, emit, source, flow) {
         return visit({ text, occurrences: true }, emit, source, flow);
+      },
+      visitMatchesAsync(text, emit, source, flow) {
+        return visit({ text }, emit, source, flow);
       },
       async visitStreamAsync(chunks, emit, source, flow) {
         const { workspaceBytes, signal } = flow;

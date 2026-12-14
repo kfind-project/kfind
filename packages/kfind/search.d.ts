@@ -154,12 +154,6 @@ export declare function createAsyncKfind(limits: {
 }>;
 
 export interface StreamSearchMatcher extends BatchSearchMatcher {
-  visitOccurrencesAsync(
-    text: string,
-    emit: (value: Occurrence) => boolean | void | Promise<boolean | void>,
-    options: OccurrenceOptions,
-    flow?: MatchFlow,
-  ): ReturnType<AsyncSearchMatcher["visitMatchesAsync"]>;
   visitStreamAsync(
     chunks: AsyncIterable<string>,
     emit: (match: Match) => boolean | void | Promise<boolean | void>,
@@ -170,6 +164,12 @@ export interface StreamSearchMatcher extends BatchSearchMatcher {
       inputExhausted: boolean;
     }
   >;
+  visitOccurrencesAsync(
+    text: string,
+    emit: (value: Occurrence) => boolean | void | Promise<boolean | void>,
+    options: OccurrenceOptions,
+    flow?: MatchFlow,
+  ): ReturnType<AsyncSearchMatcher["visitMatchesAsync"]>;
 }
 
 export declare function compileAsync(
