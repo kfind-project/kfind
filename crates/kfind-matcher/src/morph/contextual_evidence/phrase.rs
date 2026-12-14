@@ -6,16 +6,22 @@ use crate::SearchStatus;
 use kfind_morph::{Judgment, Uncertainty};
 
 impl MorphMatcher {
-    pub(crate) fn sentence_boundary_check<'a>(
+    /// Checks gaps of verified atoms in one logical region. Violations carry
+    /// the original byte offset of the terminal punctuation.
+    pub fn sentence_boundary_check<'a>(
         &'a self,
         text: &'a str,
         status: &'a std::cell::Cell<SearchStatus>,
-    ) -> impl FnMut(usize, usize) -> bool + 'a {
+    ) -> impl FnMut(usize, usize) -> Judgment<usize> + 'a {
         // Cache by source offset within this logical region, including replay.
         let mut last = None;
         move |end, start| {
             // Once an insertion opens, later stops may belong to it.
-            let gap = text[end..start]
+            let Some(source) = text.get(end..start) else {
+                return Judgment::Undetermined(Uncertainty::InsufficientSpan);
+            };
+            let mut outcome = Judgment::Undetermined(Uncertainty::NoSelectedPath);
+            let gap = source
                 .split(['(', '[', '{', '“', '‘', '"', '\'', '「', '『', '（'])
                 .next()
                 .unwrap_or_default();
@@ -33,11 +39,14 @@ impl MorphMatcher {
                     });
                     last = Some((at, decision));
                 }
-                if matches!(last, Some((_, Judgment::Violated(_)))) {
-                    return true;
+                if let Some((_, decision)) = last {
+                    outcome = decision;
+                    if matches!(outcome, Judgment::Violated(_)) {
+                        break;
+                    }
                 }
             }
-            false
+            outcome
         }
     }
 

@@ -21,7 +21,6 @@ mod adnominal;
 mod clause;
 mod compound;
 mod partial;
-#[cfg(feature = "robust")]
 mod phrase;
 mod selection;
 
@@ -87,7 +86,6 @@ impl ContextualUnavailable {
         }
     }
 
-    #[cfg(feature = "robust")]
     pub(crate) fn search_status(self) -> crate::SearchStatus {
         use crate::SearchStatus;
         use kfind_morph::Uncertainty;

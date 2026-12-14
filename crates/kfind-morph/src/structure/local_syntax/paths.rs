@@ -155,7 +155,9 @@ impl LocalSyntaxPath<'_> {
         }
     }
 
-    pub(super) fn predicate_pos(&self) -> Option<PredicatePos> {
+    /// Lexical or derivational predicate category supported by this path.
+    #[must_use]
+    pub fn predicate_pos(&self) -> Option<PredicatePos> {
         if let Some(connective) = self.generated_connective {
             return Some(connective.pos);
         }
