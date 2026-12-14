@@ -1,7 +1,10 @@
 use super::supports;
 use crate::{
-    AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher, SearchDiagnostics, SearchStatus,
-    is_token_character, morph::streaming_phrase,
+    DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher, SearchDiagnostics, SearchStatus,
+    is_token_character,
+    morph::contextual_evidence::{normalize_window, sentence_span},
+    morph::streaming_phrase,
+    window::{AnalysisWindowRef, EXTENDED_PRECISION_WINDOW_LIMITS},
 };
 use kfind_morph::{
     DEFAULT_LATTICE_NODE_LIMIT, Judgment, LocalSyntax, LocalSyntaxCompatibility,
@@ -111,11 +114,6 @@ impl MorphMatcher {
         let mut first = 0;
         let status = Cell::new(SearchStatus::Complete);
         let mut boundary = self.sentence_boundary_check(text, &status);
-        let window = AnalysisWindow::extract(
-            text.as_bytes(),
-            0..text.len(),
-            DEFAULT_ANALYSIS_WINDOW_LIMITS,
-        );
         while first < candidates.len() {
             let start = candidates[first].span.token.start;
             let mut best: Option<RelationHit> = None;
@@ -169,6 +167,12 @@ impl MorphMatcher {
                         .as_ref()
                         .is_none_or(|b| b.route.matched.span.end <= stop)
                 {
+                    let analyze = |limits| {
+                        sentence_span(text, start..stop, limits)
+                            .and_then(|span| normalize_window(text, span, limits))
+                    };
+                    let window = analyze(DEFAULT_ANALYSIS_WINDOW_LIMITS)
+                        .or_else(|_| analyze(EXTENDED_PRECISION_WINDOW_LIMITS));
                     let judgment = match (&window, &self.constraint_resolver) {
                         (Ok(w), Some(resolver)) => {
                             let target = w
@@ -239,7 +243,7 @@ impl MorphMatcher {
 
 fn witness(
     matcher: &MorphMatcher,
-    window: &AnalysisWindow,
+    window: &AnalysisWindowRef<'_>,
     syntax: &LocalSyntax<'_>,
     path: &[&Candidate<'_>],
     edges: &[Dependency],
@@ -326,10 +330,39 @@ fn witness(
         *cursor += 1;
         let wanted = edges[selected.len()];
         if Relation::Direct(link.relation) != wanted.relation
-            || link.evidence != LocalSyntaxEvidence::MorphologySupported
             || !aligned(link.left, wanted.left)
             || !aligned(link.right, wanted.right)
         {
+            continue;
+        }
+        if link.evidence != LocalSyntaxEvidence::MorphologySupported {
+            // A contraction may have no separate component range for the ending.
+            // Only the selected host's final rule can supply this missing evidence.
+            if edges.len() == 1
+                && link.relation == SyntaxRelation::VowelAuxiliary
+                && link.evidence == LocalSyntaxEvidence::UnresolvedConnectiveEnding
+                && link.through.is_empty()
+            {
+                let host = path[wanted.left];
+                let left = &syntax.paths[link.left];
+                let right = &syntax.paths[link.right];
+                let gap = &window.normalized()[left.token.end..right.token.start];
+                if !gap.is_empty()
+                    && gap.chars().all(char::is_whitespace)
+                    && host.span.origins.iter().any(|origin| {
+                        let pos = matcher.plan().atoms[host.atom].analyses
+                            [usize::from(origin.analysis_index)]
+                        .coarse_pos;
+                        left.predicate_pos().is_some_and(|p| p.coarse() == pos)
+                            && origin
+                                .rule_path
+                                .last()
+                                .is_some_and(|r| r.as_str() == "ending.aoeo")
+                    })
+                {
+                    return Ok(Judgment::Satisfied(()));
+                }
+            }
             continue;
         }
         selected.push(link);

@@ -957,7 +957,7 @@ fn unpack_observation(observation: Observation) -> DetailedObservation {
     }
 }
 
-fn normalize_window(
+pub(super) fn normalize_window(
     text: &str,
     span: Range<usize>,
     limits: AnalysisWindowLimits,
@@ -991,7 +991,7 @@ fn hard_sentence_break(ch: char) -> bool {
     is_syntax_line_break(ch) || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？')
 }
 
-fn sentence_span(
+pub(super) fn sentence_span(
     text: &str,
     target: Range<usize>,
     limits: AnalysisWindowLimits,
