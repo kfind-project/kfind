@@ -15,6 +15,10 @@ assert.deepEqual(Object.keys(kfind), [
   "createAsyncKfind",
   "createKfind",
   "matchOccurrences",
+  "mongoSearch",
+  "mongoSearchAsync",
+  "mysqlSearch",
+  "mysqlSearchAsync",
   "postgresSearch",
   "postgresSearchAsync",
 ]);
@@ -86,6 +90,14 @@ try {
     assert.equal(literal.matches.length, 1);
     const matcher = await lazy.compile("a_b", { mode: "literal" });
     try {
+      const mysql = kfind.mysqlSearch(matcher, ["title", "body"], 1, { scope: "raw" });
+      assert.deepEqual(mysql.parameters, ["%a!_b%", "%a!_b%"]);
+      const mongo = kfind.mongoSearch(matcher, ["sections.body"], { scope: "raw" });
+      assert.deepEqual(mongo.filter, { "sections.body": { $regex: "a_b" } });
+      const locations = [];
+      await mongo.visitMatches([{ sections: [{ body: "a_" }, { body: "b" }, { body: "a_b" }] }], 1,
+        (_, path) => { locations.push(path); });
+      assert.deepEqual(locations, ["sections.2.body"]);
       const search = kfind.postgresSearch(matcher, ["body"], 1);
       assert.match(search.sql, /LIKE \$2 /);
       assert.deepEqual(search.parameters, ["%a!_b%"]);
