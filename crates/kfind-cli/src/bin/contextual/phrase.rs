@@ -1,14 +1,15 @@
 use std::cell::Cell;
 
+use kfind_matcher::relations::supports;
 use kfind_matcher::{
     AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher, SearchDiagnostics, SearchStatus,
     is_token_character,
 };
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, Judgment, LocalSyntaxCompatibility,
-    LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRole, Uncertainty,
+    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, Judgment, LocalSyntaxCompatibility,
+    LocalSyntaxEvidence, Uncertainty,
 };
-use kfind_query::{AtomPlan, RoutedMatch, VerifiedSpan};
+use kfind_query::RoutedMatch;
 use serde_json::{Value, json};
 
 pub(super) fn inspect(
@@ -67,27 +68,6 @@ pub(super) fn inspect(
     Ok(
         json!({"matches":results,"structuralLimit":diagnostics.structural_verification_incomplete()}),
     )
-}
-
-fn supports(plan: &AtomPlan, span: &VerifiedSpan, path: &LocalSyntaxPath<'_>) -> bool {
-    use LocalSyntaxRole as Role;
-    span.origins.iter().any(|origin| {
-        let pos = plan.analyses[usize::from(origin.analysis_index)].coarse_pos;
-        match path.role {
-            Role::Subject | Role::Object | Role::Genitive | Role::Nominal => matches!(
-                pos,
-                CoarsePos::Noun | CoarsePos::Pronoun | CoarsePos::Numeral
-            ),
-            Role::Determiner => pos == CoarsePos::Determiner,
-            Role::Adnominal | Role::Connective | Role::Final => {
-                path.predicate_pos()
-                    .is_some_and(|predicate| predicate.coarse() == pos)
-                    && !path.is_nominal_modifier()
-            }
-            Role::Auxiliary => matches!(pos, CoarsePos::Verb | CoarsePos::Adjective),
-            _ => false,
-        }
-    })
 }
 
 // A witness is a connected set of direct links on one morphology path per

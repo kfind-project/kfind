@@ -16,12 +16,69 @@ mod phrase;
 
 #[derive(Deserialize)]
 struct Task {
+    #[cfg(not(feature = "robust"))]
+    dependencies: Option<serde_json::Value>,
+    #[cfg(feature = "robust")]
+    dependencies: Option<Dependencies>,
     id: String,
     query: String,
     pos: Option<String>,
     text: String,
     #[serde(default)]
     precision: bool,
+}
+
+#[cfg(feature = "robust")]
+#[derive(Deserialize)]
+struct Dependencies {
+    links: Vec<(usize, usize, String)>,
+    include_undetermined: bool,
+    workspace: usize,
+    steps: usize,
+}
+
+#[cfg(feature = "robust")]
+impl Dependencies {
+    fn search(&self, matcher: &MorphMatcher, text: &str) -> Result<serde_json::Value, String> {
+        use kfind_matcher::relations::{Dependency, Relation, RelationPolicy};
+        use kfind_morph::{Judgment, SyntaxRelation};
+        let mut links = Vec::new();
+        for (left, right, kind) in &self.links {
+            let relation = match kind.as_str() {
+                "subject" => Relation::Direct(SyntaxRelation::NominativePredicate),
+                "object" => Relation::Direct(SyntaxRelation::AccusativePredicate),
+                "modifier" => Relation::Direct(SyntaxRelation::AdnominalHead),
+                "genitive" => Relation::Direct(SyntaxRelation::GenitiveHead),
+                "determiner" => Relation::Direct(SyntaxRelation::DeterminerHead),
+                "negative-auxiliary" => Relation::Direct(SyntaxRelation::NegativeAuxiliary),
+                "vowel-auxiliary" => Relation::Direct(SyntaxRelation::VowelAuxiliary),
+                "topic" => Relation::Topic,
+                "adverb" => Relation::Adverb,
+                _ => return Err(format!("지원하지 않는 통사 관계 {kind}")),
+            };
+            links.push(Dependency {
+                left: *left,
+                right: *right,
+                relation,
+            });
+        }
+        let policy = if self.include_undetermined {
+            RelationPolicy::Possible
+        } else {
+            RelationPolicy::Confirmed
+        };
+        let hits = matcher
+            .find_relations(text, &links, policy, self.workspace, self.steps)
+            .map_err(|e| format!("{e:?}"))?;
+        Ok(json!(hits.into_iter().map(|hit| {
+            let (judgment,reason)=match hit.judgment {
+                Judgment::Satisfied(())=>("Satisfied",None),
+                Judgment::Undetermined(reason)=>("Undetermined",Some(format!("{reason:?}"))),
+                Judgment::Violated(())=>("Violated",None),
+            };
+            json!({"span":hit.route.matched.span,"queryAtomIndices":hit.route.query_atom_indices,"judgment":judgment,"reason":reason})
+        }).collect::<Vec<_>>()))
+    }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -53,6 +110,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut output = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let task: Task = serde_json::from_str(&line?)?;
+        #[cfg(not(feature = "robust"))]
+        if task.dependencies.is_some() {
+            return Err("명시적 관계 검사에는 robust 기능이 필요합니다".into());
+        }
         let options = CompileOptions {
             normalization: NormalizationMode::Canonical,
             global_pos: match task.pos.as_deref() {
@@ -72,6 +133,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ..CompileOptions::default()
         };
         let plan = Arc::new(compile_query(&task.query, &options, &analyzer)?);
+        #[cfg(feature = "robust")]
+        if let Some(dependencies) = task.dependencies {
+            let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&component))?;
+            let results = dependencies.search(&matcher, &task.text)?;
+            serde_json::to_writer(&mut output, &json!({"id":task.id,"relations":results}))?;
+            writeln!(output)?;
+            continue;
+        }
         if plan.atoms.len() > 1 || plan.graph.is_some() {
             let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&component))?;
             let results = phrase::inspect(&matcher, &resolver, &task.text)?;
