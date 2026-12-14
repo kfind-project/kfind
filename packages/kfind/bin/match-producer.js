@@ -76,6 +76,16 @@ export function serve(create, listen, send, openReplay) {
         matcher.free();
         matcher = undefined;
         send({ value: true });
+      } else if (request.kind === "mysql") {
+        send({
+          value: matcher.mysqlPredicate(
+            request.fields,
+            request.bound,
+            request.source,
+          ),
+        });
+      } else if (request.kind === "mongo") {
+        send({ value: matcher.mongoFilter(request.fields, request.source) });
       } else if (request.kind === "predicate") {
         send({
           value: matcher.postgresPredicate(

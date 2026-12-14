@@ -87,6 +87,12 @@ try {
 }
 ```
 
+## MySQL과 MongoDB
+
+`mysqlSearch`와 `mongoSearch`는 동기 방문자를, `mysqlSearchAsync`와 `mongoSearchAsync`는 Worker 배치를 제공합니다. 후보 조건과 접근 조건은 AND로 결합합니다.
+
+[MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
+
 ## PostgreSQL
 
 비동기 매처는 `await postgresSearchAsync(matcher, ["body"])`로 후보 조건을 준비합니다.

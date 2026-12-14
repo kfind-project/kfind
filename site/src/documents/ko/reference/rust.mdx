@@ -55,6 +55,10 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 문서 안의 일치를 한 건씩 받으려면 `visit_matches`를 사용합니다. 동기 방문자가 false를 반환하면 현재 문서에서 열거가 멈추며 검증 상태는 처리한 범위에 적용됩니다.
 
 - [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
+`mysql::Search`와 `mongodb::Search`는 같은 매처로 필드 순서대로 원문을 검증합니다.
+
+- [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)
 

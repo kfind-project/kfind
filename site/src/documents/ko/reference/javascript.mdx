@@ -172,6 +172,10 @@ Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 �
 문서 안의 일치를 한 건씩 받으려면 `visitMatches`를 사용합니다. 동기 방문자가 false를 반환하면 현재 문서에서 열거가 멈추며 검증 상태는 처리한 범위에 적용됩니다.
 
 - [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
+`mysqlSearch`와 `mongoSearch`는 동기 방문자를, `mysqlSearchAsync`와 `mongoSearchAsync`는 Worker 배치를 제공합니다. 후보 조건과 접근 조건은 AND로 결합합니다.
+
+- [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 

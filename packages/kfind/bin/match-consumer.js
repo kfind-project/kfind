@@ -115,6 +115,12 @@ function connection(worker, pool, legacyDecoder) {
 
     await run({ kind: "compile", query, options, pooled: !!pool }, signal);
     const matcher = {
+      mysqlPredicate(fields, bound, source) {
+        return run({ kind: "mysql", fields, bound, source });
+      },
+      mongoFilter(fields, source) {
+        return run({ kind: "mongo", fields, source });
+      },
       postgresPredicate(fields, bound, source) {
         return run({ kind: "predicate", fields, bound, source });
       },
@@ -347,6 +353,7 @@ export async function visitRows(
   limit,
   emit,
   flow,
+  extract,
 ) {
   const { inputCount, inputBytes, signal } = flow;
   if (
@@ -404,18 +411,16 @@ export async function visitRows(
     signal?.throwIfAborted();
     const next = [];
     let size = 0;
-    for (const name of names) {
-      const text = row[name];
-      if (text === null) continue;
-      if (typeof text !== "string")
-        throw new TypeError("missing or invalid PostgreSQL text field");
+    for (const { name, text } of extract(row)) {
+      if (next.length === inputCount)
+        throw new RangeError("row exceeds inputCount");
       if (text.length > inputBytes - size)
         throw new RangeError("row exceeds inputBytes");
       size += utf8Length(text);
       if (size > inputBytes) throw new RangeError("row exceeds inputBytes");
       next.push({ row, name, text });
     }
-    if (bytes + size > inputBytes) {
+    if (bytes + size > inputBytes || fields.length + next.length > inputCount) {
       const done = await flush();
       if (done) return done;
     }

@@ -156,6 +156,21 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 필수 앵커가 없는 Fuzzy는 전체 범위 조건을 반환한다. 후보의 원문 전체를 같은 매처의
 `search` 또는 `visit_matches`로 검증한다.
 
+### MySQL과 MongoDB 원문 조회
+
+Rust의 `mysql::predicate`와 `mongodb::filter`, WASM의 `mysqlPredicate`와
+`mongoFilter`는 필드마다 같은 CandidatePlan을 적용하고 OR로 결합한다.
+MySQL은 utf8mb4 VARCHAR·TEXT를 이진 LIKE로 비교하고 각 물음표에 순서대로
+패턴을 바인딩한다. MongoDB는 문자열과 객체 경로의 리터럴 정규식을 사용한다.
+표현 한도 초과 시 전체 후보와 사유를 반환한다. 호출자는 접근 조건과 AND로
+결합하고 같은 읽기 시점의 원문과 고유 키를 전달한다.
+
+두 모듈의 Search와 JS의 `mysqlSearch`, `mongoSearch`는 PostgreSQL과 같은
+문서 페이지와 일치 방문자를 제공한다. JS의 Async 변형은 같은 Worker 배치와
+소비 완료 대기를 사용한다. MongoDB의 누락·null은 건너뛰고 배열 요소는
+인덱스를 포함한 독립 경로로 검증한다. 문서 내부에서 중단하면 직전 완료
+문서의 키부터 재개해 중단한 문서를 다시 검증한다.
+
 ### PostgreSQL 원문 조회
 
 Rust의 `postgres::predicate`와 WASM의 `SearchMatcher.postgresPredicate`는 PostgreSQL 17

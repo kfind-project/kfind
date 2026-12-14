@@ -169,7 +169,71 @@ export declare function compileAsync(
   query: string,
   options?: SearchQueryOptions,
   signal?: AbortSignal,
-): Promise<StreamSearchMatcher>;
+): Promise<StreamSearchMatcher & DatabaseMatcher>;
+
+export interface DatabaseMatcher extends AsyncSearchMatcher {
+  mysqlPredicate(
+    ...args: Parameters<SearchMatcher["mysqlPredicate"]>
+  ): Promise<ReturnType<SearchMatcher["mysqlPredicate"]>>;
+  mongoFilter(
+    ...args: Parameters<SearchMatcher["mongoFilter"]>
+  ): Promise<ReturnType<SearchMatcher["mongoFilter"]>>;
+}
+
+type DatabaseProgress = {
+  documents: number;
+  consumed: number;
+  exhausted: boolean;
+  verification: ReadonlySet<SearchProgress["verification"]>;
+  presentationLimited: boolean;
+  reason: "consumer-stop" | "match-limit" | "document-limit" | "exhausted";
+};
+type DatabaseRows = Pick<ReturnType<typeof postgresSearch>, "page"> & {
+  visitMatches<Row extends object>(
+    rows: AsyncIterable<Row> | Iterable<Row>,
+    limit: number,
+    emit: (row: Row, name: string, hit: Match) => boolean | void,
+    signal?: AbortSignal,
+    matchLimit?: number,
+  ): Promise<DatabaseProgress & { enumeration: SearchProgress["enumeration"] }>;
+};
+type AsyncDatabaseRows<M> = {
+  visitMatchesAsync<Row extends object>(
+    rows: AsyncIterable<Row> | Iterable<Row>,
+    limit: number,
+    emit: (
+      row: Row,
+      name: string,
+      hit: Match,
+    ) => boolean | void | Promise<boolean | void>,
+    flow?: M extends BatchSearchMatcher
+      ? MatchFlow | InputBatchFlow
+      : MatchFlow,
+    matchLimit?: number,
+  ): Promise<DatabaseProgress>;
+};
+type MysqlCondition = ReturnType<SearchMatcher["mysqlPredicate"]>;
+type MongoCondition = ReturnType<SearchMatcher["mongoFilter"]>;
+type DatabaseOptions = Omit<SourceOptions, "limit" | "details">;
+export declare function mysqlSearch(
+  ...args: Parameters<typeof postgresSearch>
+): MysqlCondition & DatabaseRows;
+export declare function mysqlSearchAsync<M extends DatabaseMatcher>(
+  matcher: M,
+  fields: readonly string[],
+  bound?: number,
+  options?: DatabaseOptions,
+): Promise<MysqlCondition & AsyncDatabaseRows<M>>;
+export declare function mongoSearch(
+  matcher: SearchMatcher,
+  fields: readonly string[],
+  options?: DatabaseOptions,
+): MongoCondition & DatabaseRows;
+export declare function mongoSearchAsync<M extends DatabaseMatcher>(
+  matcher: M,
+  fields: readonly string[],
+  options?: DatabaseOptions,
+): Promise<MongoCondition & AsyncDatabaseRows<M>>;
 
 export declare function postgresSearchAsync<M extends AsyncSearchMatcher>(
   matcher: M,

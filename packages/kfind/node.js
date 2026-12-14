@@ -8,6 +8,12 @@ import {
   predicateFramesFileUrl,
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
+export {
+  mysqlSearch,
+  mysqlSearchAsync,
+  mongoSearch,
+  mongoSearchAsync,
+} from "./search.js";
 export { postgresSearch, postgresSearchAsync } from "./search.js";
 
 async function legacyDecoder() {

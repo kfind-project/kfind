@@ -1,4 +1,4 @@
-function postgresSource(fields, options) {
+function databaseSource(fields, options) {
   if (
     !Array.isArray(fields) ||
     fields.some(
@@ -18,8 +18,30 @@ export async function postgresSearchAsync(
   bound = 0,
   options = {},
 ) {
-  const { names, source } = postgresSource(fields, options);
+  const { names, source } = databaseSource(fields, options);
   const condition = await matcher.postgresPredicate(names, bound, source);
+  return asyncRows(matcher, names, source, condition, columns(names));
+}
+export async function mysqlSearchAsync(
+  matcher,
+  fields,
+  bound = 0,
+  options = {},
+) {
+  const { names, source } = databaseSource(fields, options);
+  const condition = await matcher.mysqlPredicate(names, bound, source);
+  return withMatchLimit(
+    asyncRows(matcher, names, source, condition, columns(names)),
+  );
+}
+export async function mongoSearchAsync(matcher, fields, options = {}) {
+  const { names, source } = databaseSource(fields, options);
+  const condition = await matcher.mongoFilter(names, source);
+  return withMatchLimit(
+    asyncRows(matcher, names, source, condition, paths(names)),
+  );
+}
+function asyncRows(matcher, names, source, condition, extract) {
   return {
     ...condition,
     async visitMatchesAsync(rows, limit, emit, flow = {}) {
@@ -35,16 +57,22 @@ export async function postgresSearchAsync(
       signal?.throwIfAborted();
       if (flow.inputCount !== undefined || flow.inputBytes !== undefined) {
         const { visitRows } = await import("./bin/match-consumer.js");
-        return visitRows(matcher, rows, names, source, page, limit, emit, flow);
+        return visitRows(
+          matcher,
+          rows,
+          names,
+          source,
+          page,
+          limit,
+          emit,
+          flow,
+          extract,
+        );
       }
       for await (const row of rows) {
         signal?.throwIfAborted();
         let matched = false;
-        for (const name of names) {
-          const text = row[name];
-          if (text === null) continue;
-          if (typeof text !== "string")
-            throw new TypeError("missing or invalid PostgreSQL text field");
+        for (const { name, text } of extract(row)) {
           const { progress, consumed, stopped } =
             await matcher.visitMatchesAsync(
               text,
@@ -70,8 +98,21 @@ export async function postgresSearchAsync(
 }
 
 export function postgresSearch(matcher, fields, bound = 0, options = {}) {
-  const { names, source } = postgresSource(fields, options);
+  const { names, source } = databaseSource(fields, options);
   const condition = matcher.postgresPredicate(names, bound, source);
+  return syncRows(matcher, source, condition, columns(names));
+}
+export function mysqlSearch(matcher, fields, bound = 0, options = {}) {
+  const { names, source } = databaseSource(fields, options);
+  const condition = matcher.mysqlPredicate(names, bound, source);
+  return withMatchLimit(syncRows(matcher, source, condition, columns(names)));
+}
+export function mongoSearch(matcher, fields, options = {}) {
+  const { names, source } = databaseSource(fields, options);
+  const condition = matcher.mongoFilter(names, source);
+  return withMatchLimit(syncRows(matcher, source, condition, paths(names)));
+}
+function syncRows(matcher, source, condition, extract) {
   return {
     ...condition,
     async visitMatches(rows, limit, emit, signal) {
@@ -88,11 +129,7 @@ export function postgresSearch(matcher, fields, bound = 0, options = {}) {
       for await (const row of rows) {
         signal?.throwIfAborted();
         let matched = false;
-        for (const name of names) {
-          const text = row[name];
-          if (text === null) continue;
-          if (typeof text !== "string")
-            throw new TypeError("missing or invalid PostgreSQL text field");
+        for (const { name, text } of extract(row)) {
           let pending;
           const progress = matcher.visitMatches(
             text,
@@ -141,11 +178,7 @@ export function postgresSearch(matcher, fields, bound = 0, options = {}) {
       for await (const row of rows) {
         signal?.throwIfAborted();
         const hits = [];
-        for (const name of names) {
-          const text = row[name];
-          if (text === null) continue;
-          if (typeof text !== "string")
-            throw new TypeError("missing or invalid PostgreSQL text field");
+        for (const { name, text } of extract(row)) {
           const result = matcher.search(text, source);
           verification.add(result.progress.verification);
           presentationLimited ||= result.progress.presentationLimited;
@@ -167,6 +200,85 @@ export function postgresSearch(matcher, fields, bound = 0, options = {}) {
       signal?.throwIfAborted();
       return { documents, exhausted: true, verification, presentationLimited };
     },
+  };
+}
+
+function withMatchLimit(adapter) {
+  const async = !!adapter.visitMatchesAsync;
+  const method = async ? "visitMatchesAsync" : "visitMatches";
+  const visit = adapter[method];
+  adapter[method] = async (rows, limit, emit, control, matchLimit) => {
+    if (
+      matchLimit !== undefined &&
+      (!Number.isSafeInteger(matchLimit) || matchLimit < 1)
+    )
+      throw new RangeError("invalid match limit");
+    let consumed = 0,
+      reason;
+    function accept(next) {
+      consumed++;
+      if (next === false) reason = "consumer-stop";
+      else if (consumed === matchLimit) reason = "match-limit";
+      return !reason;
+    }
+    const receive = async
+      ? async (...args) => accept(await emit(...args))
+      : (...args) => {
+          const next = emit(...args);
+          return typeof next?.then === "function" ? next : accept(next);
+        };
+    const result = await visit(rows, limit, receive, control);
+    return {
+      ...result,
+      consumed,
+      documents: result.documents - (!async && reason ? 1 : 0),
+      reason: reason ?? (result.exhausted ? "exhausted" : "document-limit"),
+    };
+  };
+  return adapter;
+}
+
+function columns(names) {
+  return function* (row) {
+    for (const name of names) {
+      const text = row[name];
+      if (text === null) continue;
+      if (typeof text !== "string")
+        throw new TypeError("missing or invalid text field");
+      yield { name, text };
+    }
+  };
+}
+
+function paths(names) {
+  const parts = names.map((name) => name.split("."));
+  function* walk(value, path, index, name) {
+    if (value === null) return;
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        if (!Object.hasOwn(value, i)) continue;
+        if (Array.isArray(value[i])) throw new TypeError("nested arrays");
+        yield* walk(value[i], path, index, name + "." + i);
+      }
+    } else if (index === path.length) {
+      if (typeof value !== "string")
+        throw new TypeError("invalid MongoDB string field");
+      yield { name, text: value };
+    } else {
+      if (typeof value !== "object" || !value)
+        throw new TypeError("invalid MongoDB object");
+      const part = path[index];
+      if (Object.hasOwn(value, part))
+        yield* walk(
+          value[part],
+          path,
+          index + 1,
+          name ? name + "." + part : part,
+        );
+    }
+  }
+  return function* (row) {
+    for (const path of parts) yield* walk(row, path, 0, "");
   };
 }
 
