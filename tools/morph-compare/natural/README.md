@@ -1,0 +1,105 @@
+# 자연 원문 검색 평가
+
+저장소 루트에서 실행한다. 원문과 검수표, 개별 관측은 `target`에 둔다.
+[출처](sources.json)의 URL은 Git revision을 포함한다. 파일을 처음 가져올 때와
+재사용할 때 SHA-256을 대조한다. Python 3.13과 Node 26, Rust 1.97,
+JDK 24 환경에서 다음 명령으로 평가한다.
+
+## 자료 생성과 검수
+
+```sh
+t=tools/morph-compare
+n=$t/natural
+cargo build --locked -p kfind-testkit --bin regression-sources
+python3.13 -m venv target/venv
+py=target/venv/bin/python
+"$py" "$n/freeze.py"
+"$py" "$n/gold.py"
+"$py" "$n/audit.py"
+"$py" "$n/review.py" target/blind.tsv
+python3 -m unittest discover -s "$n"
+```
+
+`freeze.py`는 파일 순서대로 각 출처의 표적과 대조어를 선택한다. 기술 문서는 파일마다
+처음 조건을 만족한 Markdown 줄이나 노트북 셀의 줄을 택하며 Python 주석을 먼저
+확인한다. 위치는 Markdown의 1부터 시작하는 줄 번호 또는 0부터 시작하는 셀/줄이다.
+뉴스는 URL로 묶고 NLI는 원문 전제만 사용한다. 리뷰는 원래 ID를 사용한다.
+10–350자 안에서 전자우편·URL·긴 숫자열·연락처 표지 등을 거른다.
+개인의 신원과 민감 정보에 대한 수동 검수 전에는 원문을 공유하지 않는다.
+
+[KLUE](https://github.com/KLUE-benchmark/KLUE)는 CC BY-SA 4.0에 따라
+저자와 변경 사항을 표시하고 가공 자료를 배포할 때 같은 조건을 적용한다.
+[TensorFlow 번역](https://github.com/tensorflow/docs-l10n)은 Apache-2.0의
+라이선스·저작권·변경 고지와 각 문서의 별도 표시를 따른다.
+[NSMC](https://github.com/e9t/nsmc)는 CC0 1.0이고 작성자 표기는 manifest에 둔다.
+중복 검사 전용 자료는 [UD manifest](../sources.json), [KSL](../recovery/ksl_fixture.py),
+[기존 발췌](../recovery/original-domains.mjs), [긴 원문](../recovery/long-originals.mjs)에
+있는 원천 조건을 따른다.
+
+### Gold JSONL
+
+한 행은 한 판본이다. `document`는 출처 파일과 원본 식별자의 조합이고
+`location`은 레코드 또는 줄, `text`와 `sha256`은 실제 검색 입력과 그 해시다.
+`version`은 original 또는 corrected, `scope`는 raw, markdown 또는 comment다.
+`genre`, `split`, `error`와 교정 전후 범위 및 근거인 `edit`를 함께 보관한다.
+삽입은 원문에서 길이 0이다. 모든 좌표는 해당 판본의 UTF-8 반열린 구간이다.
+
+- `cases[]`의 `query_id`는 유형과 질의 문자열을 결합한다. `query`, `kind`,
+  `derived`, 문서 적중 `expected`, 근거 `reason`, 검수 상태 `review`를 기록한다.
+- `gold[]`는 모든 정답이다. 각 항목의 `span`은 전체 일치, `fragments`는 물리적
+  조각이며 빈 배열은 연속 범위다. `atoms[]`에는 `core`, `token`과 허용하는
+  [표제어, 품사] 쌍의 배열 `analysis`를 넣는다. 예를 들어 ‘집을’의 ‘집’은
+  `[{"span":[0,6],"fragments":[],"atoms":[{"core":[0,3],"token":[0,6],"analysis":[["집","noun"]]}]}]`이다.
+- `adjusted`는 같은 형식의 계약 정답이며 `contract_reason`으로 근거를 남긴다.
+  판정이 열린 행은 uncertain으로 구분한다. pending은 미검수 자동 정답으로 집계한다.
+
+검수자는 검색 실행 전에 별도 환경에서 TSV의 JSON 문자열 `text`를 읽고
+`review`에 reviewed, `reason`에 근거, `gold`에 위 배열을 입력한다. 음성은
+`[]`를 쓴다. 판단을 유보할 때는 uncertain과 근거를 쓴다.
+`"$py" "$n/review.py" target/blind.tsv --compare`는 누락·중복·원문 변경과
+범위 오류를 검사하고 차이가 있는 ID를 출력한다. 검수표는 고정 자료와 별도로 보관한다.
+`audit.py`는 과거 원문과의 중복을 검사하고 조사 이형태, 접미사 경쟁 및 Markdown
+경계의 검토 대상을 `target/label-risks.jsonl`에 기록한다.
+
+공개 후에는 이 묶음을 회귀 자료로 분류한다. 후속 모델과 Fuzzy 개발에는 검증용
+리뷰 및 공개한 재현 ID를 제공한다. 다음 최종 평가는 새 출처·문서 계열을 확보하고
+기존 묶음까지 중복 검사에 포함한다. 작성자 식별이 가능한 경우 같은 작성자를 한
+split에 두고, 검수와 체크섬 확정까지 질의·정답을 모델 개발자에게 공개하지 않는다.
+
+## 검색과 집계
+
+```sh
+"$py" -m pip install --no-deps kiwipiepy_model==0.25.0 mecab-ko-dic==1.0.0
+"$py" -m pip install --only-binary=:all: kiwipiepy==0.25.1 mecab-ko==1.0.3 numpy==2.5.5 tqdm==4.70.1
+bash "$t/workflows/setup.sh" nori
+cargo build --locked --release --manifest-path "$t/external/lindera-runner/Cargo.toml"
+cargo build --locked --release --manifest-path "$t/runner/Cargo.toml" --bin search-workload --bin natural-search
+scripts/build-full-pos.sh target/full
+scripts/build-component-resource.sh target/component
+export KFIND_FULL_POS_LEXICON="$PWD/target/full/lexicon.bin"
+export KFIND_COMPONENT_RESOURCE="$PWD/target/component/morphology-component-compact.kfc"
+export KFIND_ENRICHED_PREDICATES="$PWD/data/enriched/predicates.tsv"
+scripts/benchmark-run.sh run --name natural-search -- target/venv/bin/python tools/morph-compare/natural/observe.py
+"$py" "$n/score.py"
+scripts/benchmark-run.sh run --name natural-cost -- target/venv/bin/python tools/morph-compare/workflows/run.py --output target/natural-cost --level quick --runs 5 --repeat 1000 --backend native-smart-untagged --backend kiwi-scan --backend kiwi-sqlite --backend mecab-ko-scan --backend lindera-scan --backend nori-lucene --native tools/morph-compare/runner/target/release/search-workload --lindera tools/morph-compare/external/lindera-runner/target/release/lindera-benchmark-runner --nori target/benchmark/nori --corpus-source target/gold.jsonl --size 8192 --size 131072 --query noun --query predicate --query absent
+"$py" "$t/workflows/compare.py" target/natural-cost/report.json
+"$py" "$n/snapshot.py"
+```
+
+`observe.py smart`처럼 이름을 지정하면 해당 구현만 실행한다. 한 프로세스에서
+자료를 초기화하고 Native는 질의마다 컴파일한다. Kiwi, MeCab-ko, Lindera는 판본마다
+한 번 분석하고 Nori는 전체 판본을 한 번 색인한다. 개별 관측은 gold 해시,
+구현, 0부터 시작하는 판본·질의 순번, 반환값의 배열이다. 미지원은 null이다.
+`score.py`는 전체 구현의 관측을 확인하고 `target/natural-report.json`에
+`reports.smart.panels["genre/news"]`와 같은 장르별 결과를 쓴다.
+`snapshot.py`는 검토 0건인 이번 측정의 요약 JSON과 SVG를 생성한다.
+
+문서 적중은 반환 유무, 범위는 좌표의 일대일 정확 일치로 센다. 범위 TN은 음성
+질의에서 빈 반환 한 건이다. exact와 overlap은 기대 범위 중 정확히 맞춘 비율과
+한 바이트 이상 겹친 비율이다. 부분 일치에는 최대 이분 매칭을 적용한다.
+success는 누락·추가·미완료가 모두 없는 질의 비율이다. analysis는 기대 atom 중
+core와 허용 분석이 함께 맞은 비율이다. error_retrieval은 원문 오류 표적의 정확한
+검색 비율이며 recovery와 edit는 복구 표시가 있는 반환 및 실제 편집 좌표를 채점한다.
+micro는 전체 건수를 더해 계산한다. macro는 질의 ID별 문서 지표가 정의되는
+질의만 동일 가중으로 평균하고 각 분모를 남긴다. 미지원과 미판정은 별도 집계한다.
+검증 미완료는 현재까지의 반환을 보존하며 성공에서 제외한다.

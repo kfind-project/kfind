@@ -6,6 +6,9 @@ MeCab-ko, KOMORAN의 고정 adapter 결과를 비교합니다. 외부 분석기�
 
 ## 평가 fixture
 
+[자연 원문 검색](natural/README.md)은 원문과 교정문을 함께 고정하고
+검색 범위·문서 적중·복구 및 구조 좌표를 비교합니다.
+
 fixture는 Universal Dependencies 2.18의 Korean-Kaist와 Korean-KSL test/dev
 split에서 생성합니다. URL, SHA-256과 CC BY-SA 4.0 라이선스는 `sources.json`에
 고정합니다.
