@@ -11,5 +11,6 @@ node tools/database/test.mjs
 ```
 
 시험은 임시 MySQL 테이블과 프로세스별 MongoDB 컬렉션에서 실행됩니다.
+standalone에서는 `STANDALONE=1`을 설정해 고정 원문으로 검사합니다.
 [MySQL](../../docs/mysql.md)과 [MongoDB](../../docs/mongodb.md)의 필드 순서,
 접근 조건, 두 SQL 모드와 두 collation에서 동기·비동기 결과를 비교합니다.

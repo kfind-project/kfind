@@ -72,7 +72,8 @@ const engine = await createKfind(),
     maxPendingBytes: 2 ** 20,
     maxPendingRequests: 2,
   });
-const session = mongo.startSession({ snapshot: true });
+const standalone = process.env.STANDALONE === "1";
+const session = standalone ? undefined : mongo.startSession({ snapshot: true });
 let checks = 0,
   matched = 0,
   selected = 0;
@@ -151,7 +152,7 @@ try {
       .batchSize(3)
       .toArray();
   const bson = await find({}, { locale: "simple" });
-  await collection.updateMany({}, { $set: { body: "바뀜" } });
+  if (session) await collection.updateMany({}, { $set: { body: "바뀜" } });
   for (const [query, options, source = { scope: "raw" }] of cases) {
     const m = await engine.compile(query, options),
       w = await workers.compile(query, options);
@@ -258,7 +259,7 @@ try {
 } finally {
   await db.rollback();
   db.release();
-  await session.endSession();
+  await session?.endSession();
   await collection.drop();
   await pool.end();
   await mongo.close();

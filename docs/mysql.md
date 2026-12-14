@@ -1,9 +1,10 @@
 # MySQL 원문 검색
 
-MySQL 8.4.13과 8.0.46의 InnoDB에서 연결과 VARCHAR·TEXT 계열을 utf8mb4로
+MySQL 8.4.13, 8.0.46, 9.7.4의 InnoDB에서 연결과 VARCHAR·TEXT 계열을 utf8mb4로
 맞춥니다. 기본 검색에는 기존 테이블과 읽기 권한만 필요합니다. 접근 가능한
 행마다 후보 계획의 한 필드 전체 조건을 검사하고 필드 사이에는 OR를 적용합니다.
-최종 일치와 위치는 같은 매처가 반환합니다.
+최종 일치와 위치는 같은 매처가 반환합니다. MariaDB 11.8.10에서도 기본
+조건과 방문자를 별도로 검증했습니다.
 
 ```js
 import { mysqlSearch } from "@kfind/kfind";
