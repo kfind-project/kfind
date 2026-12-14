@@ -1,5 +1,5 @@
 use kfind::{Engine, SearchMode, SearchQueryOptions};
-use kfind_documents::{Cell, Error, Limits, Location, extract};
+use kfind_documents::{Cell, Error, Limits, Location, Story, extract};
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
@@ -45,6 +45,7 @@ fn form_cells_are_independent_sources() {
         doc.regions[1].location,
         Location::Xml {
             part: "Contents/section0.xml".into(),
+            story: Story::Body,
             paragraph: 3,
             cells: vec![Cell {
                 table: 1,
@@ -82,6 +83,38 @@ fn form_cells_are_independent_sources() {
 }
 
 #[test]
+fn nested_stories_restore_the_enclosing_paragraph() {
+    let bytes = hwpx(
+        "<sec><p><run><t>처음</t><ctrl><header><p><t>앞</t></p></header><footer><p><t>뒤</t></p></footer><footNote><p><t>하나</t></p></footNote><endNote><p><t>둘</t></p></endNote></ctrl><t>마지막</t></run></p></sec>",
+    );
+    let doc = extract("form".into(), &bytes, &limits()).unwrap();
+    let actual: Vec<_> = doc
+        .regions
+        .iter()
+        .map(|region| {
+            let Location::Xml {
+                paragraph, story, ..
+            } = region.location
+            else {
+                panic!("XML 위치가 필요합니다")
+            };
+            (story, paragraph, region.text.as_str())
+        })
+        .collect();
+    assert_eq!(
+        actual,
+        [
+            (Story::Body, 1, "처음"),
+            (Story::Header, 2, "앞"),
+            (Story::Footer, 3, "뒤"),
+            (Story::Footnote, 4, "하나"),
+            (Story::Endnote, 5, "둘"),
+            (Story::Body, 1, "마지막"),
+        ]
+    );
+}
+
+#[test]
 fn docx_follows_the_main_part_and_visible_runs() {
     let bytes = archive(&[
         (
@@ -96,9 +129,39 @@ fn docx_follows_the_main_part_and_visible_runs() {
             "word/body.xml",
             "<document><p><r><t>평</t></r><del><r><t>삭제</t></r></del><r><rPr><vanish/></rPr><t>비밀</t></r><hyperlink><r><t>가 &amp; 분석</t></r></hyperlink></p></document>",
         ),
+        (
+            "word/_rels/body.xml.rels",
+            r#"<Relationships>
+          <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="top.xml"/>
+          <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="/word/bottom.xml"/>
+          <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="notes.xml"/>
+          <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="last.xml"/>
+          <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" TargetMode="External" Target="https://example.invalid/remote.xml"/>
+        </Relationships>"#,
+        ),
+        ("word/top.xml", "<hdr><p><t>앞</t></p></hdr>"),
+        ("word/bottom.xml", "<ftr><p><t>뒤</t></p></ftr>"),
+        (
+            "word/notes.xml",
+            "<footnotes><footnote><p><t>하나</t></p></footnote></footnotes>",
+        ),
+        (
+            "word/last.xml",
+            "<endnotes><endnote><p><t>둘</t></p></endnote></endnotes>",
+        ),
     ]);
     let doc = extract("input".into(), &bytes, &limits()).unwrap();
     assert_eq!(doc.regions[0].text, "평가 & 분석");
+    assert_eq!(doc.regions.len(), 5);
+    for (region, (expected, text)) in doc.regions[1..].iter().zip([
+        (Story::Header, "앞"),
+        (Story::Footer, "뒤"),
+        (Story::Footnote, "하나"),
+        (Story::Endnote, "둘"),
+    ]) {
+        assert!(matches!(region.location, Location::Xml{story,..} if story==expected));
+        assert_eq!(region.text, text);
+    }
 }
 
 #[test]
@@ -180,6 +243,7 @@ fn document_limits_include_manifest_and_archive() {
 #[test]
 fn reject_unsafe_or_incomplete_parts() {
     for bytes in [
+        hwpx("<document><p><t>잘못 연결된 부품</t></p></document>"),
         hwpx("<!DOCTYPE sec><sec><p/></sec>"),
         hwpx("<sec><p>"),
         archive(&[("../escape", "text")]),

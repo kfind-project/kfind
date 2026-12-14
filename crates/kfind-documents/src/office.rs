@@ -1,4 +1,4 @@
-use super::{Error, Extraction};
+use super::{Error, Extraction, Story};
 use quick_xml::{
     Reader,
     events::{BytesStart, Event},
@@ -54,6 +54,7 @@ fn attr(e: &BytesStart<'_>, name: &str) -> Result<String, Error> {
 
 fn elements(
     bytes: &[u8],
+    expected_root: &str,
     out: &mut Extraction<'_>,
     mut visit: impl FnMut(&BytesStart<'_>) -> Result<(), Error>,
 ) -> Result<(), Error> {
@@ -65,7 +66,7 @@ fn elements(
         match xml.read_event().map_err(|_| Error::Invalid)? {
             Event::Start(e) => {
                 out.charge(1)?;
-                if depth == 0 && root {
+                if depth == 0 && (root || e.local_name().as_ref() != expected_root) {
                     return Err(Error::Invalid);
                 }
                 root = true;
@@ -86,16 +87,22 @@ fn elements(
     }
 }
 
-fn docx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, Error> {
+struct Part {
+    name: String,
+    root: &'static str,
+    story: Story,
+}
+
+fn docx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<Part>, Error> {
     let mut types = HashMap::new();
-    elements(&parts.get("[Content_Types].xml")?, out, |e| {
+    elements(&parts.get("[Content_Types].xml")?, "Types", out, |e| {
         if e.local_name().as_ref() == "Override" {
             types.insert(attr(e, "PartName")?, attr(e, "ContentType")?);
         }
         Ok(())
     })?;
     let mut names = Vec::new();
-    elements(&parts.get("_rels/.rels")?, out, |e| {
+    elements(&parts.get("_rels/.rels")?, "Relationships", out, |e| {
         if e.local_name().as_ref() == "Relationship"
             && attr(e, "Type")?.ends_with("/officeDocument")
             && !external(e)?
@@ -103,7 +110,7 @@ fn docx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, 
             let target = attr(e, "Target")?;
             let name = target.strip_prefix('/').unwrap_or(&target);
             if types.get(&format!("/{name}")).is_some_and(|kind| kind == "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml") {
-                names.push(name.to_owned());
+                names.push(Part { name:name.to_owned(), root:"document", story: Story::Body });
             }
         }
         Ok(())
@@ -111,27 +118,31 @@ fn docx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, 
     if names.len() != 1 {
         return Err(Error::Unsupported);
     }
-    let (dir, file) = names[0]
+    let main = &names[0].name;
+    let (dir, file) = main
         .rsplit_once('/')
-        .map_or(("", names[0].as_str()), |(d, f)| (&names[0][..=d.len()], f));
+        .map_or(("", main.as_str()), |(d, f)| (&main[..=d.len()], f));
     let rels = format!("{dir}_rels/{file}.rels");
     let dir = dir.to_string();
-    let mut seen = HashSet::new();
+    let mut seen = HashMap::from([(main.clone(), Story::Body)]);
     if parts.archive.index_for_name(&rels).is_some() {
-        elements(&parts.get(&rels)?, out, |e| {
-            if e.local_name().as_ref() == "Relationship"
-                && !external(e)?
-                && matches!(
-                    attr(e, "Type")?.rsplit('/').next(),
-                    Some("header" | "footer" | "footnotes" | "endnotes")
-                )
-            {
+        elements(&parts.get(&rels)?, "Relationships", out, |e| {
+            if e.local_name().as_ref() == "Relationship" && !external(e)? {
+                let (root, story) = match attr(e, "Type")?.rsplit('/').next() {
+                    Some("header") => ("hdr", Story::Header),
+                    Some("footer") => ("ftr", Story::Footer),
+                    Some("footnotes") => ("footnotes", Story::Footnote),
+                    Some("endnotes") => ("endnotes", Story::Endnote),
+                    _ => return Ok(()),
+                };
                 let target = attr(e, "Target")?;
                 let name = target
                     .strip_prefix('/')
                     .map_or_else(|| format!("{dir}{target}"), String::from);
-                if seen.insert(name.clone()) {
-                    names.push(name);
+                match seen.insert(name.clone(), story) {
+                    None => names.push(Part { name, root, story }),
+                    Some(previous) if previous != story => return Err(Error::Invalid),
+                    _ => {}
                 }
             }
             Ok(())
@@ -154,16 +165,18 @@ fn external(e: &BytesStart<'_>) -> Result<bool, Error> {
     }
 }
 
-fn hwpx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, Error> {
+fn hwpx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<Part>, Error> {
     if parts.get("mimetype")? != b"application/hwp+zip" {
         return Err(Error::Unsupported);
     }
     let mut items = HashMap::new();
     let mut spine = vec![];
-    elements(&parts.get("Contents/content.hpf")?, out, |e| {
+    elements(&parts.get("Contents/content.hpf")?, "package", out, |e| {
         match e.local_name().as_ref() {
             "item" => {
-                items.insert(attr(e, "id")?, attr(e, "href")?);
+                if items.insert(attr(e, "id")?, attr(e, "href")?).is_some() {
+                    return Err(Error::Invalid);
+                }
             }
             "itemref" => spine.push(attr(e, "idref")?),
             _ => {}
@@ -174,7 +187,11 @@ fn hwpx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, 
     for id in spine {
         let name = items.remove(&id).ok_or(Error::Invalid)?;
         if name.starts_with("Contents/section") && name.ends_with(".xml") {
-            names.push(name);
+            names.push(Part {
+                name,
+                root: "sec",
+                story: Story::Body,
+            });
         }
     }
     if names.is_empty() {
@@ -208,9 +225,9 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<super::Form
     } else {
         return Err(Error::Unsupported);
     };
-    for name in names {
+    for part in names {
         out.check()?;
-        paragraphs::read(&name, &parts.get(&name)?, out)?;
+        paragraphs::read(&part, &parts.get(&part.name)?, out)?;
     }
     Ok(format)
 }

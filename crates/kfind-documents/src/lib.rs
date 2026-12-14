@@ -25,9 +25,20 @@ pub enum Location {
     },
     Xml {
         part: String,
+        story: Story,
         paragraph: usize,
         cells: Vec<Cell>,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Story {
+    Body,
+    Header,
+    Footer,
+    Footnote,
+    Endnote,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

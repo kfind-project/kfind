@@ -195,6 +195,7 @@ try {
     text,
     location: {
       kind: "xml",
+      story: "body",
       part: "word/document.xml",
       paragraph: index + 1,
       cells: [],
