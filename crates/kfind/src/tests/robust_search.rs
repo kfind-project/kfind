@@ -1227,6 +1227,81 @@ fn exact_variants_report_the_full_raw_edit() {
 }
 
 #[test]
+fn wi_past_recovery_projects_the_stem_and_checks_the_whole_token() {
+    let engine = test_engine();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, raw, core, canonical) in [
+        ("v:바뀌다", "바꼈다", "바꼈", "바뀌었다"),
+        ("v:사귀다", "사겼다", "사겼", "사귀었다"),
+        ("v:뛰다", "뗬습니다", "뗬", "뛰었습니다"),
+        ("v:바뀌다", "바꼈다", "바꼈", "바뀌었다"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (standard, _) = matcher.find_all(canonical);
+        assert!(
+            standard
+                .iter()
+                .any(|hit| hit.matched.span == (0..canonical.len()) && hit.recovery.is_none()),
+            "{canonical}"
+        );
+        let (hits, _) = matcher.find_all(raw);
+        let [hit] = hits.as_slice() else {
+            panic!("{raw}: {hits:?}")
+        };
+        assert_eq!(hit.matched.span, 0..raw.len());
+        assert_eq!(hit.matched.atoms[0].core, 0..core.len());
+        assert_eq!(
+            hit.recovery.as_ref().unwrap().rule,
+            RecoveryRule::WiPastContraction
+        );
+        assert_eq!(hit.recovery.as_ref().unwrap().analysis_input, canonical);
+        assert!(matcher.find_all(&format!("{core}칩")).0.is_empty());
+    }
+}
+
+#[test]
+fn wi_past_recovery_preserves_attested_source_inflections() {
+    let mut engine = test_engine();
+    engine
+        .load_component_resource(
+            encode_component_resource(
+                COMPONENT_RESOURCE_SOURCE_DIGEST,
+                &[
+                    component_expression_entry("졌", "VV+EP", "지/VV/*+었/EP/*"),
+                    component_expression_entry("져", "VV+EC", "지/VV/*+어/EC/*"),
+                    component_expression_entry("바꼈", "VV+EP", "바끼/VV/*+었/EP/*"),
+                    component_entry("다", "EF"),
+                ],
+            )
+            .unwrap(),
+        )
+        .unwrap();
+    let matcher = engine
+        .compile_robust(
+            "v:쥐다",
+            &CompileOptions::default(),
+            RobustnessPolicy::Exploratory,
+        )
+        .unwrap();
+    assert!(matcher.find_all("졌다").0.is_empty());
+    let matcher = engine
+        .compile_robust(
+            "v:바뀌다",
+            &CompileOptions::default(),
+            RobustnessPolicy::Exploratory,
+        )
+        .unwrap();
+    let (hits, _) = matcher.find_all("바꼈다");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].matched.span, 0.."바꼈다".len());
+}
+
+#[test]
 fn oe_past_recovery_requires_the_contraction_and_a_valid_ending() {
     let engine = test_engine();
     let options = CompileOptions {

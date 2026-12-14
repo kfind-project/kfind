@@ -22,10 +22,15 @@ impl<'a> RecoveredWindow<'a> {
         original: &'a AnalysisWindowRef<'a>,
         edit: Range<usize>,
         replacement: &str,
+        rule: super::RecoveryRule,
         internal_offset: Option<usize>,
     ) -> Result<Self, RecoveryProjectionError> {
-        let repaired = Self::new(original, edit, replacement)?;
-        if let Some(offset) = internal_offset {
+        let mut repaired = Self::new(original, edit, replacement)?;
+        if rule == super::RecoveryRule::WiPastContraction {
+            // The stem and the following 었 share one source syllable (뀌었 → 꼈).
+            repaired.internal_boundary = Some(repaired.normalized_edit.end);
+            Ok(repaired)
+        } else if let Some(offset) = internal_offset {
             let boundary = repaired.analysis_edit.start + offset;
             repaired
                 .with_internal_boundary(boundary)

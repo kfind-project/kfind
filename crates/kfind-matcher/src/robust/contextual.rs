@@ -284,7 +284,13 @@ impl RobustMatcher {
             .map(|atom| atom.core.end)
             .find(|&end| evidence.analysis_edit.start < end && end < evidence.analysis_edit.end)
             .map(|end| end - evidence.analysis_edit.start);
-        let repair = match RecoveredWindow::for_edit(&window, edit, replacement, internal_offset) {
+        let repair = match RecoveredWindow::for_edit(
+            &window,
+            edit,
+            replacement,
+            evidence.rule,
+            internal_offset,
+        ) {
             Ok(repair) => repair,
             Err(RecoveryProjectionError::Window(error)) => {
                 return Ok(Refinement::Unavailable(
