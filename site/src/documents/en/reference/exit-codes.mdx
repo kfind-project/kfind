@@ -2,6 +2,8 @@
 
 # Exit codes
 
+Incomplete relation verification, a missing or mismatched document CLI, failed extraction and PDF pages without text return 2. Keep [partial results](/reference/jsonl#relations). Document `--count` counts matches per document, grouping alternatives. Per-document `--limit` may return 0 with `complete: false` and `enumeration: "limited"`. `--quiet` stops at the first match overall.
+
 ## Native CLI [#native]
 
 0 means one or more matches, 1 means a normal no-match result, and 2 covers usage, I/O, resource, and compile errors.

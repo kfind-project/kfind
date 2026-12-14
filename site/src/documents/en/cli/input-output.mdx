@@ -2,6 +2,14 @@
 
 # Input and output
 
+## Document regions and extraction isolation [#documents]
+
+After [separate installation](/guide/installation#documents), put `--documents` first to search documents only. Run text search separately in mixed directories. Direct `kfind-documents` defaults to JSONL. Delegation defaults to text.
+
+PDF locations include one-based pages and block bounds. Rotation, mixed transforms and multiple columns can affect order and placement. Extraction skips OCR. DOCX covers body, headers, footers, footnotes and endnotes. HWPX follows spine order. XML locations identify the part, paragraph and table, row and cell ordinals. Each region is searched independently.
+
+`--isolate` starts a child extractor per document. Either `--timeout-ms` or `--max-extract-bytes` also enables isolation. The JSON response defaults to a 128 MiB cap. The budget runs from before file open through response receipt. Parent file operations, process creation and cleanup, decoding and search can add time. On servers, enforce OS memory limits and restrict file and network permissions.
+
 ## Input sources [#input]
 
 The native CLI accepts paths, directories, and stdin. It applies ignore rules and scans files in parallel. `-` explicitly selects stdin.

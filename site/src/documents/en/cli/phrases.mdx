@@ -2,6 +2,20 @@
 
 # Phrase search
 
+## Explicit syntactic relations [#relations]
+
+Ordinary phrases constrain order and distance. To require a link such as the subject in `평가가 마감되었다`, put `--relation` first in the native CLI.
+
+```bash
+kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .
+kfind --relation 0:1:object --json 'n:평가 v:작성하다' .
+kfind --relation 0:1:topic --relation-policy possible --json 'n:평가 v:마감되다' .
+```
+
+Count atoms from zero on the selected path and link an earlier position to a later one. Repeat the option to verify `subject`, `object`, `modifier` (adnominal), `genitive`, `determiner`, `negative-auxiliary` and `vowel-auxiliary` in one structure. Use `topic` or `adverb` only as a single link.
+
+Confirmed selects paths with positive evidence. If it returns nothing, check Possible for unresolved links. Both exclude violations. Judgment precedes path selection, so filtering Possible afterward can yield different spans. Check [verification status](/reference/jsonl#relations) too.
+
 ## Atom order [#atom-order]
 
 Each atom produces source candidates through an independent matcher. The phrase matcher connects a following candidate only when it begins after the previous token ends.

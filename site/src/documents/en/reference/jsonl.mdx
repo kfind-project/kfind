@@ -2,6 +2,12 @@
 
 # JSON Lines
 
+## Relation and document records [#relations]
+
+- Native relation matches carry `path`, one-based `line`, `coordinates: "line-utf8"`, `span`, `text` and `queryAtomIndices`. The subject phrase in `평가가 마감되었다.` spans UTF-8 bytes [0, 25). When `relationConfirmed` is true, `relationUncertainty` is null. Otherwise Possible gives a reason for uncertainty.
+- `type: "verification"` reports line `verification` and `enumeration`. Confirmed withholds the affected region at a limit. Possible may emit unresolved matches caused by a limit.
+- Document records use the path as `document`, zero-based `region` and a page or XML `location`. For `coordinates: "region-utf8"`, `match.span` indexes the region’s logical text. Read `matchedText` and `alternatives` together. Region verification also includes `presentationLimited`. Inspect `error`, `pagesWithoutText`, `complete` and `enumeration` on each document’s `end` record.
+
 ## Record [#record]
 
 A native match record contains `type: "match"`, `path`, `line`, `text`, and `spans`. The matched text is at `spans[].surface`. The npm CLI returns `path`, `line`, `column`, `start`, `end`, `surface`, and `atoms` as top-level fields.

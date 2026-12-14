@@ -2,6 +2,8 @@
 
 # Agent search workflow
 
+Start with [Confirmed](/cli/phrases#relations) for an explicit grammatical link. Use Possible to inspect unresolved candidates. Install the optional [document CLI](/guide/installation#documents) and run `kfind --documents --json n:평가 ./reports` for PDF, DOCX and HWPX. Run a separate text search in mixed directories.
+
 ## Candidate search [#candidate-search]
 
 Start with a path and a POS tag, as in `kfind --json v:걷다 src`. Smart checks particles and endings and can match components inside words. kfind uses the installed full POS lexicon when available.

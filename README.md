@@ -2,8 +2,11 @@
 
 [기술 문서와 플레이그라운드](https://kfind.pages.dev)
 
-`kfind`는 한국어 표제어와 활용형을 파일과 메모리 문자열에서 찾는 검색
-엔진입니다. 검색 질의를 한 번 형태 분석해 개수가 제한된 후보 프로그램으로
+`kfind`는 한국어 표제어와 활용형을 원문에서 찾는 검색 엔진입니다.
+입력 오류 복구와 명시적 통사 관계 검증을 선택할 수 있습니다. 문서 CLI는
+구조 위치를 보존하며 본문을 추출합니다. Rust와 JavaScript에서는 애플리케이션
+문자열이나 외부 데이터베이스에서 추린 후보 원문을 검증합니다.
+검색 질의를 한 번 형태 분석해 개수가 제한된 후보 프로그램으로
 컴파일합니다. 원문에서는 고정 바이트 문자열을 찾고 일치 후보 주변의 형태를
 검증합니다.
 
@@ -86,8 +89,10 @@ JavaScript와 TypeScript에서는 `npm install @kfind/kfind`로 설치합니다.
 
 ```sh
 bash scripts/build-npm-package.sh
-npm pack ./packages/kfind
-npm install /path/to/kfind/kfind-kfind-2.2.0.tgz
+archive="$(npm pack ./packages/kfind --silent)"
+archive="$PWD/$archive"
+cd /path/to/project
+npm install "$archive"
 ```
 
 `createKfind()`는 재사용할 검색 엔진을 만듭니다. 비동기 `compile`은 질의와

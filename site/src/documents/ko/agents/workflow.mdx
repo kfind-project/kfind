@@ -2,6 +2,8 @@
 
 # 에이전트 검색 절차
 
+문법 관계가 필요할 때 [Confirmed](/cli/phrases#relations)로 시작합니다. 근거가 부족한 후보도 조사하려면 Possible로 확장합니다. PDF·DOCX·HWPX는 [문서 CLI](/guide/installation#documents)를 별도로 설치해 `kfind --documents --json n:평가 ./reports`로 검색합니다. 혼합 디렉터리에서는 일반 검색도 실행합니다.
+
 ## 후보 수집 [#candidate-search]
 
 경로와 품사를 지정해 `kfind --json v:걷다 src`로 시작합니다. 기본 Smart는 조사와 어미를 확인하고 어절 내부에서 성분으로 인정되는 범위도 찾습니다. 설치된 full POS 사전을 자동으로 사용합니다.

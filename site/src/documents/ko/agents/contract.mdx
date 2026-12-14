@@ -2,6 +2,8 @@
 
 # 통합 계약
 
+[출력 형식](/reference/jsonl#relations)에 따라 일반 Native의 `spans[]`, 관계의 `span`, 문서의 `match.span`, npm의 `start`와 `end`를 구분합니다. 미판정 관계, 검증 한도, 입력 제외, 추출 실패는 각각 기록합니다. 종료 코드 2나 의도적인 제한, 콜백 중단으로 남은 범위는 별도로 조사합니다.
+
 ## 입력 계약 [#input-contract]
 
 질의는 하나 이상의 atom과 선택적 품사 태그로 구성합니다. 경로, encoding, boundary와 expansion은 질의 문자열 밖에서 지정하는 실행 옵션입니다.

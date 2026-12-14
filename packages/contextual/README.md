@@ -5,7 +5,7 @@
 사용할 수 있습니다.
 
 CI의 `contextual-npm` artifact에서 tarball을 받아
-`npm install /path/to/kfind-contextual-2.2.0.tgz`로 설치할 수 있습니다.
+압축본 한 개만 있는 디렉터리에서 `npm install --prefix /path/to/project ./kfind-contextual-*.tgz`로 설치할 수 있습니다.
 
 ```js
 import { Kfind } from "@kfind/contextual";
