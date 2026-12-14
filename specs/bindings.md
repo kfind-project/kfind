@@ -29,6 +29,8 @@ JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질�
 `await createAsyncKfind({ workers, maxPendingRequests, maxPendingBytes })`는 Worker를
 필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
 Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.
+`engine.withMatcher(query, options, use, signal)`은 콜백 결과를 기다리고 성공·오류 시
+매처를 해제한다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
 대기 중인 컴파일은 FIFO로 처리하며 요청 수와 질의 UTF-8 바이트 합계 중 한도를 넘으면
 RangeError로 거절한다. 두 대기 한도는 0부터 지정할 수 있다.
 매처의 `free()`가 유휴 Worker를 반환한다. 대기 중 취소하면 대기열에서 제거하고 실행 중
@@ -67,7 +69,8 @@ Worker는 전송 중인 한 배치와 크기를 검사하는 현재 일치 하�
 콜백 중단 시 선행 검색이 끝난 필드도 검증 상태에 포함한다. 반환값의 `reason`은
 후보 소진 `exhausted`, 문서 한도 `document-limit`, 콜백 중단 `consumer-stop`을
 구분한다. 중단한 문서는 끝까지 처리한 문서 수에 포함하지 않는다. 호출자는
-같은 스냅샷에서 그 문서부터 다시 처리한다. 검증 상태는 별도로 누적한다.
+같은 스냅샷에서 그 문서부터 다시 처리한다. `enumerations`와 `verification`은
+검색한 필드들의 열거와 검증 상태를 각각 집합으로 누적한다.
 취소와 오류는 행 반복자를 닫고 요청을 거절한다.
 
 ### 검색 정책과 조합

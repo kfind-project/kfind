@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 
-const [, , entry, size, concurrency, pattern] = process.argv;
+const [, , entry, size, concurrency, pattern, lease] = process.argv;
 const sdk = await import(pathToFileURL(entry));
 const workers = Number(size);
 const pool = workers
@@ -18,19 +18,47 @@ let next = 0;
 async function user() {
   while (next < 100) {
     const i = next++;
-    const query = pattern === "same" ? "평가" : "평가" + i;
+    const queries = [
+      "n:평가 v:마감되다",
+      "n:보고서 v:작성하다",
+      "n:권한 v:부여하다",
+    ];
+    const texts = [
+      "평가가 마감되었다.",
+      "보고서를 작성했다.",
+      "권한을 부여했다.",
+    ];
+    const morphology = ["smart", "fuzzy", "precise"].includes(pattern);
+    const query = morphology
+      ? queries[i % 3]
+      : pattern === "same"
+        ? "평가"
+        : "평가" + i;
+    const text = morphology ? texts[i % 3] : query;
+    const options = morphology
+      ? { fuzzy: pattern === "fuzzy", precise: pattern === "precise" }
+      : { mode: "literal" };
     const start = performance.now();
-    const matcher = pool
-      ? await pool.compile(query, { mode: "literal" })
-      : await sdk.compileAsync(query, { mode: "literal" });
-    try {
+    async function search(matcher) {
       const spans = [];
-      await matcher.visitMatchesAsync(query, (hit) => {
+      await matcher.visitMatchesAsync(text, (hit) => {
         spans.push([hit.start, hit.end]);
       });
-      assert.deepEqual(spans, [[0, query.length]]);
-    } finally {
-      matcher.free();
+      assert.deepEqual(spans, [
+        [0, morphology ? text.length - 1 : text.length],
+      ]);
+    }
+    if (lease === "scoped") {
+      await pool.withMatcher(query, options, search);
+    } else {
+      const matcher = pool
+        ? await pool.compile(query, options)
+        : await sdk.compileAsync(query, options);
+      try {
+        await search(matcher);
+      } finally {
+        matcher.free();
+      }
     }
     latency.push(performance.now() - start);
   }

@@ -50,6 +50,7 @@ function asyncRows(matcher, names, source, condition, extract) {
       const page = {
         documents: 0,
         consumed: 0,
+        enumerations: new Set(),
         verification: new Set(),
         presentationLimited: false,
       };
@@ -81,6 +82,7 @@ function asyncRows(matcher, names, source, condition, extract) {
               flow,
             );
           signal?.throwIfAborted();
+          page.enumerations.add(progress.enumeration);
           page.verification.add(progress.verification);
           page.presentationLimited ||= progress.presentationLimited;
           page.consumed += consumed;

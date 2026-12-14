@@ -252,7 +252,18 @@ export function workerPool(
       }
     }
   }
-  return {
+  const engine = {
+    async withMatcher(query, options, use, signal) {
+      if (typeof use !== "function")
+        throw new TypeError("invalid matcher callback");
+      const matcher = await engine.compile(query, options, signal);
+      try {
+        signal?.throwIfAborted();
+        return await use(matcher);
+      } finally {
+        matcher.free();
+      }
+    },
     async compile(query, options = {}, signal) {
       const { mode, derived, maxGap, fuzzy, fuzzyRecall, precise } = options;
       if (
@@ -306,6 +317,7 @@ export function workerPool(
       return closing;
     },
   };
+  return engine;
 }
 
 function utf8Length(text) {
@@ -367,6 +379,7 @@ export async function visitRows(
           );
       signal?.throwIfAborted();
       for (const progress of single ? [result.progress] : result.progress) {
+        page.enumerations.add(progress.enumeration);
         page.verification.add(progress.verification);
         page.presentationLimited ||= progress.presentationLimited;
       }
