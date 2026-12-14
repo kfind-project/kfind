@@ -141,6 +141,80 @@ console.log(
   cases.length,
   createHash("sha256").update(JSON.stringify(cases)).digest("hex"),
 );
+if (process.argv[2] === "--relations") {
+  const kinds = new Map([
+    ["주어", "subject"],
+    ["조건절", "subject"],
+    ["관형절 내부", "subject"],
+    ["관형 수식", "modifier"],
+    ["주제 부정", "topic"],
+    ["병렬", "topic"],
+    ["부사", "adverb"],
+    ["목적어", "object"],
+    ["보조용언", "vowel-auxiliary"],
+  ]);
+  const counts = {};
+  const requests = [];
+  for (const [i, row] of cases.entries()) {
+    const entry = (counts[row.kind] ??= {
+      TP: 0,
+      FP: 0,
+      TN: 0,
+      FN: 0,
+      unsupported: 0,
+    });
+    const kind = kinds.get(row.kind);
+    const links =
+      row.kind === "세 성분"
+        ? [
+            [0, 2, "subject"],
+            [1, 2, "object"],
+          ]
+        : kind
+          ? [[0, 1, kind]]
+          : null;
+    if (!links) {
+      entry.unsupported++;
+      continue;
+    }
+    requests.push(
+      JSON.stringify({
+        id: String(i),
+        query: row.query,
+        text: row.text,
+        dependencies: {
+          links,
+          include_undetermined: true,
+          workspace: 1048576,
+          steps: 100000,
+        },
+      }),
+    );
+  }
+  const run = spawnSync(process.argv[3], process.argv.slice(4), {
+    encoding: "utf8",
+    input: requests.join("\n") + "\n",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const lines = run.stdout.trim().split("\n");
+  assert.equal(lines.length, requests.length);
+  for (const [i, line] of lines.entries()) {
+    const { id, relations } = JSON.parse(line);
+    assert.equal(id, JSON.parse(requests[i]).id);
+    const row = cases[Number(id)];
+    const found = relations.some((r) => r.judgment === "Satisfied");
+    const entry = counts[row.kind];
+    entry[row.expected ? (found ? "TP" : "FN") : found ? "FP" : "TN"]++;
+    if (row.expected) {
+      assert.deepEqual(
+        relations.map((r) => r.span),
+        [{ start: row.atoms[0].token.start, end: row.atoms.at(-1).token.end }],
+      );
+    }
+  }
+  console.table(counts);
+  process.exit(0);
+}
 if (process.argv[2] === "--evidence") {
   const dir = process.env.KFIND_DATA_DIR;
   const files = [

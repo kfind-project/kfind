@@ -108,6 +108,13 @@ Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트�
 JSON을 파싱한 문서를 검색합니다. 콜백은 문서 식별자와 영역 순번, 구조 위치, 영역 내
 UTF-16 범위를 가진 일치를 받습니다. 반환값의 `complete`와 영역별 `progress`를 확인하세요.
 
+`await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로
+Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
+`await engine.compile(query, options, signal)`로 받은 매처가 Worker 하나를 점유합니다.
+사용 후 `finally`에서 `matcher.free()`로 반환하세요. 대기 중인 요청 수나 질의 UTF-8
+바이트 합이 한도를 넘으면 `RangeError`가 발생합니다. 대기 중 취소하면 해당 요청을 제거하고
+실행 중 취소하면 해당 Worker를 종료합니다. 엔진 종료 시 `await engine.free()`를 호출하세요.
+
 `compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와
 SharedArrayBuffer를 사용할 수 있도록 교차 출처 격리를 설정합니다.
 콜백이 끝나면 다음 일치를 전달합니다. 아래 예제는 화면 갱신마다 한 건씩 표시합니다.

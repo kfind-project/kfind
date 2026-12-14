@@ -1,15 +1,20 @@
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send) {
-  let matcher;
+  let matcher, shared;
   listen(async (request) => {
     try {
       if (request.kind === "compile") {
-        const engine = await create();
+        if (request.pooled) shared ??= await create();
+        const engine = shared ?? (await create());
         try {
           matcher = await engine.compile(request.query, request.options);
         } finally {
-          engine.free();
+          if (!shared) engine.free();
         }
+        send({ value: true });
+      } else if (request.kind === "release") {
+        matcher.free();
+        matcher = undefined;
         send({ value: true });
       } else if (request.kind === "predicate") {
         send({

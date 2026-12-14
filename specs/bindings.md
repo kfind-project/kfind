@@ -6,9 +6,26 @@
 
 이 절은 뒤의 일반 설명보다 우선한다.
 
+### 명시적 통사 관계
+
+`contextual-evidence`와 `robust`를 함께 켜면 `expert::MorphologyMatcher::find_relations`가
+한 논리 영역, `Dependency` 목록, `RelationPolicy`, 후보 저장 바이트 예산, 탐색 단계 예산을
+받는다. `Confirmed`는 관계를 확인한 일치, `Possible`은 미판정을 포함한 일치를 반환한다.
+반환 경로에는 원문 UTF-8 범위와 질의 atom 인덱스, 분석 근거가 있다.
+분석 창·그래프·필수 자료의 한계로 판단할 수 없을 때 확인 모드는 검증 오류를 반환한다.
+
 ### 비동기 일치 전달
 
 JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.
+`await createAsyncKfind({ workers, maxPendingRequests, maxPendingBytes })`는 Worker를
+필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
+Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.
+대기 중인 컴파일은 FIFO로 처리하며 요청 수와 질의 UTF-8 바이트 합계 중 한도를 넘으면
+RangeError로 거절한다. 두 대기 한도는 0부터 지정할 수 있다.
+매처의 `free()`가 유휴 Worker를 반환한다. 대기 중 취소하면 대기열에서 제거하고 실행 중
+취소하거나 해제하면 해당 Worker를 종료한다. 실패한 작업은 호출자에게 오류를 전달한다.
+`await engine.free()`는 모든 대기 요청을 거절하고 Worker를 종료한다. Node.js에서는
+종료 완료까지 기다리며 브라우저에서는 종료 요청까지 확인한다.
 한 매처는 한 번에 한 요청을 받는다. `visitMatchesAsync(text, emit, source, flow)`는
 동기 visitor의 순서와 좌표를 보존하고 배치마다 소비 완료를 기다린다.
 `batchSize`와 `batchBytes`는 각각 한 배치의 건수와 개별 일치 JSON의 UTF-8 크기 합을

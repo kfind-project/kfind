@@ -33,6 +33,14 @@ try {
 
 ## 비동기 결과 처리
 
+여러 질의를 처리할 때는 `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로 엔진을 만들고
+`await engine.compile(query, options, signal)`로 매처를 받습니다. 매처 하나가 Worker 하나를
+점유하므로 사용 후 `finally`에서 `matcher.free()`를 호출합니다. 모든 Worker가 사용 중이면
+요청 순서대로 기다립니다. 대기 요청 수나 대기 질의의 UTF-8 바이트 합이 한도를 넘으면
+`RangeError`가 발생합니다. 검색 문서는 매처를 받은 뒤 전달합니다.
+Worker마다 WASM과 필요한 사전을 유지합니다. 대기 중 취소하면 해당 요청을 제거하고
+실행 중 취소하면 해당 Worker를 종료합니다. 종료할 때 `await engine.free()`를 호출합니다.
+
 `compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서
 순차 처리하면 초기화 비용을 공유합니다. 브라우저에서는 모듈 Worker와
 `crossOriginIsolated` 환경이 필요합니다. Node.js에서는 내장 worker_threads를 사용합니다.
