@@ -111,10 +111,15 @@ import { compileAsync } from '@kfind/kfind';
 
 const matcher = await compileAsync('영화');
 try {
-  await matcher.visitMatchesAsync('영화 한 편과 영화 두 편', async (hit) => {
-    await new Promise(requestAnimationFrame);
-    document.body.append(String(hit.start));
-  }, { scope: 'raw' }, { batchSize: 1 });
+  await matcher.visitMatchesAsync(
+    '영화 한 편과 영화 두 편',
+    async (hit) => {
+      await new Promise(requestAnimationFrame);
+      document.body.append(String(hit.start));
+    },
+    { scope: 'raw' },
+    { batchSize: 1 },
+  );
 } finally {
   matcher.free();
 }
