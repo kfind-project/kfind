@@ -1345,6 +1345,16 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     };
     if analysis_matches.is_empty() {
         record(RecoveryTraceStage::QueryMatch, None);
+    } else if rule == RecoveryRule::ChangeTwoJamo
+        && site.resolver.is_some_and(|resolver| {
+            matches!(
+                resolver.shared_derivation(repair.source(), repair.analysis(), edit.end),
+                Judgment::Satisfied(_)
+            )
+        })
+    {
+        record(RecoveryTraceStage::AttestedSourceCompetition, None);
+        return;
     }
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;

@@ -2,6 +2,56 @@ use super::*;
 use crate::expert::{RecoveryRule, RecoverySearchStatus, RecoveryVerification, RobustMatch};
 
 #[test]
+fn two_jamo_edits_keep_attested_derivational_roots_before_the_same_suffix() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("적당", "XR"),
+                component_entry("적합", "XR"),
+                component_entry("적법", "XR"),
+                component_entry("정중", "XR"),
+                component_entry("정당", "XR"),
+                component_expression_entry("한", "XSA+ETM", "하/XSA/*+ᆫ/ETM/*"),
+                component_entry("하", "XSA"),
+                component_entry("고", "EC"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..Default::default()
+    };
+    for policy in [RobustnessPolicy::Exploratory, RobustnessPolicy::HighRecall] {
+        for (query, source, corrected) in [
+            ("adj:적합하다", "적당한", "적합한"),
+            ("adj:적합하다", "적법한", "적합한"),
+            ("adj:적합하다", "적당한", "적합한"),
+            ("adj:정당하다", "정중하고", "정당하고"),
+        ] {
+            let matcher = engine.compile_robust(query, &options, policy).unwrap();
+            assert!(matcher.find_all(source).0.is_empty(), "{source}");
+            let (hits, _) = matcher.find_all(corrected);
+            assert_eq!(hits.len(), 1);
+            assert_eq!(hits[0].matched.span, 0..corrected.len());
+            assert!(hits[0].recovery.is_none());
+        }
+        let matcher = engine
+            .compile_robust("adj:적합하다", &options, policy)
+            .unwrap();
+        let (hits, _) = matcher.find_all("적댑한");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].matched.span, 0.."적댑한".len());
+        assert_eq!(
+            hits[0].recovery.as_ref().unwrap().rule,
+            RecoveryRule::ChangeTwoJamo
+        );
+    }
+}
+
+#[test]
 fn canonical_recovery_keeps_both_encodings_of_predicate_branches() {
     let mut engine = test_engine();
     engine
