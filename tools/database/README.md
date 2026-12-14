@@ -10,7 +10,56 @@ npm install --prefix target/db --ignore-scripts --no-save mysql2@3.26.6 mongodb@
 node tools/database/test.mjs
 ```
 
-시험은 임시 MySQL 테이블과 프로세스별 MongoDB 컬렉션에서 실행됩니다.
+시험은 임시 MySQL 테이블과 실행별 MongoDB 컬렉션에서 실행됩니다.
 standalone에서는 `STANDALONE=1`을 설정해 고정 원문으로 검사합니다.
 [MySQL](../../docs/mysql.md)과 [MongoDB](../../docs/mongodb.md)의 필드 순서,
 접근 조건, 두 SQL 모드와 두 collation에서 동기·비동기 결과를 비교합니다.
+
+## 응답과 오류
+
+`node tools/database/test-stream.mjs`는 [HTTP 처리기](stream.mjs)에 시험용
+게시글을 전달하고 동률이 있는 정렬 키, 한 페이지의 마지막 문서, 느린 출력과
+중간 취소를 검사합니다. mysqlStream에는 풀을, mongoStream에는 같은 연결의
+`{client, posts}`를 전달합니다. tenant는 인증된 요청에서 얻습니다. 공통
+respond는 EJSON으로 ID 타입을 보존하고 마지막 줄에 처리 상태를 기록합니다.
+클라이언트가 연결을 끊으면 진행 중인 Worker를 취소합니다. MySQL은 이미
+요청한 묶음을 수신한 뒤 rollback합니다. 종료 대기가 필요하면 매처를 반환한 뒤
+요청 전용 풀의 `free()` 완료까지 기다립니다.
+
+`node tools/database/test-errors.mjs`는 만료 시험 전용 replica set을 사용합니다.
+시험 인스턴스를 시작할 때 `--setParameter transactionLifetimeLimitSeconds=2`와
+`--setParameter minSnapshotHistoryWindowInSeconds=1`을 지정합니다. 해당 URI를
+이 명령에만 전달합니다. 검사에는 getParameter 권한이 필요합니다.
+
+## 원문과 인덱스
+
+[한국어 위키백과](https://dumps.wikimedia.org/kowiki/20261201/)의 pages-articles
+XML 압축 파일 경로를 KOWIKI로 지정합니다. 두 DB에 wiki_lines와 wiki_pages를
+새로 만들고 원문을 보관합니다. 인덱스 실험은 별도 복제본에서 수행하며
+MongoDB serverStatus 권한이 필요합니다.
+
+```sh
+set -o pipefail
+for table in wiki_lines wiki_pages; do
+  python3 tools/database/extract.py "$table" "$KOWIKI" | node tools/database/load.mjs "$table"
+done
+node tools/database/indexes.mjs
+node tools/database/bench.mjs 1000 100000 1000000 121889
+QUERY=이 MODES=scan,candidate,single,batch node tools/database/bench.mjs 1000
+```
+
+121889는 전체 문서 표본입니다. 나머지는 줄 표본에서 처음 N개를 사용합니다.
+OPTIONS는 검색 옵션 JSON입니다. 출력에서 backend 0은 MySQL, 1은 MongoDB입니다.
+각 표본의 순서 있는 상세 해시와 검증 상태를 비교하고 불완전하면 오류를 반환합니다.
+
+## Rust 비동기 실행
+
+위의 wiki_lines를 준비한 뒤 저장소 루트에서 실행합니다. 별도 예제의 Tokio
+작업이 64행씩 읽고 blocking 작업 하나에서 매처를 공유합니다. 일치 채널은
+64건까지 보유합니다. Ctrl-C로 수신을 끝내면 송신자가 중단하고 연결을 정리합니다.
+관계 시험은 양쪽 DB에 작은 표본을 만들어 주어 관계의 경로와 근거를 대조합니다.
+
+```sh
+cargo run --manifest-path tools/database/async/Cargo.toml --release --locked
+cargo test --manifest-path tools/database/async/Cargo.toml --release --locked
+```
