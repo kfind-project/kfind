@@ -721,6 +721,26 @@ impl MorphMatcher {
                                                 true,
                                             )
                                         }
+                                        Err(
+                                            AnalysisWindowError::RawBytes { .. }
+                                            | AnalysisWindowError::NormalizedScalars { .. },
+                                        ) if matches_only
+                                            && demand.adnominal_head.is_some()
+                                            && partial::prefix_decides_retention(
+                                                text,
+                                                target.clone(),
+                                                limits,
+                                                resolver,
+                                                demand,
+                                            ) =>
+                                        {
+                                            return Ok((
+                                                Vec::new(),
+                                                ContextualDisposition::Retain,
+                                                None,
+                                                None,
+                                            ));
+                                        }
                                         Err(error) => {
                                             return Err(ContextualUnavailable::Window(error));
                                         }
