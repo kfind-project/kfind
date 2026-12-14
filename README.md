@@ -314,7 +314,11 @@ Codex는 `.agents/skills/kfind/SKILL.md`, Claude Code는
 `.gemini/skills/kfind/SKILL.md`를 사용합니다. Hook 설정은 각각
 `.codex/hooks.json`, `.claude/settings.json`, `.gemini/settings.json`에 병합합니다.
 설치는 기존 설정과 다른 hook을 보존하며, kfind 관리 표식이 있는 skill에 한해
-기존 파일을 갱신합니다.
+기존 파일을 갱신합니다. CLI를 업데이트한 뒤 같은 대상으로 `--init`을 다시 실행하세요.
+오류 메시지와 식별자는 고정 문자열, 표제어는 Smart, 명시적인 문법 관계는
+Confirmed로 시작합니다. 관계 근거가 부족한 후보까지 조사할 때 Possible을 선택합니다.
+일반 텍스트와 문서가 섞여 있으면 두 검색을 따로 실행하고 각 종료 상태를 확인합니다.
+출력별 좌표와 부분 결과 처리는 [설치 지침](skills/kfind/SKILL.md)을 참고하세요.
 `SessionStart` hook은 한국어 표제어·활용형 검색에 kfind를 사용하라는 지침을 세션
 context에 추가합니다. Skill이 자동으로 선택되지 않아도 적용됩니다.
 

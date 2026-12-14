@@ -35,6 +35,17 @@ The native CLI preserves verified matches when a search is incomplete. It
 reports the reason on stderr, for example verification-limit or
 presentation-limit, and returns status 2. These diagnostics also apply to
 JSON, count, file-list, and quiet output.
+.SS Relations and documents
+Use kfind --relation 0:1:subject --json 'n:평가 v:마감되다' . for a
+forward link between zero-based positions on a UTF-8 line. The default
+confirmed policy requires evidence. Use --relation-policy possible to
+include undetermined links. Check span, relationConfirmed and
+relationUncertainty. A verification record signals incomplete search.
+Use standard morphology without fuzzy or precise options.
+.PP
+Install the matching kfind-documents executable separately. Put
+--documents first to search only PDF, DOCX and HWPX regions.
+See kfind --documents --help and kfind --relation 0:1:subject --help.
 .SS Agent automation
 Specify the part of speech for each morphology atom and request JSON Lines.
 Start with smart boundaries to check inflections and word components.
