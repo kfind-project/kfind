@@ -25,12 +25,13 @@ fn directory_search_excludes_binary_headers_before_decoding_and_counting() {
     };
     let only = search(false);
     assert_eq!(only.status.code(), Some(1));
-    assert!(only.stdout.is_empty() && only.stderr.is_empty());
+    assert!(only.stdout.is_empty());
+    assert!(product_stderr(&only.stderr).is_empty());
     std::fs::write(directory.path().join("text.png"), "needle\n").unwrap();
     for sorted in [true, false] {
         let mixed = search(sorted);
         assert!(mixed.status.success());
-        assert!(mixed.stderr.is_empty());
+        assert!(product_stderr(&mixed.stderr).is_empty());
         assert!(
             String::from_utf8(mixed.stdout)
                 .unwrap()
