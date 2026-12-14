@@ -14,6 +14,7 @@ use crate::{AnchorHit, SearchDiagnostics};
 
 use super::fused_copula::MorphAnchorHits;
 use super::phrase::{PhraseMatchLimit, PhraseSelection};
+type CrossesSentence<'a> = Option<&'a mut dyn FnMut(usize, usize) -> bool>;
 use super::{
     MatchMetadata, MorphMatcher, StructuralCache, merge_origins, phrase_join_text, same_span,
 };
@@ -83,6 +84,7 @@ pub(super) fn select_each_with_routes<'a>(
         at,
         |group| candidates.next_group(group, |_| true),
         preserve_routes,
+        None,
         emit,
     )
 }
@@ -93,12 +95,13 @@ fn select_groups<'spans>(
     at: usize,
     next_group: impl FnMut(&mut Vec<IndexedCandidate<'spans>>) -> Option<usize>,
     preserve_routes: bool,
+    crosses_sentence: CrossesSentence<'_>,
     emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
     if preserve_routes && plan.graph.is_some() {
-        select_groups_with_policy::<true>(plan, text, at, next_group, emit)
+        select_groups_with_policy::<true>(plan, text, at, next_group, crosses_sentence, emit)
     } else {
-        select_groups_with_policy::<false>(plan, text, at, next_group, emit)
+        select_groups_with_policy::<false>(plan, text, at, next_group, crosses_sentence, emit)
     }
 }
 
@@ -107,6 +110,7 @@ fn select_groups_with_policy<'spans, const KEEP_ROUTES: bool>(
     text: &str,
     at: usize,
     mut next_group: impl FnMut(&mut Vec<IndexedCandidate<'spans>>) -> Option<usize>,
+    crosses_sentence: CrossesSentence<'_>,
     mut emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
     let mut group = Vec::new();
@@ -117,6 +121,7 @@ fn select_groups_with_policy<'spans, const KEEP_ROUTES: bool>(
         plan.phrase_policy,
         at,
         KEEP_ROUTES,
+        crosses_sentence,
     );
 
     while let Some(group_start) = next_group(&mut group) {
@@ -206,6 +211,7 @@ pub(crate) fn select_with_candidate_verification(
         representatives,
         start,
         preserve_routes,
+        crosses_sentence,
     } = selection;
     let mut candidates = CandidateStream::new(
         matcher,
@@ -241,6 +247,7 @@ pub(crate) fn select_with_candidate_verification(
             }
         },
         preserve_routes,
+        crosses_sentence,
         emit,
     );
     // Complete verification for the region whose candidate stream was opened.
@@ -259,6 +266,7 @@ pub(crate) struct VerifiedSelection<'a> {
     pub representatives: &'a [usize],
     pub start: usize,
     pub preserve_routes: bool,
+    pub crosses_sentence: CrossesSentence<'a>,
 }
 
 #[cfg(feature = "robust")]
@@ -273,6 +281,7 @@ pub(crate) fn select_verified(
         representatives,
         start,
         preserve_routes,
+        crosses_sentence,
     } = selection;
     let mut atoms: Vec<_> = representatives
         .iter()
@@ -318,6 +327,7 @@ pub(crate) fn select_verified(
             Some(start)
         },
         preserve_routes,
+        crosses_sentence,
         emit,
     )
 }
@@ -567,7 +577,8 @@ impl<'text> MetricCursor<'text> {
     }
 }
 
-struct StreamingSelector<'a, 'spans> {
+struct StreamingSelector<'a, 'spans, 'check> {
+    crosses_sentence: CrossesSentence<'check>,
     graph: Option<&'a QueryGraph>,
     policy: PhrasePolicy,
     layers: Vec<ActiveLayer<'spans>>,
@@ -581,15 +592,17 @@ struct StreamingSelector<'a, 'spans> {
     cursor: usize,
 }
 
-impl<'a, 'spans> StreamingSelector<'a, 'spans> {
+impl<'a, 'spans, 'check> StreamingSelector<'a, 'spans, 'check> {
     fn new(
         atom_count: usize,
         graph: Option<&'a QueryGraph>,
         policy: PhrasePolicy,
         at: usize,
         preserve_routes: bool,
+        crosses_sentence: CrossesSentence<'check>,
     ) -> Self {
         Self {
+            crosses_sentence,
             graph,
             policy,
             layers: (0..if graph.is_some() {
@@ -627,7 +640,12 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
                 }
             }
             for predecessor in predecessors {
-                if let Some(path) = self.layers[predecessor].best() {
+                if let Some(path) = self.layers[predecessor].best(
+                    candidate.span.token.start,
+                    self.position,
+                    self.policy.max_gap,
+                    &mut self.crosses_sentence,
+                ) {
                     let extended = path.extend(candidate.clone(), is_end);
                     if is_end {
                         self.record_complete(extended);
@@ -652,14 +670,17 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
         }
 
         let predecessor_index = candidate.atom_index - 1;
-        let Some(predecessor) = self
-            .layers
-            .get(predecessor_index)
-            .and_then(ActiveLayer::best)
-        else {
+        let final_step = candidate.atom_index == self.layers.len();
+        let Some(predecessor) = self.layers.get_mut(predecessor_index).and_then(|layer| {
+            layer.best(
+                candidate.span.token.start,
+                self.position,
+                self.policy.max_gap,
+                &mut self.crosses_sentence,
+            )
+        }) else {
             return;
         };
-        let final_step = candidate.atom_index == self.layers.len();
         let path = predecessor.extend(candidate, final_step);
         if path.len() == self.layers.len() + 1 {
             self.record_complete(path);
@@ -892,7 +913,25 @@ impl<'spans> ActiveLayer<'spans> {
         }
     }
 
-    fn best(&self) -> Option<&PathState<'spans>> {
+    fn best(
+        &mut self,
+        at: usize,
+        start: Position,
+        max_gap: usize,
+        crosses_sentence: &mut CrossesSentence<'_>,
+    ) -> Option<&PathState<'spans>> {
+        // A confirmed sentence break separates this endpoint from every later
+        // successor too. Equal endpoints therefore retain the same dominance.
+        if let Some(crosses) = crosses_sentence {
+            while self
+                .eligible
+                .peek()
+                .is_some_and(|prefix| crosses(prefix.path.final_end(), at))
+            {
+                self.eligible.pop();
+                self.remove_expired_top(start, max_gap);
+            }
+        }
         self.eligible.peek().map(|path| &path.path)
     }
 
@@ -1344,7 +1383,7 @@ pub(super) fn select_verified_spans(
     });
     let mut next_sequence = vec![0; atom_spans.len()];
     let mut metrics = MetricCursor::new(text);
-    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, 0, false);
+    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, 0, false, None);
     let mut selection = empty_selection();
     let mut emit = |matched, route, _| collect_match(&mut selection, limit, matched, route);
     let offset = 0;

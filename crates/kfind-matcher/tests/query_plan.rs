@@ -92,6 +92,83 @@ fn advanced_source_prefix_can_discard_verified_negative_candidates() {
 
 #[test]
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn precise_phrase_checks_prefixes_before_ranking() {
+    use kfind_matcher::structured::{InputScope, SearchFeatures, SearchProgram};
+    use kfind_matcher::{SearchDiagnostics, SearchStatus};
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions::default();
+    let raw = InputScope::Raw.for_extension("");
+    let resource = component_resource_from_entries([
+        component_entry("있", "VV"),
+        component_entry("마감", "NNG"),
+        component_entry("되", "XSV"),
+        component_entry("었", "EP"),
+        component_entry("다", "EF"),
+    ]);
+    let cases = [
+        (
+            "n:평가 v:마감되다",
+            "보낸 평가는 마감된 평가 목록에서 확인 가능",
+            "평가는 마감된",
+        ),
+        (
+            "n:평가 v:마감되다",
+            "평가가 마감된 이후에 확인한다.",
+            "평가가 마감된",
+        ),
+        (
+            "n:평가 v:마감되다",
+            "평가가 있다. 평가가 마감되었다.",
+            "평가가 마감되었다",
+        ),
+        (
+            "n:평가 v:마감되다",
+            "평가가 마감되었다. 접수가 마감되었다.",
+            "평가가 마감되었다",
+        ),
+        (
+            "(n:평가 | n:접수) v:마감되다",
+            "평가가 있다. 접수가 마감되었다.",
+            "접수가 마감되었다",
+        ),
+        (
+            "n:평가 n:결과 v:있다",
+            "평가가 있다. 평가 결과가 있다.",
+            "평가 결과가 있다",
+        ),
+    ];
+    for (query, text, expected) in cases {
+        let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
+        for fuzzy in [false, true] {
+            let features =
+                SearchFeatures::validate(options.boundary, options.normalization, fuzzy, true)
+                    .unwrap();
+            let program = SearchProgram::compile(
+                Arc::clone(&plan),
+                Some(Arc::clone(&resource)),
+                features,
+                None,
+            )
+            .unwrap();
+            let mut found = Vec::new();
+            let result = program.visit_matches(text, raw, &SearchDiagnostics::default(), |hit| {
+                found.push(hit.routed.matched.span);
+                true
+            });
+            let start = text.find(expected).unwrap();
+            assert_eq!(result, (true, SearchStatus::Complete), "{text}");
+            assert_eq!(
+                found,
+                vec![start..start + expected.len()],
+                "{text}, fuzzy={fuzzy}"
+            );
+        }
+    }
+}
+
+#[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 fn precise_raw_count_commits_candidates_with_settled_verification_limits() {
     use kfind_matcher::SearchStatus;
     use kfind_matcher::structured::{InputScope, RawPrefixProgress, SearchFeatures, SearchProgram};
