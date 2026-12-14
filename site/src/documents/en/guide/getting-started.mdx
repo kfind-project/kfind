@@ -2,6 +2,19 @@
 
 # Installation and first search
 
+## Inputs and runtimes [#entry-points]
+
+| Runtime               | Input and search                                                  | Output and execution                                      |
+| --------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| Native CLI            | Files, stdin, [relations](/cli/phrases#relations) on UTF-8 lines  | UTF-8 bytes, agent setup                                  |
+| npm CLI               | Files and stdin, morphology, recovery and precision               | UTF-16, JSON per match                                    |
+| Optional document CLI | PDF, DOCX and HWPX extraction, regional search and relations      | Page or XML location, regional UTF-8                      |
+| Rust                  | Strings, relations, occurrences, extraction via `kfind-documents` | UTF-8, synchronous visitors and DB integration            |
+| Node.js Core          | Strings, relations, occurrences, extracted Document               | UTF-16, Worker pool, batches, streams and Markdown replay |
+| Browser Core          | Strings, relations, occurrences, extracted Document               | UTF-16, Worker pool, batches and streams with isolation   |
+
+Use the [Playground](/playground) to test boundaries, Fuzzy and precision on text. Run explicit relations in the native CLI or SDK and extract documents with the document CLI or Rust.
+
 Use the standard CLI for text. PDF, DOCX and HWPX require the matching [document CLI](/guide/installation#documents).
 
 The native CLI prints matching lines. The [npm CLI](#npm-installation) prints individual matches. The [installation guide](/guide/installation) describes their resources and traversal rules.
