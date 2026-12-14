@@ -367,6 +367,7 @@ async function runSearch(command, outputWorker) {
           (text) => findMatches(text, file),
           write,
           binary,
+          file ? "file" : "stream",
         );
       } catch (error) {
         if (error === stdoutError || error?.code === "EPIPE") throw error;
@@ -408,6 +409,7 @@ async function runSearch(command, outputWorker) {
         session,
         visit,
         (early) => binary(matchCount > before, early),
+        file ? "file" : "stream",
       );
     } catch (error) {
       if (error === stdoutError || error?.code === "EPIPE") throw error;

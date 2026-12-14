@@ -2,6 +2,11 @@ use super::InputEncoding;
 
 pub(super) const LIMIT: usize = 512;
 
+pub(super) enum Probe {
+    File,
+    Stream,
+}
+
 // A complete text line can be searched while the producer keeps stdin open.
 // PNG embeds a newline in its signature.
 pub(super) fn needs_more(bytes: &[u8]) -> bool {

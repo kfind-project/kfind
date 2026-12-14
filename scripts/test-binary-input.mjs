@@ -193,6 +193,28 @@ const sources = new Map([
   ["ascii-prefix", "GIF PDF PK MZ BM ID3 BZh wOFF OTTO OggS fLaC RIFF 걸었다"],
 ]);
 try {
+  for (const nul of [511, 512]) {
+    const data = Buffer.alloc(513, 65);
+    data[1] = 10;
+    data.fill(1, 2, 6);
+    data[nul] = 0;
+    for (let width = 1; width <= data.length; width++) {
+      const chunks = [];
+      for (let i = 0; i < data.length; i += width)
+        chunks.push(data.subarray(i, i + width));
+      let early;
+      await streamSource(
+        chunks,
+        "utf-8",
+        () => {},
+        (value) => {
+          early = value;
+        },
+        "file",
+      );
+      assert.equal(early, nul === 511, String(width));
+    }
+  }
   mkdirSync(binaries);
   for (const [name, data] of samples) {
     writeFileSync(join(binaries, name), data);

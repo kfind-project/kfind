@@ -3,7 +3,7 @@ use std::io::{self, Read};
 
 use encoding_rs::{Decoder, DecoderResult, EUC_KR, Encoding, UTF_8, UTF_16BE, UTF_16LE};
 
-use super::InputEncoding;
+use super::{InputEncoding, binary};
 
 const INPUT_BYTES: usize = super::source::SOURCE_CHUNK_BYTES;
 const OUTPUT_BYTES: usize = 24 * 1024;
@@ -69,10 +69,14 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         Ok(())
     }
 
-    pub(super) fn binary_prefix(&mut self) -> io::Result<bool> {
-        use super::binary;
-        while !self.eof && binary::needs_more(&self.input[..self.end]) {
-            self.fill(self.end + 1)?;
+    pub(super) fn binary_prefix(&mut self, probe: binary::Probe) -> io::Result<bool> {
+        match probe {
+            binary::Probe::File => self.fill(binary::LIMIT)?,
+            binary::Probe::Stream => {
+                while !self.eof && binary::needs_more(&self.input[..self.end]) {
+                    self.fill(self.end + 1)?;
+                }
+            }
         }
         Ok(binary::is_binary(
             &self.input[..self.end.min(binary::LIMIT)],
@@ -411,7 +415,7 @@ mod tests {
             limit: 1,
         };
         let mut reader = DecodedReader::new(&mut source, InputEncoding::Auto, &selected);
-        assert!(reader.binary_prefix().unwrap());
+        assert!(reader.binary_prefix(binary::Probe::Stream).unwrap());
         assert_eq!(selected.get(), None);
         assert_eq!(source.bytes, b"payload");
 
@@ -425,11 +429,38 @@ mod tests {
                 InputEncoding::Auto,
                 &selected,
             );
-            assert!(!reader.binary_prefix().unwrap());
+            assert!(!reader.binary_prefix(binary::Probe::Stream).unwrap());
             let mut text = String::new();
             reader.read_to_string(&mut text).unwrap();
             assert_eq!(text, original);
             selected.set(None);
+        }
+    }
+
+    #[test]
+    fn file_probe_uses_the_same_sample_after_short_reads() {
+        let mut bytes = [b'a'; binary::LIMIT + 1];
+        bytes[1] = b'\n';
+        bytes[2..6].fill(1);
+        for nul in [binary::LIMIT - 1, binary::LIMIT] {
+            bytes[binary::LIMIT - 1] = b'a';
+            bytes[nul] = 0;
+            for limit in 1..=bytes.len() {
+                let selected = Cell::new(None);
+                let mut reader = DecodedReader::new(
+                    Chunked {
+                        bytes: &bytes,
+                        limit,
+                    },
+                    InputEncoding::Auto,
+                    &selected,
+                );
+                assert_eq!(
+                    reader.binary_prefix(binary::Probe::File).unwrap(),
+                    nul < binary::LIMIT,
+                    "{limit}"
+                );
+            }
         }
     }
 
