@@ -240,6 +240,27 @@ impl RobustPlan {
                         continuation: ContinuationState::Past,
                         ..
                     }
+                ) && anchor.strip_suffix('었') == Some(stem)
+                    && let Some((offset, last)) = stem.char_indices().next_back()
+                    && let [onset, 'ᅱ', '\0'] = hangul_components(last)
+                {
+                    let observed = [onset, 'ᅧ', 'ᆻ'].into_iter().nfc().collect::<String>();
+                    if !registry.add_edit(
+                        anchor,
+                        offset..anchor.len(),
+                        &observed,
+                        RecoveryRule::WiPastContraction,
+                    ) {
+                        limited = true;
+                        break;
+                    }
+                }
+                if matches!(
+                    program.consumption,
+                    CandidateConsumption::PredicateContinuation {
+                        continuation: ContinuationState::Past,
+                        ..
+                    }
                 ) && program.origins.iter().any(|origin| {
                     matches!(origin.rule_path.as_slice(), [.., contraction, past]
                         if contraction.as_str() == "contraction.oe-eo"

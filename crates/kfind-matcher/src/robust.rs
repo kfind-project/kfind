@@ -51,6 +51,7 @@ pub enum RecoveryRule {
     PredicateEndingHarmony,
     RepairParticleAllomorph,
     OeAdnominalVowelConfusion,
+    WiPastContraction,
     CollapseRepeatedSyllable,
     RepeatedCopulaEnding,
     CollapseLengthenedVowel,
@@ -86,6 +87,7 @@ impl RecoveryRule {
             Self::PredicateEndingHarmony => "nonstandard-morphology.predicate-ending-harmony",
             Self::RepairParticleAllomorph => "nonstandard-morphology.particle-allomorph",
             Self::OeAdnominalVowelConfusion => "orthographic-confusion.oe-adnominal-vowel",
+            Self::WiPastContraction => "orthographic-confusion.wi-past-contraction",
             Self::CollapseRepeatedSyllable => "repetition.collapse-repeated-syllable",
             Self::RepeatedCopulaEnding => "repetition.copula-ending",
             Self::CollapseLengthenedVowel => "repetition.collapse-lengthened-vowel",
@@ -609,6 +611,7 @@ impl RobustMatcher {
                         &window,
                         edit.clone(),
                         replacement,
+                        rule,
                         internal_offset,
                     ) else {
                         diagnostics.window_rejections += 1;
@@ -792,11 +795,27 @@ impl RobustMatcher {
                         }
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
-                            if edit.rule == RecoveryRule::RegularizedBieupPast {
-                                if anchor.start != 0 || component.is_none() {
+                            if matches!(
+                                edit.rule,
+                                RecoveryRule::RegularizedBieupPast
+                                    | RecoveryRule::WiPastContraction
+                            ) {
+                                if anchor.start != 0
+                                    || (edit.rule == RecoveryRule::RegularizedBieupPast
+                                        && component.is_none())
+                                {
                                     continue;
                                 }
-                                if has_source_competitor() {
+                                if has_source_competitor()
+                                    || (edit.rule == RecoveryRule::WiPastContraction
+                                        && source_resolver.is_some_and(|resolver| {
+                                            competition::supports_contracted_past(
+                                                resolver,
+                                                window.normalized(),
+                                                &window.normalized()[anchor.clone()],
+                                            )
+                                        }))
+                                {
                                     site.record_window(
                                         RecoveryTraceStage::AttestedSourceCompetition,
                                         edit.rule,
