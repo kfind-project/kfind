@@ -6,12 +6,12 @@ import {
 } from "../assets.js";
 import { createSearchEngine } from "../search.js";
 
-async function fetchResource(url, signal) {
-  const response = await fetch(url, { signal });
+async function fetchResource(url, signal, cache) {
+  const response = await fetch(url, { signal, cache });
   if (!response.ok) {
     throw new Error(`kfind resource ${url.pathname}: HTTP ${response.status}`);
   }
-  return response;
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export async function browserEngine({ Kfind, SearchPreparation }) {
@@ -25,8 +25,14 @@ export async function browserEngine({ Kfind, SearchPreparation }) {
     new Kfind(),
     SearchPreparation,
     async (resource, signal) => {
-      const response = await fetchResource(urls[resource], signal);
-      return new Uint8Array(await response.arrayBuffer());
+      const url = urls[resource];
+      try {
+        return await fetchResource(url, signal, "default");
+      } catch (error) {
+        // Concurrent Worker requests can fail while Chrome writes a large cache entry.
+        if (signal?.aborted || !(error instanceof TypeError)) throw error;
+        return fetchResource(url, signal, "no-store");
+      }
     },
   );
 }

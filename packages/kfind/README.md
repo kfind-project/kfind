@@ -13,6 +13,9 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+브라우저는 검색 자료의 전송이나 본문 읽기에서 `TypeError`가 발생하면 HTTP 캐시를
+거치지 않고 한 번 재시도합니다. HTTP 오류와 취소는 바로 전달합니다.
+
 ## 발생 위치와 분석 대안
 
 한 입력에서 `details: true`로 얻은 `matches`에 `matchOccurrences(matches)`를 적용합니다.

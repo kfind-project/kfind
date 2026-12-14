@@ -91,6 +91,8 @@ Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 
 Rust의 `Engine::prepare_fuzzy_recall`은 Fuzzy에 고유 명사와 경쟁하는 대안을 추가한다.
 반환한 계획의 `compile`과 JavaScript의 `fuzzyRecall: true`는 같은 정책을 선택한다.
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환한다.
+브라우저에서 검색 자료를 가져오거나 응답 본문을 읽는 중 `TypeError`가 발생하면
+HTTP 캐시를 사용하지 않고 한 번 더 요청한다. 취소와 HTTP 오류는 즉시 전달한다.
 비동기 `compile`과 `search`는 형태 질의에 필요한 Full POS와 보강 용언을 준비하고,
 만들어진 질의 계획에 따라 compact 성분 자료와 용언 문형을 준비한다. Literal 모드는
 검색 자료를 요청하지 않는다. 같은 엔진에서 진행 중인 리소스 설치를 공유하고,
