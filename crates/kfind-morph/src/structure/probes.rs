@@ -2605,6 +2605,36 @@ impl ConstraintResolver {
             })
     }
 
+    /// A shared derivational path supports both readings. Return the boundary
+    /// of the roots, leaving the choice of recovery policy to the caller.
+    pub fn shared_derivation(
+        &self,
+        source: &str,
+        corrected: &str,
+        edit_end: usize,
+    ) -> crate::Judgment<usize> {
+        let mut result = crate::Judgment::Undetermined(crate::Uncertainty::NoSelectedPath);
+        self.resource
+            .common_prefix_positions(source.as_bytes(), |end, tags| {
+                if end < edit_end || tags != [StructuralPos::XR] {
+                    return;
+                }
+                let Some((root, suffix)) = corrected.split_at_checked(end) else {
+                    return;
+                };
+                if !suffix.is_empty()
+                    && suffix == &source[end..]
+                    && root != &source[..end]
+                    && has_exact_sequence(&self.resource, root, &[StructuralPos::XR])
+                    && (self.has_inflected_derivational_suffix(suffix, ['하', '해'])
+                        || self.has_inflected_derivational_suffix(suffix, ['되', '돼']))
+                {
+                    result = crate::Judgment::Satisfied(end);
+                }
+            });
+        result
+    }
+
     fn has_inflected_derivational_suffix(&self, tail: &str, stem_forms: [char; 2]) -> bool {
         if !tail.chars().next().is_some_and(|initial| {
             crate::hangul::replace_final(initial, crate::hangul::JONG_NONE)
