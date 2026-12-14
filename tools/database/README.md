@@ -3,6 +3,8 @@
 격리한 시험용 MySQL 데이터베이스와 MongoDB replica set의 데이터베이스 이름을
 포함한 연결 URI를 MYSQL_URL과 MONGO_URL로 설정합니다. MySQL 연결은 utf8mb4,
 MongoDB 단일 노드는 directConnection=true를 사용합니다. 저장소 루트에서 실행합니다.
+MySQL의 caching_sha2_password 전체 인증에는 TLS 또는 신뢰하는 서버 공개 키가
+필요합니다. 드라이버에서 연결을 구성할 때 해당 서버의 인증 설정을 사용합니다.
 
 ```sh
 scripts/build-npm-package.sh
@@ -22,6 +24,7 @@ standalone에서는 `STANDALONE=1`을 설정해 고정 원문으로 검사합니
 중간 취소를 검사합니다. mysqlStream에는 풀을, mongoStream에는 같은 연결의
 `{client, posts}`를 전달합니다. tenant는 인증된 요청에서 얻습니다. 공통
 respond는 EJSON으로 ID 타입을 보존하고 마지막 줄에 처리 상태를 기록합니다.
+필드별 열거와 검증 상태는 각각 enumerations와 verification 배열로 전달합니다.
 클라이언트가 연결을 끊으면 진행 중인 Worker를 취소합니다. MySQL은 이미
 요청한 묶음을 수신한 뒤 rollback합니다. 종료 대기가 필요하면 매처를 반환한 뒤
 요청 전용 풀의 `free()` 완료까지 기다립니다.

@@ -140,8 +140,11 @@ export async function respond(
       limit,
     );
     response.end(
-      JSON.stringify({ ...state, verification: [...state.verification] }) +
-        "\n",
+      JSON.stringify({
+        ...state,
+        enumerations: [...state.enumerations],
+        verification: [...state.verification],
+      }) + "\n",
     );
   } catch (error) {
     response.destroy();

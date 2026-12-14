@@ -1,4 +1,4 @@
-import { compileAsync, createKfind } from "@kfind/kfind";
+import { compileAsync, createAsyncKfind, createKfind, mongoSearchAsync, mysqlSearchAsync } from "@kfind/kfind";
 import { Kfind, type CandidatePlan } from "@kfind/kfind/expert";
 import {
   componentResourceFileUrl,
@@ -90,6 +90,18 @@ try {
 }
 
 if (crossOriginIsolated) {
+  const pool = await createAsyncKfind({ workers: 1, maxPendingRequests: 1, maxPendingBytes: 1024 });
+  try {
+    await pool.withMatcher("영화", { mode: "literal" }, async (leased) => {
+      for (const prepare of [mysqlSearchAsync, mongoSearchAsync]) {
+        const search = await prepare(leased, ["body"]);
+        const page = await search.visitMatchesAsync([{ body: "영화" }], 1, () => {});
+        if (!page.enumerations.has("complete")) throw new Error("incomplete field");
+      }
+    });
+  } finally {
+    await pool.free();
+  }
   const matcher = await compileAsync("영화", { fuzzy: true });
   try {
     await matcher.visitMatchesAsync("영화 를 봤다", async (hit) => {

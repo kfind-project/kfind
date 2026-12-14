@@ -153,7 +153,7 @@ export declare function createAsyncKfind(limits: {
   withMatcher<T>(
     query: string,
     options: SearchQueryOptions | undefined,
-    use: (matcher: StreamSearchMatcher) => T | Promise<T>,
+    use: (matcher: Awaited<ReturnType<typeof compileAsync>>) => T | Promise<T>,
     signal?: AbortSignal,
   ): Promise<T>;
   free(): Promise<void>;
@@ -240,7 +240,11 @@ type AsyncDatabaseRows<M> = {
       ? MatchFlow | InputBatchFlow
       : MatchFlow,
     matchLimit?: number,
-  ): Promise<DatabaseProgress>;
+  ): Promise<
+    DatabaseProgress & {
+      enumerations: ReadonlySet<SearchProgress["enumeration"]>;
+    }
+  >;
 };
 type MysqlCondition = ReturnType<SearchMatcher["mysqlPredicate"]>;
 type MongoCondition = ReturnType<SearchMatcher["mongoFilter"]>;
