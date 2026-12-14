@@ -621,7 +621,7 @@ const HONORIFIC_MEURO_ENDINGS: &[Suffix] = &[
 ];
 
 const NOMINALIZER_EUM: Suffix = suffix("음", &["ending.nominalizer"]);
-const NOMINALIZER_GI: Suffix = suffix("기", &["ending.nominalizer-gi"]);
+pub(super) const NOMINALIZER_GI: Suffix = suffix("기", &["ending.nominalizer-gi"]);
 const NOMINALIZER_GIN: Suffix = suffix("긴", &["ending.nominalizer-gi", "particle.topic"]);
 const NOMINALIZER_GIL: Suffix = suffix("길", &["ending.nominalizer-gi", "particle.object"]);
 const HONORIFIC_NOMINALIZER_GIN: Suffix = suffix(
@@ -4452,6 +4452,32 @@ mod tests {
         )
         .expect("change auxiliary");
         assert_eq!(changed.consumed_bytes, "졌다".len());
+    }
+
+    #[test]
+    fn auxiliary_nominalizers_stop_before_the_following_particle() {
+        for (stem, auxiliary) in [
+            ("지", "ending.auxiliary-jida"),
+            ("보", "ending.auxiliary-boda"),
+        ] {
+            let following = format!("{stem}기에");
+            let found = verify_predicate_continuation(
+                ContinuationState::AOrEo,
+                PredicatePos::Verb,
+                "열어",
+                &following,
+            )
+            .expect("auxiliary nominalizer");
+            assert_eq!(found.token_end, "열어".len() + stem.len() + "기".len());
+            assert_eq!(found.consumed_bytes, stem.len() + "기".len());
+            assert!(
+                found
+                    .rule_path
+                    .iter()
+                    .map(RuleId::as_str)
+                    .eq([auxiliary, "ending.nominalizer-gi"])
+            );
+        }
     }
 
     #[test]

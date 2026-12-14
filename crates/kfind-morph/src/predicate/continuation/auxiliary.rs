@@ -6,19 +6,22 @@ use crate::{
 };
 
 use super::{
-    JIMAN, JIMANEUN, JIYO, JYO, MAE, PredicateContinuationMatch, STEM_FIXED_ENDINGS, Suffix,
-    matched, suffix, verify_prefinal_chain, verify_simple_continuation,
+    JIMAN, JIMANEUN, JIYO, JYO, MAE, NOMINALIZER_GI, PredicateContinuationMatch,
+    STEM_FIXED_ENDINGS, Suffix, matched, suffix, verify_prefinal_chain, verify_simple_continuation,
 };
 
 const RESULTATIVE_STEM_ENDINGS: &[Suffix] = &[
+    suffix("더군", &["ending.final-deogun"]),
+    suffix("더군요", &["ending.final-deogun", "ending.polite-yo"]),
+];
+
+const AUXILIARY_STEM_ENDINGS: &[Suffix] = &[
     JIYO,
     JYO,
     suffix("다", &["ending.final-da"]),
     suffix("고요", &["ending.connective-go", "ending.polite-yo"]),
     suffix("네", &["ending.final-ne"]),
     suffix("네요", &["ending.final-ne", "ending.polite-yo"]),
-    suffix("더군", &["ending.final-deogun"]),
-    suffix("더군요", &["ending.final-deogun", "ending.polite-yo"]),
     JIMAN,
     JIMANEUN,
     suffix("므로", &["ending.connective-meuro"]),
@@ -98,9 +101,6 @@ pub(super) fn verify_resultative(
             ("지느냐", Interrogative, Some("ending.interrogative-neunya"))
         }
         '지' if following.starts_with("지어") => ("지어", AOrEo, Some("ending.aoeo")),
-        '지' if following.starts_with("지기") => {
-            ("지기", Terminal, Some("ending.nominalizer-gi"))
-        }
         '지' => {
             let tail = &following['지'.len_utf8()..];
             if let Some(background) = tail.strip_prefix('는')
@@ -292,8 +292,19 @@ pub(super) fn verify_stem(
     auxiliary_rule: &str,
     stem_endings: &[Suffix],
 ) -> Option<PredicateContinuationMatch> {
+    // The terminal nominalizer takes precedence over longer continuations.
+    if tail.starts_with(NOMINALIZER_GI.surface) {
+        return Some(with_auxiliary(
+            anchor_len,
+            stem,
+            None,
+            matched(stem.len(), Some(&NOMINALIZER_GI)),
+            auxiliary_rule,
+        ));
+    }
     let fixed = STEM_FIXED_ENDINGS
         .iter()
+        .chain(AUXILIARY_STEM_ENDINGS)
         .chain(stem_endings)
         .filter(|suffix| tail.starts_with(suffix.surface))
         .max_by_key(|suffix| suffix.surface.len())
