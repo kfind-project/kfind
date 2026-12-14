@@ -2,6 +2,53 @@ use std::cell::OnceCell;
 
 use kfind_morph::{ConstraintResolver, Judgment, Uncertainty};
 
+// Compare the original stem up to the unchanged ending. A repair can move
+// the last syllable into the honorific or shorten the stem by one syllable.
+pub(super) fn competing_stem_end(
+    repair: &super::RecoveredWindow<'_>,
+    rule: super::RecoveryRule,
+    atom: &super::VerifiedSpan,
+) -> Option<usize> {
+    use super::{RecoveryRule, surface::hangul_components};
+    let edit = repair.analysis_edit();
+    let source = repair.source();
+    let analysis = repair.analysis();
+    let starts_with = |id: &str| {
+        atom.origins.iter().all(|origin| {
+            origin
+                .rule_path
+                .first()
+                .is_some_and(|rule| rule.as_str() == id)
+        })
+    };
+    match rule {
+        RecoveryRule::ReplaceJamo
+            if atom.core == edit
+                || (atom.core.end == edit.start && starts_with("ending.honorific")) =>
+        {
+            let raw = source.get(edit.clone())?.chars().next()?;
+            let corrected = analysis.get(edit.clone())?.chars().next()?;
+            (hangul_components(raw)[0] != hangul_components(corrected)[0]).then_some(edit.end)
+        }
+        RecoveryRule::InsertJamo | RecoveryRule::DubeolsikMissingKey
+            if source.len() == analysis.len()
+                && edit.end <= atom.core.end
+                && starts_with("lexical.dictionary-voice") =>
+        {
+            Some(atom.core.end)
+        }
+        RecoveryRule::DubeolsikExtraKey
+            if source.len() > analysis.len() && edit.end <= atom.core.end =>
+        {
+            // A rieul stem loses the final before the honorific. Keyboard
+            // recomposition can propose the same stem with the final retained.
+            kfind_morph::hangul::has_rieul_final(analysis[..atom.core.end].chars().next_back()?)
+                .then_some(atom.core.end + (source.len() - analysis.len()))
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn following_nominal(resolver: &ConstraintResolver, tail: &str) -> bool {
     let Some(rest) = tail.strip_prefix(' ') else {
         return false;
