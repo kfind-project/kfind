@@ -2,6 +2,8 @@
 
 # 설치와 CLI 선택
 
+Windows x64에서는 `choco install kfind`로 기본 CLI를 설치합니다. npm의 `@kfind/kfind`는 CLI와 SDK를 제공하며 `@kfind/contextual`은 통사 증거를 조사하는 별도 WASM 패키지입니다. [Contextual 설치](https://github.com/kfind-project/kfind/blob/main/packages/contextual/README.md)
+
 ## 문서 CLI 선택 설치 [#documents]
 
 기본 설치와 별도로 [GitHub Releases](https://github.com/kfind-project/kfind/releases)에서 Native CLI와 같은 버전의 플랫폼별 `kfind-documents-<target>-<version>.tar.gz`와 `.tar.gz.sha256`을 받습니다. 한 쌍만 있는 디렉터리에서 검증하고 두 실행 파일의 버전을 대조하세요.
@@ -20,12 +22,9 @@ kfind --documents --relation 0:1:subject --json 'n:평가 v:마감되다' ./repo
 
 실행 파일 옆을 먼저 찾고 이어서 PATH를 확인합니다. 형태 검색에는 같은 릴리스의 성분 사전이 필요합니다. `--data-dir`, `KFIND_DATA_DIR`, 자동 탐색(실행 파일 기준 `../share/kfind`, XDG, 저장소, Homebrew) 순입니다. 제거할 때 해당 PATH 항목과 버전 디렉터리를 삭제합니다. [Windows 설치와 사전](https://github.com/kfind-project/kfind/blob/main/crates/kfind-documents/README.md) · [문서 영역과 격리](/cli/input-output#documents)
 
-네이티브 CLI와 npm CLI는 모두 `kfind` 명령을 제공합니다. 네이티브 CLI는 파일 탐색과 스트리밍 입력을, npm CLI는 Node.js에서 Unicode와 CP949 입력을 지원합니다.
-
 ## 배포 구성 [#distribution-profiles]
 
-PDF·DOCX·HWPX 검색은 [GitHub Release](https://github.com/kfind-project/kfind/releases)에서
-플랫폼별 `kfind-documents` 압축본과 SHA-256 파일을 받아 검증한 뒤 `bin`을 PATH에 추가합니다.
+네이티브 CLI와 npm CLI는 모두 `kfind` 명령을 제공합니다.
 Node.js에서는 `kfind-documents --extract`로 얻은 Document를 SDK에 전달할 수 있습니다.
 브라우저에는 추출한 Document를 제공합니다.
 
@@ -65,11 +64,10 @@ cargo install --locked --path crates/kfind-cli
 Node.js 20 이상에서 `@kfind/kfind`를 설치하면 프로젝트에 `kfind` 명령이 등록됩니다. `npm install @kfind/kfind`로 최신 안정판을 설치합니다. 저장소에서 패키지를 직접 빌드할 때는 다음 명령을 사용합니다.
 
 ```bash
-bash scripts/build-npm-package.sh
-archive="$(npm pack ./packages/kfind --silent)"
-archive="$PWD/$archive"
+pack_dir="$(mktemp -d)"
+npm pack ./packages/kfind --pack-destination "$pack_dir"
 cd /path/to/project
-npm install "$archive"
+npm install "$pack_dir"/kfind-kfind-*.tgz
 npm exec -- kfind v:걷다 README.md
 ```
 

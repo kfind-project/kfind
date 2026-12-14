@@ -2,6 +2,8 @@
 
 # Installation and CLI selection
 
+On Windows x64, install the base CLI with `choco install kfind`. The npm package `@kfind/kfind` provides the CLI and SDK. `@kfind/contextual` is a separate WASM package for syntax evidence. [Contextual installation](https://github.com/kfind-project/kfind/blob/main/packages/contextual/README.md)
+
 ## Optional document CLI [#documents]
 
 Download the platform-specific `kfind-documents-<target>-<version>.tar.gz` and its `.tar.gz.sha256` file separately from [GitHub Releases](https://github.com/kfind-project/kfind/releases). Match the native CLI version. Verify in a directory containing one pair and compare the two executable versions.
@@ -20,13 +22,9 @@ kfind --documents --relation 0:1:subject --json 'n:평가 v:마감되다' ./repo
 
 The native CLI checks its own directory before PATH. Morphology requires the component dictionary from the same release. Lookup checks `--data-dir`, `KFIND_DATA_DIR`, then `../share/kfind` relative to the binary, XDG, repository and Homebrew locations. Remove the PATH entry and version directory to uninstall. [Windows and resources](https://github.com/kfind-project/kfind/blob/main/crates/kfind-documents/README.md) · [Regions and isolation](/cli/input-output#documents)
 
-Both CLIs provide the `kfind` command. The native CLI supports file traversal and streaming input. The npm CLI searches Unicode and CP949 input in Node.js.
-
 ## Distribution profiles [#distribution-profiles]
 
-For PDF, DOCX and HWPX search, download the optional `kfind-documents` archive for your platform
-from [GitHub Releases](https://github.com/kfind-project/kfind/releases), verify its SHA-256
-checksum, extract it and add its `bin` directory to PATH. In Node.js, pass the Document from
+Both CLIs provide the `kfind` command. In Node.js, pass the Document from
 `kfind-documents --extract` to the SDK. Browser applications accept pre-extracted Documents.
 
 Homebrew installs the native CLI with the Full POS lexicon, enriched predicates, and the component resource. When building from source with Cargo, obtain the external resources separately and point the CLI to them.
@@ -65,11 +63,10 @@ cargo install --locked --path crates/kfind-cli
 On Node.js 20 or later, installing `@kfind/kfind` adds the `kfind` command to the project. Run `npm install @kfind/kfind` for the latest stable release. To build from source, use the following commands.
 
 ```bash
-bash scripts/build-npm-package.sh
-archive="$(npm pack ./packages/kfind --silent)"
-archive="$PWD/$archive"
+pack_dir="$(mktemp -d)"
+npm pack ./packages/kfind --pack-destination "$pack_dir"
 cd /path/to/project
-npm install "$archive"
+npm install "$pack_dir"/kfind-kfind-*.tgz
 npm exec -- kfind v:걷다 README.md
 ```
 

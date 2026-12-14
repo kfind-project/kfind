@@ -10,7 +10,7 @@
 
 ## 레코드 형식 [#record]
 
-네이티브 CLI의 일치 레코드에는 `type: "match"`, `path`, `line`, `text`, `spans`가 포함됩니다. 개별 표면형은 `spans[].surface`에 들어 있습니다. npm CLI의 일치 레코드는 `path`, `line`, `column`, `start`, `end`, `surface`, `atoms`를 최상위 필드로 제공합니다.
+네이티브 CLI 일반 검색의 일치 레코드에는 `type: "match"`, `path`, `line`, `text`, `spans`가 포함됩니다. 개별 표면형은 `spans[].surface`에 들어 있습니다. npm CLI의 일치 레코드는 `path`, `line`, `column`, `start`, `end`, `surface`, `atoms`를 최상위 필드로 제공합니다.
 
 한 줄에는 JSON 객체 하나가 들어갑니다. 진단은 표준 오류에 기록합니다.
 네이티브 CLI는 원문 필드를 출력하면서 이스케이프하거나 base64로 인코딩합니다.

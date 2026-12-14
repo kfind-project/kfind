@@ -88,11 +88,10 @@ JavaScript와 TypeScript에서는 `npm install @kfind/kfind`로 설치합니다.
 배포물을 빌드합니다. 생성한 tarball을 사용할 프로젝트에 설치합니다.
 
 ```sh
-bash scripts/build-npm-package.sh
-archive="$(npm pack ./packages/kfind --silent)"
-archive="$PWD/$archive"
+pack_dir="$(mktemp -d)"
+npm pack ./packages/kfind --pack-destination "$pack_dir"
 cd /path/to/project
-npm install "$archive"
+npm install "$pack_dir"/kfind-kfind-*.tgz
 ```
 
 `createKfind()`는 재사용할 검색 엔진을 만듭니다. 비동기 `compile`은 질의와

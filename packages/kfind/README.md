@@ -4,7 +4,7 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 패키지입니다.
 
 소스에서 빌드할 때는 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)에
-따라 패키지를 만든 뒤 저장소 루트에서 `archive="$(npm pack ./packages/kfind --silent)"`로 파일명을 받아 `npm install --prefix /path/to/project "$PWD/$archive"`로 설치합니다.
+따라 빈 디렉터리에 패키지를 만든 뒤 사용할 프로젝트에서 `npm install "$pack_dir"/kfind-kfind-*.tgz`로 설치합니다.
 
 브라우저는 검색 자료의 전송이나 본문 읽기에서 `TypeError`가 발생하면 HTTP 캐시를
 거치지 않고 한 번 재시도합니다. HTTP 오류와 취소는 바로 전달합니다.
