@@ -6,6 +6,11 @@
 
 ## 배포 구성 [#distribution-profiles]
 
+PDF·DOCX·HWPX 검색은 [GitHub Release](https://github.com/kfind-project/kfind/releases)에서
+플랫폼별 `kfind-documents` 압축본과 SHA-256 파일을 받아 검증한 뒤 `bin`을 PATH에 추가합니다.
+Node.js에서는 `kfind-documents --extract`로 얻은 Document를 SDK에 전달할 수 있습니다.
+브라우저에는 추출한 Document를 제공합니다.
+
 Homebrew는 네이티브 CLI와 전체 품사 사전(Full POS), 보강 용언 사전, 성분 리소스를 함께 설치합니다. Cargo로 소스를 빌드하는 경우에는 외부 리소스를 준비하고 경로를 지정합니다.
 
 npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. 패키지는 Full POS, 보강 용언, 성분 및 문형 리소스를 포함하며 검색 정책에 따라 필요한 자료를 사용합니다. [JavaScript API](/reference/javascript)

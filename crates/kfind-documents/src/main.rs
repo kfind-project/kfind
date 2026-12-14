@@ -13,7 +13,10 @@ use std::{
 };
 
 #[derive(Parser)]
-#[command(about = "PDF·DOCX·HWPX 문서 영역을 검색하고 JSONL을 출력합니다")]
+#[command(
+    version,
+    about = "PDF·DOCX·HWPX 문서 영역을 검색하고 JSONL을 출력합니다"
+)]
 struct Args {
     /// 파일 하나의 영역과 구조를 Document JSON으로 출력
     #[arg(long,value_name="PATH",conflicts_with_all=["query","paths","component","literal","fuzzy","formats"])]

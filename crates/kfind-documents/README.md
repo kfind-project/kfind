@@ -1,7 +1,34 @@
 # 문서 검색
 
 `kfind-documents`는 PDF와 DOCX, HWPX를 독립된 텍스트 영역으로 추출해 검색합니다.
-기본 CLI와 별도로 빌드합니다.
+기본 CLI와 별도로 설치합니다.
+
+## 선택 설치
+
+[GitHub Release](https://github.com/kfind-project/kfind/releases)에서 사용하는 버전과
+플랫폼에 맞는 `kfind-documents-<대상>-<버전>.tar.gz`와 `.tar.gz.sha256`을 받습니다.
+macOS는 `aarch64-apple-darwin` 또는 `x86_64-apple-darwin`, Linux는
+`x86_64-unknown-linux-gnu` 또는 `aarch64-unknown-linux-gnu`, Windows는
+`x86_64-pc-windows-msvc`를 선택합니다.
+
+아래 명령은 압축본과 검증 파일 한 쌍만 있는 디렉터리에서 실행합니다.
+
+```sh
+shasum -a 256 -c kfind-documents-*.tar.gz.sha256
+mkdir -p "$HOME/.local/kfind-documents/$VERSION"
+tar -xzf kfind-documents-*.tar.gz -C "$HOME/.local/kfind-documents/$VERSION"
+export PATH="$HOME/.local/kfind-documents/$VERSION/bin:$PATH"
+kfind-documents --version
+```
+
+`VERSION`에 설치할 버전을 설정하고 검증 결과가 OK일 때만 압축을 풉니다.
+Windows에서는 PowerShell의 `Get-FileHash -Algorithm SHA256`으로 값을 대조하고
+`tar -xzf`로 푼 디렉터리의 `bin`을 PATH에 추가합니다. 버전별로 경로를 분리하고
+제거할 때 해당 PATH 항목과 설치 디렉터리를 삭제합니다. 형태 검색에는 같은 릴리스의
+`kfind-component-<버전>.tar.gz` 안에 있는 성분 사전을 사용합니다.
+Homebrew와 Chocolatey로 기본 CLI를 설치한 경우에도 문서 실행 파일은 별도로 받습니다.
+
+## 소스 빌드와 검색
 
 ```sh
 cargo build --locked --release -p kfind-documents

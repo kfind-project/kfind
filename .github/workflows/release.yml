@@ -345,12 +345,20 @@ jobs:
             dist/kfind-${{ needs.prepare.outputs.version }}.rb
           if-no-files-found: error
 
+  documents:
+    needs: prepare
+    uses: ./.github/workflows/documents.yml
+    with:
+      revision: ${{ needs.prepare.outputs.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+
   github-release:
     name: GitHub Release
     needs:
       - prepare
       - release-assets
       - windows-package
+      - documents
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
