@@ -23,6 +23,32 @@ fn surfaces(entry: &PredicateEntry) -> BTreeSet<String> {
 }
 
 #[test]
+fn honorific_suffixes_preserve_their_paths_after_rieul_drop() {
+    for (lemma, base, pos, eu) in [
+        ("살다", "사", PredicatePos::Verb, "먹으"),
+        ("만들다", "만드", PredicatePos::Verb, "읽으"),
+        ("길다", "기", PredicatePos::Adjective, "좋으"),
+    ] {
+        let branches =
+            generate_predicate_branches(&entry(lemma, pos, LexicalAlternation::Regular)).unwrap();
+        for ending in ["시다", "시고", "시면", "시면서", "신", "실"] {
+            let verified = verify_predicate_continuation(ContinuationState::Eu, pos, eu, ending)
+                .expect("complete honorific");
+            assert_eq!(verified.consumed_bytes, ending.len());
+            let expected = format!("{base}{ending}");
+            assert!(
+                branches
+                    .iter()
+                    .any(|branch| branch.anchor.as_ref() == expected
+                        && branch.core_len == base.len()
+                        && branch.rule_path == verified.rule_path),
+                "{expected} {verified:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn contracted_eoji_stems_keep_productive_endings() {
     for (lemma, full, contracted) in [
         ("이루어지다", "이루어지고", "이뤄지고"),
