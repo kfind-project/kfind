@@ -131,6 +131,11 @@ Each batch defaults to 256 matches and 256 KiB of JSON. A single match exceeding
 `batchBytes` raises RangeError. Aborting via `signal` in the fourth argument or
 throwing in the callback terminates the Worker. Returning false sets `stopped` to true.
 
+Use `matcher.visitBatchAsync(texts, emit, source, flow)` to send short documents together.
+Set `flow.inputCount` and `flow.inputBytes` to bound the array length and total UTF-8 size.
+The callback receives an input index and a match relative to that string. The `progress`
+array covers inputs the engine started in order. Stopping consumption can leave some matches undelivered.
+
 ## Candidate retrieval [#candidate-plan]
 
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a

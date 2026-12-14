@@ -28,7 +28,11 @@ export function serve(create, listen, send) {
   });
 }
 
-function visit(matcher, { text, source, credit, batchSize, batchBytes }, send) {
+function visit(
+  matcher,
+  { text, texts, source, credit, batchSize, batchBytes },
+  send,
+) {
   const encoder = new TextEncoder();
   let batch = [],
     bytes = 0,
@@ -43,18 +47,25 @@ function visit(matcher, { text, source, credit, batchSize, batchBytes }, send) {
     stopped = Atomics.load(credit, 0) === 2;
     return !stopped;
   }
-  const progress = matcher.visitMatches(
-    text,
-    (hit) => {
-      const size = encoder.encode(JSON.stringify(hit)).byteLength;
-      if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
-      if (bytes + size > batchBytes && !flush()) return false;
-      batch.push(hit);
-      bytes += size;
-      return batch.length < batchSize || flush();
-    },
-    source,
-  );
+  function append(hit) {
+    const size = encoder.encode(JSON.stringify(hit)).byteLength;
+    if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
+    if (bytes + size > batchBytes && !flush()) return false;
+    batch.push(hit);
+    bytes += size;
+    return batch.length < batchSize || flush();
+  }
+  let progress;
+  if (texts) {
+    progress = [];
+    for (let i = 0; i < texts.length && !stopped; i++) {
+      progress.push(
+        matcher.visitMatches(texts[i], (hit) => append([i, hit]), source),
+      );
+    }
+  } else {
+    progress = matcher.visitMatches(text, append, source);
+  }
   if (!stopped) flush();
   send({ value: progress });
 }

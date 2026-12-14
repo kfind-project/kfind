@@ -47,11 +47,21 @@ try {
 취소하려면 `controller.abort()`를 호출합니다. 취소와 콜백 오류는 요청을 거절하고
 Worker를 종료합니다. 실행 중인 쓰기 작업에도 같은 신호를 전달하세요.
 
+여러 짧은 문자열은 `matcher.visitBatchAsync(texts, (index, hit) => consume(index, hit), source, flow)`로
+한 번에 보낼 수 있습니다. `flow`에 `inputCount`와 `inputBytes`를 지정하세요.
+배열 길이나 UTF-8 바이트 합이 한도를 넘으면 전송 전에 RangeError가 발생합니다.
+입력별 좌표는 0에서 시작합니다. `progress` 배열은 검색을 시작한 입력 순서입니다.
+소비자가 중단하면 이미 검색한 입력의 일치도 일부만 전달될 수 있습니다.
+
 ## PostgreSQL
 
 비동기 매처는 `await postgresSearchAsync(matcher, ["body"])`로 후보 조건을 준비합니다.
 `visitMatchesAsync(rows, limit, emit, flow)`에서 비동기 콜백이 끝날 때까지 기다립니다.
 문서 중간에서 중단하면 `reason`이 `consumer-stop`이고 해당 문서부터 다시 읽습니다.
+여러 행을 함께 보내려면 `flow`에 예를 들어 `{ inputCount: 64, inputBytes: 1048576 }`을
+지정합니다. 선택한 열마다 한 칸을 사용하며 null도 한 칸을 차지합니다.
+한 행 전체가 두 한도 안에 들어가야 합니다. 바이트 합을 확인하려고 다음 행 하나를
+미리 읽을 수 있으므로 반복자는 각 행을 독립된 객체로 전달해야 합니다.
 
 PostgreSQL의 기존 질의에 `postgresSearch(matcher, ["body"], bound, { scope: "raw" })`의
 `sql`과 `parameters`를 결합하면 `page`로 정렬된 행을 검증할 수 있습니다.
