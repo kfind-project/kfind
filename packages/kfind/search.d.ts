@@ -69,6 +69,33 @@ export declare function compileAsync(
   signal?: AbortSignal,
 ): Promise<AsyncSearchMatcher>;
 
+export declare function postgresSearchAsync(
+  matcher: AsyncSearchMatcher,
+  fields: readonly string[],
+  bound?: number,
+  options?: Omit<SourceOptions, "limit" | "details">,
+): Promise<
+  ReturnType<SearchMatcher["postgresPredicate"]> & {
+    visitMatchesAsync<Row extends object>(
+      rows: AsyncIterable<Row> | Iterable<Row>,
+      limit: number,
+      emit: (
+        row: Row,
+        name: string,
+        hit: Match,
+      ) => boolean | void | Promise<boolean | void>,
+      flow?: MatchFlow,
+    ): Promise<{
+      documents: number;
+      consumed: number;
+      exhausted: boolean;
+      reason: "consumer-stop" | "document-limit" | "exhausted";
+      verification: ReadonlySet<SearchProgress["verification"]>;
+      presentationLimited: boolean;
+    }>;
+  }
+>;
+
 export declare function postgresSearch(
   matcher: SearchMatcher,
   fields: readonly string[],

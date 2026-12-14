@@ -4,7 +4,7 @@ import { browserEngine } from "./bin/browser-engine.js";
 export function createKfind() {
   return browserEngine(bindings);
 }
-export { postgresSearch } from "./search.js";
+export { postgresSearch, postgresSearchAsync } from "./search.js";
 
 export async function compileAsync(query, options, signal) {
   signal?.throwIfAborted();

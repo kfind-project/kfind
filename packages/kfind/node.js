@@ -7,7 +7,7 @@ import {
   predicateFramesFileUrl,
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
-export { postgresSearch } from "./search.js";
+export { postgresSearch, postgresSearchAsync } from "./search.js";
 
 export async function compileAsync(query, options, signal) {
   signal?.throwIfAborted();
