@@ -80,7 +80,7 @@ JavaScript와 TypeScript에서는 `npm install @kfind/kfind`로 설치합니다.
 ```sh
 bash scripts/build-npm-package.sh
 npm pack ./packages/kfind
-npm install /path/to/kfind/kfind-kfind-2.1.0.tgz
+npm install /path/to/kfind/kfind-kfind-2.2.0.tgz
 ```
 
 `createKfind()`는 재사용할 검색 엔진을 만듭니다. 비동기 `compile`은 질의와
