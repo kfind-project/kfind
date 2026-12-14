@@ -3,7 +3,7 @@
 저장소 루트에서 실행한다. 원문과 검수표, 개별 관측은 `target`에 둔다.
 [출처](sources.json)의 URL은 Git revision을 포함한다. 파일을 처음 가져올 때와
 재사용할 때 SHA-256을 대조한다. Python 3.13과 Node 26, Rust 1.97,
-JDK 24 환경에서 다음 명령으로 [측정 결과](../../../docs/benchmarks/2026-12-14-natural.md)를 재현한다.
+JDK 24 환경에서 다음 명령으로 평가한다.
 
 ## 자료 생성과 검수
 
