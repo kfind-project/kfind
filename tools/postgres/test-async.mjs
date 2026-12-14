@@ -45,6 +45,36 @@ try {
         0,
       );
     }
+    for (const stop of [true, false]) {
+      const rows = stream(
+        client,
+        "SELECT * FROM posts WHERE id>1 ORDER BY id",
+        [],
+        undefined,
+        3,
+      );
+      const received = [];
+      const report = await search.visitMatchesAsync(
+        rows,
+        5,
+        async (row, field) => {
+          received.push([row.id, field]);
+          return !stop || row.id !== 3;
+        },
+        { inputCount: 8, inputBytes: 12 },
+      );
+      assert.equal(report.reason, stop ? "consumer-stop" : "document-limit");
+      assert.equal(report.documents, stop ? 1 : 5);
+      assert.deepEqual(
+        received,
+        (stop ? [2, 3] : [2, 3, 4, 5, 6]).map((id) => [id, "title"]),
+      );
+      assert.equal(
+        (await client.query("SELECT * FROM pg_cursors WHERE name='candidates'"))
+          .rowCount,
+        0,
+      );
+    }
     await client.query("COMMIT");
   } finally {
     client.release();

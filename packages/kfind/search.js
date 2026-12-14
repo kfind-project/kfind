@@ -33,6 +33,10 @@ export async function postgresSearchAsync(
       };
       const { signal } = flow;
       signal?.throwIfAborted();
+      if (flow.inputCount !== undefined || flow.inputBytes !== undefined) {
+        const { visitRows } = await import("./bin/match-consumer.js");
+        return visitRows(matcher, rows, names, source, page, limit, emit, flow);
+      }
       for await (const row of rows) {
         signal?.throwIfAborted();
         let matched = false;

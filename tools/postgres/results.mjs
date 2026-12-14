@@ -44,8 +44,13 @@ try {
           for (const field of fields)
             for (const hit of field.result.matches) collect(hit);
         })
-      : await search[method](rows, rows.length + 1, (_, name, hit) =>
-          collect(hit),
+      : await search[method](
+          rows,
+          rows.length + 1,
+          (_, name, hit) => collect(hit),
+          process.argv[4] === "batch"
+            ? { inputCount: 64, inputBytes: 1048576 }
+            : undefined,
         );
   const total = performance.now() - start;
   assert.equal(page.exhausted, true);

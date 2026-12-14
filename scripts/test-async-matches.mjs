@@ -1,6 +1,67 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { compileAsync, createKfind } from "../packages/kfind/node.js";
+import {
+  compileAsync,
+  createKfind,
+  postgresSearchAsync,
+} from "../packages/kfind/node.js";
+
+const batched = await compileAsync("평가", { mode: "literal" });
+try {
+  const flow = { inputCount: 4, inputBytes: 16, batchSize: 1 };
+  const inputs = ["평", "가", "😀평가"];
+  const hits = [];
+  const report = await batched.visitBatchAsync(
+    inputs,
+    async (index, hit) => {
+      await delay(1);
+      hits.push([index, hit.start, hit.end]);
+    },
+    { scope: "raw" },
+    flow,
+  );
+  assert.deepEqual(hits, [[2, 2, 4]]);
+  assert.equal(report.progress.length, 3);
+  for (const smaller of [{ inputCount: 2 }, { inputBytes: 15 }]) {
+    await assert.rejects(
+      batched.visitBatchAsync(inputs, assert.fail, {}, { ...flow, ...smaller }),
+      RangeError,
+    );
+  }
+  const search = await postgresSearchAsync(batched, ["a", "b"]);
+  const rows = [
+    { a: null, b: "평가" },
+    { a: "평가", b: "평가" },
+    { a: null, b: null },
+  ];
+  const order = [];
+  const page = await search.visitMatchesAsync(
+    rows,
+    3,
+    (row, field) => {
+      order.push([rows.indexOf(row), field]);
+    },
+    flow,
+  );
+  assert.deepEqual(order, [
+    [0, "b"],
+    [1, "a"],
+    [1, "b"],
+  ]);
+  assert.equal(page.documents, 2);
+  assert.equal(page.exhausted, true);
+  await assert.rejects(
+    search.visitMatchesAsync(
+      [{ a: "평가".repeat(3), b: null }],
+      1,
+      assert.fail,
+      flow,
+    ),
+    RangeError,
+  );
+} finally {
+  batched.free();
+}
 
 const engine = await createKfind();
 try {
