@@ -1265,6 +1265,42 @@ fn wi_past_recovery_projects_the_stem_and_checks_the_whole_token() {
 }
 
 #[test]
+fn wi_past_competition_needs_the_same_predicate_and_connective() {
+    // Model two independent dictionary paths: a past verb and either a
+    // different POS or an isolated final ending with the same surface.
+    for other in [
+        component_expression_entry("져", "VA+EC", "지/VA/*+어/EC/*"),
+        component_expression_entry("져", "VV+EF", "지/VV/*+어/EF/*"),
+    ] {
+        let mut engine = test_engine();
+        engine
+            .load_component_resource(
+                encode_component_resource(
+                    COMPONENT_RESOURCE_SOURCE_DIGEST,
+                    &[
+                        component_expression_entry("졌", "VV+EP", "지/VV/*+었/EP/*"),
+                        other,
+                        component_entry("다", "EF"),
+                    ],
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        let matcher = engine
+            .compile_robust(
+                "v:쥐다",
+                &CompileOptions::default(),
+                RobustnessPolicy::Exploratory,
+            )
+            .unwrap();
+        let (hits, _) = matcher.find_all("졌다");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].matched.span, 0.."졌다".len());
+        assert_eq!(hits[0].recovery.as_ref().unwrap().analysis_input, "쥐었다");
+    }
+}
+
+#[test]
 fn wi_past_recovery_preserves_attested_source_inflections() {
     let mut engine = test_engine();
     engine

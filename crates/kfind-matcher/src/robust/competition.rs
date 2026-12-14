@@ -1,6 +1,6 @@
 use std::cell::OnceCell;
 
-use kfind_morph::{ConstraintResolver, Judgment, Uncertainty, drop_final};
+use kfind_morph::{ConstraintResolver, Judgment, Uncertainty};
 
 // A complete parse supports the source. A failed dictionary probe leaves it open.
 pub(super) fn independent_word(resolver: &ConstraintResolver, word: &str) -> Judgment<()> {
@@ -13,28 +13,6 @@ pub(super) fn independent_word(resolver: &ConstraintResolver, word: &str) -> Jud
     } else {
         Judgment::Undetermined(Uncertainty::NoSelectedPath)
     }
-}
-
-// The component dictionary also records nonstandard past forms (바꼈, 사겼).
-// Check for independent support for the corresponding -어 form (졌 → 져).
-pub(super) fn supports_contracted_past(
-    resolver: &ConstraintResolver,
-    text: &str,
-    anchor: &str,
-) -> bool {
-    if !resolver.has_attested_predicate_ending_path(text) {
-        return false;
-    }
-    let Some((offset, last)) = anchor.char_indices().next_back() else {
-        return false;
-    };
-    let Some(vowel) = drop_final(last) else {
-        return false;
-    };
-    let mut connective = String::with_capacity(anchor.len());
-    connective.push_str(&anchor[..offset]);
-    connective.push(vowel);
-    resolver.has_attested_predicate_ending_path(&connective)
 }
 
 /// The probes differ in what counts as a nominal path. Never reuse a
