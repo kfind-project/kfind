@@ -80,6 +80,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `SearchQueryOptions` selects recovery and precision through `fuzzy` and `precise`. A Precise matcher compiled after `load_predicate_frames` uses syntax and predicate frames. [Native examples](/reference/cli#optional-search)
 
+Precise checks [sentence boundaries](/reference/cli#optional-search) even within the allowed gap. Ambiguous relative clauses and omitted arguments remain eligible.
+
 Use `engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?` to select Fuzzy Recall with the same options. Enable `robust` and load the component resource.
 
 ## Expert API [#expert]

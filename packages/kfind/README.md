@@ -71,6 +71,8 @@ const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 형태 옵션을 요청하거나 Broad에서 Fuzzy를 요청하면 컴파일 오류를 반환합니다.
 복구한 결과의 `recovered`는 `true`입니다. `details: true`는 형태 출처, 원문의 복구 편집과
 정밀 검증에서 관찰한 해석을 반환합니다.
+정밀 검증은 복구 여부와 관계없이 원문의 구 간격 안에서 확인한 독립 문장 경계를 넘는 연결을 제외합니다.
+관형절의 논항이나 주제의 소속이 모호한 경우에는 일치를 유지합니다.
 괄호 대안의 match에는 선택된 원본 쿼리 atom 번호가 `queryAtomIndices`에 들어갑니다.
 
 `matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고

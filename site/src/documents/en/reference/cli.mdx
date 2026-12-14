@@ -18,6 +18,8 @@ kfind --broad --json 'n:사용자 v:검증하다' src
 
 `--fuzzy` recovers Dubeolsik keystroke errors and nonstandard spelling in Smart and `--exact` queries. `--precise` verifies Smart, `--exact`, and `--broad` candidates with local syntax evidence. `--broad --fuzzy` returns a compilation error. Phrases and grouped alternatives join the verified query atoms. The native CLI also uses predicate frames with `--precise` when `krdict.kfpf` is installed in its data path.
 
+Even within `--max-gap`, `--precise` rejects links across a sentence boundary supported by a final predicate, terminal punctuation and following whitespace. It checks the original gap with Fuzzy too. In `평가가 마감된 이후`, the subject belongs inside the relative clause. An adnominal ending alone cannot rule out that link. Ambiguous topics such as `평가는` in `평가는 마감된 신청서를 확인한다` remain eligible. The negated `평가는 마감되지 않았다` also matches. A match makes no claim about whether the evaluation closed. Verification limits are reported alongside retained matches.
+
 `--fuzzy-recall` extends Fuzzy with formal endings on stems ending in ㄹ, regularized past forms of ㅂ-irregular predicates, repeated syllables in copular endings and alternative readings supported by particles or conjunctions. For example, `v:만들다` can find `만둘습니다`. A valid proper name can also match if the particle chain agrees and the edit swaps adjacent keyboard keys or plain and aspirated onsets. Inspect `supporting_rules` in `--json` output. The same boundaries and `--precise` combinations apply as for Fuzzy. It also checks missing or extra repeated syllables in common nouns before particles. For example, `n:비빔밥` can find `빔밥도`.
 When a separated particle is verified, searching for `영화` in `영화 를 봤다` returns both `영화` and `영화 를`.
 

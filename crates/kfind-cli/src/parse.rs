@@ -55,8 +55,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "precise",
-        "Verify candidates using local syntax evidence.",
-        "원문의 통사 근거로 후보를 검증합니다.",
+        "Verify local syntax and exclude phrase links across confirmed sentence boundaries.",
+        "통사 근거를 검증하고 독립 문장 경계를 넘는 구 연결을 제외합니다.",
     ),
     (
         "embedded",
