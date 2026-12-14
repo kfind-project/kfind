@@ -50,7 +50,7 @@ Precise는 원문에서 구를 결합할 때 독립 문장 경계를 검증한�
 JavaScript의 `precise: true`는 복구 여부와 관계없이 같은 검증을 사용한다.
 관계가 모호하면 결과를 유지하고 구조 탐색 한도는 검증 진행 상태에 반영한다.
 Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 반환한다.
-Rust의 `Engine::prepare_fuzzy_recall`은 Fuzzy를 켜고 추가 복구를 준비한다.
+Rust의 `Engine::prepare_fuzzy_recall`은 Fuzzy에 고유 명사와 경쟁하는 대안을 추가한다.
 반환한 계획의 `compile`과 JavaScript의 `fuzzyRecall: true`는 같은 정책을 선택한다.
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환한다.
 비동기 `compile`과 `search`는 형태 질의에 필요한 Full POS와 보강 용언을 준비하고,
@@ -76,6 +76,9 @@ Markdown을 작은 영역으로 나누어 해석할 때 영역에 걸친 표현�
 반환한다. 열거와 형태 검증 상태는 각각의 결과를 계속 나타낸다.
 
 기본 반환에는 일치 및 atom의 물리적 범위, 불연속 조각 및 복구 여부를 담는다.
+단일 명사와 분리된 조사 복구가 같은 core에서 끝이 다른 token을 만들면 둘을 순서대로
+열거한다. 한 건에서 중단하면 앞의 표준 일치만 전달한다. 구는 같은 시작점에서
+가장 긴 완성 범위를 선택하므로 마지막 명사의 분리된 조사까지 포함할 수 있다.
 Auto는 동일한 원문 범위를 한 번 반환한다. 표준 분석을 우선하며, 복구 여부가 같으면
 불연속 원문 조각이 있는 분석을 우선한다. 동률에서는 원문 검색 순서를 적용한다.
 같은 atom 경계와 질의 경로의 분석 출처는 합친다. 다른 유효한 분석은 상세 결과의
@@ -198,7 +201,7 @@ Text와 Comments의 논리 문자열은 원문의 연속 또는 불연속 구간
 
 Rust의 일반 검색 경로는 `Engine::compile`, `SearchQueryOptions`, `SearchMatcher`와
 투영된 결과·진행 상태를 사용한다. 선택 기능은 같은 옵션 구조체를 사용한다.
-확장 복구는 `Engine::prepare_fuzzy_recall`로 준비한다. 복구 근거의 `rule`과
+고유 명사 대안 복구는 `Engine::prepare_fuzzy_recall`로 준비한다. 복구 근거의 `rule`과
 `supporting_rules`는 문자열이며 소비자는 새 식별자도 원문 그대로 전달할 수 있다.
 
 `robust`로 노출되는 `expert::RobustnessPolicy`와 `expert::RecoveryRule`은

@@ -87,7 +87,7 @@ impl RobustPlan {
     pub(super) fn compile(
         plan: &QueryPlan,
         component_available: bool,
-        recall: bool,
+        include_inflection_anchors: bool,
     ) -> Result<Option<Self>, AnchorBuildError> {
         let [atom] = plan.atoms.as_slice() else {
             return Ok(None);
@@ -349,7 +349,7 @@ impl RobustPlan {
                     }
                 }
             }
-            if recall && !limited {
+            if include_inflection_anchors && !limited {
                 'analyses: for analysis in &atom.analyses {
                     if let Some((stem, past)) = bieup_past(analysis)
                         && let Some((at, last)) = stem.char_indices().next_back()
@@ -415,7 +415,8 @@ impl RobustPlan {
             max_memory_bytes: plan.limits.max_matcher_bytes,
         };
         let built = registry.build_anchors(limits);
-        if recall && matches!(built, Err(AnchorBuildError::MemoryLimit { .. })) {
+        if include_inflection_anchors && matches!(built, Err(AnchorBuildError::MemoryLimit { .. }))
+        {
             drop(registry);
             let mut fallback = Self::compile(plan, component_available, false)?;
             if let Some(base) = &mut fallback {
@@ -632,7 +633,7 @@ mod tests {
     }
 
     #[test]
-    fn recall_keeps_existing_anchors_and_reports_an_exhausted_budget() {
+    fn inflection_expansion_keeps_existing_anchors_and_reports_an_exhausted_budget() {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let mut plan = compile_query("v:만들다", &CompileOptions::default(), &analyzer).unwrap();
         let base = RobustPlan::compile(&plan, true, false).unwrap().unwrap();

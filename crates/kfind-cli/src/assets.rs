@@ -48,8 +48,8 @@ kfind --broad --json v:걷다 src docs
 Use --exact for independent words and --broad to collect partial matches
 inside words for review. Use --precise for local syntax checks and to exclude
 phrase links across confirmed sentence boundaries. For suspected
-typos, use --fuzzy with smart boundaries or --exact. Use --fuzzy-recall
-to include separated particles. Correctly spelled names can match, so check
+typos, use --fuzzy with smart boundaries or --exact. This includes separated
+particles. Use --fuzzy-recall to also consider proper names as common-noun typos. Check
 spans[].recoveries[].supporting_rules and the source before editing.
 If all inputs are identified as binary and skipped, the exit status is 1.
 .SS Agent integration setup

@@ -153,6 +153,7 @@ impl SurfaceBranch {
         text: &str,
         edit: &Range<usize>,
         rule: RecoveryRule,
+        allow_name_alternatives: bool,
     ) -> Option<super::EditTarget> {
         if self.edit != SurfaceEdit::Syllable
             || edit != &(self.edit_offset..self.edit_end)
@@ -165,7 +166,7 @@ impl SurfaceBranch {
         }
         let form = &self.canonical;
         if text.len() > form.len() {
-            if rule != RecoveryRule::ReplaceJamo {
+            if !allow_name_alternatives || rule != RecoveryRule::ReplaceJamo {
                 return None;
             }
             let observed = &text[edit.clone()];

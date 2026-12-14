@@ -60,9 +60,13 @@ fn repeated_nominal_edits_keep_raw_boundaries_and_require_particles() {
             ),
         ] {
             let matcher = engine
-                .prepare_fuzzy_recall(query, options)
-                .unwrap()
-                .compile(&engine)
+                .compile(
+                    query,
+                    SearchQueryOptions {
+                        fuzzy: true,
+                        ..options
+                    },
+                )
                 .unwrap();
             let word = format!("{host}{tail}");
             assert!(matcher.candidate_plan(raw).accepts(word.as_bytes()));
@@ -77,9 +81,13 @@ fn repeated_nominal_edits_keep_raw_boundaries_and_require_particles() {
             assert!(matcher.search(host, raw).matches.is_empty());
         }
         let matcher = engine
-            .prepare_fuzzy_recall("n:자동차", options)
-            .unwrap()
-            .compile(&engine)
+            .compile(
+                "n:자동차",
+                SearchQueryOptions {
+                    fuzzy: true,
+                    ..options
+                },
+            )
             .unwrap();
         for source in ["자차동차를", "자코동차를", "자차동차을"] {
             assert!(matcher.search(source, raw).matches.is_empty(), "{source}");
@@ -102,9 +110,13 @@ fn recall_checks_past_inflection_and_reports_missing_components() {
         ("adj:춥다", "춥었습니다", "추웠습니다"),
     ] {
         let matcher = engine
-            .prepare_fuzzy_recall(query, SearchQueryOptions::default())
-            .unwrap()
-            .compile(&engine)
+            .compile(
+                query,
+                SearchQueryOptions {
+                    fuzzy: true,
+                    ..Default::default()
+                },
+            )
             .unwrap();
         let result = matcher.search(word, raw);
         let [hit] = result.matches.as_slice() else {
@@ -166,7 +178,10 @@ fn extended_formal_recovery_keeps_raw_ranges_and_candidate_coverage() {
             .unwrap();
         for word in ["만둘습니다", "만둘습니다"] {
             let text = format!("😀 {word}.");
-            assert!(regular.search(&text, raw).matches.is_empty());
+            assert_eq!(
+                regular.search(&text, raw).matches,
+                matcher.search(&text, raw).matches
+            );
             assert!(matcher.candidate_plan(raw).accepts(text.as_bytes()));
             let result = matcher.search(&text, raw);
             assert_eq!(result.progress.verification, SearchStatus::Complete);

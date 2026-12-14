@@ -264,7 +264,7 @@ pub struct RecoveryAblation {
 
 #[derive(Debug)]
 pub struct RobustMatcher {
-    high_recall: bool,
+    allow_name_alternatives: bool,
     matcher: Arc<MorphMatcher>,
     recovery: RecoveryPlanState,
     resolver: Option<ConstraintResolver>,
@@ -314,7 +314,7 @@ impl RobustMatcher {
             match RobustPlan::compile(
                 matcher.plan(),
                 component.is_some(),
-                policy == RobustnessPolicy::HighRecall,
+                component.is_some() || policy == RobustnessPolicy::HighRecall,
             ) {
                 Ok(Some(plan)) => RecoveryPlanState::Ready(plan),
                 Ok(None) => RecoveryPlanState::Unsupported,
@@ -324,7 +324,7 @@ impl RobustMatcher {
             RecoveryPlanState::Skipped
         };
         Self {
-            high_recall: policy == RobustnessPolicy::HighRecall,
+            allow_name_alternatives: policy == RobustnessPolicy::HighRecall,
             matcher,
             recovery,
             resolver: component.map(ConstraintResolver::new),
@@ -370,7 +370,9 @@ impl RobustMatcher {
         match self.recovery {
             RecoveryPlanState::Unsupported => RecoverySearchStatus::Unsupported,
             RecoveryPlanState::Failed(_) => RecoverySearchStatus::Failed,
-            RecoveryPlanState::Ready(_) if self.high_recall && self.resolver.is_none() => {
+            RecoveryPlanState::Ready(_)
+                if self.allow_name_alternatives && self.resolver.is_none() =>
+            {
                 RecoverySearchStatus::MissingResource
             }
             _ => RecoverySearchStatus::Complete,
@@ -523,9 +525,7 @@ impl RobustMatcher {
                         || plan.short_jamo)
             });
             let mut verification_reuse = VerificationReuse::default();
-            if self.high_recall
-                && let Some(resolver) = &self.resolver
-            {
+            if let Some(resolver) = &self.resolver {
                 for matched in &canonical {
                     if recovered.exhausted() {
                         break;
@@ -1060,8 +1060,7 @@ impl RobustMatcher {
                             if standard.contains_span(&window.raw_span()) {
                                 continue;
                             }
-                            if self.high_recall
-                                && let Some(resolver) = source_resolver
+                            if let Some(resolver) = source_resolver
                                 && let Some((edit, replacement)) = particles::repeated_copula_ending(
                                     window.normalized(),
                                     &anchor,
@@ -1088,24 +1087,13 @@ impl RobustMatcher {
                                 |edit, replacement, rule| {
                                     if has_source_competitor()
                                         || source_resolver.is_some_and(|resolver| {
-                                            let (host, tail) =
-                                                window.normalized().split_at(anchor.end);
-                                            resolver.has_exact_common_noun_surface(host)
-                                                && resolver.has_exact_common_noun_surface(tail)
-                                                && matcher.plan().particle_allomorphs.iter().any(
-                                                    |form| {
-                                                        form.rule_id.as_str()
-                                                            == "particle.comitative"
-                                                            && form.surface.as_ref() == tail
-                                                            && !form.condition.accepts(
-                                                                host.chars().next_back().unwrap(),
-                                                            )
-                                                    },
-                                                )
-                                                && competition::following_nominal(
-                                                    resolver,
-                                                    &input[raw.end..],
-                                                )
+                                            competition::comitative_compound(
+                                                matcher,
+                                                resolver,
+                                                window.normalized(),
+                                                anchor.end,
+                                                &input[raw.end..],
+                                            )
                                         })
                                     {
                                         site.record_window(
@@ -1121,8 +1109,7 @@ impl RobustMatcher {
                             );
                         }
                         RecoveryBranch::Local(branch) => {
-                            if self.high_recall
-                                && !plan.particle_keys.is_empty()
+                            if !plan.particle_keys.is_empty()
                                 && let Some(resolver) = self.resolver.as_ref()
                                 && let Some((edit, replacement, rule)) = branch.repeated_nominal(
                                     window.normalized(),
@@ -1164,7 +1151,19 @@ impl RobustMatcher {
                                         );
                                         return;
                                     }
-                                    let source_competitor = has_source_competitor();
+                                    let source_competitor = has_source_competitor()
+                                        || (rule == RecoveryRule::ReplaceJamo
+                                            && edit.end == window.normalized().len()
+                                            && source_resolver.is_some_and(|resolver| {
+                                                competition::comitative_correction(
+                                                    matcher,
+                                                    resolver,
+                                                    window.normalized(),
+                                                    edit.start,
+                                                    replacement,
+                                                    &input[raw.end..],
+                                                )
+                                            }));
                                     let copula_boundary = !source_competitor
                                         && CHECK_SOURCE
                                         && rule == RecoveryRule::CollapseRepeatedSyllable
@@ -1187,7 +1186,7 @@ impl RobustMatcher {
                                             })
                                         });
                                     competing_edit |= copula_boundary || modifier;
-                                    let alternative = if self.high_recall && source_competitor {
+                                    let alternative = if source_competitor {
                                         self.resolver.as_ref().and_then(|resolver| {
                                             branch.alternative(
                                                 matcher,
@@ -1195,6 +1194,7 @@ impl RobustMatcher {
                                                 window.normalized(),
                                                 &edit,
                                                 rule,
+                                                self.allow_name_alternatives,
                                             )
                                         })
                                     } else {

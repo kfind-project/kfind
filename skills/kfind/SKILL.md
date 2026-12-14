@@ -50,7 +50,8 @@ kfind --json 'v:검증하다' src docs
 | 어절 내부의 부분 일치까지 빠르게 수집 | `--broad`를 사용합니다. `pro:저`가 `먼저` 안의 `저`도 반환하므로 후보를 직접 검토합니다. |
 | 주변 통사 구조로 경쟁 분석 검토 | `--precise`는 독립 문장을 가로지르는 구 연결을 제외합니다. 문법적으로 가능한 복수 분석은 남을 수 있습니다. |
 | 오타나 띄어쓰기 오류 탐색 | Smart 또는 `--exact`에 `--fuzzy`를 추가하고 복구 근거와 원문을 대조합니다. `--broad`와 함께 쓰면 오류가 납니다. |
-| 분리된 조사나 반복 음절 오류까지 탐색 | Smart 또는 `--exact`에 `--fuzzy-recall`을 추가합니다. 정상 고유 명사도 일치할 수 있어 `spans[].recoveries[].supporting_rules`와 원문을 대조합니다. |
+| 분리된 조사나 반복 음절 오류 탐색 | `--fuzzy`로 표준 일치와 복구 결과를 함께 확인합니다. |
+| 고유 명사와 같은 표기의 오타 탐색 | `--fuzzy-recall`은 정상 이름도 일반 명사의 오타 후보로 포함합니다. `spans[].recoveries[].supporting_rules`와 원문을 대조합니다. |
 | 등록된 파생형 포함 | `--derived`를 추가합니다. |
 
 ```sh
@@ -58,7 +59,8 @@ kfind --exact --json v:걷다 src
 kfind --broad --json v:걷다 src
 kfind --precise --json v:살다 docs
 kfind --fuzzy --json n:안내소 docs
-kfind --fuzzy-recall --json n:영화 docs
+kfind --fuzzy-recall --json n:신발 docs
+kfind --fuzzy --json n:영화 docs
 ```
 
 `영화 를 봤다`에서 마지막 명령은 `영화`와 `영화 를`을 함께 반환합니다.

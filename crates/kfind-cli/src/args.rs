@@ -117,7 +117,7 @@ pub struct Args {
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy: bool,
 
-    /// Recover separated particles too. Valid names can match.
+    /// Include possible proper names as common-noun typos.
     #[arg(long, conflicts_with = "literal")]
     pub fuzzy_recall: bool,
 

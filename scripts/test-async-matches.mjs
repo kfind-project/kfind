@@ -8,7 +8,7 @@ try {
     ["API", { mode: "literal" }, "API ".repeat(1000), { scope: "raw" }],
     [
       "영화",
-      { fuzzyRecall: true },
+      { fuzzy: true },
       "😀 영화 를 봤다. 영화".normalize("NFD"),
       { scope: "raw" },
     ],

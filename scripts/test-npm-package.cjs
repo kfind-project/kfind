@@ -246,6 +246,12 @@ for (const precise of [false, true]) {
   for (const fuzzy of [{ fuzzy: true }, { fuzzyRecall: true }]) {
     for (const [query, source, expected] of [
       ["n:일보", "일본에 일본의 일본에서 일보를", ["일보를"]],
+      ["영화와", "영화과 학생", []],
+      ["n:회화와", "회화과 학생", []],
+      ["n:사과와", "사과과 나란히", ["사과과"]],
+      ["n:신발", "신팔을 만났다", fuzzy.fuzzyRecall ? ["신팔을"] : []],
+      ["n:영화", "영화 를 봤다", ["영화", "영화 를"]],
+      ["n:액션 n:애니메이션", "액션 애니메이션 보다도 못한", ["액션 애니메이션 보다도"]],
       ["n:일본", "일본에", ["일본에"]],
       ["n:학교", "문학 교사와 학 교", ["학 교"]],
       ["v:가다", "숙소가 되네요", []],
@@ -276,7 +282,7 @@ for (const precise of [false, true]) {
     }
   }
   for (const noun of ["라벨", "학생"]) {
-    const extended = bundled.compileSearch("n:" + noun, { fuzzyRecall: true, precise });
+    const extended = bundled.compileSearch("n:" + noun, { fuzzy: true, precise });
     try {
       for (const form of ["NFC", "NFD"]) {
         const token = (noun + "이다다").normalize(form);

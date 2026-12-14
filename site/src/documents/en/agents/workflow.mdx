@@ -12,21 +12,21 @@ For a query with no matches, check the literal spelling, part of speech, and how
 
 Narrow paths and globs first. When order matters, search for a phrase such as `'n:권한 v:검증하다'` and limit the distance with `--max-gap`.
 
-| Goal                                             | Option and review criteria                                                                                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Independent words                                | `--exact` allows particles and inflections but can miss components of compounds.                                                                           |
-| Partial matches inside words                     | `--broad` can reduce structural checks and increase the number of spans to review. In `전 먼저 갑니다`, `pro:저` matches both `전` and the `저` in `먼저`. |
-| Local syntax                                     | `--precise` excludes phrase links across independent sentences. Read the context when several analyses remain grammatical.                                 |
-| Separated particles and repeated syllable errors | Add `--fuzzy-recall` to Smart or `--exact`. Correctly spelled names can match, so check `spans[].recoveries[].supporting_rules` against the source.        |
-| Typos and spacing errors                         | Add `--fuzzy` to Smart or `--exact` and compare the recovery evidence with the source. Combining `--broad --fuzzy` causes a compilation error.             |
-| Registered derivatives                           | Use `--derived` with `n:검증` to include `검증했다`.                                                                                                       |
-| Exact spelling                                   | Use `--literal` for an exact error message or identifier.                                                                                                  |
+| Goal                           | Option and review criteria                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Independent words              | `--exact` allows particles and inflections but can miss components of compounds.                                                                           |
+| Partial matches inside words   | `--broad` can reduce structural checks and increase the number of spans to review. In `전 먼저 갑니다`, `pro:저` matches both `전` and the `저` in `먼저`. |
+| Local syntax                   | `--precise` excludes phrase links across independent sentences. Read the context when several analyses remain grammatical.                                 |
+| Typos that coincide with names | `--fuzzy-recall` includes possible proper names as common-noun typos. Check `spans[].recoveries[].supporting_rules` against the source.                    |
+| Typos and spacing errors       | Add `--fuzzy` to Smart or `--exact` and compare the recovery evidence with the source. Combining `--broad --fuzzy` causes a compilation error.             |
+| Registered derivatives         | Use `--derived` with `n:검증` to include `검증했다`.                                                                                                       |
+| Exact spelling                 | Use `--literal` for an exact error message or identifier.                                                                                                  |
 
 A query that requires structural verification fails to compile if the component resource is missing.
 
 ## Context review [#context-review]
 
-`kfind --fuzzy-recall --json n:영화 docs` returns both `영화` and `영화 를` in `영화 를 봤다`. Choose which span to edit first because the ranges overlap.
+`kfind --fuzzy --json n:영화 docs` returns both `영화` and `영화 를` in `영화 를 봤다`. Choose which span to edit first because the ranges overlap.
 
 Use each result’s path and line to inspect nearby symbols, call sites, and tests. Read `spans[].origins[].rules` for the morphological rules in native CLI output.
 

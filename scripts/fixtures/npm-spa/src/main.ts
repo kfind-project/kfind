@@ -90,7 +90,7 @@ try {
 }
 
 if (crossOriginIsolated) {
-  const matcher = await compileAsync("영화", { fuzzyRecall: true });
+  const matcher = await compileAsync("영화", { fuzzy: true });
   try {
     await matcher.visitMatchesAsync("영화 를 봤다", async (hit) => {
       await new Promise(requestAnimationFrame);

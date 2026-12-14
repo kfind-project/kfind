@@ -323,7 +323,7 @@ fn raw_precise_count_keeps_recovered_matches_after_a_verification_limit() {
 }
 
 #[test]
-fn recall_projects_formal_edits_across_markdown_fragments() {
+fn fuzzy_projects_formal_edits_across_markdown_fragments() {
     let resources = component_fixture();
     let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
     write!(file, "만**둘습**니다 만둘입니다").unwrap();
@@ -331,7 +331,7 @@ fn recall_projects_formal_edits_across_markdown_fragments() {
         let output = Command::new(env!("CARGO_BIN_EXE_kfind"))
             .arg("--data-dir")
             .arg(resources.path())
-            .args(["--embedded", "--text", "--json", "--fuzzy-recall"])
+            .args(["--embedded", "--text", "--json", "--fuzzy"])
             .args(precise.then_some("--precise"))
             .arg("v:만들다")
             .arg(file.path())

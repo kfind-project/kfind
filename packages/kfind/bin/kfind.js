@@ -39,7 +39,7 @@ function usage() {
   --broad                   어절 내부까지 형태 검색
   --derived                 관련 파생 표제어의 활용형 포함
   --fuzzy                   비표준 표기와 키 입력 오류 복구
-  --fuzzy-recall            형태 근거를 이용한 확장 복구
+  --fuzzy-recall            정상 고유 명사도 일반 명사의 오타 후보로 포함
   --precise                 원문의 통사 근거로 후보 검증
   --max-gap <정수>
   --text                    Markdown 표현을 걷어낸 문서 본문 검색
