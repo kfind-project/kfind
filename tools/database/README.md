@@ -46,6 +46,7 @@ done
 node tools/database/indexes.mjs
 node tools/database/bench.mjs 1000 100000 1000000 121889
 QUERY=이 MODES=scan,candidate,single,batch node tools/database/bench.mjs 1000
+for n in 1 2 4; do node tools/database/concurrency.mjs "$n"; done
 ```
 
 121889는 전체 문서 표본입니다. 나머지는 줄 표본에서 처음 N개를 사용합니다.
