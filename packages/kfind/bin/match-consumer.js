@@ -1,8 +1,18 @@
-export async function prepareWorker(worker, query, options, signal) {
-  return connection(worker).compile(query, options, signal);
+export async function prepareWorker(
+  worker,
+  query,
+  options,
+  signal,
+  legacyDecoder,
+) {
+  return connection(worker, undefined, legacyDecoder).compile(
+    query,
+    options,
+    signal,
+  );
 }
 
-function connection(worker, pool) {
+function connection(worker, pool, legacyDecoder) {
   let current, closed;
   function close(error = new Error("search worker has been freed")) {
     if (closed) return closed;
@@ -104,15 +114,29 @@ function connection(worker, pool) {
     }
 
     await run({ kind: "compile", query, options, pooled: !!pool }, signal);
-    return {
+    const matcher = {
       postgresPredicate(fields, bound, source) {
         return run({ kind: "predicate", fields, bound, source });
       },
       visitMatchesAsync(text, emit, source, flow) {
         return visit({ text }, emit, source, flow);
       },
+      async visitByteStreamAsync(chunks, emit, source, flow) {
+        const { decodeBytes } = await import("./byte-stream.js");
+        return matcher.visitStreamAsync(
+          decodeBytes(chunks, flow, legacyDecoder),
+          emit,
+          source,
+          flow,
+        );
+      },
       async visitStreamAsync(chunks, emit, source, flow) {
         const { workspaceBytes, signal } = flow;
+        if (
+          flow.replayBytes !== undefined &&
+          (!Number.isSafeInteger(flow.replayBytes) || flow.replayBytes < 0)
+        )
+          throw new RangeError("invalid replayBytes");
         if (
           !Number.isSafeInteger(workspaceBytes) ||
           workspaceBytes <= 0 ||
@@ -136,7 +160,7 @@ function connection(worker, pool) {
         }
         try {
           const report = await visit(
-            { kind: "stream", workspaceBytes },
+            { kind: "stream", workspaceBytes, replayBytes: flow.replayBytes },
             emit,
             source,
             flow,
@@ -191,12 +215,14 @@ function connection(worker, pool) {
           }, close);
       },
     };
+    return matcher;
   }
 }
 
 export function workerPool(
   create,
   { workers, maxPendingRequests, maxPendingBytes },
+  legacyDecoder,
 ) {
   if (
     ![workers, maxPendingRequests, maxPendingBytes].every(
@@ -235,7 +261,7 @@ export function workerPool(
       try {
         if (slot) idle.delete(slot);
         else {
-          slot = connection(create(), pool);
+          slot = connection(create(), pool, legacyDecoder);
           slots.add(slot);
         }
         slot

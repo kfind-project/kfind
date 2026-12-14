@@ -149,7 +149,27 @@ try {
 전체 원문의 UTF-16 위치를 유지합니다. `workspaceBytes`는 미확정 입력과 다음 조각의
 UTF-8 합계에 적용합니다. `inputExhausted`는 입력 끝의 관측 여부이며 결과 소비와 검증
 상태는 `stopped`, `progress`로 확인합니다. 세션 오류나 취소 시 매처가 종료됩니다.
-Markdown의 늦은 참조 때문에 재탐색이 필요하면 RangeError가 발생합니다.
+Node.js에서는 `flow.replayBytes`를 지정하면 Markdown 참조의 재탐색에 임시 파일을 사용합니다.
+미확정 접두부와 이후 조각만 UTF-8로 저장합니다. 전용 파일을 생성하고 원문을 쓰기 전에
+삭제를 요청합니다. 재탐색에 필요한 예산이 없거나 부족한 경우와 브라우저에서 재탐색이
+필요한 경우에는 RangeError가 발생합니다.
+
+`visitByteStreamAsync`는 Node.js Readable과 브라우저의 비동기 순회 가능한
+ReadableStream 등에서 Uint8Array 또는 Buffer를 받습니다.
+
+```js
+await matcher.visitByteStreamAsync(response.body, consume, { scope: "raw" }, {
+  workspaceBytes: 1024 * 1024,
+  encoding: "utf-8",
+});
+```
+
+기본 `auto`는 BOM이 있으면 UTF-8·UTF-16LE·UTF-16BE를 선택하고 나머지는 UTF-8로
+읽습니다. BOM 없는 UTF-16은 바이트 순서를 지정하고 CP949는 `cp949`나 `euc-kr`로
+지정합니다. Node.js는 CLI 디코더를, 브라우저는 TextDecoder의 euc-kr 지원을 사용합니다.
+첫 16바이트에서 바이너리 헤더를 검사합니다. 잘못된 인코딩이나 디코딩된 NUL을 만나면
+요청을 거절합니다. 이미 전달한 결과는 유지됩니다. 범위는 BOM을 제거한 문자열에서
+UTF-16 단위로 셉니다.
 
 ### 동기 세션
 

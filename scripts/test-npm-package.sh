@@ -18,6 +18,7 @@ node "$repo_root/scripts/test-npm-package.cjs" \
 node "$repo_root/scripts/test-input-encoding.mjs"
 node "$repo_root/scripts/test-occurrences.mjs"
 node --unhandled-rejections=strict "$repo_root/scripts/test-async-matches.mjs"
+node --unhandled-rejections=strict "$repo_root/scripts/test-byte-stream.mjs"
 node --unhandled-rejections=strict "$repo_root/scripts/test-npm-resource-cancellation.mjs" \
   "$repo_root/packages/kfind/node.js"
 node "$repo_root/scripts/test-npm-cli.cjs" \

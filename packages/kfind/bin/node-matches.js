@@ -6,4 +6,5 @@ serve(
   createKfind,
   (receive) => parentPort.on("message", receive),
   (message) => parentPort.postMessage(message),
+  async () => (await import("./literal.js")).replayStore(),
 );
