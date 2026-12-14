@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "kfind-async-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+kfind = { path = "../../../crates/kfind" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+tokio-postgres = "0.7"

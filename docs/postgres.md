@@ -89,6 +89,27 @@ DATABASE_URL='host=localhost dbname=postgres user=postgres' cargo run
 ```
 
 형태 검색에는 [리소스를 준비한 엔진](retrieval.md)으로 질의를 컴파일합니다.
+### Tokio와 tokio-postgres
+
+[비동기 예제](../tools/postgres/async/src/main.rs)는 TEMP 권한이 있는 로컬 DB에서
+임시 테이블을 만들고 100,001건의 순서와 검증 상태를 확인합니다.
+
+```sh
+export DATABASE_URL='host=localhost dbname=postgres user=postgres'
+cargo run --locked --release --manifest-path tools/postgres/async/Cargo.toml -- --slow
+```
+
+연결과 읽기 전용 REPEATABLE READ 트랜잭션은 비동기 작업이 소유합니다.
+커서에서 16행씩 받은 뒤 동기 방문자를 blocking 작업에 맡깁니다. 한 요청은
+한 배치씩 처리합니다. 여러 요청에서 같은 세마포어를 공유하면 최대 두 작업이
+검색합니다. 채널에 128건이 쌓이면 소비자가 읽을 때까지 방문자가 기다립니다.
+메모리에는 원문 배치와 각 상세 일치의 크기도 포함됩니다.
+
+Ctrl+C와 선택한 `SEARCH_TIMEOUT_MS`는 수신을 종료하고 롤백합니다.
+이미 시작한 CPU 작업은 다음 전송이나 검색 종료 시 반환합니다.
+`--slow`는 256건마다 3ms를 기다립니다. 예제 전용 의존성은 독립 Cargo
+프로젝트에서 관리합니다.
+
 `kfind::postgres::predicate(&plan, &["body"], bound)`는 SQL만 만듭니다.
 `postgres::Search::new`는 매처와 원문 옵션을 함께 보관합니다. `page`에
 `Result<(키, Vec<Option<원문>>), 오류>`를 내는 이터레이터를 전달합니다.
