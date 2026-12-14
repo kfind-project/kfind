@@ -118,9 +118,16 @@ export function decodeInput(bytes, requested = "auto") {
   return { text: text.join(""), encoding };
 }
 
-export async function streamInput(chunks, requested, consume, skipBinary) {
+export async function streamInput(
+  chunks,
+  requested,
+  consume,
+  skipBinary,
+  sourceKind,
+) {
   let decoded = [];
-  const minimum = skipBinary ? headerBytes : 3;
+  const liveProbe = skipBinary && sourceKind !== "file";
+  const minimum = skipBinary ? (liveProbe ? headerBytes : probeLimit) : 3;
   let header;
   let headerLength = 0;
   let headerRead = false;
@@ -192,7 +199,7 @@ export async function streamInput(chunks, requested, consume, skipBinary) {
       const take = chunk.copy(header, headerLength);
       headerLength += take;
       const bytes = header.subarray(0, headerLength);
-      if (skipBinary ? needsMore(bytes) : headerLength < minimum) continue;
+      if (liveProbe ? needsMore(bytes) : headerLength < minimum) continue;
       if (!decodeHeader(bytes)) return undefined;
       decodeChunk(chunk.subarray(take));
     }

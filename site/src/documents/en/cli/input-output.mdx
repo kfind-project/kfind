@@ -15,6 +15,8 @@ Both CLIs accept `--encoding auto|utf-8|utf-16le|utf-16be|cp949`. `euc-kr` and `
 
 The default `auto` checks UTF-8 and UTF-16 BOMs first. Without a BOM, detection starts at the first non-ASCII character. The first UTF-8 character can also be part of a CP949 byte sequence, so detection checks up to 8 KiB for valid UTF-8 and CP949 Hangul syllables. UTF-8 takes priority when the inspected prefix is valid in both encodings. Specify the encoding for legacy input without Hangul evidence in the inspected prefix and for UTF-16 without a BOM.
 
+For files, both CLIs wait for 512 bytes or EOF. For stdin, they can start searching after a short first line to reduce latency. Depending on chunk boundaries, they may encounter a NUL after the search starts.
+
 Both CLIs inspect up to 512 initial bytes of each file and stdin, regardless of extension. They check for headers such as PNG, PDF, ZIP, executables and fonts, NUL bytes and concentrations of unusual control characters. A UTF-16 BOM or explicit UTF-16 encoding disables the generic control byte check.
 
 Directory searches silently skip binary inputs identified at this stage. For explicit files and stdin, the CLI reports the skipped path on stderr. If all inputs are skipped, the exit status is 1.

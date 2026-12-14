@@ -46,7 +46,7 @@ pub(super) fn search(
     reader: impl Read,
     format: InputView,
     options: InputOptions,
-    (workspace, cancelled, probe_binary): (Workspace, Option<&AtomicBool>, bool),
+    (workspace, cancelled, probe): (Workspace, Option<&AtomicBool>, Option<super::binary::Probe>),
     mut emit: impl FnMut(SearchRecord) -> bool,
 ) -> Result<FileSearchResult, InputSearchError> {
     let mut result = FileSearchResult {
@@ -64,7 +64,9 @@ pub(super) fn search(
     };
     let selected = std::cell::Cell::new(None);
     let mut reader = super::encoding::DecodedReader::new(reader, options.encoding, &selected);
-    if probe_binary && reader.binary_prefix()? {
+    if let Some(probe) = probe
+        && reader.binary_prefix(probe)?
+    {
         result.skipped_binary = true;
         return Ok(result);
     }
