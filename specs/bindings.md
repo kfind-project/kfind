@@ -13,6 +13,12 @@
 페이지와 텍스트 블록 또는 XML 부품과 문단·표·셀 경로로 출처를 식별한다.
 영역별 검색 진행 상태와 문서 추출 상태를 별도로 전달한다.
 
+별도 실행 파일 `kfind-documents [--component FILE] [--fuzzy] [--type pdf|docx|hwpx] QUERY PATH...`는
+문서 파일과 디렉터리를 검색한다. `--literal`은 질의 문자열을 그대로 찾는다.
+반복 가능한 형식 필터는 컨테이너와 내부 구조를 확인한 결과에 적용한다.
+표준 출력의 JSONL은 문서 식별자와 영역 순번, 구조 위치, 영역 내 UTF-8 범위와
+각 문서의 종료 상태를 전달한다. 종료 코드는 일치 0, 일치 없음 1, 오류나 불완전 검색 2다.
+
 ### 비동기 일치 전달
 
 JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.

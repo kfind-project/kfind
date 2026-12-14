@@ -1,12 +1,23 @@
 //! Document regions searchable with a prepared kfind matcher.
 
 use kfind::{InputScope, ProjectedMatch, SearchMatcher, SearchProgress, SourceOptions};
+use kfind_search::{DocumentHeader, document_header};
+use serde::Serialize;
 use std::time::Instant;
 
 mod office;
 mod pdf;
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    Pdf,
+    Docx,
+    Hwpx,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Location {
     Pdf {
         page: usize,
@@ -19,14 +30,14 @@ pub enum Location {
     },
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Cell {
     pub table: usize,
     pub row: usize,
     pub column: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Region {
     pub location: Location,
     pub text: String,
@@ -51,9 +62,11 @@ impl Region {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Document {
     pub id: String,
+    pub format: Format,
     pub regions: Vec<Region>,
     pub pages_without_text: Vec<usize>,
 }
@@ -80,7 +93,8 @@ struct Extraction<'a> {
     limits: &'a Limits,
     remaining: usize,
     objects: usize,
-    document: Document,
+    regions: Vec<Region>,
+    pages_without_text: Vec<usize>,
 }
 
 impl Extraction<'_> {
@@ -106,11 +120,11 @@ impl Extraction<'_> {
         if text.trim().is_empty() {
             return Ok(());
         }
-        if self.document.regions.len() >= self.limits.regions {
+        if self.regions.len() >= self.limits.regions {
             return Err(Error::Limit);
         }
         self.remaining = self.remaining.checked_sub(text.len()).ok_or(Error::Limit)?;
-        self.document.regions.push(Region { text, location });
+        self.regions.push(Region { text, location });
         Ok(())
     }
 }
@@ -119,24 +133,27 @@ pub fn extract(id: String, bytes: &[u8], limits: &Limits) -> Result<Document, Er
     if bytes.len() > limits.input_bytes {
         return Err(Error::Limit);
     }
+    let header = document_header(bytes).ok_or(Error::Unsupported)?;
     let mut out = Extraction {
         limits,
         remaining: limits.decoded_bytes,
         objects: limits.objects,
-        document: Document {
-            id,
-            regions: vec![],
-            pages_without_text: vec![],
-        },
+        regions: vec![],
+        pages_without_text: vec![],
     };
     out.check()?;
-    if bytes.starts_with(b"%PDF-") {
-        pdf::read(bytes, &mut out)?;
-    } else if bytes.starts_with(b"PK\x03\x04") {
-        office::read(bytes, &mut out)?;
-    } else {
-        return Err(Error::Unsupported);
-    }
+    let format = match header {
+        DocumentHeader::Pdf => {
+            pdf::read(bytes, &mut out)?;
+            Format::Pdf
+        }
+        DocumentHeader::Zip => office::read(bytes, &mut out)?,
+    };
     out.check()?;
-    Ok(out.document)
+    Ok(Document {
+        id,
+        format,
+        regions: out.regions,
+        pages_without_text: out.pages_without_text,
+    })
 }

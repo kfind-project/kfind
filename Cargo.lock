@@ -1112,10 +1112,14 @@ dependencies = [
 name = "kfind-documents"
 version = "2.2.0"
 dependencies = [
+ "clap",
  "kfind",
+ "kfind-search",
  "pdfluent-extract",
  "pdfluent-lopdf",
  "quick-xml",
+ "serde",
+ "serde_json",
  "zip",
 ]
 

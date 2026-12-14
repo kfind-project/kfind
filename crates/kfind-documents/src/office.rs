@@ -183,7 +183,7 @@ fn hwpx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, 
     Ok(names)
 }
 
-pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> {
+pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<super::Format, Error> {
     let archive = ZipArchive::new(Cursor::new(bytes)).map_err(|_| Error::Invalid)?;
     out.charge(archive.len())?;
     let mut unique = HashSet::new();
@@ -197,14 +197,14 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
         archive,
         remaining: out.limits.decoded_bytes,
     };
-    let names = if parts
+    let (format, names) = if parts
         .archive
         .index_for_name("[Content_Types].xml")
         .is_some()
     {
-        docx(&mut parts, out)?
+        (super::Format::Docx, docx(&mut parts, out)?)
     } else if parts.archive.index_for_name("mimetype").is_some() {
-        hwpx(&mut parts, out)?
+        (super::Format::Hwpx, hwpx(&mut parts, out)?)
     } else {
         return Err(Error::Unsupported);
     };
@@ -212,5 +212,5 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
         out.check()?;
         paragraphs::read(&name, &parts.get(&name)?, out)?;
     }
-    Ok(())
+    Ok(format)
 }

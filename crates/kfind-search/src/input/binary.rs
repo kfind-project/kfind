@@ -34,7 +34,38 @@ pub(super) fn is_binary(bytes: &[u8], requested: InputEncoding) -> bool {
     controls >= 4 && controls * 8 >= bytes.len()
 }
 
+/// Container signatures are hints. Callers must verify the internal structure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DocumentHeader {
+    Pdf,
+    Zip,
+}
+
+#[must_use]
+pub fn document_header(bytes: &[u8]) -> Option<DocumentHeader> {
+    match bytes {
+        [
+            b'%',
+            b'P',
+            b'D',
+            b'F',
+            b'-',
+            b'1' | b'2',
+            b'.',
+            b'0'..=b'9',
+            ..,
+        ] => Some(DocumentHeader::Pdf),
+        [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] | [b'P', b'K', 7, 8, ..] => {
+            Some(DocumentHeader::Zip)
+        }
+        _ => None,
+    }
+}
+
 fn signature(b: &[u8]) -> bool {
+    if document_header(b).is_some() {
+        return true;
+    }
     match b {
         [0x89, b'P', b'N', b'G', 13, 10, 26, 10, ..]
         | [0xff, 0xd8, 0xff, 0xc0..=0xfe, ..]
@@ -42,13 +73,11 @@ fn signature(b: &[u8]) -> bool {
         | [0, 0, 1 | 2, 0, 1..=255, 0, ..]
         | [b'B', b'M', _, _, _, _, 0, 0, 0, 0, ..]
         | [b'I', b'I', 42 | 43, 0, ..]
-        | [b'M', b'M', 0, 42 | 43, ..]
-        | [b'%', b'P', b'D', b'F', b'-', b'1' | b'2', b'.', b'0'..=b'9', ..] => true,
+        | [b'M', b'M', 0, 42 | 43, ..] => true,
         [b'R', b'I', b'F', b'F', _, _, _, _, kind @ ..] => {
             kind.starts_with(b"WEBP") || kind.starts_with(b"WAVE") || kind.starts_with(b"AVI ")
         }
-        [b'P', b'K', 3, 4, ..] | [b'P', b'K', 5, 6, ..] | [b'P', b'K', 7, 8, ..]
-        | [0x1f, 0x8b, 8, 0..=31, ..]
+        [0x1f, 0x8b, 8, 0..=31, ..]
         | [0xfd, b'7', b'z', b'X', b'Z', 0, ..]
         | [b'B', b'Z', b'h', b'1'..=b'9', 0x31, 0x41, 0x59, 0x26, 0x53, 0x59, ..]
         | [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, ..]

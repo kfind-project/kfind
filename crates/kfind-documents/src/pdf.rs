@@ -36,7 +36,7 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
             .blocks(id, u32::try_from(page).map_err(|_| Error::Limit)?)
             .map_err(|_| Error::Limit)?;
         out.charge(blocks.len())?;
-        let before = out.document.regions.len();
+        let before = out.regions.len();
         blocks.sort_by(|a, b| {
             b.bbox[3]
                 .total_cmp(&a.bbox[3])
@@ -75,8 +75,8 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
             line.push_str(&text);
         }
         out.push(line, Location::Pdf { page, bounds })?;
-        if before == out.document.regions.len() {
-            out.document.pages_without_text.push(page);
+        if before == out.regions.len() {
+            out.pages_without_text.push(page);
         }
     }
     if seen.is_empty() {
