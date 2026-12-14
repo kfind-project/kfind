@@ -102,6 +102,82 @@ fn docx_follows_the_main_part_and_visible_runs() {
 }
 
 #[test]
+fn pdf_preserves_page_boundaries_and_reports_blank_pages() {
+    use pdfluent_lopdf::{Document, Object, Stream, dictionary};
+    let mut pdf = Document::with_version("1.5");
+    let pages = pdf.new_object_id();
+    let font = pdf.add_object(dictionary! {
+        "Type"=>"Font","Subtype"=>"Type1","BaseFont"=>"Helvetica"
+    });
+    let mut kids = vec![];
+    for content in [
+        "BT /F1 12 Tf 20 180 Td (API) Tj ET",
+        "",
+        "BT /F1 12 Tf 20 180 Td (SDK) Tj ET",
+    ] {
+        let stream = pdf.add_object(Stream::new(dictionary! {}, content.as_bytes().to_vec()));
+        kids.push(Object::Reference(pdf.add_object(dictionary! {
+            "Type"=>"Page","Parent"=>pages,"Contents"=>stream,
+            "MediaBox"=>vec![0.into(),0.into(),200.into(),200.into()],
+            "Resources"=>dictionary!{"Font"=>dictionary!{"F1"=>font}}
+        })));
+    }
+    pdf.objects.insert(
+        pages,
+        dictionary! {"Type"=>"Pages","Kids"=>kids,"Count"=>3}.into(),
+    );
+    let root = pdf.add_object(dictionary! {"Type"=>"Catalog","Pages"=>pages});
+    pdf.trailer.set("Root", root);
+    let mut bytes = vec![];
+    pdf.save_to(&mut bytes).unwrap();
+    assert_eq!(
+        extract("report".into(), &bytes, &limits()).unwrap_err(),
+        Error::Limit
+    );
+    let doc = extract(
+        "report".into(),
+        &bytes,
+        &Limits {
+            pages: 3,
+            ..limits()
+        },
+    )
+    .unwrap();
+    assert_eq!(doc.pages_without_text, [2]);
+    assert_eq!(doc.regions.len(), 2);
+    for (r, (number, text)) in doc.regions.iter().zip([(1, "API"), (3, "SDK")]) {
+        assert_eq!(r.text, text);
+        assert!(
+            matches!(r.location,Location::Pdf{page,bounds} if page==number && bounds[2]>bounds[0])
+        );
+    }
+}
+
+#[test]
+fn document_limits_include_manifest_and_archive() {
+    let bytes = hwpx("<sec><p><t>보고서</t></p></sec>");
+    for budget in [
+        Limits {
+            objects: 10,
+            ..limits()
+        },
+        Limits {
+            deadline: Some(std::time::Instant::now()),
+            ..limits()
+        },
+        Limits {
+            input_bytes: bytes.len() - 1,
+            ..limits()
+        },
+    ] {
+        assert_eq!(
+            extract("form".into(), &bytes, &budget).unwrap_err(),
+            Error::Limit
+        );
+    }
+}
+
+#[test]
 fn reject_unsafe_or_incomplete_parts() {
     for bytes in [
         hwpx("<!DOCTYPE sec><sec><p/></sec>"),

@@ -54,29 +54,48 @@ fn attr(e: &BytesStart<'_>, name: &str) -> Result<String, Error> {
 
 fn elements(
     bytes: &[u8],
+    out: &mut Extraction<'_>,
     mut visit: impl FnMut(&BytesStart<'_>) -> Result<(), Error>,
 ) -> Result<(), Error> {
     let mut xml = Reader::from_reader(bytes);
+    let mut depth = 0usize;
+    let mut root = false;
+    xml.config_mut().expand_empty_elements = true;
     loop {
         match xml.read_event().map_err(|_| Error::Invalid)? {
-            Event::Start(e) | Event::Empty(e) => visit(&e)?,
+            Event::Start(e) => {
+                out.charge(1)?;
+                if depth == 0 && root {
+                    return Err(Error::Invalid);
+                }
+                root = true;
+                depth += 1;
+                visit(&e)?;
+            }
+            Event::End(_) => depth = depth.checked_sub(1).ok_or(Error::Invalid)?,
             Event::DocType(_) => return Err(Error::Invalid),
-            Event::Eof => return Ok(()),
+            Event::Eof => {
+                return if root && depth == 0 {
+                    Ok(())
+                } else {
+                    Err(Error::Invalid)
+                };
+            }
             _ => {}
         }
     }
 }
 
-fn docx(parts: &mut Parts<'_>) -> Result<Vec<String>, Error> {
+fn docx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, Error> {
     let mut types = HashMap::new();
-    elements(&parts.get("[Content_Types].xml")?, |e| {
+    elements(&parts.get("[Content_Types].xml")?, out, |e| {
         if e.local_name().as_ref() == "Override" {
             types.insert(attr(e, "PartName")?, attr(e, "ContentType")?);
         }
         Ok(())
     })?;
     let mut names = Vec::new();
-    elements(&parts.get("_rels/.rels")?, |e| {
+    elements(&parts.get("_rels/.rels")?, out, |e| {
         if e.local_name().as_ref() == "Relationship"
             && attr(e, "Type")?.ends_with("/officeDocument")
             && !external(e)?
@@ -99,7 +118,7 @@ fn docx(parts: &mut Parts<'_>) -> Result<Vec<String>, Error> {
     let dir = dir.to_string();
     let mut seen = HashSet::new();
     if parts.archive.index_for_name(&rels).is_some() {
-        elements(&parts.get(&rels)?, |e| {
+        elements(&parts.get(&rels)?, out, |e| {
             if e.local_name().as_ref() == "Relationship"
                 && !external(e)?
                 && matches!(
@@ -135,13 +154,13 @@ fn external(e: &BytesStart<'_>) -> Result<bool, Error> {
     }
 }
 
-fn hwpx(parts: &mut Parts<'_>) -> Result<Vec<String>, Error> {
+fn hwpx(parts: &mut Parts<'_>, out: &mut Extraction<'_>) -> Result<Vec<String>, Error> {
     if parts.get("mimetype")? != b"application/hwp+zip" {
         return Err(Error::Unsupported);
     }
     let mut items = HashMap::new();
     let mut spine = vec![];
-    elements(&parts.get("Contents/content.hpf")?, |e| {
+    elements(&parts.get("Contents/content.hpf")?, out, |e| {
         match e.local_name().as_ref() {
             "item" => {
                 items.insert(attr(e, "id")?, attr(e, "href")?);
@@ -166,9 +185,7 @@ fn hwpx(parts: &mut Parts<'_>) -> Result<Vec<String>, Error> {
 
 pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> {
     let archive = ZipArchive::new(Cursor::new(bytes)).map_err(|_| Error::Invalid)?;
-    if archive.len() > out.limits.objects {
-        return Err(Error::Limit);
-    }
+    out.charge(archive.len())?;
     let mut unique = HashSet::new();
     for name in archive.file_names() {
         let name = name.map_err(|_| Error::Invalid)?;
@@ -185,9 +202,9 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
         .index_for_name("[Content_Types].xml")
         .is_some()
     {
-        docx(&mut parts)?
+        docx(&mut parts, out)?
     } else if parts.archive.index_for_name("mimetype").is_some() {
-        hwpx(&mut parts)?
+        hwpx(&mut parts, out)?
     } else {
         return Err(Error::Unsupported);
     };

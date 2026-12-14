@@ -16,6 +16,8 @@ fn flush(
     if p.text.is_empty() {
         return Ok(());
     }
+    let overhead = name.len().saturating_add(std::mem::size_of_val(cells));
+    out.remaining = out.remaining.checked_sub(overhead).ok_or(Error::Limit)?;
     out.push(
         std::mem::take(&mut p.text),
         Location::Xml {
@@ -36,24 +38,35 @@ pub(super) fn read(name: &str, data: &[u8], out: &mut Extraction<'_>) -> Result<
     let mut depth: usize = 0;
     let mut skip = None;
     let mut text = false;
-    let mut objects = 0;
+    let mut root = false;
     loop {
         let event = reader.read_event().map_err(|_| Error::Invalid)?;
         match event {
             Event::DocType(_) => return Err(Error::Invalid),
             Event::Start(e) => {
-                objects += 1;
-                if objects > out.limits.objects {
-                    return Err(Error::Limit);
+                out.charge(1)?;
+                if depth == 0 && root {
+                    return Err(Error::Invalid);
                 }
-                out.check()?;
+                root = true;
                 depth += 1;
                 if skip.is_some() {
                     continue;
                 }
                 match e.local_name().as_ref() {
                     "del" | "moveFrom" | "drawing" | "object" | "pict" => skip = Some(depth),
-                    "vanish" | "webHidden" => skip = depth.checked_sub(2),
+                    "vanish" | "webHidden" => {
+                        let mut hidden = true;
+                        for attribute in e.attributes() {
+                            let attribute = attribute.map_err(|_| Error::Invalid)?;
+                            if attribute.key.local_name().as_ref() == "val" {
+                                hidden = !matches!(attribute.value.as_ref(), "0" | "false" | "off");
+                            }
+                        }
+                        if hidden && stack.last().is_some() && depth >= 3 {
+                            skip = Some(depth - 2);
+                        }
+                    }
                     "p" => {
                         if let Some(parent) = stack.last_mut() {
                             flush(parent, name, &cells, out)?;

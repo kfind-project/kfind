@@ -17,9 +17,7 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
     if pdf.is_encrypted() || pdf.was_encrypted() {
         return Err(Error::Encrypted);
     }
-    if pdf.objects.len() > limits.objects {
-        return Err(Error::Limit);
-    }
+    out.charge(pdf.objects.len())?;
     let mut budget = ExtractionLimits::default();
     budget.stream_bytes = Some(limits.decoded_bytes);
     budget.resource_bytes = Some(limits.decoded_bytes);
@@ -37,6 +35,7 @@ pub(super) fn read(bytes: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> 
         let mut blocks = extractor
             .blocks(id, u32::try_from(page).map_err(|_| Error::Limit)?)
             .map_err(|_| Error::Limit)?;
+        out.charge(blocks.len())?;
         let before = out.document.regions.len();
         blocks.sort_by(|a, b| {
             b.bbox[3]

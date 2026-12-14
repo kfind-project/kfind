@@ -79,10 +79,17 @@ pub enum Error {
 struct Extraction<'a> {
     limits: &'a Limits,
     remaining: usize,
+    objects: usize,
     document: Document,
 }
 
 impl Extraction<'_> {
+    fn charge(&mut self, count: usize) -> Result<(), Error> {
+        self.check()?;
+        self.objects = self.objects.checked_sub(count).ok_or(Error::Limit)?;
+        Ok(())
+    }
+
     fn check(&self) -> Result<(), Error> {
         if self
             .limits
@@ -115,6 +122,7 @@ pub fn extract(id: String, bytes: &[u8], limits: &Limits) -> Result<Document, Er
     let mut out = Extraction {
         limits,
         remaining: limits.decoded_bytes,
+        objects: limits.objects,
         document: Document {
             id,
             regions: vec![],
