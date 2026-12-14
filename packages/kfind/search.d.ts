@@ -95,11 +95,24 @@ export declare function createAsyncKfind(limits: {
   free(): Promise<void>;
 }>;
 
+export interface StreamSearchMatcher extends BatchSearchMatcher {
+  visitStreamAsync(
+    chunks: AsyncIterable<string>,
+    emit: (match: Match) => boolean | void | Promise<boolean | void>,
+    source: SourceOptions | undefined,
+    flow: MatchFlow & { workspaceBytes: number },
+  ): Promise<
+    Awaited<ReturnType<AsyncSearchMatcher["visitMatchesAsync"]>> & {
+      inputExhausted: boolean;
+    }
+  >;
+}
+
 export declare function compileAsync(
   query: string,
   options?: SearchQueryOptions,
   signal?: AbortSignal,
-): Promise<BatchSearchMatcher>;
+): Promise<StreamSearchMatcher>;
 
 export declare function postgresSearchAsync<M extends AsyncSearchMatcher>(
   matcher: M,

@@ -1,6 +1,6 @@
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send) {
-  let matcher, shared;
+  let matcher, shared, session, stream;
   listen(async (request) => {
     try {
       if (request.kind === "compile") {
@@ -12,6 +12,23 @@ export function serve(create, listen, send) {
           if (!shared) engine.free();
         }
         send({ value: true });
+      } else if (request.kind === "stream") {
+        session = matcher.session(request.workspaceBytes, request.source);
+        stream = request;
+        send({ pull: true });
+      } else if (request.kind === "chunk") {
+        const { progress, stopped } = visit(
+          session,
+          { ...stream, ...request },
+          send,
+        );
+        if (request.eof || stopped || progress.enumeration !== "complete") {
+          session.free();
+          session = stream = undefined;
+          send({ value: progress });
+        } else if (session.takeReplayPrefix() !== undefined) {
+          throw new RangeError("Markdown reference replay required");
+        } else send({ pull: true });
       } else if (request.kind === "release") {
         matcher.free();
         matcher = undefined;
@@ -25,7 +42,8 @@ export function serve(create, listen, send) {
           ),
         });
       } else {
-        visit(matcher, request, send);
+        const { progress } = visit(matcher, request, send);
+        send({ value: progress });
       }
     } catch (error) {
       send({ error: String(error), range: error instanceof RangeError });
@@ -35,7 +53,7 @@ export function serve(create, listen, send) {
 
 function visit(
   matcher,
-  { text, texts, source, credit, batchSize, batchBytes },
+  { text, texts, source, credit, batchSize, batchBytes, eof },
   send,
 ) {
   const encoder = new TextEncoder();
@@ -61,7 +79,9 @@ function visit(
     return batch.length < batchSize || flush();
   }
   let progress;
-  if (texts) {
+  if (eof !== undefined) {
+    progress = matcher.push(text, eof, append);
+  } else if (texts) {
     progress = [];
     for (let i = 0; i < texts.length && !stopped; i++) {
       progress.push(
@@ -72,5 +92,5 @@ function visit(
     progress = matcher.visitMatches(text, append, source);
   }
   if (!stopped) flush();
-  send({ value: progress });
+  return { progress, stopped };
 }

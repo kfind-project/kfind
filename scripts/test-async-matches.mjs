@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   compileAsync,
@@ -6,6 +7,87 @@ import {
   createKfind,
   postgresSearchAsync,
 } from "../packages/kfind/node.js";
+
+const streamText =
+  "😀 길을 걸었다.\r\n길을 걸어 갔다.\n".normalize("NFD") +
+  "// 길을 걸엇다.\n\n**걸었다**.";
+for (const [query, options] of [
+  ["v:걷다", { fuzzy: true }],
+  ["n:길 v:걷다", { precise: true }],
+]) {
+  const streamMatcher = await compileAsync(query, options);
+  try {
+    for (const scope of ["raw", "auto", "text", "comments"]) {
+      const source = { scope, details: true };
+      const expected = [],
+        actual = [];
+      const whole = await streamMatcher.visitMatchesAsync(
+        streamText,
+        (h) => {
+          expected.push(h);
+        },
+        source,
+      );
+      const report = await streamMatcher.visitStreamAsync(
+        Readable.from([...streamText]),
+        async (h) => {
+          await delay(1);
+          actual.push(h);
+        },
+        source,
+        { workspaceBytes: 4096, batchSize: 1 },
+      );
+      assert.equal(report.inputExhausted, true);
+      assert.deepEqual(report.progress, whole.progress);
+      assert.deepEqual(actual, expected);
+    }
+  } finally {
+    streamMatcher.free();
+  }
+}
+
+const streaming = await compileAsync("평가", { mode: "literal" });
+try {
+  let reads = 0,
+    returned = false;
+  async function* source() {
+    try {
+      for (let i = 0; i < 10; i++) {
+        reads++;
+        yield "평가\n".repeat(100);
+      }
+    } finally {
+      returned = true;
+    }
+  }
+  const stopped = await streaming.visitStreamAsync(
+    source(),
+    async () => {
+      assert.equal(reads, 1);
+      await assert.rejects(
+        streaming.visitMatchesAsync("평가", assert.fail),
+        /busy/,
+      );
+      return false;
+    },
+    { scope: "raw" },
+    { workspaceBytes: 4096, batchSize: 1 },
+  );
+  assert.equal(stopped.stopped, true);
+  assert.equal(stopped.inputExhausted, false);
+  assert.equal(returned, true);
+  await assert.rejects(
+    streaming.visitStreamAsync(
+      Readable.from(["평가"]),
+      assert.fail,
+      {},
+      { workspaceBytes: 5 },
+    ),
+    /workspaceBytes/,
+  );
+} finally {
+  streaming.free();
+}
 
 const enginePool = await createAsyncKfind({
   workers: 1,

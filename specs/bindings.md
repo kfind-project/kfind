@@ -6,6 +6,15 @@
 
 이 절은 뒤의 일반 설명보다 우선한다.
 
+### 비동기 원문 스트림
+
+`visitStreamAsync(chunks, emit, source, flow)`는 유니코드 문자 경계에서 나눈
+문자열의 AsyncIterable을 한 SearchSession에서 검색한다. `flow.workspaceBytes`는
+미확정 구간과 새 조각의 UTF-8 바이트 예산이다. 출력 배치 소비와 현재 조각의
+검색을 마친 뒤 다음 조각을 요청한다. 원문 좌표는 문서 전체의 UTF-16 단위다.
+반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Markdown 참조가
+재탐색을 요구하는 경우 RangeError를 전달한다. 재탐색은 동기 세션에서 처리한다.
+
 ### 비동기 일치 전달
 
 JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.
