@@ -1,11 +1,14 @@
 export async function prepareWorker(worker, query, options, signal) {
-  let current,
-    closed = false;
-  function close(error) {
-    if (closed) return;
-    closed = true;
+  return connection(worker).compile(query, options, signal);
+}
+
+function connection(worker, pool) {
+  let current, closed;
+  function close(error = new Error("search worker has been freed")) {
+    if (closed) return closed;
     current?.reject(error);
-    worker.terminate();
+    closed = Promise.resolve(worker.terminate()).then(() => pool?.remove(slot));
+    return closed;
   }
   function receive(message) {
     const pending = current;
@@ -32,7 +35,7 @@ export async function prepareWorker(worker, query, options, signal) {
     worker.onmessageerror = () => close(new Error("invalid worker message"));
   }
 
-  async function run(request, signal, drain) {
+  async function send(request, signal, drain) {
     if (closed) throw new Error("search worker has been freed");
     if (current) throw new Error("search worker is busy");
     const abort = () => close(signal.reason);
@@ -52,79 +55,206 @@ export async function prepareWorker(worker, query, options, signal) {
     }
   }
 
-  async function visit(input, emit, source, flow = {}) {
-    const { batchSize = 256, batchBytes = 262144, signal } = flow;
-    if (![batchSize, batchBytes].every((n) => Number.isSafeInteger(n) && n > 0))
-      throw new RangeError("invalid batch limit");
-    if (typeof emit !== "function") throw new TypeError("invalid visitor");
-    const credit = new Int32Array(new SharedArrayBuffer(4));
-    const stats = {
-      consumed: 0,
-      stopped: false,
-      maxBatchSize: 0,
-      maxBatchBytes: 0,
-    };
-    const progress = await run(
-      { kind: "visit", ...input, source, credit, batchSize, batchBytes },
-      signal,
-      async ({ batch, bytes }) => {
-        stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
-        stats.maxBatchBytes = Math.max(stats.maxBatchBytes, bytes);
-        for (const hit of batch) {
-          const next = await emit(hit);
-          if (closed) return;
-          stats.consumed++;
-          if (next === false) {
-            stats.stopped = true;
-            break;
-          }
-        }
-        Atomics.store(credit, 0, stats.stopped ? 2 : 1);
-        Atomics.notify(credit, 0);
-      },
-    );
-    return { progress, ...stats };
-  }
+  const slot = { close, compile };
+  return slot;
 
-  await run({ kind: "compile", query, options }, signal);
-  return {
-    postgresPredicate(fields, bound, source) {
-      return run({ kind: "predicate", fields, bound, source });
-    },
-    visitMatchesAsync(text, emit, source, flow) {
-      return visit({ text }, emit, source, flow);
-    },
-    async visitBatchAsync(texts, emit, source, flow) {
-      const { inputCount, inputBytes, signal } = flow;
-      signal?.throwIfAborted();
-      if (typeof emit !== "function" || !Array.isArray(texts))
-        throw new TypeError("invalid input batch");
+  async function compile(query, options, signal) {
+    let released = false;
+    async function run(...args) {
+      if (released) throw new Error("search matcher has been freed");
+      return send(...args);
+    }
+    async function visit(input, emit, source, flow = {}) {
+      const { batchSize = 256, batchBytes = 262144, signal } = flow;
       if (
-        ![inputCount, inputBytes].every(
-          (n) => Number.isSafeInteger(n) && n > 0,
-        ) ||
-        texts.length > inputCount
+        ![batchSize, batchBytes].every((n) => Number.isSafeInteger(n) && n > 0)
       )
-        throw new RangeError("invalid input batch limit");
-      const snapshot = [];
-      let remaining = inputBytes;
-      for (const text of texts) {
-        if (typeof text !== "string") throw new TypeError("invalid input text");
-        if (snapshot.length === inputCount || text.length > remaining)
-          throw new RangeError("input exceeds batch limit");
-        remaining -= utf8Length(text);
-        if (remaining < 0) throw new RangeError("input exceeds batch limit");
-        snapshot.push(text);
-      }
-      return visit(
-        { texts: snapshot },
-        ([index, hit]) => emit(index, hit),
-        source,
-        flow,
+        throw new RangeError("invalid batch limit");
+      if (typeof emit !== "function") throw new TypeError("invalid visitor");
+      const credit = new Int32Array(new SharedArrayBuffer(4));
+      const stats = {
+        consumed: 0,
+        stopped: false,
+        maxBatchSize: 0,
+        maxBatchBytes: 0,
+      };
+      const progress = await run(
+        { kind: "visit", ...input, source, credit, batchSize, batchBytes },
+        signal,
+        async ({ batch, bytes }) => {
+          stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
+          stats.maxBatchBytes = Math.max(stats.maxBatchBytes, bytes);
+          for (const hit of batch) {
+            const next = await emit(hit);
+            if (closed) return;
+            stats.consumed++;
+            if (next === false) {
+              stats.stopped = true;
+              break;
+            }
+          }
+          Atomics.store(credit, 0, stats.stopped ? 2 : 1);
+          Atomics.notify(credit, 0);
+        },
       );
+      return { progress, ...stats };
+    }
+
+    await run({ kind: "compile", query, options, pooled: !!pool }, signal);
+    return {
+      postgresPredicate(fields, bound, source) {
+        return run({ kind: "predicate", fields, bound, source });
+      },
+      visitMatchesAsync(text, emit, source, flow) {
+        return visit({ text }, emit, source, flow);
+      },
+      async visitBatchAsync(texts, emit, source, flow) {
+        const { inputCount, inputBytes, signal } = flow;
+        signal?.throwIfAborted();
+        if (typeof emit !== "function" || !Array.isArray(texts))
+          throw new TypeError("invalid input batch");
+        if (
+          ![inputCount, inputBytes].every(
+            (n) => Number.isSafeInteger(n) && n > 0,
+          ) ||
+          texts.length > inputCount
+        )
+          throw new RangeError("invalid input batch limit");
+        const snapshot = [];
+        let remaining = inputBytes;
+        for (const text of texts) {
+          if (typeof text !== "string")
+            throw new TypeError("invalid input text");
+          if (snapshot.length === inputCount || text.length > remaining)
+            throw new RangeError("input exceeds batch limit");
+          remaining -= utf8Length(text);
+          if (remaining < 0) throw new RangeError("input exceeds batch limit");
+          snapshot.push(text);
+        }
+        return visit(
+          { texts: snapshot },
+          ([index, hit]) => emit(index, hit),
+          source,
+          flow,
+        );
+      },
+      free() {
+        if (released || closed) return;
+        released = true;
+        if (!pool || current) close();
+        else
+          send({ kind: "release" }).then(() => {
+            if (!closed) pool.release(slot);
+          }, close);
+      },
+    };
+  }
+}
+
+export function workerPool(
+  create,
+  { workers, maxPendingRequests, maxPendingBytes },
+) {
+  if (
+    ![workers, maxPendingRequests, maxPendingBytes].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) ||
+    !workers
+  )
+    throw new RangeError("invalid worker pool limits");
+  const slots = new Set(),
+    idle = new Set(),
+    queue = new Set();
+  let bytes = 0,
+    closing;
+  const freed = new Error("search engine has been freed");
+  function dequeue(job) {
+    queue.delete(job);
+    bytes -= job.size;
+    job.signal?.removeEventListener("abort", job.abort);
+  }
+  const pool = {
+    remove(slot) {
+      slots.delete(slot);
+      idle.delete(slot);
+      schedule();
+    },
+    release(slot) {
+      idle.add(slot);
+      schedule();
+    },
+  };
+  function schedule() {
+    while (!closing && queue.size && (idle.size || slots.size < workers)) {
+      const job = queue.values().next().value;
+      dequeue(job);
+      let slot = idle.values().next().value;
+      try {
+        if (slot) idle.delete(slot);
+        else {
+          slot = connection(create(), pool);
+          slots.add(slot);
+        }
+        slot
+          .compile(job.query, job.options, job.signal)
+          .then(job.resolve, job.reject);
+      } catch (e) {
+        job.reject(e);
+      }
+    }
+  }
+  return {
+    async compile(query, options = {}, signal) {
+      const { mode, derived, maxGap, fuzzy, fuzzyRecall, precise } = options;
+      if (
+        typeof query !== "string" ||
+        (mode !== undefined &&
+          !["smart", "exact", "broad", "literal"].includes(mode)) ||
+        (maxGap !== undefined && typeof maxGap !== "number") ||
+        ![derived, fuzzy, fuzzyRecall, precise].every(
+          (v) => v === undefined || typeof v === "boolean",
+        )
+      )
+        throw new TypeError("invalid search query options");
+      if (closing) throw freed;
+      signal?.throwIfAborted();
+      const size = utf8Length(query);
+      if (
+        !idle.size &&
+        slots.size === workers &&
+        (queue.size >= maxPendingRequests || size > maxPendingBytes - bytes)
+      )
+        throw new RangeError("worker queue limit exceeded");
+      return new Promise((resolve, reject) => {
+        const job = {
+          query,
+          options: { mode, derived, maxGap, fuzzy, fuzzyRecall, precise },
+          size,
+          signal,
+          resolve,
+          reject,
+          abort() {
+            dequeue(job);
+            reject(signal.reason);
+          },
+        };
+        signal?.addEventListener("abort", job.abort, { once: true });
+        queue.add(job);
+        bytes += size;
+        schedule();
+      });
     },
     free() {
-      close(new Error("search worker has been freed"));
+      if (!closing) {
+        for (const job of queue) {
+          dequeue(job);
+          job.reject(freed);
+        }
+        closing = Promise.all(Array.from(slots, (s) => s.close())).then(
+          () => {},
+        );
+      }
+      return closing;
     },
   };
 }
