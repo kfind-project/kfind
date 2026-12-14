@@ -75,7 +75,7 @@ impl SearchFeatures {
         })
     }
 
-    /// Select extended recovery only for a validated Fuzzy query.
+    /// Allow proper names to compete with corrected common nouns.
     #[must_use]
     pub const fn with_fuzzy_recall(mut self) -> Self {
         self.fuzzy_recall = self.fuzzy;

@@ -136,7 +136,7 @@ impl PreparedSearchQuery {
 }
 
 impl Engine {
-    /// Prepare extended Fuzzy recovery, preserving the requested boundary and precision.
+    /// Enable Fuzzy and include common-noun corrections of possible proper names.
     pub fn prepare_fuzzy_recall(
         &self,
         query: &str,

@@ -88,7 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Precise checks [sentence boundaries](/reference/cli#optional-search) even within the allowed gap. Ambiguous relative clauses and omitted arguments remain eligible.
 
-Use `engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?` to select Fuzzy Recall with the same options. Enable `robust` and load the component resource.
+Set `fuzzy: true` in `SearchQueryOptions` for typos and separated particles. Use `engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?` to include possible proper names as common-noun typos. Enable `robust` and load the component resource.
 
 ## Expert API [#expert]
 

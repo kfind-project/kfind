@@ -17,7 +17,7 @@
   결합하며 결과와 완료 상태를 현재 원문 검색 범위에 투영한다.
   `--precise`는 허용 간격 안에서도 종결형과 종결 부호 뒤 공백으로 확인한 독립 문장 경계를 넘는 연결을 제외한다.
   관형절 안의 논항과 바깥 주제를 구별할 근거가 부족하면 일치를 유지한다.
-  `--fuzzy-recall`은 Fuzzy의 복구 범위를 넓힌다. 두 복구 옵션을 함께 주면
+  `--fuzzy-recall`은 Fuzzy에 고유 명사와 경쟁하는 일반 명사 대안을 추가한다. 두 옵션을 함께 주면
   Fuzzy Recall을 적용한다. 경계 및 정밀 검증 조합은 Fuzzy와 같다.
   `--fuzzy`는 Smart와 `--exact`에서, `--precise`는 Smart·`--exact`·`--broad`에서
   적용한다. `--broad --fuzzy`는 질의 컴파일에서 오류를 반환한다. 지원하는 조합에서
@@ -267,8 +267,8 @@ kfind --broad --json v:걷다 src docs
 ```
 
 문맥의 통사 근거가 필요하면 `--precise`를 추가한다. 표기 오류가 의심되면 Smart 또는
-`--exact`에 `--fuzzy`를 추가한다. 분리된 조사까지 확인하려면 `--fuzzy-recall`로
-검색한다. 정상 고유 명사도 일치할 수 있으므로 `spans[].recoveries[].supporting_rules`와
+`--exact`에 `--fuzzy`를 추가한다. 분리된 조사도 확인한다. 고유 명사를 일반 명사의
+오타로 검토할 때만 `--fuzzy-recall`을 사용한다. `spans[].recoveries[].supporting_rules`와
 원문을 대조한다. 경계나 복구 옵션별로 결과를 구분하고 수정 전에 문맥을 확인한다.
 
 ## 13. 인코딩과 바이너리 정책
@@ -389,7 +389,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--broad`                       | flag                                       |               false | 어절 내부까지 형태 검색               |
 | `--derived`                     | flag                                       |               false | 파생 표제어의 형태 포함               |
 | `--fuzzy`                       | flag                                       |               false | 비표준 표기 복구                      |
-| `--fuzzy-recall`                | flag                                       |               false | 선택적 고재현율 복구                  |
+| `--fuzzy-recall`                | flag                                       |               false | 고유 명사 대안 포함                   |
 | `--precise`                     | flag                                       |               false | 통사와 설치된 문형으로 후보 검증      |
 | `--literal`                     | flag                                       |               false | 원문 부분 문자열 검색                 |
 | `--embedded`                    | flag                                       |               false | full POS lexicon을 로드하지 않음      |

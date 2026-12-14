@@ -24,7 +24,7 @@ import { compileAsync } from "@kfind/kfind";
 import { once } from "node:events";
 
 const controller = new AbortController();
-const matcher = await compileAsync("영화", { fuzzyRecall: true }, controller.signal);
+const matcher = await compileAsync("영화", { fuzzy: true }, controller.signal);
 try {
   const result = await matcher.visitMatchesAsync(
     "영화 를 봤다",
@@ -99,11 +99,11 @@ const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 
 `compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`, `maxGap`,
 `fuzzy`, `fuzzyRecall`, `precise`를 받습니다. `search`에서는 입력 범위와 결과 제한도 지정할 수 있습니다.
-`fuzzyRecall: true`는 Fuzzy에 ㄹ 받침 격식체와 ㅂ 불규칙 과거형 오류, 지정사 어미 반복과 조사·접속 부사 근거가 있는
-대안을 추가합니다. 같은 조사가 붙고 두벌식 인접 키나 예사소리·거센소리 초성이 바뀌면
-고유 명사도 검색될 수 있습니다. 지원 모드와 정밀 검증 조합은 Fuzzy와 같습니다.
-분리된 조사가 확인되면 `영화 를 봤다`에서 `영화`와 `영화 를`을 함께 반환합니다.
-두 결과의 core는 같고 복구 결과의 token은 공백과 조사까지 포함합니다.
+`fuzzy: true`는 활용 오류, 반복 음절과 분리된 조사도 복구합니다.
+`영화 를 봤다`에서 `영화`와 `영화 를`은 core가 같고 token이 달라 두 일치로 전달됩니다.
+`limit: 1`은 첫 번째 표준 일치에서 멈춥니다. 구 검색은 같은 시작점에서 가장 긴 범위를 선택합니다.
+`fuzzyRecall: true`는 같은 조사 연쇄가 붙은 고유 명사도 일반 명사의 오타 후보로 포함합니다.
+예를 들어 `n:신발`에 `신팔을 만났다`도 일치할 수 있습니다.
 반복 검색을 끝내면 `matcher.free()`를 호출합니다.
 
 표기 복구 `fuzzy: true`는 Smart·Exact, 정밀 검증 `precise: true`는 Smart·Exact·Broad에

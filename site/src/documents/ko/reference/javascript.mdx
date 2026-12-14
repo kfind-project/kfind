@@ -20,7 +20,7 @@ try {
 
 `await engine.compile(query, options)`은 같은 질의를 반복 실행할 동기 매처를 만듭니다. 질의 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `fuzzyRecall`, `precise`입니다. 기본 `smart`는 NFC·NFD를 함께 찾고 `literal`은 입력 문자열을 원문에서 그대로 찾습니다.
 
-`fuzzyRecall: true`는 [Fuzzy Recall](/reference/cli#optional-search)을 선택합니다. `precise: true`와 함께 사용할 수 있습니다.
+일반적인 오타와 분리된 조사는 `fuzzy: true`로 복구합니다. 고유 명사와 같은 표기의 오타까지 검토할 때는 [`fuzzyRecall: true`](/reference/cli#optional-search)를 사용합니다. 두 설정 모두 `precise: true`와 함께 사용할 수 있습니다.
 
 `SearchMatcher.search(text)`는 준비한 정책으로 일치를 수집합니다. `matcher.searchFirst(text)`는 첫 일치까지 검색합니다. `matcher.visitMatches(text, emit)`는 일치를 순서대로 전달하며 콜백이 `false`를 반환하면 종료합니다. 반복 검색을 마치면 `matcher.free()`를 호출합니다.
 

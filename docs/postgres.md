@@ -11,6 +11,11 @@ Rust와 JavaScript에서 검색어를 한 번 컴파일하고 SQL로 후보를 �
 
 ## 개별 일치 처리
 
+일반적인 오타와 분리된 조사는 Rust의 `fuzzy: true` 또는 JavaScript의 `{ fuzzy: true }`로 검색합니다.
+`영화 를 봤다`에서 `n:영화`는 `영화`와 `영화 를` 두 범위를 반환합니다.
+일치 수는 두 건이고 문서 수는 한 건입니다. 문서 수를 집계할 때는 문서 ID로 중복을 제거합니다.
+고유 명사와 같은 표기의 오타까지 검토할 때는 `prepare_fuzzy_recall` 또는 `fuzzyRecall: true`를 선택합니다.
+
 `page`는 한 문서의 일치 전체를 모읍니다. 결과가 많은 문서에서는
 Rust의 `Search::visit_matches`나 JavaScript의 `visitMatches`로 일치를 한 건씩 받습니다.
 원문 필드와 엔진의 검증 작업 공간은 검색 중에 유지됩니다.

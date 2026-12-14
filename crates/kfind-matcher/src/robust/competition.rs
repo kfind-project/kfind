@@ -49,15 +49,49 @@ pub(super) fn competing_stem_end(
     }
 }
 
-pub(super) fn following_nominal(resolver: &ConstraintResolver, tail: &str) -> bool {
-    let Some(rest) = tail.strip_prefix(' ') else {
+pub(super) fn comitative_correction(
+    matcher: &crate::MorphMatcher,
+    resolver: &ConstraintResolver,
+    token: &str,
+    boundary: usize,
+    replacement: &str,
+    rest: &str,
+) -> bool {
+    comitative_compound(matcher, resolver, token, boundary, rest)
+        && matcher
+            .particle_verifier()
+            .verify_exact(&token[..boundary], replacement)
+            .is_some_and(|path| {
+                path.rule_path
+                    .iter()
+                    .any(|id| id.as_str() == "particle.comitative")
+            })
+}
+
+pub(super) fn comitative_compound(
+    matcher: &crate::MorphMatcher,
+    resolver: &ConstraintResolver,
+    token: &str,
+    boundary: usize,
+    rest: &str,
+) -> bool {
+    let Some(rest) = rest.strip_prefix(' ') else {
         return false;
     };
-    let Some(word) = next_token(rest) else {
+    let (host, tail) = token.split_at(boundary);
+    let Some(last) = host.chars().next_back() else {
         return false;
     };
-    resolver.has_attested_nominal_with_verified_particles(word.normalized())
-        || resolver.has_explicit_copula_after_nominal(word.normalized())
+    matcher.plan().particle_allomorphs.iter().any(|form| {
+        form.surface.as_ref() == tail
+            && form.rule_id.as_str() == "particle.comitative"
+            && !form.condition.accepts(last)
+    }) && resolver.has_exact_common_noun_surface(host)
+        && resolver.has_exact_common_noun_surface(tail)
+        && next_token(rest).is_some_and(|word| {
+            resolver.has_attested_nominal_with_verified_particles(word.normalized())
+                || resolver.has_explicit_copula_after_nominal(word.normalized())
+        })
 }
 
 fn next_token(rest: &str) -> Option<crate::window::AnalysisWindowRef<'_>> {

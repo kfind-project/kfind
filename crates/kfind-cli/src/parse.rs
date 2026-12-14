@@ -50,8 +50,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "fuzzy_recall",
-        "Recover separated particles too. Valid names can match.",
-        "분리된 조사 등으로 복구 범위를 넓힙니다. 정상 고유 명사도 일치할 수 있습니다.",
+        "Include possible proper names as common-noun typos.",
+        "정상 고유 명사도 일반 명사의 오타 후보로 포함합니다.",
     ),
     (
         "precise",
@@ -558,7 +558,7 @@ mod tests {
         assert!(english.contains("Arguments:"));
         assert!(english.contains("Options:"));
         assert!(english.contains("Print version."));
-        assert!(english.contains("Valid names"));
+        assert!(english.contains("proper names"));
 
         let korean = help(Language::Korean);
         assert!(korean.contains("한국어 표제어와 활용형"));

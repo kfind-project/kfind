@@ -87,7 +87,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Precise는 구의 허용 간격 안에서도 [독립 문장 경계](/reference/cli#optional-search)를 검사합니다. 관계를 확정하기 어려운 관형절이나 생략 구문은 일치를 유지합니다.
 
-`engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?`은 같은 옵션에서 복구를 Fuzzy Recall로 설정합니다. `robust` 기능과 성분 자료가 필요합니다.
+`SearchQueryOptions`의 `fuzzy: true`로 오타와 분리된 조사를 복구합니다. 고유 명사와 경쟁하는 대안은 `engine.prepare_fuzzy_recall(query, options)?.compile(&engine)?`으로 추가합니다. `robust` 기능과 성분 자료가 필요합니다.
 
 ## expert API [#expert]
 
