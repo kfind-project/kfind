@@ -13,24 +13,6 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
-## 추출 문서 검색
-
-`kfind-documents --extract report.docx`의 출력이나 Rust의 `Document`를 JSON으로
-직렬화한 값을 읽어서 사용합니다. 각 영역을 따로 검색하며 일치 좌표는 해당 영역의
-UTF-16 코드 단위입니다. 콜백이 `false`를 반환하면 다음 영역으로 넘어가기 전에 멈춥니다.
-
-```js
-const matcher = await engine.compile("평가");
-try {
-  const status = engine.visitDocument(document, matcher, ({ id, region, location, match }) => {
-    console.log(id, region, location, match.start, match.end);
-  });
-  console.log(status.complete, status.progress);
-} finally {
-  matcher.free();
-}
-```
-
 ## 비동기 결과 처리
 
 여러 질의를 처리할 때는 `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로 엔진을 만들고
@@ -78,6 +60,24 @@ Worker를 종료합니다. 실행 중인 쓰기 작업에도 같은 신호를 �
 배열 길이나 UTF-8 바이트 합이 한도를 넘으면 전송 전에 RangeError가 발생합니다.
 입력별 좌표는 0에서 시작합니다. `progress` 배열은 검색을 시작한 입력 순서입니다.
 소비자가 중단하면 이미 검색한 입력의 일치도 일부만 전달될 수 있습니다.
+
+## 추출 문서 검색
+
+`kfind-documents --extract report.docx`의 출력이나 Rust의 `Document`를 JSON으로
+직렬화한 값을 읽어서 사용합니다. 각 영역을 따로 검색하며 일치 좌표는 해당 영역의
+UTF-16 코드 단위입니다. 콜백이 `false`를 반환하면 다음 영역으로 넘어가기 전에 멈춥니다.
+
+```js
+const matcher = await engine.compile("평가");
+try {
+  const status = engine.visitDocument(document, matcher, ({ id, region, location, match }) => {
+    console.log(id, region, location, match.start, match.end);
+  });
+  console.log(status.complete, status.progress);
+} finally {
+  matcher.free();
+}
+```
 
 ## PostgreSQL
 

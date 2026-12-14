@@ -55,3 +55,13 @@ node -e 'const {execFileSync:e}=require("node:child_process");const input=e("gh"
 | HWPX | 108 | 433/429/469 | 162/159/170 | 표 1과 3의 34..40, 7..13 |
 
 세 파일은 경로 확인용이다. 전체 문서군의 추출 정확도나 읽기 순서를 추정하기에는 부족하다.
+
+## JavaScript 영역 검색
+
+4fd20b997의 문서 실행 파일은 9,087,312바이트다. 위 DOCX를 한 번 추출한 뒤
+동일한 매처로 1,000회 검색했다. Node 26.15.0에서 한 회 예열 뒤 5회의 중앙값은
+30.03ms(23.02~81.36ms)였다. 각 회 1,000건 모두 문단 2, UTF-16 범위 3..5였다.
+
+```sh
+node --input-type=module -e 'import {createKfind} from "./packages/kfind/node.js";import {execFileSync} from "node:child_process";const engine=await createKfind(); const matcher=await engine.compile("n:평가"); const doc=JSON.parse(execFileSync("target/release/kfind-documents",["--extract","target/fixture.docx"]));for(let i=0;i<6;i++){let count=0;const start=performance.now();for(let j=0;j<1000;j++){const r=engine.visitDocument(doc,matcher,({match,location})=>{if(match.start!==3||match.end!==5||location.paragraph!==2)throw Error("position");count++});if(!r.complete)throw Error("progress")}console.log(count,(performance.now()-start).toFixed(2))}matcher.free();engine.free()'
+```
