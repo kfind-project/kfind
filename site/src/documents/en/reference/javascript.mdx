@@ -170,6 +170,10 @@ Raw and Literal searches use anchors, including Precise in Raw scope. Raw Fuzzy 
 Use `visitMatches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.
 
 - [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
+Use `mysqlSearch` or `mongoSearch` for synchronous callbacks and `mysqlSearchAsync` or `mongoSearchAsync` for Worker batches. Combine the candidate predicate with your access filter.
+
+- [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite example](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 

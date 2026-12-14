@@ -5,6 +5,12 @@ import { browserEngine } from "./bin/browser-engine.js";
 export function createKfind() {
   return browserEngine(bindings);
 }
+export {
+  mysqlSearch,
+  mysqlSearchAsync,
+  mongoSearch,
+  mongoSearchAsync,
+} from "./search.js";
 export { postgresSearch, postgresSearchAsync } from "./search.js";
 
 export async function createAsyncKfind(limits) {

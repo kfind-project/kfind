@@ -55,6 +55,10 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 Use `visit_matches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.
 
 - [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
+
+`mysql::Search` and `mongodb::Search` verify ordered fields with the compiled matcher.
+
+- [MySQL](https://github.com/kfind-project/kfind/blob/main/docs/mysql.md) · [MongoDB](https://github.com/kfind-project/kfind/blob/main/docs/mongodb.md)
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite integration guide](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)
 

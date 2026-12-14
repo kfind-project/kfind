@@ -148,6 +148,7 @@ PostgreSQL에서는 기존 테이블과 권한 필터에 바인딩한 후보 조
 - [외부 인덱스 조회 계약](docs/retrieval.md)
 - [SQLite 사용 가이드](docs/sqlite.md)
 - [PostgreSQL 사용 가이드](docs/postgres.md)
+- [MySQL](docs/mysql.md) · [MongoDB](docs/mongodb.md)
 
 ## 기본 검색
 

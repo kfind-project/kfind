@@ -6,6 +6,9 @@
 pub mod expert;
 mod occurrences;
 pub use occurrences::{MatchOccurrence, match_occurrences};
+mod database;
+pub mod mongodb;
+pub mod mysql;
 pub mod postgres;
 mod session;
 pub use session::{SearchSession, SessionError};

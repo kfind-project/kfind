@@ -3,6 +3,7 @@
 mod candidate_retrieval;
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
+mod database;
 mod options;
 mod output;
 mod resources;
@@ -732,6 +733,8 @@ export interface Matcher {
 export interface SearchMatcher {
   session(workspaceBytes: number, options?: SourceOptions): SearchSession;
   candidatePlan(options?: SourceOptions): CandidatePlan;
+  mysqlPredicate(fields: readonly string[], bound: number, options?: SourceOptions): ReturnType<SearchMatcher["postgresPredicate"]>;
+  mongoFilter(fields: readonly string[], options?: SourceOptions): { filter: Record<string, unknown>; fallback?: string };
   postgresPredicate(fields: readonly string[], bound: number, options?: SourceOptions): {
     readonly sql: string;
     readonly parameters: readonly string[];
