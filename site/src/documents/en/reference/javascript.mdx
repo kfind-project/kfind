@@ -102,6 +102,10 @@ Hosts can support replay for large Markdown inputs that depend on later definiti
 
 Preserve the original text and order during both passes. Chunk boundaries may change. The first definition wins, including definitions in earlier windows. The host owns replay storage.
 
+## Matches by occurrence [#match-occurrences]
+
+`matchOccurrences(matches)` returns a `primaryIndex` and `alternativeIndices` into the detailed matches for one input. Matches must share a start, query path, and each atom's core, core fragments, and analysis indices. Standard matches take priority, then longer spans. Read the recovery edits for each interpretation from the original array.
+
 ## Asynchronous matches [#async-matches]
 
 Use `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`

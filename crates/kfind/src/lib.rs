@@ -4,6 +4,8 @@
 //! a [`SearchMatcher`] that can search any number of UTF-8 sources.
 
 pub mod expert;
+mod occurrences;
+pub use occurrences::{MatchOccurrence, match_occurrences};
 pub mod postgres;
 mod session;
 pub use session::{SearchSession, SessionError};
@@ -578,15 +580,28 @@ mod tests {
         engine
             .load_component_resource(component_resource())
             .unwrap();
-        let matcher = engine
-            .compile(
-                "n:사용자 n:사용자",
-                SearchQueryOptions {
-                    fuzzy: true,
-                    ..SearchQueryOptions::default()
-                },
-            )
-            .unwrap();
+        let options = SearchQueryOptions {
+            fuzzy: true,
+            ..Default::default()
+        };
+        let compiled = engine.compile("n:사용자 n:사용자", options);
+        // Workspace feature unification can enable recovery in kfind-matcher alone.
+        #[cfg(not(feature = "robust"))]
+        if matches!(
+            options.requires_lexicon(),
+            Err(SearchCompileError::Policy(
+                SearchPolicyError::FeatureUnavailable("fuzzy")
+            ))
+        ) {
+            assert!(matches!(
+                compiled,
+                Err(SearchCompileError::Policy(
+                    SearchPolicyError::FeatureUnavailable("fuzzy")
+                ))
+            ));
+            return;
+        }
+        let matcher = compiled.unwrap();
         let hit = "사용자가 사용자가";
         let mut source = format!("{hit}.\n{}", "x\n".repeat(32_768));
         source.push_str("사용자가\n사용자가\n");

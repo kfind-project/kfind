@@ -14,9 +14,11 @@ assert.deepEqual(Object.keys(kfind), [
   "compileAsync",
   "createAsyncKfind",
   "createKfind",
+  "matchOccurrences",
   "postgresSearch",
   "postgresSearchAsync",
 ]);
+assert.deepEqual(kfind.matchOccurrences([]), []);
 const pool = await kfind.createAsyncKfind({
   workers: 1,
   maxPendingRequests: 1,
@@ -70,7 +72,7 @@ assert.equal(fullPosFileUrl.protocol, "file:");
 const isolated = await mkdtemp(join(tmpdir(), "kfind-lazy-assets-"));
 try {
   const installed = new URL("../", componentResourceFileUrl);
-  for (const name of ["package.json", "node.js", "search.js", "assets.js", "node"]) {
+  for (const name of ["package.json", "node.js", "search.js", "assets.js", "node", "bin"]) {
     await cp(new URL(name, installed), join(isolated, name), { recursive: true });
   }
   await mkdir(join(isolated, "generated"));

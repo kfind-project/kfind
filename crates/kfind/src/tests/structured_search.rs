@@ -6,6 +6,53 @@ use crate::expert::RecoveryRule;
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
+fn occurrence_indices_keep_standard_and_recovered_tokens() {
+    let bytes = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[component_entry("영화", "NNG"), component_entry("를", "JKO")],
+    )
+    .unwrap();
+    let engine = Engine::with_component_resource(bytes).unwrap();
+    let options = SearchQueryOptions {
+        fuzzy: true,
+        ..Default::default()
+    };
+    let source = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    let mut matches = engine
+        .search("영화 를 봤다", "n:영화", options, source)
+        .unwrap()
+        .matches;
+    assert_eq!(
+        matches
+            .iter()
+            .map(|m| m.routed.matched.span.clone())
+            .collect::<Vec<_>>(),
+        [0..6, 0..10]
+    );
+    assert_eq!(
+        match_occurrences(&matches),
+        [MatchOccurrence {
+            primary_index: 0,
+            alternative_indices: vec![1]
+        }]
+    );
+    assert!(!matches[1].recoveries.is_empty());
+    matches.reverse();
+    assert_eq!(
+        match_occurrences(&matches),
+        [MatchOccurrence {
+            primary_index: 1,
+            alternative_indices: vec![0]
+        }]
+    );
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
 fn repeated_nominal_edits_keep_raw_boundaries_and_require_particles() {
     let bytes = encode_component_resource(
         COMPONENT_RESOURCE_SOURCE_DIGEST,

@@ -24,6 +24,8 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 Hosts can support replay for large Markdown inputs that depend on later definitions. After each push, check `session.take_replay_prefix()`. If it returns a string, save that prefix and all subsequent input. Feed the saved text in order to `session.scan_references(text, eof)`, then pass the same text through `push` again.
 
+Use `kfind::match_occurrences(&result.matches)` to group detailed results for one input. Use `primary_index` and `alternative_indices` to look up the interpretations in the original array. Standard matches take priority, then longer spans.
+
 ## Input windows and result collection [#streaming]
 
 `Matcher::visit_routed_matches(input, &diagnostics, visit)` passes each match and its selected query route in order. If the callback returns `false`, enumeration stops and the method returns `false`.
