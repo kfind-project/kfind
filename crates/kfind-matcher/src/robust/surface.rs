@@ -155,18 +155,15 @@ impl SurfaceBranch {
         rule: RecoveryRule,
         allow_name_alternatives: bool,
     ) -> Option<super::EditTarget> {
-        if self.edit != SurfaceEdit::Syllable
+        if rule != RecoveryRule::ReplaceJamo
+            || self.edit != SurfaceEdit::Syllable
             || edit != &(self.edit_offset..self.edit_end)
-            || !matches!(
-                rule,
-                RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo | RecoveryRule::ReplaceJamo
-            )
         {
             return None;
         }
         let form = &self.canonical;
         if text.len() > form.len() {
-            if !allow_name_alternatives || rule != RecoveryRule::ReplaceJamo {
+            if !allow_name_alternatives {
                 return None;
             }
             let observed = &text[edit.clone()];
@@ -201,8 +198,7 @@ impl SurfaceBranch {
                 .next()
                 .map(|c| hangul_components(c)[1])
         };
-        (rule == RecoveryRule::ReplaceJamo
-            && text.len() == form.len()
+        (text.len() == form.len()
             && matches!(
                 (vowel(text), vowel(form)),
                 (Some('ᅢ'), Some('ᅦ')) | (Some('ᅦ'), Some('ᅢ'))
