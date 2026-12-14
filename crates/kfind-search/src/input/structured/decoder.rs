@@ -1,4 +1,4 @@
-use std::cell::{Cell, OnceCell};
+use std::cell::OnceCell;
 use std::io::{self, Read};
 use std::ops::Range;
 use std::sync::atomic::AtomicBool;
@@ -12,7 +12,7 @@ use memchr::{memchr, memchr2, memrchr};
 use super::{InputSearchError, PrefixAction, SourceStore};
 use crate::input::encoding::DecodedReader;
 use crate::input::source::SOURCE_CHUNK_BYTES;
-use crate::input::{InputEncoding, RecordSource, check_cancelled};
+use crate::input::{RecordSource, check_cancelled};
 
 pub(super) struct Tail {
     pub bytes: Vec<u8>,
@@ -72,8 +72,7 @@ impl Prefix<'_> {
 }
 
 pub(super) fn search(
-    encoding: InputEncoding,
-    source: impl Read,
+    reader: &mut DecodedReader<'_, impl Read>,
     window: Window<'_>,
     mut store: Option<&mut SourceStore>,
     mut visit: impl FnMut(
@@ -84,8 +83,6 @@ pub(super) fn search(
         ReferenceState<'_>,
     ) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
-    let selected = Cell::new(None);
-    let mut reader = DecodedReader::new(source, encoding, &selected);
     let mut bytes = Vec::with_capacity(SOURCE_CHUNK_BYTES.min(window.limit));
     let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut position = 0;
@@ -168,7 +165,7 @@ pub(super) fn search(
                 .map_err(io::Error::other)?;
         }
         if let Some(store) = store.as_deref_mut() {
-            store.set_encoding(selected.get());
+            store.set_encoding(reader.selected.get());
             if replay.is_none() {
                 store.append(added)?;
             }
@@ -262,7 +259,7 @@ pub(super) fn search(
                     let prefix = &bytes[discarded..];
                     reference_markers.observe(prefix);
                     let (rest, labels) = inspect_remainder(
-                        &mut reader,
+                        reader,
                         &mut buffer,
                         store.as_deref_mut(),
                         (prefix, position + pending),
@@ -646,8 +643,11 @@ mod tests {
         let mut offset = 0;
         let mut shared_window = false;
         let tail = search(
-            InputEncoding::Utf8,
-            input.as_bytes(),
+            &mut DecodedReader::new(
+                input.as_bytes(),
+                crate::input::InputEncoding::Utf8,
+                &std::cell::Cell::new(None),
+            ),
             Window {
                 limit: 256,
                 incremental: true,
@@ -696,8 +696,11 @@ mod tests {
             cancelled: None,
         };
         let failure = search(
-            InputEncoding::Utf8,
-            &mut reader,
+            &mut DecodedReader::new(
+                &mut reader,
+                crate::input::InputEncoding::Utf8,
+                &std::cell::Cell::new(None),
+            ),
             window(),
             None,
             |bytes, _, offset, _, _| {
@@ -716,8 +719,11 @@ mod tests {
         reader.set_position(0);
         let mut settled = 0;
         let tail = search(
-            InputEncoding::Utf8,
-            &mut reader,
+            &mut DecodedReader::new(
+                &mut reader,
+                crate::input::InputEncoding::Utf8,
+                &std::cell::Cell::new(None),
+            ),
             window(),
             None,
             |bytes, _, offset, _, _| {

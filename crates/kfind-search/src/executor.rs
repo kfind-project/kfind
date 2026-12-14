@@ -141,6 +141,9 @@ impl SearchSummary {
     fn observe(&mut self, event: &SearchEvent) {
         match event {
             SearchEvent::FileEnd(result) => {
+                if result.skipped_binary {
+                    return;
+                }
                 self.searched_files += 1;
                 self.structurally_incomplete_files += u64::from(
                     result.progress.verification != kfind_matcher::SearchStatus::Complete,
@@ -209,7 +212,7 @@ where
     )
     .map_err(|error| SearchRunError::Input(error.into()))?;
     let mut stdin_searcher =
-        InputSearcher::cancellable(input_options, Arc::clone(&cancelled), allocation.workspace);
+        InputSearcher::for_traversal(input_options, Arc::clone(&cancelled), allocation.workspace);
     let mut walk = config.walk;
     walk.threads = Some(allocation.workers);
     let walker = (!file_paths.is_empty())
@@ -348,7 +351,7 @@ fn run_walker(
             let matcher = matcher.clone();
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
-            let mut searcher = InputSearcher::cancellable(
+            let mut searcher = InputSearcher::for_traversal(
                 input_options,
                 Arc::clone(&cancelled),
                 streams.workspace(),

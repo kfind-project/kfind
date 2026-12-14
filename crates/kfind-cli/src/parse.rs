@@ -70,8 +70,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "encoding",
-        "Choose the input encoding (default: auto; values: auto, utf-8, utf-16le, utf-16be, cp949; aliases: euc-kr, windows-949).",
-        "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, cp949; 별칭: euc-kr, windows-949).",
+        "Choose the input encoding (default: auto; values: auto, utf-8, utf-16le, utf-16be, cp949; aliases: euc-kr, windows-949). Skip binary files and stdin detected before decoding.",
+        "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, cp949; 별칭: euc-kr, windows-949). 디코딩 전에 바이너리로 판별한 파일과 표준 입력은 건너뜁니다.",
     ),
     (
         "text",

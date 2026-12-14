@@ -207,6 +207,7 @@ where
         return Err(CliError::Output(error));
     }
 
+    let explicit_inputs: std::collections::HashSet<_> = args.paths.iter().collect();
     let config = search_config(args, paths);
     let mut record_limited = false;
     let mut first_output_flushed = false;
@@ -221,7 +222,11 @@ where
             }
             SearchEvent::FileEnd(result) => {
                 use kfind_matcher::structured::SearchEnumeration;
-                if result.binary_byte_offset.is_some() {
+                if result.binary_byte_offset.is_some()
+                    || (result.skipped_binary
+                        && (result.path == Path::new("-")
+                            || explicit_inputs.contains(&result.path)))
+                {
                     stderr.write_all(b"kfind: ")?;
                     write_safe_path(stderr, &result.path)?;
                     writeln!(
@@ -230,6 +235,9 @@ where
                         language.select("binary input", "바이너리 입력")
                     )?;
                     record_limited |= result.has_match();
+                }
+                if result.skipped_binary {
+                    return Ok(());
                 }
                 if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
                     record_limited = true;

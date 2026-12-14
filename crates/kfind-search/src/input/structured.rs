@@ -46,7 +46,7 @@ pub(super) fn search(
     reader: impl Read,
     format: InputView,
     options: InputOptions,
-    (workspace, cancelled): (Workspace, Option<&AtomicBool>),
+    (workspace, cancelled, probe_binary): (Workspace, Option<&AtomicBool>, bool),
     mut emit: impl FnMut(SearchRecord) -> bool,
 ) -> Result<FileSearchResult, InputSearchError> {
     let mut result = FileSearchResult {
@@ -54,6 +54,7 @@ pub(super) fn search(
         records: Vec::new(),
         matching_lines: 0,
         matched_spans: options.capture_records.then_some(0),
+        skipped_binary: false,
         binary_byte_offset: None,
         progress: SearchProgress::new(
             SearchEnumeration::Complete,
@@ -61,12 +62,18 @@ pub(super) fn search(
             matcher.precision_profile(),
         ),
     };
+    let selected = std::cell::Cell::new(None);
+    let mut reader = super::encoding::DecodedReader::new(reader, options.encoding, &selected);
+    if probe_binary && reader.binary_prefix()? {
+        result.skipped_binary = true;
+        return Ok(result);
+    }
     let existence_only = options.stop_after_first_match && !options.capture_records;
     if let Some(needle) = literal_needle(matcher, format, existence_only) {
         return literal::search(
             matcher,
             needle,
-            reader,
+            &mut reader,
             options,
             workspace.decoder,
             emit,
@@ -707,8 +714,7 @@ pub(super) fn search(
         reference_definitions_absent,
         reference_labels,
     } = decoder::search(
-        options.encoding,
-        reader,
+        &mut reader,
         decoder::Window {
             limit: workspace.decoder,
             incremental: stream_raw || stream_presentation,

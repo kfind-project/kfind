@@ -236,7 +236,8 @@ fn run_worker(
     cancelled: Arc<AtomicBool>,
     workspace: crate::input::Workspace,
 ) {
-    let mut searcher = InputSearcher::cancellable(input_options, Arc::clone(&cancelled), workspace);
+    let mut searcher =
+        InputSearcher::for_traversal(input_options, Arc::clone(&cancelled), workspace);
 
     for job in jobs {
         if cancelled.load(Ordering::Acquire) {

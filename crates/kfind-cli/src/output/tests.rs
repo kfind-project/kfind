@@ -58,6 +58,7 @@ fn result(records: Vec<SearchRecord>, matching_lines: u64) -> FileSearchResult {
         records,
         matching_lines,
         matched_spans: Some(matching_lines),
+        skipped_binary: false,
         binary_byte_offset: None,
         progress: Default::default(),
     }

@@ -44,7 +44,7 @@ pub(in crate::input) fn literal_needle<'a>(
 pub(super) fn search(
     matcher: &SearchProgram,
     needle: &[u8],
-    reader: impl Read,
+    reader: &mut crate::input::encoding::DecodedReader<'_, impl Read>,
     options: InputOptions,
     decoder_bytes: usize,
     mut emit: impl FnMut(SearchRecord) -> bool,
@@ -144,7 +144,6 @@ pub(super) fn search(
         }
     };
     let tail = decoder::search(
-        options.encoding,
         reader,
         decoder::Window {
             limit: decoder_bytes,
