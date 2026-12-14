@@ -1,5 +1,7 @@
 # PostgreSQL에서 한국어 문서 검색
 
+다른 서버 연동은 다음 가이드에서 다룹니다. [MySQL](mysql.md) · [MongoDB](mongodb.md)
+
 PostgreSQL의 UTF8 데이터베이스에서 기존 게시글이나 업무 문서 테이블을 검색할 수 있습니다.
 15.14, 16.16, 17.6, 18.7에서 text·varchar, RLS, GIN·GiST, 커서, 동시 쓰기,
 비동기 HTTP 출력과 Rust 예제를 검증했습니다. 네 버전 모두 후보 조건에
