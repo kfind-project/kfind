@@ -212,7 +212,7 @@ fn pdf_preserves_page_boundaries_and_reports_blank_pages() {
     for content in [
         "BT /F1 12 Tf 20 180 Td (API) Tj ET",
         "",
-        "BT /F1 12 Tf 20 180 Td (SDK) Tj ET",
+        "q 0.5 0 0 -0.5 10 200 cm BT /F1 12 Tf 1 0 0 -1 20 160 Tm (SDK) Tj 1 0 0 -1 20 40 Tm (TITLE) Tj ET Q",
     ] {
         let stream = pdf.add_object(Stream::new(dictionary! {}, content.as_bytes().to_vec()));
         kids.push(Object::Reference(pdf.add_object(dictionary! {
@@ -243,8 +243,15 @@ fn pdf_preserves_page_boundaries_and_reports_blank_pages() {
     )
     .unwrap();
     assert_eq!(doc.pages_without_text, [2]);
-    assert_eq!(doc.regions.len(), 2);
-    for (r, (number, text)) in doc.regions.iter().zip([(1, "API"), (3, "SDK")]) {
+    assert_eq!(doc.regions.len(), 3);
+    assert!(
+        matches!(doc.regions[1].location,Location::Pdf{bounds,..} if bounds[0]==20. && bounds[1]==180. && bounds[3]==186.)
+    );
+    for (r, (number, text)) in doc
+        .regions
+        .iter()
+        .zip([(1, "API"), (3, "TITLE"), (3, "SDK")])
+    {
         assert_eq!(r.text, text);
         assert!(
             matches!(r.location,Location::Pdf{page,bounds} if page==number && bounds[2]>bounds[0])
