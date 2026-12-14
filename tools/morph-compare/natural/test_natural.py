@@ -58,6 +58,27 @@ class NaturalTests(unittest.TestCase):
             self.assertEqual(text.encode()[slice(*a["token"])].decode(), "영화를")
         self.assertIsNone(corrections("정말 좋은 영화를 봤다", Counter()))
 
+    def test_self_review_preserves_physical_core_and_raw(self):
+        from self_review import decision
+        text = "*산*을 본다"
+        row = case("산", "lemma", [atom(text, 1, 2, 2, "산")], "명사")
+        hits, _ = decision(dict(text=text), row, ["markup-boundary"])
+        self.assertEqual(row["gold"][0]["span"], [1, 4])
+        self.assertEqual(hits[0]["fragments"], [[1, 4], [5, 8]])
+        self.assertEqual(hits[0]["atoms"][0]["core"], [1, 4])
+        self.assertEqual(hits[0]["atoms"][0]["token"], [1, 8])
+        with self.assertRaisesRegex(ValueError, "unreviewed allomorph"):
+            decision(dict(text=text), row, ["allomorph"])
+
+    def test_incomplete_exact_hit_is_only_an_observation(self):
+        row = case("산", "lemma", [atom("산", 0, 1, 1, "산")], "명사")
+        for status in (dict(verification="partial"), dict(enumeration="stopped"),
+                       dict(limited=True)):
+            values, counts = compare(dict(edit=None), row["gold"],
+                                     dict(hits=row["gold"], **status), "smart")
+            self.assertEqual(values["document"]["tp"], 1)
+            self.assertEqual((counts["success"], counts["incomplete"]), (0, 1))
+
     def test_no_implicit_query_rewrite(self):
         def supported(query):
             return common(dict(scope="raw", query=query, derived=False))

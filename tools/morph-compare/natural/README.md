@@ -61,6 +61,14 @@ python3 -m unittest discover -s "$n"
 `audit.py`는 과거 원문과의 중복을 검사하고 조사 이형태, 접미사 경쟁 및 Markdown
 경계의 검토 대상을 `target/label-risks.jsonl`에 기록한다.
 
+`python3.13 tools/morph-compare/natural/self_review.py`는 고정 자료의 위험 신호
+541쌍에 대한 자체 검토표를 `target/natural-self-review.jsonl`에 만든다.
+원문·질의·자동 정답·제안 범위·검토 근거를 담고 독립 검수는 pending으로 둔다.
+독립 검수자는 제안과 관측을 보기 전에 위의 빈 검수표를 작성한다.
+`score.py --self-review`는 제안 범위를 정답으로 사용해 `natural-self-report.json`을
+만든다. 기본 실행의 정답과 보고서는 원래대로 보존한다. 두 판본에서 계약 보정은
+각각 선택한 정답의 adjusted가 있는 행에만 적용한다.
+
 공개 후에는 이 묶음을 회귀 자료로 분류한다. 후속 모델과 Fuzzy 개발에는 검증용
 리뷰 및 공개한 재현 ID를 제공한다. 다음 최종 평가는 새 출처·문서 계열을 확보하고
 기존 묶음까지 중복 검사에 포함한다. 작성자 식별이 가능한 경우 같은 작성자를 한
