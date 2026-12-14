@@ -38,6 +38,37 @@ export interface SearchEngine {
 
 export declare function createKfind(): Promise<SearchEngine>;
 
+export interface MatchFlow {
+  batchSize?: number;
+  batchBytes?: number;
+  signal?: AbortSignal;
+}
+
+export interface AsyncSearchMatcher {
+  visitMatchesAsync(
+    text: string,
+    emit: (match: Match) => boolean | void | Promise<boolean | void>,
+    source?: SourceOptions,
+    flow?: MatchFlow,
+  ): Promise<{
+    progress: SearchProgress;
+    consumed: number;
+    stopped: boolean;
+    maxBatchSize: number;
+    maxBatchBytes: number;
+  }>;
+  postgresPredicate(
+    ...args: Parameters<SearchMatcher["postgresPredicate"]>
+  ): Promise<ReturnType<SearchMatcher["postgresPredicate"]>>;
+  free(): void;
+}
+
+export declare function compileAsync(
+  query: string,
+  options?: SearchQueryOptions,
+  signal?: AbortSignal,
+): Promise<AsyncSearchMatcher>;
+
 export declare function postgresSearch(
   matcher: SearchMatcher,
   fields: readonly string[],

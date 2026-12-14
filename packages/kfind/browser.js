@@ -1,34 +1,24 @@
-import { Kfind, SearchPreparation } from "./generated/kfind.js";
-import {
-  componentResourceFileUrl,
-  enrichedPredicatesFileUrl,
-  fullPosFileUrl,
-  predicateFramesFileUrl,
-} from "./assets.js";
-import { createSearchEngine } from "./search.js";
+import * as bindings from "./generated/kfind.js";
+import { browserEngine } from "./bin/browser-engine.js";
+
+export function createKfind() {
+  return browserEngine(bindings);
+}
 export { postgresSearch } from "./search.js";
 
-async function fetchResource(url, signal) {
-  const response = await fetch(url, { signal });
-  if (!response.ok) {
-    throw new Error(`kfind resource ${url.pathname}: HTTP ${response.status}`);
-  }
-  return response;
-}
-
-export async function createKfind() {
-  const urls = {
-    fullPos: fullPosFileUrl,
-    enrichedPredicates: enrichedPredicatesFileUrl,
-    component: componentResourceFileUrl,
-    predicateFrames: predicateFramesFileUrl,
-  };
-  return createSearchEngine(
-    new Kfind(),
-    SearchPreparation,
-    async (resource, signal) => {
-      const response = await fetchResource(urls[resource], signal);
-      return new Uint8Array(await response.arrayBuffer());
-    },
+export async function compileAsync(query, options, signal) {
+  signal?.throwIfAborted();
+  if (typeof SharedArrayBuffer === "undefined")
+    throw new Error(
+      "compileAsync requires SharedArrayBuffer and cross-origin isolation",
+    );
+  const { prepareWorker } = await import("./bin/match-consumer.js");
+  return prepareWorker(
+    new Worker(new URL("./bin/browser-matches.js", import.meta.url), {
+      type: "module",
+    }),
+    query,
+    options,
+    signal,
   );
 }

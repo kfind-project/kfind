@@ -9,6 +9,18 @@ import {
 import { createSearchEngine } from "./search.js";
 export { postgresSearch } from "./search.js";
 
+export async function compileAsync(query, options, signal) {
+  signal?.throwIfAborted();
+  const { Worker } = await import("node:worker_threads");
+  const { prepareWorker } = await import("./bin/match-consumer.js");
+  return prepareWorker(
+    new Worker(new URL("./bin/node-matches.js", import.meta.url)),
+    query,
+    options,
+    signal,
+  );
+}
+
 export async function createKfind() {
   const urls = {
     fullPos: fullPosFileUrl,

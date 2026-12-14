@@ -1,0 +1,60 @@
+// The WASM visitor keeps its stack and document context while the host drains one batch.
+export function serve(create, listen, send) {
+  let matcher;
+  listen(async (request) => {
+    try {
+      if (request.kind === "compile") {
+        const engine = await create();
+        try {
+          matcher = await engine.compile(request.query, request.options);
+        } finally {
+          engine.free();
+        }
+        send({ value: true });
+      } else if (request.kind === "predicate") {
+        send({
+          value: matcher.postgresPredicate(
+            request.fields,
+            request.bound,
+            request.source,
+          ),
+        });
+      } else {
+        visit(matcher, request, send);
+      }
+    } catch (error) {
+      send({ error: String(error), range: error instanceof RangeError });
+    }
+  });
+}
+
+function visit(matcher, { text, source, credit, batchSize, batchBytes }, send) {
+  const encoder = new TextEncoder();
+  let batch = [],
+    bytes = 0,
+    stopped = false;
+  function flush() {
+    if (!batch.length) return true;
+    Atomics.store(credit, 0, 0);
+    send({ batch, bytes });
+    batch = [];
+    bytes = 0;
+    while (Atomics.load(credit, 0) === 0) Atomics.wait(credit, 0, 0);
+    stopped = Atomics.load(credit, 0) === 2;
+    return !stopped;
+  }
+  const progress = matcher.visitMatches(
+    text,
+    (hit) => {
+      const size = encoder.encode(JSON.stringify(hit)).byteLength;
+      if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
+      if (bytes + size > batchBytes && !flush()) return false;
+      batch.push(hit);
+      bytes += size;
+      return batch.length < batchSize || flush();
+    },
+    source,
+  );
+  if (!stopped) flush();
+  send({ value: progress });
+}

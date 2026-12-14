@@ -67,6 +67,8 @@ cargo install --locked --path crates/kfind-cli
 ```
 
 JavaScript와 TypeScript에서는 `npm install @kfind/kfind`로 설치합니다.
+느린 출력 스트림에 연결할 때는 [비동기 매처](packages/kfind/README.md#비동기-결과-처리)의
+`visitMatchesAsync`로 배치 크기를 제한하고 각 콜백의 완료를 기다릴 수 있습니다.
 소스에서 직접 빌드하려면 저장소에서 WASM과 npm
 배포물을 빌드합니다. 생성한 tarball을 사용할 프로젝트에 설치합니다.
 

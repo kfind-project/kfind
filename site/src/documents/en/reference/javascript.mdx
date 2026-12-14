@@ -100,6 +100,35 @@ Hosts can support replay for large Markdown inputs that depend on later definiti
 
 Preserve the original text and order during both passes. Chunk boundaries may change. The first definition wins, including definitions in earlier windows. The host owns replay storage.
 
+## Asynchronous matches [#async-matches]
+
+`compileAsync` runs the search in a dedicated Worker. Browsers need module workers
+and cross-origin isolation for SharedArrayBuffer. Each callback finishes before
+the next match is delivered. This example displays one match per frame.
+
+```js
+import { compileAsync } from '@kfind/kfind';
+
+const matcher = await compileAsync('영화');
+try {
+  await matcher.visitMatchesAsync(
+    '영화 한 편과 영화 두 편',
+    async (hit) => {
+      await new Promise(requestAnimationFrame);
+      document.body.append(String(hit.start));
+    },
+    { scope: 'raw' },
+    { batchSize: 1 },
+  );
+} finally {
+  matcher.free();
+}
+```
+
+Each batch defaults to 256 matches and 256 KiB of JSON. A single match exceeding
+`batchBytes` raises RangeError. Aborting via `signal` in the fourth argument or
+throwing in the callback terminates the Worker. Returning false sets `stopped` to true.
+
 ## Candidate retrieval [#candidate-plan]
 
 Call `candidatePlan(sourceOptions)` on a matcher prepared with `engine.compile()` to get a
