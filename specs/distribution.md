@@ -727,8 +727,11 @@ Workspace와 도구 lockfile 동기화는 component resource 생성을 포함한
 먼저 완료하며, 기존 외부 dependency version은 갱신하지 않는다.
 Cargo manifest의 버전 변경은 `[workspace.package].version`과 독립 benchmark runner의
 `[package].version`에 한정한다. 같은 값이나 접두부를 가진 dependency requirement는 보존한다.
-`main`의 version bump는 실행별 release branch에 commit한다. 같은 commit의 CI를 직접 요청하고
-release PR을 머지 큐에 등록한다. 머지 상태와 검증한 tree를 확인한 뒤 asset과 tag는
+`main`의 version bump는 실행별 release branch에 commit한다. Release PR 생성에는
+저장소의 Actions 시크릿 `RELEASE_PR_TOKEN`에 등록한 fine-grained PAT를 사용한다.
+이 토큰에는 이 저장소의 `Pull requests` 읽기·쓰기 권한이 필요하다.
+해당 branch와 commit의 `pull_request` CI가 통과하면 기본 토큰으로 PR을 머지 큐에 등록한다.
+머지 상태와 검증한 tree를 확인한 뒤 asset과 tag는
 merge commit을 참조한다. 릴리스 노트가 `docs/releases/VERSION.md`에 있으면 GitHub Release
 본문에 사용한다.
 
