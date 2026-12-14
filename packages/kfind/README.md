@@ -28,6 +28,16 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 점유하므로 사용 후 `finally`에서 `matcher.free()`를 호출합니다. 모든 Worker가 사용 중이면
 요청 순서대로 기다립니다. 대기 요청 수나 대기 질의의 UTF-8 바이트 합이 한도를 넘으면
 `RangeError`가 발생합니다. 검색 문서는 매처를 받은 뒤 전달합니다.
+Worker보다 많은 질의를 동시에 처리할 때는 각 작업이 매처를 반환하도록 구성합니다.
+`withMatcher`는 콜백이 끝나거나 오류가 발생하면 매처를 해제합니다.
+
+```js
+await Promise.all(["평가", "권한", "자료"].map(query =>
+  engine.withMatcher(query, {}, matcher =>
+    matcher.visitMatchesAsync(text, consume, {}, { signal }), signal)
+));
+```
+
 Worker마다 WASM과 필요한 사전을 유지합니다. 대기 중 취소하면 해당 요청을 제거하고
 실행 중 취소하면 해당 Worker를 종료합니다. 종료할 때 `await engine.free()`를 호출합니다.
 

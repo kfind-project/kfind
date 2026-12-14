@@ -132,6 +132,12 @@ export declare function createAsyncKfind(limits: {
   maxPendingBytes: number;
 }): Promise<{
   compile: typeof compileAsync;
+  withMatcher<T>(
+    query: string,
+    options: SearchQueryOptions | undefined,
+    use: (matcher: StreamSearchMatcher) => T | Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T>;
   free(): Promise<void>;
 }>;
 
@@ -177,6 +183,7 @@ export declare function postgresSearchAsync<M extends AsyncSearchMatcher>(
       consumed: number;
       exhausted: boolean;
       reason: "consumer-stop" | "document-limit" | "exhausted";
+      enumerations: ReadonlySet<SearchProgress["enumeration"]>;
       verification: ReadonlySet<SearchProgress["verification"]>;
       presentationLimited: boolean;
     }>;

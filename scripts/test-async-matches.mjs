@@ -89,6 +89,35 @@ try {
   streaming.free();
 }
 
+const scoped = await createAsyncKfind({
+  workers: 2,
+  maxPendingRequests: 10,
+  maxPendingBytes: 4096,
+});
+try {
+  const results = await Promise.all(
+    ["평가", "권한", "자료"].map((query) =>
+      scoped.withMatcher(
+        query,
+        {},
+        async (matcher) =>
+          (await matcher.visitMatchesAsync("평가 권한 자료", () => {}))
+            .consumed,
+      ),
+    ),
+  );
+  assert.deepEqual(results, [1, 1, 1]);
+  await assert.rejects(
+    scoped.withMatcher("평가", {}, () => {
+      throw new Error("callback failed");
+    }),
+    /callback failed/,
+  );
+  assert.equal(await scoped.withMatcher("평가", {}, () => 42), 42);
+} finally {
+  await scoped.free();
+}
+
 const enginePool = await createAsyncKfind({
   workers: 1,
   maxPendingRequests: 1,
@@ -176,6 +205,16 @@ try {
   ]);
   assert.equal(page.documents, 2);
   assert.equal(page.exhausted, true);
+  assert.deepEqual(page.enumerations, new Set(["complete"]));
+  for (const batch of [undefined, flow]) {
+    const limited = await search.visitMatchesAsync(rows, 3, () => false, {
+      ...batch,
+      batchSize: 1,
+    });
+    assert.equal(limited.reason, "consumer-stop");
+    assert.equal(limited.exhausted, false);
+    assert.ok(limited.enumerations.has("stopped"));
+  }
   await assert.rejects(
     search.visitMatchesAsync(
       [{ a: "평가".repeat(3), b: null }],

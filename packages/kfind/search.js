@@ -28,6 +28,7 @@ export async function postgresSearchAsync(
       const page = {
         documents: 0,
         consumed: 0,
+        enumerations: new Set(),
         verification: new Set(),
         presentationLimited: false,
       };
@@ -53,6 +54,7 @@ export async function postgresSearchAsync(
               flow,
             );
           signal?.throwIfAborted();
+          page.enumerations.add(progress.enumeration);
           page.verification.add(progress.verification);
           page.presentationLimited ||= progress.presentationLimited;
           page.consumed += consumed;

@@ -114,6 +114,8 @@ UTF-16 범위를 가진 일치를 받습니다. 반환값의 `complete`와 영�
 
 `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로
 Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
+`await engine.withMatcher(query, options, use, signal)`은 콜백의 비동기 작업이
+끝나면 매처를 해제합니다. Worker 수보다 많은 질의를 동시에 처리할 때 사용합니다.
 `await engine.compile(query, options, signal)`로 받은 매처가 Worker 하나를 점유합니다.
 사용 후 `finally`에서 `matcher.free()`로 반환하세요. 대기 중인 요청 수나 질의 UTF-8
 바이트 합이 한도를 넘으면 `RangeError`가 발생합니다. 대기 중 취소하면 해당 요청을 제거하고

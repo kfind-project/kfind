@@ -115,6 +115,8 @@ the per-region `progress` array in the result.
 
 Use `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`
 to reuse Workers and their individual WASM instances and dictionaries.
+Use `await engine.withMatcher(query, options, use, signal)` to release the matcher when
+the callback settles, especially when the number of concurrent queries exceeds the pool size.
 Each matcher returned by `await engine.compile(query, options, signal)` occupies one Worker.
 Call `matcher.free()` in a `finally` block. Exceeding the queued request count or total UTF-8
 query byte budget raises a `RangeError`. Cancellation removes a queued request or terminates
