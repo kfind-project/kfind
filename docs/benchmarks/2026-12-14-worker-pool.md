@@ -70,3 +70,61 @@ for i in {1..6}; do for u in 10 50 100; do for w in 0 1 2 4 8; do if [[ $u != 10
 | 4 100 different | 69.9 | 63.04 | 65.95 | 66.28 | 4.72 | 247168 |
 | 8 100 same | 88.24 | 73.1 | 80.99 | 81.87 | 5.48 | 345008 |
 | 8 100 different | 86.44 | 74.87 | 77.38 | 77.48 | 7.29 | 356688 |
+
+## Smart 사전과 Worker별 메모리
+
+위 환경에서 1c02c5705a3db0e1568b43ec36de367af9e14d2c의 Core 패키지를
+`npm pack --dry-run --json`으로 준비했다. 압축 크기는 15,028,546바이트,
+shasum은 a069246692d78decfde740af6fdb761f6b4abf4e다. v2.2.0의
+15,025,249바이트 대비 0.022% 늘었다. 같은 커밋의 별도 문서 실행 파일은
+`cargo build --locked --release -p kfind-documents --example measure --bin kfind-documents`로
+빌드했을 때 9,109,744바이트였다.
+
+풀마다 Worker 수만큼 동시에 매처를 준비해 각 Worker에 사전을 로드했다.
+첫 검색을 마친 직후 매처를 해제하고 다른 질의를 준비했다.
+매처 해제 메시지가 처리되는 동안 다음 요청이 대기할 수 있어 대기 요청 수도
+Worker 수로 지정했다. 첫 준비 시간에는 Worker 생성, 다음 준비 시간에는 해제 응답을
+기다리는 시간이 포함된다. 검색 뒤 RSS는 프로세스 전체의 순간값이다.
+WASM 선형 메모리와 런타임, 파일 캐시의 기여분은 분리할 수 없다.
+종료 직후에도 RSS 일부가 남는다. 새 프로세스에서 한 번 예열하고 다섯 번 측정한
+각 열의 중앙값이다.
+
+| Worker | 시작 MiB | 첫 준비 ms | 첫 검색 뒤 MiB | 다음 준비 ms | 다음 검색 뒤 MiB | 종료 뒤 MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 22.35 | 226.98 | 172.83 | 0.39 | 172.96 | 112.86 |
+| 2 | 23.05 | 258.04 | 310.86 | 0.47 | 311.10 | 190.99 |
+| 4 | 22.88 | 279.25 | 584.49 | 0.50 | 584.93 | 344.62 |
+| 8 | 22.69 | 377.52 | 892.29 | 0.47 | 892.89 | 412.25 |
+
+저장소 루트에서 실행한다. 출력 순서는 표와 같고 메모리 단위는 바이트다.
+
+```sh
+for workers in 1 2 4 8; do
+  for i in {0..5}; do
+    node -e '
+    (async () => {
+      const {createAsyncKfind} = await import("./packages/kfind/node.js");
+      const workers = Number(process.argv[1]);
+      const pool = await createAsyncKfind({workers, maxPendingRequests: workers, maxPendingBytes: 1024});
+      const row = [workers, process.memoryUsage.rss()];
+      try {
+        for (const query of ["n:평가", "n:자료"]) {
+          const start = performance.now();
+          const matchers = await Promise.all(Array.from({length: workers}, () => pool.compile(query)));
+          row.push(performance.now() - start);
+          await Promise.all(matchers.map(async matcher => {
+            const starts = [];
+            await matcher.visitMatchesAsync("평가 자료", hit => { starts.push(hit.start) }, {scope:"raw"});
+            if (JSON.stringify(starts) !== (query === "n:평가" ? "[0]" : "[3]")) throw Error(starts);
+            matcher.free();
+          }));
+          row.push(process.memoryUsage.rss());
+        }
+      } finally {
+        await pool.free();
+      }
+      console.log(...row, process.memoryUsage.rss());
+    })()' "$workers"
+  done
+done
+```
