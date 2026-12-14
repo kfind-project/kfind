@@ -60,3 +60,6 @@ collation에서 중복 없는 키를 정하고 `{ _id: { $gt: lastId } }`를 $an
 `await mongoSearchAsync(worker, fields, options)`와 동기 어댑터는
 [MySQL과 같은 방문자와 중단 상태](mysql.md#읽기와-진행-상태)를 제공합니다.
 batchSize는 커서의 전송 단위입니다. 접근 필터, projection과 세션은 호출자가 소유합니다.
+
+[실행 예제](../tools/database/README.md)에서 snapshot 세션, HTTP 응답과 취소,
+Rust의 BSON 변환과 비동기 커서를 확인할 수 있습니다.

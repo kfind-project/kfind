@@ -65,7 +65,7 @@ const cases = [
 ];
 const { pool, mongo } = clients();
 const db = await pool.getConnection(),
-  collection = mongo.db().collection("check_" + process.pid);
+  collection = mongo.db().collection("check_" + new ObjectId().toHexString());
 const engine = await createKfind(),
   workers = await createAsyncKfind({
     workers: 1,

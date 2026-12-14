@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "kfind-database-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+kfind = { path = "../../../crates/kfind" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "signal"] }
+mysql_async = "0.37"
+mongodb = "3.11"
+futures-util = "0.3"
+
+[dev-dependencies]
+kfind = { path = "../../../crates/kfind", features = ["robust", "contextual-evidence"] }
+
+[[bin]]
+name = "database"
+path = "main.rs"

@@ -64,3 +64,6 @@ tenant와 정렬 키 인덱스는 접근 범위를 좁힙니다. 앞에 %가 오
 `ALTER TABLE posts ADD FULLTEXT INDEX ft(body) WITH PARSER ngram`으로 구축한 뒤
 `MATCH(body) AGAINST (? IN BOOLEAN MODE)`를 비교할 수 있습니다. 토큰 설정을
 변경하면 인덱스를 다시 구축하고 검증합니다. 기본 후보는 읽기 시점의 원문으로 판단합니다.
+
+[실행 예제](../tools/database/README.md)에서 prepared statement, 복합 키 페이지,
+HTTP 응답과 취소, Rust의 비동기 연결을 확인할 수 있습니다.
