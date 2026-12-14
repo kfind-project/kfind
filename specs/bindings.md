@@ -230,6 +230,10 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 
 ### 추출 문서 영역
 
+GitHub Release의 선택 설치 파일 `kfind-documents-<Rust 호스트 트리플>-<버전>.tar.gz`는
+워크스페이스 버전의 실행 파일과 라이선스 고지를 담는다. 같은 이름 뒤에 `.sha256`을 붙인
+파일로 압축본을 검증한다. 성분 자료는 같은 릴리스의 component 자원을 사용한다.
+
 `kfind-documents`는 문서 식별자와 읽기 순서, 구조 위치, 논리 텍스트를 영역별로 전달한다.
 각 영역은 독립된 Raw 입력이다. 일치와 분석, 복구의 UTF-8 범위는 해당 영역의 텍스트 기준이다.
 페이지와 텍스트 블록 또는 XML 부품과 문단·표·셀 경로로 출처를 식별한다.
