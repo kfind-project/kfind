@@ -1,5 +1,7 @@
 # SQLite 형태 검색
 
+다른 서버 연동은 다음 가이드에서 다룹니다. [MySQL](mysql.md) · [MongoDB](mongodb.md)
+
 `kfind-sqlite`는 호출자가 소유한 `rusqlite::Connection`에서 SQL 스칼라 함수와
 문서 단위 문자열 인덱스를 제공합니다. 저장소의 Rust 예제 또는 Git 소스 의존성으로
 사용할 수 있습니다. 인덱스는 SQLite 3.45.3 이상과 FTS5가 필요합니다.
