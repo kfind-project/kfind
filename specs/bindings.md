@@ -156,6 +156,16 @@ Text와 Comments의 논리 문자열은 원문의 연속 또는 불연속 구간
 
 ### 분석 조사용 바인딩
 
+Rust의 일반 검색 경로는 `Engine::compile`, `SearchQueryOptions`, `SearchMatcher`와
+투영된 결과·진행 상태를 사용한다. 선택 기능은 같은 옵션 구조체를 사용한다.
+확장 복구는 `Engine::prepare_fuzzy_recall`로 준비한다. 복구 근거의 `rule`과
+`supporting_rules`는 문자열이며 소비자는 새 식별자도 원문 그대로 전달할 수 있다.
+
+`robust`로 노출되는 `expert::RobustnessPolicy`와 `expert::RecoveryRule`은
+실험적 복구 엔진의 분기를 나타낸다. 새 정책과 규칙에 따라 열거형이 확장되므로
+모든 변형을 열거한 match는 업데이트 때 수정이 필요할 수 있다.
+개별 규칙을 분류할 때는 `RecoveryRule::id()`로 식별하고 나머지 ID를 보존한다.
+
 `kfind::expert`와 `@kfind/kfind/expert`는 사전 구성, 후보 계획 조회와 개별 분석
 판정의 조사 경로다. 리소스는 호출자가 제공하며, 원문 후보 조회 계약은
 [외부 인덱스 조회](../docs/retrieval.md)를 따른다.
