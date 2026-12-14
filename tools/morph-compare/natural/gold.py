@@ -15,12 +15,16 @@ def validate(doc):
 
     def bounds(span, empty=False):
         start, end = span
+        if type(start) is not int or type(end) is not int:
+            raise ValueError("non-integer coordinates")
         if not 0 <= start <= end <= len(text) or (not empty and start == end):
             raise ValueError("span bounds")
         text[:start].decode()
         text[start:end].decode()
         return start, end
 
+    if not doc["cases"]:
+        raise ValueError("empty query list")
     if doc["edit"]:
         bounds(doc["edit"][doc["version"]], True)
     ids = set()
@@ -30,7 +34,7 @@ def validate(doc):
         ids.add(row["query_id"])
         if row["review"] not in ("pending", "reviewed", "uncertain"):
             raise ValueError("review status")
-        if row["expected"] != bool(row["gold"]):
+        if row["expected"] is not bool(row["gold"]):
             raise ValueError("document label")
         if "adjusted" in row and not row.get("contract_reason"):
             raise ValueError("missing contract reason")
@@ -47,11 +51,16 @@ def validate(doc):
                     if not last <= i < j <= b:
                         raise ValueError("fragment order")
                     last = j
+                last = a
                 for atom in hit["atoms"]:
                     i, j = bounds(atom["token"])
-                    l, r = bounds(atom["core"])
-                    if not a <= i <= l < r <= j <= b or not atom["analysis"]:
+                    left, right = bounds(atom["core"])
+                    if not last <= i <= left < right <= j <= b or not atom["analysis"]:
                         raise ValueError("atom containment")
+                    last = j
+                    for lemma, pos in atom["analysis"]:
+                        if not isinstance(lemma, str) or not lemma or not isinstance(pos, str) or not pos:
+                            raise ValueError("invalid analysis")
 
 
 def documents():

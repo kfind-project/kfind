@@ -164,6 +164,7 @@ jobs:
           --pattern 'test_*.py'
       - name: Verify the Quick search benchmark
         run: |
+          python3 -m unittest discover --start-directory tools/morph-compare/natural
           python3 -m unittest discover \
             --start-directory tools/morph-compare/workflows --pattern 'test_*.py'
           python3 tools/morph-compare/workflows/run.py \

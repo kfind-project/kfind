@@ -4,7 +4,7 @@ import json
 import re
 from collections import Counter
 
-from corpus import HERE, WORK, Leakage, historical, units, sha256
+from corpus import WORK, Leakage, historical, units, sha256
 
 # Curated lexical targets. Pair each with a different search intent.
 PAIRS = """
@@ -29,7 +29,7 @@ PAIRS = """
 과정 가정 형식 형상 객체 개체 분류 분포 라이브러리 프레임워크 이름 의미
 버전 변경 설치 설정 시스템 시퀀스 성능 성장 계산 개선 작업 작동 매개변수 변수
 프로그램 프로세스 환경 상황 샘플 샘플링 그래프 그래픽 메모리 메모 네트워크 서버
-주인 주택 이야기 이사 아버지 아들 남자 남녀 소녀 소년 마음 마을 결혼 결론
+주인 주택 이야기 이사 아버지 아들 남자 남녀 소녀 소년 마음 마을
 시간 시각 도시 도서관 역사 행사 영화관 영화제 전쟁 전장 나라 나무 자신 사진
 배치 처리 패키지 페이지 행렬 배열 크기 길이 클래스 클라우드 학습률 확률
 언어 단어 경로 경계 단계 단계별 툴 도구 예시 표시 명령 설명 문제점 장점
@@ -178,8 +178,7 @@ def generate():
                     versions = [("original", text, rows)]
                 if not audit.insert([v[1] for v in versions]):
                     continue
-                audit.claim(split, [file.split(".")[0] if file.endswith(".gz") else
-                                    "KLUE" if file.endswith(".json") else file, key])
+                audit.claim(split, ["KLUE" if file.endswith(".json") else file, key])
                 seen.add(key)
                 counts[category] += 1
                 for version, body, rows in versions:
