@@ -65,7 +65,43 @@ for (const sentence of bytes.toString().trim().split(/\n\n+/)) {
   }
 }
 const [mode, bin, ...args] = process.argv.slice(2);
-if (mode === "blind") {
+if (mode === "sdk") {
+  const { createKfind } = await import("../../../packages/kfind/node.js");
+  const engine = await createKfind();
+  try {
+    console.log(
+      rows.length,
+      createHash("sha256").update(JSON.stringify(rows)).digest("hex"),
+    );
+    for (const policy of ["confirmed", "possible"]) {
+      const totals = {
+        TP: 0,
+        FP: 0,
+        TN: 0,
+        FN: 0,
+        incompletePositive: 0,
+        incompleteNegative: 0,
+      };
+      const started = performance.now();
+      for (const { text, query, kind, span, expected } of rows) {
+        const result = await engine.search(text, query, {
+          relations: { links: [[0, 1, kind]], policy },
+        });
+        const hit = result.matches.some(
+          (m) =>
+            Buffer.byteLength(text.slice(0, m.start)) === span.start &&
+            Buffer.byteLength(text.slice(0, m.end)) === span.end,
+        );
+        if (result.progress.verification !== "complete")
+          totals[expected ? "incompletePositive" : "incompleteNegative"]++;
+        totals[expected ? (hit ? "TP" : "FN") : hit ? "FP" : "TN"]++;
+      }
+      console.log(policy, totals, performance.now() - started);
+    }
+  } finally {
+    engine.free();
+  }
+} else if (mode === "blind") {
   for (const { id, text, query, kind, span } of rows)
     console.log(
       JSON.stringify({
@@ -76,6 +112,7 @@ if (mode === "blind") {
         span,
         reviewer: null,
         judgment: null,
+        uncertainty: null,
         evidence: null,
         agreement: null,
       }),

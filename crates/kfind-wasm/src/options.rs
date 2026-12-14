@@ -20,6 +20,7 @@ const PUBLIC_QUERY_FIELDS: &[&str] = &[
     "maxGap",
     "fuzzy",
     "fuzzyRecall",
+    "relations",
     "precise",
 ];
 const SOURCE_FIELDS: &[&str] = &["details", "extension", "limit", "scope"];
@@ -36,6 +37,7 @@ pub struct JsSourceOptions {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct JsSearchOptions {
+    pub relations: Option<Relations>,
     mode: Option<JsSearchMode>,
     derived: Option<bool>,
     max_gap: Option<usize>,
@@ -44,6 +46,32 @@ pub struct JsSearchOptions {
     precise: Option<bool>,
     #[serde(flatten)]
     pub source: JsSourceOptions,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Relations {
+    links: Vec<(usize, usize, String)>,
+    policy: Option<String>,
+    workspace_bytes: Option<usize>,
+    steps: Option<usize>,
+}
+impl JsSearchOptions {
+    pub fn relation_query(&self) -> Result<Option<kfind::RelationQuery>, JsError> {
+        let Some(r) = &self.relations else {
+            return Ok(None);
+        };
+        let mut query =
+            kfind::RelationQuery::new(r.links.clone(), r.policy.as_deref().unwrap_or("confirmed"))
+                .map_err(JsError::new)?;
+        if let Some(n) = r.workspace_bytes {
+            query.workspace_bytes = n;
+        }
+        if let Some(n) = r.steps {
+            query.steps = n;
+        }
+        Ok(Some(query))
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]

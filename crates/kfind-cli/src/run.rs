@@ -1,4 +1,6 @@
 use std::borrow::Cow;
+mod relations;
+pub use relations::run_relations;
 use std::env;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};

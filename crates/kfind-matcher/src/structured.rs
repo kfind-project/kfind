@@ -11,9 +11,11 @@ pub use markdown::{
     collect_reference_labels, delimited_html_end, possible_reference_destination,
     reference_root_block, reference_root_checkpoint,
 };
+mod dependencies;
 mod policy;
 mod program;
 mod progress;
+pub use dependencies::{RelationMatch, RelationQuery};
 mod projection;
 mod replay;
 #[doc(hidden)]

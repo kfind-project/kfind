@@ -38,8 +38,8 @@ pub use kfind_data::{
 pub use kfind_matcher::structured::ProjectedConstruction;
 pub use kfind_matcher::structured::{
     AtomFragments, InputFormat, InputScope, LogicalRegion, PrecisionProfile, ProjectedAlternative,
-    ProjectedAnalysis, ProjectedMatch, ProjectedPrecision, ProjectedRecovery, SourceMapping,
-    UnknownInputFormat,
+    ProjectedAnalysis, ProjectedMatch, ProjectedPrecision, ProjectedRecovery, RelationMatch,
+    RelationQuery, SourceMapping, UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,

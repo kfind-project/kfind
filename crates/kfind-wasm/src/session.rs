@@ -9,6 +9,11 @@ use super::{
 impl SearchMatcher {
     #[wasm_bindgen(skip_typescript)]
     pub fn session(&self, workspace: f64, options: JsValue) -> Result<SearchSession, JsError> {
+        if self.relations.is_some() {
+            return Err(JsError::new(
+                "relation search requires a complete raw region",
+            ));
+        }
         let options = JsSourceOptions::parse(options)?;
         let workspace = super::nonnegative_u32(workspace, "workspaceBytes")?;
         Ok(SearchSession {

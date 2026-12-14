@@ -24,6 +24,12 @@ struct Args {
     extract: Option<PathBuf>,
     #[arg(long, hide = true)]
     caller_version: Option<String>,
+    /// 경로의 두 위치와 관계 종류 (0:1:subject)
+    #[arg(long,conflicts_with_all=["extract","literal","precise","fuzzy","fuzzy_recall"])]
+    relation: Vec<String>,
+    /// confirmed 또는 possible
+    #[arg(long, requires = "relation")]
+    relation_policy: Option<String>,
     /// 설치 사전 디렉터리
     #[arg(long)]
     data_dir: Option<PathBuf>,
@@ -176,7 +182,7 @@ fn search(
     path: &Path,
     explicit: bool,
     args: &Args,
-    matcher: Option<&SearchMatcher>,
+    matcher: Option<(&SearchMatcher, Option<&kfind::RelationQuery>)>,
     out: &mut impl Write,
     result: &mut Outcome,
 ) -> io::Result<()> {
@@ -224,7 +230,7 @@ fn search(
         return Ok(());
     }
     let mut complete = doc.pages_without_text.is_empty();
-    let Some(matcher) = matcher else {
+    let Some((matcher, relations)) = matcher else {
         serde_json::to_writer(&mut *out, &doc)?;
         result.found = true;
         result.incomplete |= !complete;
@@ -234,7 +240,7 @@ fn search(
     let mut enumeration = "complete";
     for (index, r) in doc.regions.iter().enumerate() {
         let mut write = Ok(());
-        let progress = r.visit(matcher, |hit| {
+        let mut emit = |hit: kfind::ProjectedMatch, judgment: Option<(bool, Option<String>)>| {
             result.found = true;
             count += 1;
             if args.quiet {
@@ -251,19 +257,46 @@ fn search(
                         part, paragraph, ..
                     } => format!("part={part}:paragraph={paragraph}"),
                 };
-                write = writeln!(out, "{id}:{location}: {}", r.text);
+                let label = match judgment {
+                    None => "",
+                    Some((true, _)) => "confirmed: ",
+                    Some((false, _)) => "undetermined: ",
+                };
+                write = writeln!(out, "{id}:{location}: {label}{}", r.text);
                 return write.is_ok() && more;
             }
             let alternatives = hit.alternatives.iter().map(analysis).collect::<Vec<_>>();
             let matched = &r.text[hit.routed.matched.span.clone()];
-            let value = json!({
+            let mut value = json!({
                 "type":"match", "document":id, "format":doc.format,
                 "region":index, "location":r.location, "coordinates":"region-utf8",
                 "matchedText":matched, "match":analysis(&hit.into()), "alternatives":alternatives
             });
+            if let Some((confirmed, reason)) = judgment {
+                value["relationConfirmed"] = json!(confirmed);
+                value["relationUncertainty"] = json!(reason);
+            }
             write = writeln!(out, "{value}");
             write.is_ok() && more
-        });
+        };
+        let progress = if let Some(query) = relations {
+            matcher
+                .visit_relations(&r.text, query, |hit| {
+                    let projected = kfind::ProjectedMatch {
+                        routed: hit.route,
+                        atoms: vec![],
+                        fragments: vec![],
+                        recovered: false,
+                        recoveries: vec![],
+                        precision: vec![],
+                        alternatives: vec![],
+                    };
+                    emit(projected, Some((hit.confirmed, hit.uncertainty)))
+                })
+                .map_err(io::Error::other)?
+        } else {
+            r.visit(matcher, |hit| emit(hit, None))
+        };
         write?;
         if progress.verification != SearchStatus::Complete || progress.presentation_limited {
             complete = false;
@@ -276,7 +309,11 @@ fn search(
             }
         }
         if progress.enumeration != kfind::SearchEnumeration::Complete {
-            enumeration = if args.quiet { "stopped" } else { "limited" };
+            enumeration = if args.limit.is_some_and(|limit| count == limit.get()) {
+                "limited"
+            } else {
+                "stopped"
+            };
             break;
         }
     }
@@ -326,6 +363,16 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         return Ok(ExitCode::from(if result.incomplete { 2 } else { 0 }));
     }
     let matcher = resources::compile(&args)?;
+    let relations = if args.relation.is_empty() {
+        None
+    } else {
+        let q = kfind::RelationQuery::parse(
+            &args.relation,
+            args.relation_policy.as_deref().unwrap_or("confirmed"),
+        )?;
+        matcher.validate_relations(&q)?;
+        Some(q)
+    };
     let options = kfind_search::WalkOptions {
         hidden: args.hidden,
         no_ignore: args.no_ignore,
@@ -353,7 +400,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
                 &path,
                 explicit,
                 &args,
-                Some(&matcher),
+                Some((&matcher, relations.as_ref())),
                 &mut out,
                 &mut result,
             )

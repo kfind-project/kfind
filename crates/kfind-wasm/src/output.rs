@@ -1,4 +1,4 @@
-use kfind::expert::QueryPlan;
+use kfind::expert::{MatcherExt, QueryPlan};
 use kfind::{
     AtomFragments, CoarsePos, PhraseMatch, ProjectedAnalysis, ProjectedMatch, ProjectedPrecision,
     ProjectedRecovery, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress,
@@ -9,6 +9,10 @@ use wasm_bindgen::{JsError, JsValue};
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MatchOutput<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    relation_confirmed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    relation_uncertainty: Option<String>,
     start: u64,
     end: u64,
     atoms: Vec<AtomOutput<'a>>,
@@ -272,6 +276,67 @@ pub fn serialize_visited_match(
         .map_err(|error| JsError::new(&format!("failed to serialize match: {error}")))
 }
 
+pub fn relations(
+    matcher: &kfind::SearchMatcher,
+    text: &str,
+    query: &kfind::RelationQuery,
+    source: kfind::SourceOptions<'_>,
+    emit: Option<&js_sys::Function>,
+) -> Result<JsValue, JsValue> {
+    use kfind::{InputScope, SearchEnumeration};
+    if !matches!(source.scope, InputScope::Raw | InputScope::Auto) {
+        return Err(JsError::new("relation search requires raw input").into());
+    }
+    let mut hits = Vec::new();
+    let mut progress = if source.limit == Some(0) {
+        SearchProgress::default()
+    } else {
+        matcher
+            .visit_relations(text, query, |hit| {
+                hits.push(hit);
+                source.limit.is_none_or(|limit| hits.len() < limit)
+            })
+            .map_err(JsError::new)?
+    };
+    if source.limit == Some(hits.len()) {
+        progress.enumeration = SearchEnumeration::Limited;
+    }
+    let entries = hits.iter().map(|h| {
+        (
+            &h.route.matched,
+            Some(h.route.query_atom_indices.as_slice()),
+            None,
+        )
+    });
+    let plan = matcher.plan();
+    let offsets =
+        Utf16Offsets::from_entries(text, entries.clone(), (0, 0)).map_err(|e| JsError::new(&e))?;
+    let matches = js_sys::Array::new();
+    for (hit, entry) in hits.iter().zip(entries) {
+        let mut record = convert_match(entry, plan, &offsets).map_err(|e| JsError::new(&e))?;
+        record.relation_confirmed = Some(hit.confirmed);
+        record.relation_uncertainty = hit.uncertainty.clone();
+        let value =
+            serde_wasm_bindgen::to_value(&record).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(callback) = emit {
+            if callback.call1(&JsValue::UNDEFINED, &value)?.as_bool() == Some(false) {
+                progress.enumeration = SearchEnumeration::Stopped;
+                break;
+            }
+        } else {
+            matches.push(&value);
+        }
+    }
+    let state = serialize_progress(progress)?;
+    if emit.is_some() {
+        return Ok(state);
+    }
+    let result = js_sys::Object::new();
+    js_sys::Reflect::set(&result, &"matches".into(), &matches)?;
+    js_sys::Reflect::set(&result, &"progress".into(), &state)?;
+    Ok(result.into())
+}
+
 fn projected_entry(matched: &ProjectedMatch) -> MatchEntry<'_> {
     (
         &matched.routed.matched,
@@ -435,6 +500,8 @@ fn convert_match<'a>(
             .collect::<Result<Vec<_>, String>>()
     };
     Ok(MatchOutput {
+        relation_confirmed:None,
+        relation_uncertainty:None,
                 start: offsets.absolute(matched.span.start)?,
                 end: offsets.absolute(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
