@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { sources } from "./phrase-source-cases.mjs";
 
 const cases = [];
 function add(kind, query, marked, expected) {
@@ -139,7 +141,119 @@ console.log(
   cases.length,
   createHash("sha256").update(JSON.stringify(cases)).digest("hex"),
 );
+if (process.argv[2] === "--evidence") {
+  const dir = process.env.KFIND_DATA_DIR;
+  const files = [
+    "lexicon.bin",
+    "morphology-component-compact.kfc",
+    "krdict.kfpf",
+  ];
+  const counts = {};
+  const probe = spawnSync(
+    process.argv[3],
+    files.map((file) => join(dir, file)),
+    {
+      encoding: "utf8",
+      input: [
+        "보낸 평가는 마감된 평가 목록에서 확인 가능",
+        "평가가 마감된 이후에 확인한다.",
+        "평가가 끝났다. 접수가 마감되었다.",
+      ]
+        .flatMap((text) =>
+          ["NFC", "NFD"].map(
+            (form) =>
+              JSON.stringify({
+                id: form,
+                query: "n:평가 v:마감되다",
+                text: text.normalize(form),
+              }) + "\n",
+          ),
+        )
+        .join(""),
+    },
+  );
+  assert.equal(probe.status, 0, probe.stderr);
+  const probes = probe.stdout
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line).positional.matches[0]);
+  for (const [index, form] of ["NFC", "NFD"].entries()) {
+    const size = (text) => Buffer.byteLength(text.normalize(form));
+    const topic = probes[index];
+    assert.equal(topic.judgment, "Undetermined");
+    assert.ok(
+      topic.relativeClauses.some(
+        (c) =>
+          c.predicate.start === size("보낸 평가는 ") &&
+          c.head.start === size("보낸 평가는 마감된 "),
+      ),
+    );
+    const relative = probes[index + 2];
+    assert.equal(relative.judgment, "Satisfied");
+    assert.equal(
+      relative.relations[relative.proof.relationIndices[0]].relation,
+      "NominativePredicate",
+    );
+    assert.equal(probes[index + 4].proof.stop, size("평가가 끝났다"));
+  }
+  for (const [query, rows] of Map.groupBy(cases, (row) => row.query)) {
+    const run = spawnSync(
+      process.argv[3],
+      files.map((file) => join(dir, file)),
+      {
+        encoding: "utf8",
+        input: rows
+          .map(
+            ({ text }, i) =>
+              JSON.stringify({ id: String(i), text, query }) + "\n",
+          )
+          .join(""),
+      },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const lines = run.stdout.trim().split("\n");
+    assert.equal(lines.length, rows.length);
+    lines.forEach((line, i) => {
+      const { id, positional } = JSON.parse(line);
+      const { kind, expected, atoms } = rows[i];
+      assert.equal(id, String(i));
+      assert.equal(positional.structuralLimit, false);
+      assert.equal(positional.matches.length, 1);
+      const [hit] = positional.matches;
+      assert.equal(hit.boundaryVerification, "complete");
+      assert.equal(hit.judgment === "Violated", !expected);
+      if (expected) {
+        assert.deepEqual(
+          hit.atoms.map(({ core, token }) => ({ core, token })),
+          atoms,
+        );
+      }
+      const entry = (counts[kind] ??= {
+        Satisfied: 0,
+        Violated: 0,
+        Undetermined: 0,
+      });
+      entry[hit.judgment]++;
+    });
+  }
+  console.table(counts);
+  process.exit(0);
+}
 for (const bin of process.argv.slice(2)) {
+  const original = { positive: [], negative: [], ambiguous: [] };
+  for (const row of sources) {
+    for (const kind of Object.keys(original)) {
+      for (const query of row[kind] ?? []) {
+        const run = spawnSync(bin, ["--precise", "--json", query], {
+          input: row.text + "\n",
+          encoding: "utf8",
+        });
+        assert.ok([0, 1].includes(run.status), run.stderr);
+        if (run.status === 0) original[kind].push([row.id, query]);
+      }
+    }
+  }
+  console.log("원문 일치", original);
   const results = new Map();
   let exact = 0;
   let tokens = 0;
