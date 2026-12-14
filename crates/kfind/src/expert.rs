@@ -2,6 +2,9 @@
 //!
 //! Use these bindings to assemble lexicons, inspect query plans, and examine
 //! contextual evidence. [`crate::Engine::compile`] prepares general searches.
+//! With `robust`, the experimental policy and recovery rule enums can grow
+//! as new repairs are added. For durable output use [`crate::ProjectedRecovery`]
+//! and preserve unknown rule identifiers.
 
 use crate::{
     CompileMatcherError, CompileOptions, Engine, Matcher, SearchCompileError, SearchQueryOptions,
