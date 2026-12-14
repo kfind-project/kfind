@@ -95,9 +95,16 @@ try {
   await assert.rejects(db.query("SELECT $1::text", ["a\0b"]), {
     code: "22021",
   });
-  await assert.rejects(db.query("SELECT body LIKE '%a%' FROM posts"), {
-    code: "0A000",
-  });
+  const version = await db.query("SHOW server_version_num");
+  const like =
+    "SELECT 'A' COLLATE insensitive LIKE '%a%' AS folded, 'A' COLLATE \"C\" LIKE '%a%' AS literal";
+  if (Number(version.rows[0].server_version_num) >= 180000) {
+    assert.deepEqual((await db.query(like)).rows, [
+      { folded: true, literal: false },
+    ]);
+  } else {
+    await assert.rejects(db.query(like), { code: "0A000" });
+  }
   await assert.rejects(engine.compile("(lit:abc |", exact));
   await assert.rejects(
     engine.compile(Array(6).fill("(lit:a|lit:b)").join(" "), exact),

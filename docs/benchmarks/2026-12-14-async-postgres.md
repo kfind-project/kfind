@@ -26,3 +26,10 @@ Worker에 보내므로 메모리에서 바로 처리할 때는 동기 visitor가
 [느린 소비자 측정](2026-12-14-async.md)은 소비 대기 시간을 별도로 기록한다.
 실제 DB 검증은 `node tools/postgres/test.mjs`와 `node tools/postgres/test-async.mjs`로
 수행한다. HTTP 출력 중에는 한 연결에서 16행씩 읽고 출력이 밀리면 drain을 기다린다.
+
+Docker 15.14, 로컬 Unix 소켓 16.16·17.6·18.7에서 115행과 112조건을
+인덱스 없음·GIN·GiST로 검증했다. 같은 서버에서 HTTP와 풀, 소비 실패·취소 시
+롤백과 Rust 100,001건 순서 검사를 통과했다. 16·18은 ICU와 pg_trgm을 포함해
+소스에서 빌드했다. [18의 LIKE](https://www.postgresql.org/docs/18/functions-matching.html)는
+비결정적 정렬 규칙을 지원한다. 이 조건에서 대소문자가 다른 A와 a가 일치하고
+C에서는 구분됨을 확인했다. 15~17의 비결정적 LIKE는 SQLSTATE 0A000이다.
