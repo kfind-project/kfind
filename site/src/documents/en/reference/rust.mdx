@@ -56,6 +56,12 @@ Use `visit_matches` to receive one match at a time. Returning false from the syn
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite integration guide](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)
 
+The [Tokio example](https://github.com/kfind-project/kfind/tree/main/tools/postgres/async)
+fetches 16 rows at a time from an asynchronous PostgreSQL cursor and runs a shared
+matcher on a blocking worker. The visitor waits when the channel holds 128 matches.
+Cancellation closes the receiver and rolls back the transaction. The visitor stops
+on its next send.
+
 ## Resource initialization [#resources]
 
 `SearchQueryOptions { mode: SearchMode::Literal, ..Default::default() }` searches the source substring, including its whitespace and punctuation.

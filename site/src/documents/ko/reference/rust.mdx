@@ -56,6 +56,11 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)
 
+[Tokio 예제](https://github.com/kfind-project/kfind/tree/main/tools/postgres/async)는
+비동기 PostgreSQL 커서에서 16행씩 읽고 공유 매처를 blocking 작업에 전달합니다.
+일치 채널에 128건이 쌓이면 방문자가 기다립니다. 수신을 취소하면 다음 전송에서
+방문자가 멈추고 요청은 트랜잭션을 롤백합니다.
+
 ## resource 초기화 [#resources]
 
 `SearchQueryOptions { mode: SearchMode::Literal, ..Default::default() }`는 공백과 기호를 포함한 원문의 부분 문자열을 검색합니다.
