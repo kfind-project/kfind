@@ -12,6 +12,63 @@ export function postgresSearch(matcher, fields, bound = 0, options = {}) {
   const condition = matcher.postgresPredicate(names, bound, source);
   return {
     ...condition,
+    async visitMatches(rows, limit, emit, signal) {
+      if (!Number.isSafeInteger(limit) || limit < 1)
+        throw new RangeError("invalid document limit");
+      const page = {
+        documents: 0,
+        exhausted: false,
+        verification: new Set(),
+        presentationLimited: false,
+        enumeration: "complete",
+      };
+      signal?.throwIfAborted();
+      for await (const row of rows) {
+        signal?.throwIfAborted();
+        let matched = false;
+        for (const name of names) {
+          const text = row[name];
+          if (text === null) continue;
+          if (typeof text !== "string")
+            throw new TypeError("missing or invalid PostgreSQL text field");
+          let pending;
+          const progress = matcher.visitMatches(
+            text,
+            (hit) => {
+              if (!matched) {
+                page.documents++;
+                matched = true;
+              }
+              const next = emit(row, name, hit);
+              if (typeof next?.then === "function") {
+                pending = next;
+                return false;
+              }
+              signal?.throwIfAborted();
+              return next;
+            },
+            source,
+          );
+          if (pending) {
+            await pending;
+            throw new TypeError("visitMatches requires a synchronous callback");
+          }
+          page.verification.add(progress.verification);
+          page.presentationLimited ||= progress.presentationLimited;
+          if (progress.enumeration !== "complete") {
+            page.enumeration = progress.enumeration;
+            return page;
+          }
+        }
+        if (page.documents === limit) {
+          page.enumeration = "limited";
+          return page;
+        }
+      }
+      signal?.throwIfAborted();
+      page.exhausted = true;
+      return page;
+    },
     async page(rows, limit, visit, signal) {
       if (!Number.isSafeInteger(limit) || limit < 1)
         throw new RangeError("invalid document limit");

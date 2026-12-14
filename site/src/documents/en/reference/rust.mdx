@@ -50,6 +50,8 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 
 `kfind::postgres::Search` builds a predicate and parameters for your SQL query and verifies each document in the same snapshot.
 
+Use `visit_matches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.
+
 - [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite integration guide](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)

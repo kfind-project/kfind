@@ -1,9 +1,36 @@
 # PostgreSQL에서 한국어 문서 검색
 
-PostgreSQL 17의 기존 게시글이나 업무 문서 테이블에서 검색할 수 있습니다.
+PostgreSQL 17.6의 UTF8 데이터베이스에서 기존 게시글이나 업무 문서 테이블을 검색할 수 있습니다.
 Rust와 JavaScript에서 검색어를 한 번 컴파일하고 SQL로 후보를 읽은 뒤,
 같은 매처로 원문 전체를 검증합니다. 애플리케이션이 연결과 트랜잭션을 관리합니다.
 읽기에는 대상 스키마의 USAGE와 필요한 열의 SELECT 권한을 사용합니다.
+
+## 개별 일치 처리
+
+`page`는 한 문서의 일치 전체를 모읍니다. 결과가 많은 문서에서는
+Rust의 `Search::visit_matches`나 JavaScript의 `visitMatches`로 일치를 한 건씩 받습니다.
+원문 필드와 엔진의 검증 작업 공간은 검색 중에 유지됩니다.
+
+```js
+let remaining = 1000;
+const progress = await search.visitMatches(rows, 20, (row, field, hit) => {
+  saveSync(row.id, field, hit);
+  return --remaining > 0;
+}, signal);
+```
+
+20은 일치한 문서 수의 상한입니다. 이 예시는 페이지 전체의 일치 1,000건에서
+멈춥니다. 첫 일치에서 false를 반환하면 존재 여부만 확인할 수 있습니다.
+Rust 방문자는 키 참조, 필드 번호와 일치를 받고 `Result<bool, E>`를 반환합니다.
+반환값은 `(Page, SearchEnumeration)`입니다.
+
+- `complete`는 후보 소진, `limited`는 문서 수 도달, `stopped`는 방문자 중단입니다.
+  중단된 문서도 문서 수에 포함됩니다. 검증 상태는 처리한 부분에 적용됩니다.
+  문서 중간에 멈추면 그 키 다음부터 읽을 때 남은 일치가 빠집니다.
+- JS는 다음 행을 요청하기 전에 현재 행의 동기 콜백을 마칩니다. 콜백이 Promise를
+  반환하면 열거를 멈추고 해당 Promise의 실패 또는 형식 오류를 전달합니다.
+  비동기 출력이 필요하면 문서별로 기다리는 `page`를 사용합니다.
+  취소와 출력 오류는 호출자에게 전달되며 커서 정리는 행 반복자가 담당합니다.
 
 ## Node.js와 TypeScript
 

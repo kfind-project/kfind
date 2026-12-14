@@ -1,5 +1,5 @@
 use kfind::{
-    Engine, SearchMode, SearchQueryOptions, SourceOptions,
+    Engine, SearchEnumeration, SearchMode, SearchQueryOptions, SourceOptions,
     postgres::{Search, predicate},
 };
 use std::num::NonZeroUsize;
@@ -42,11 +42,39 @@ fn same_fields_same_bindings_and_verified_page() {
     ]
     .into_iter();
     let limit = NonZeroUsize::MIN;
+    let mut individual = Vec::new();
+    let (visited, enumeration) = search
+        .visit_matches(rows.clone(), limit, |id, field, hit| {
+            assert_eq!(*id, 2);
+            individual.push((field, hit));
+            Ok(true)
+        })
+        .unwrap();
+    assert_eq!(enumeration, SearchEnumeration::Limited);
+    assert_eq!(visited.documents, 1);
+    assert!(!visited.exhausted);
+    let (stopped, reason) = search
+        .visit_matches(rows.clone(), limit, |_, _, _| Ok(false))
+        .unwrap();
+    assert_eq!(reason, SearchEnumeration::Stopped);
+    assert_eq!(stopped.documents, 1);
+    assert!(!stopped.exhausted);
+    assert_eq!(
+        search
+            .visit_matches(rows.clone(), limit, |_, _, _| Err("output"))
+            .unwrap_err(),
+        "output"
+    );
     let page = search
         .page(&mut rows, limit, |id, hits| {
             assert_eq!(id, 2);
             assert_eq!(hits.len(), 2);
             assert_eq!(hits[1].1.matches.len(), 2);
+            let expected: Vec<_> = hits
+                .into_iter()
+                .flat_map(|(field, result)| result.matches.into_iter().map(move |hit| (field, hit)))
+                .collect();
+            assert_eq!(individual, expected);
             Ok(())
         })
         .unwrap();

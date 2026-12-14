@@ -132,6 +132,11 @@ try {
   );
   assert.ok(diagnostic.verification.has("partial"));
   assert.equal(diagnostic.documents, 0);
+  const missing = await partial.visitMatches([{ body: longGap }], 1, () =>
+    assert.fail(),
+  );
+  assert.ok(missing.verification.has("partial"));
+  assert.equal(missing.documents, 0);
   assert.throws(() => postgresSearch(first, ["a\0b"]), /column/);
   assert.throws(() => postgresSearch(first, ["body"], -1), /non-negative/);
   const wide = first.postgresPredicate(Array(1025).fill("body"), 0, raw);
@@ -215,6 +220,52 @@ try {
     console.log(kind, cases.length, docs.length);
   }
   const search = postgresSearch(api, ["body"]);
+  const multiple = postgresSearch(api, ["title", "body"]);
+  const sample = [{ title: "API", body: "API API" }];
+  const individual = [];
+  const complete = await multiple.visitMatches(sample, 2, (_, name, hit) => {
+    individual.push([name, hit]);
+  });
+  assert.equal(complete.enumeration, "complete");
+  assert.equal(complete.exhausted, true);
+  await multiple.page(sample, 1, (_, hits) => {
+    assert.deepEqual(
+      individual,
+      hits.flatMap(({ name, result }) =>
+        result.matches.map((hit) => [name, hit]),
+      ),
+    );
+  });
+  let closed = false;
+  async function* cursor() {
+    try {
+      yield { body: "API ".repeat(100001) };
+      assert.fail("read past stop");
+    } finally {
+      closed = true;
+    }
+  }
+  let count = 0;
+  const stopped = await search.visitMatches(cursor(), 1, () => ++count < 3);
+  assert.equal(stopped.enumeration, "stopped");
+  assert.equal(stopped.exhausted, false);
+  assert.equal(count, 3);
+  assert.ok(closed);
+  await assert.rejects(
+    search.visitMatches(sample, 1, async () => {}),
+    /synchronous/,
+  );
+  await assert.rejects(
+    search.visitMatches(sample, 1, () => {
+      throw Error("output");
+    }),
+    /output/,
+  );
+  const cancel = new AbortController();
+  await assert.rejects(
+    search.visitMatches(sample, 1, () => cancel.abort(), cancel.signal),
+    { name: "AbortError" },
+  );
   const controller = new AbortController();
   await assert.rejects(
     search.page(
@@ -230,6 +281,10 @@ try {
     /field/,
   );
   await writer.end();
+  await assert.rejects(
+    search.visitMatches(stream(writer, "SELECT * FROM posts", []), 1, () => {}),
+    /closed|ended/i,
+  );
   await assert.rejects(
     search.page(stream(writer, "SELECT * FROM posts", []), 1, () => {}),
     /closed|ended/i,
