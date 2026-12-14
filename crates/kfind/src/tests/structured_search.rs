@@ -6,6 +6,89 @@ use crate::expert::RecoveryRule;
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
+fn repeated_nominal_edits_keep_raw_boundaries_and_require_particles() {
+    let bytes = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("비빔밥", "NNG"),
+            component_entry("카레라이스", "NNG"),
+            component_entry("자전거", "NNG"),
+            component_entry("자동차", "NNG"),
+            component_entry("자차동차", "NNP"),
+        ],
+    )
+    .unwrap();
+    let engine = Engine::with_component_resource(bytes).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for precise in [false, true] {
+        let options = SearchQueryOptions {
+            precise,
+            ..Default::default()
+        };
+        for (query, host, tail, edit, rule) in [
+            (
+                "n:비빔밥",
+                "빔밥",
+                "도",
+                0..0,
+                RecoveryRule::RestoreRepeatedSyllable,
+            ),
+            (
+                "n:비빔밥",
+                "빔밥",
+                "에서는",
+                0..0,
+                RecoveryRule::RestoreRepeatedSyllable,
+            ),
+            (
+                "n:카레라이스",
+                "카레이라이스",
+                "는",
+                6..9,
+                RecoveryRule::RemoveEchoSyllable,
+            ),
+            (
+                "n:자전거",
+                "자거전거",
+                "를",
+                3..6,
+                RecoveryRule::RemoveEchoSyllable,
+            ),
+        ] {
+            let matcher = engine
+                .prepare_fuzzy_recall(query, options)
+                .unwrap()
+                .compile(&engine)
+                .unwrap();
+            let word = format!("{host}{tail}");
+            assert!(matcher.candidate_plan(raw).accepts(word.as_bytes()));
+            let result = matcher.search(&word, raw);
+            let [hit] = result.matches.as_slice() else {
+                panic!("{word}: {result:?}")
+            };
+            assert_eq!(hit.routed.matched.span, 0..word.len());
+            assert_eq!(hit.routed.matched.atoms[0].core, 0..host.len());
+            assert_eq!(hit.recoveries[0].rule, rule.id());
+            assert_eq!(hit.recoveries[0].source_edits, [edit]);
+            assert!(matcher.search(host, raw).matches.is_empty());
+        }
+        let matcher = engine
+            .prepare_fuzzy_recall("n:자동차", options)
+            .unwrap()
+            .compile(&engine)
+            .unwrap();
+        for source in ["자차동차를", "자코동차를", "자차동차을"] {
+            assert!(matcher.search(source, raw).matches.is_empty(), "{source}");
+        }
+    }
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
 fn recall_checks_past_inflection_and_reports_missing_components() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let raw = SourceOptions {
