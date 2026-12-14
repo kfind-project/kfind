@@ -1,4 +1,5 @@
 use clap::Parser;
+mod resources;
 use kfind::{
     Engine, ProjectedAnalysis, SearchMatcher, SearchMode, SearchQueryOptions, SearchStatus,
 };
@@ -19,10 +20,63 @@ use std::{
 )]
 struct Args {
     /// 파일 하나의 영역과 구조를 Document JSON으로 출력
-    #[arg(long,value_name="PATH",conflicts_with_all=["query","paths","component","literal","fuzzy","formats"])]
+    #[arg(long,value_name="PATH",conflicts_with_all=["query","paths","component","literal","fuzzy","formats","exact","broad","derived","precise","max_gap","fuzzy_recall","data_dir","hidden","no_ignore","follow","glob","sort","limit","quiet","count","json","plain"])]
     extract: Option<PathBuf>,
-    /// 형태 검색용 성분 사전 경로
+    #[arg(long, hide = true)]
+    caller_version: Option<String>,
+    /// 설치 사전 디렉터리
     #[arg(long)]
+    data_dir: Option<PathBuf>,
+    /// 독립 어절 경계
+    #[arg(long,conflicts_with_all=["broad","literal"])]
+    exact: bool,
+    /// 단어 내부 포함
+    #[arg(long, conflicts_with = "literal")]
+    broad: bool,
+    /// 파생형 포함
+    #[arg(long, conflicts_with = "literal")]
+    derived: bool,
+    /// 고유명사일 수 있는 일반명사 오타도 복구
+    #[arg(long, conflicts_with = "literal")]
+    fuzzy_recall: bool,
+    /// 문맥 검증
+    #[arg(long, conflicts_with = "literal")]
+    precise: bool,
+    /// 구문 atom 사이의 최대 문자 수
+    #[arg(long, conflicts_with = "literal")]
+    max_gap: Option<usize>,
+    /// 숨김 파일 포함
+    #[arg(long)]
+    hidden: bool,
+    /// ignore 파일 규칙 해제
+    #[arg(long)]
+    no_ignore: bool,
+    /// 심볼릭 링크 추적
+    #[arg(long)]
+    follow: bool,
+    /// 파일 경로 필터
+    #[arg(long)]
+    glob: Vec<String>,
+    /// 경로순 탐색
+    #[arg(long,value_parser=["path"])]
+    sort: Option<String>,
+    /// 문서당 물리적 일치 상한
+    #[arg(long)]
+    limit: Option<std::num::NonZeroUsize>,
+    /// 첫 일치에서 출력 없이 종료
+    #[arg(long,short='q',conflicts_with_all=["count","json","plain","limit"])]
+    quiet: bool,
+    /// 문서별 물리적 일치 수
+    #[arg(long, short = 'c')]
+    count: bool,
+    /// JSONL 출력
+    #[arg(long, conflicts_with = "plain")]
+    json: bool,
+    /// 문서 위치와 영역 텍스트 출력
+    #[arg(long)]
+    plain: bool,
+    /// 형태 검색용 성분 사전 경로
+    #[arg(long, conflicts_with = "literal")]
     component: Option<PathBuf>,
     /// 문자열 그대로 검색
     #[arg(long, conflicts_with = "fuzzy")]
@@ -42,6 +96,12 @@ struct Args {
     /// 파일 또는 디렉터리
     #[arg(required_unless_present = "extract")]
     paths: Vec<PathBuf>,
+}
+
+impl Args {
+    fn json_output(&self) -> bool {
+        self.json || (!self.plain && self.caller_version.is_none())
+    }
 }
 
 fn parse_format(value: &str) -> Result<Format, String> {
@@ -149,6 +209,10 @@ fn search(
         Err(Error::Unsupported) if !explicit => return Ok(()),
         Err(error) => {
             result.incomplete = true;
+            if args.quiet || !args.json_output() {
+                eprintln!("{id}: {error:?}");
+                return Ok(());
+            }
             return writeln!(
                 out,
                 "{}",
@@ -166,10 +230,30 @@ fn search(
         result.incomplete |= !complete;
         return writeln!(out);
     };
+    let mut count = 0usize;
+    let mut enumeration = "complete";
     for (index, r) in doc.regions.iter().enumerate() {
         let mut write = Ok(());
         let progress = r.visit(matcher, |hit| {
             result.found = true;
+            count += 1;
+            if args.quiet {
+                return false;
+            }
+            let more = args.limit.is_none_or(|limit| count < limit.get());
+            if args.count {
+                return more;
+            }
+            if !args.json_output() {
+                let location = match &r.location {
+                    kfind_documents::Location::Pdf { page, .. } => format!("page={page}"),
+                    kfind_documents::Location::Xml {
+                        part, paragraph, ..
+                    } => format!("part={part}:paragraph={paragraph}"),
+                };
+                write = writeln!(out, "{id}:{location}: {}", r.text);
+                return write.is_ok() && more;
+            }
             let alternatives = hit.alternatives.iter().map(analysis).collect::<Vec<_>>();
             let matched = &r.text[hit.routed.matched.span.clone()];
             let value = json!({
@@ -178,28 +262,60 @@ fn search(
                 "matchedText":matched, "match":analysis(&hit.into()), "alternatives":alternatives
             });
             write = writeln!(out, "{value}");
-            write.is_ok()
+            write.is_ok() && more
         });
         write?;
         if progress.verification != SearchStatus::Complete || progress.presentation_limited {
             complete = false;
-            writeln!(
-                out,
-                "{}",
-                json!({"type":"verification","document":id,"region":index,"verification":progress.verification.as_str(),"presentationLimited":progress.presentation_limited})
-            )?;
+            if args.json_output() && !args.quiet {
+                writeln!(
+                    out,
+                    "{}",
+                    json!({"type":"verification","document":id,"region":index,"verification":progress.verification.as_str(),"presentationLimited":progress.presentation_limited})
+                )?;
+            }
+        }
+        if progress.enumeration != kfind::SearchEnumeration::Complete {
+            enumeration = if args.quiet { "stopped" } else { "limited" };
+            break;
         }
     }
     result.incomplete |= !complete;
+    if !complete && !args.json_output() {
+        eprintln!("{id}: 추출 또는 검증 미완료");
+    }
+    if args.quiet {
+        return Ok(());
+    }
+    if !args.json_output() {
+        if args.count {
+            writeln!(out, "{id}:{count}")?;
+        }
+        return Ok(());
+    }
     writeln!(
         out,
         "{}",
-        json!({"type":"end","document":id,"format":doc.format,"regions":doc.regions.len(),"pagesWithoutText":doc.pages_without_text,"complete":complete})
+        json!({"type":"end","document":id,"format":doc.format,"regions":doc.regions.len(),"pagesWithoutText":doc.pages_without_text,"complete":complete && enumeration=="complete","enumeration":enumeration,"count":count})
     )
 }
 
-fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+fn main() -> ExitCode {
+    run().unwrap_or_else(|error| {
+        eprintln!("{error}");
+        ExitCode::from(2)
+    })
+}
+
+fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let args = Args::parse();
+    if args
+        .caller_version
+        .as_deref()
+        .is_some_and(|v| v != env!("CARGO_PKG_VERSION"))
+    {
+        return Err("kfind와 같은 버전의 kfind-documents를 설치하세요".into());
+    }
     let mut result = Outcome::default();
     let mut out = io::stdout().lock();
     if let Some(path) = &args.extract {
@@ -209,60 +325,56 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
         search(path, true, &args, None, &mut out, &mut result)?;
         return Ok(ExitCode::from(if result.incomplete { 2 } else { 0 }));
     }
-    let engine = match &args.component {
-        Some(path) => Engine::with_component_resource(fs::read(path)?)?,
-        None => Engine::new()?,
+    let matcher = resources::compile(&args)?;
+    let options = kfind_search::WalkOptions {
+        hidden: args.hidden,
+        no_ignore: args.no_ignore,
+        follow_links: args.follow,
+        globs: args.glob.clone(),
+        ..Default::default()
     };
-    let matcher = engine.compile(
-        args.query.as_deref().ok_or("검색식이 필요합니다")?,
-        SearchQueryOptions {
-            mode: if args.literal {
-                SearchMode::Literal
-            } else {
-                SearchMode::Smart
-            },
-            fuzzy: args.fuzzy,
-            ..Default::default()
-        },
-    )?;
-    let mut stack = vec![];
-    for root in &args.paths {
-        stack.push((root.clone(), true));
-        while let Some((path, explicit)) = stack.pop() {
-            let mut visit = || -> io::Result<()> {
-                let meta = fs::symlink_metadata(&path)?;
-                if meta.is_dir() {
-                    for child in fs::read_dir(&path)? {
-                        stack.push((child?.path(), false));
-                    }
-                } else if meta.is_file() {
-                    search(
-                        &path,
-                        explicit,
-                        &args,
-                        Some(&matcher),
-                        &mut out,
-                        &mut result,
-                    )?;
-                } else if explicit {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "일반 파일이나 디렉터리가 필요합니다",
-                    ));
-                }
-                Ok(())
-            };
-            if let Err(error) = visit() {
-                if error.kind() == io::ErrorKind::BrokenPipe {
-                    return Err(error.into());
-                }
+    for entry in kfind_search::walk_files(&args.paths, &options, args.sort.is_some())? {
+        let (path, explicit) = match entry {
+            Ok(pair) => pair,
+            Err(error) => {
                 result.incomplete = true;
+                eprintln!("{error}");
+                continue;
+            }
+        };
+        let mut visit = || -> io::Result<()> {
+            if explicit && !path.is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "일반 파일이 필요합니다",
+                ));
+            }
+            search(
+                &path,
+                explicit,
+                &args,
+                Some(&matcher),
+                &mut out,
+                &mut result,
+            )
+        };
+        if let Err(error) = visit() {
+            if error.kind() == io::ErrorKind::BrokenPipe {
+                return Err(error.into());
+            }
+            result.incomplete = true;
+            if args.json_output() && !args.quiet {
                 writeln!(
                     out,
                     "{}",
                     json!({"type":"end","document":path.to_string_lossy(),"complete":false,"error":error.to_string()})
                 )?;
+            } else {
+                eprintln!("{}: {error}", path.display());
             }
+        }
+        if args.quiet && result.found {
+            break;
         }
     }
     Ok(ExitCode::from(if result.incomplete {

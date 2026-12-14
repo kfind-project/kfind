@@ -35,6 +35,42 @@ fn hwpx(section: &str) -> Vec<u8> {
 }
 
 #[test]
+fn cli_respects_ignore_explicit_files_and_per_document_limits() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("kfind-docs-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join(".ignore"), "ignored.hwpx\n").unwrap();
+    let source = hwpx("<sec><p><t>평가 평가</t></p></sec>");
+    for file in ["visible.hwpx", ".hidden.hwpx", "ignored.hwpx"] {
+        fs::write(dir.join(file), &source).unwrap();
+    }
+    let search = |args: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_kfind-documents"))
+            .current_dir(&dir)
+            .args(["--literal", "--count"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let hits = search(&["평가", "."]);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0]["count"], 2);
+    assert_eq!(hits[0]["complete"], true);
+    let limited = search(&["--limit", "1", "평가", "ignored.hwpx"]);
+    assert_eq!(limited[0]["count"], 1);
+    assert_eq!(limited[0]["enumeration"], "limited");
+    assert_eq!(limited[0]["complete"], false);
+    assert_eq!(search(&["--hidden", "--no-ignore", "평가", "."]).len(), 3);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn form_cells_are_independent_sources() {
     let bytes = hwpx(
         "<sec><p><tbl><tr><tc><p><run><t>😀평</t></run><run><t>가</t></run></p></tc><tc><p><run><t>결과</t></run></p></tc></tr></tbl></p></sec>",

@@ -256,6 +256,14 @@ XML 부품은 manifest 또는 관계가 요구하는 루트 요소와 대조한�
 본문과 머리말·꼬리말·각주·미주는 XML 위치의 `story`로 구분한다.
 영역별 검색 진행 상태와 문서 추출 상태를 별도로 전달한다.
 
+첫 인자 `kfind --documents`는 같은 버전의 문서 CLI에 나머지 인자를 전달한다.
+위임 시 기본 출력은 경로·구조 위치와 영역 텍스트이며 `--json`으로 JSONL을 선택한다.
+직접 실행 시 기본값은 JSONL이다. `--count`는 문서당 물리적 일치 수를 세고
+`--limit`은 문서당 일치 열거를 제한한다. `--quiet`은 첫 일치에서 멈춘다.
+검증 완료와 열거 중단을 구분한다. 파일 탐색과 사전 경로는 Native CLI와 공유한다.
+Smart·Exact·Broad·Literal, 파생형, Fuzzy·Fuzzy Recall, Precise와 구문 간격은
+Rust 검색 옵션을 따른다.
+
 별도 실행 파일 `kfind-documents [--component FILE] [--fuzzy] [--type pdf|docx|hwpx] QUERY PATH...`는
 문서 파일과 디렉터리를 검색한다. `--literal`은 질의 문자열을 그대로 찾는다.
 반복 가능한 형식 필터는 컨테이너와 내부 구조를 확인한 결과에 적용한다.

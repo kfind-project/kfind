@@ -7,10 +7,8 @@ use clap::{Command, CommandFactory, FromArgMatches};
 use crate::args::ExplainArg;
 use crate::{Args, Language};
 
-const HELP_TEMPLATE_ENGLISH: &str =
-    "{about-with-newline}\nUsage: {usage}\n\nArguments:\n{positionals}\nOptions:\n{options}";
-const HELP_TEMPLATE_KOREAN: &str =
-    "{about-with-newline}\n사용법: {usage}\n\n인수:\n{positionals}\n옵션:\n{options}";
+const HELP_TEMPLATE_ENGLISH: &str = "{about-with-newline}\nUsage: {usage}\n       kfind --documents --help (optional PDF, DOCX, HWPX CLI)\n\nArguments:\n{positionals}\nOptions:\n{options}";
+const HELP_TEMPLATE_KOREAN: &str = "{about-with-newline}\n사용법: {usage}\n       kfind --documents --help (PDF·DOCX·HWPX 선택 설치)\n\n인수:\n{positionals}\n옵션:\n{options}";
 
 const HELP_TEXT: &[(&str, &str, &str)] = &[
     (
