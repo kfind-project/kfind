@@ -16,12 +16,27 @@ export {
 } from "./search.js";
 export { postgresSearch, postgresSearchAsync } from "./search.js";
 
+async function legacyDecoder() {
+  const { createDecoder } = await import("./bin/encoding.js");
+  const codec = createDecoder("cp949");
+  return {
+    decode(bytes) {
+      return bytes
+        ? codec.write(
+            Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          )
+        : codec.finish();
+    },
+  };
+}
+
 export async function createAsyncKfind(limits) {
   const { Worker } = await import("node:worker_threads");
   const { workerPool } = await import("./bin/match-consumer.js");
   return workerPool(
     () => new Worker(new URL("./bin/node-matches.js", import.meta.url)),
     limits,
+    legacyDecoder,
   );
 }
 
@@ -34,6 +49,7 @@ export async function compileAsync(query, options, signal) {
     query,
     options,
     signal,
+    legacyDecoder,
   );
 }
 

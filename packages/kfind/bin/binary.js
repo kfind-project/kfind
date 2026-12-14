@@ -1,15 +1,14 @@
 // Match the traversal policy in kfind-search/src/input/binary.rs.
 export const headerBytes = 16;
 export const probeLimit = 512;
-const png = Buffer.from("89504e470d0a1a0a", "hex");
+const png = [137, 80, 78, 71, 13, 10, 26, 10];
 
 export function needsMore(bytes) {
   return (
     bytes.length < headerBytes &&
     !signature(bytes.toString("latin1")) &&
     (!bytes.includes(10) ||
-      (bytes.length < png.length &&
-        png.subarray(0, bytes.length).equals(bytes)))
+      (bytes.length < png.length && bytes.every((b, i) => b === png[i])))
   );
 }
 
@@ -36,14 +35,17 @@ function signature(head) {
 
 export function isBinary(bytes, requested) {
   const prefix = bytes.subarray(0, probeLimit);
-  const raw = prefix.toString("latin1");
+  const raw = String.fromCharCode(...prefix);
   const head = raw.slice(0, headerBytes);
   if (/^(?:\xff\xfe|\xfe\xff|\xef\xbb\xbf)/.test(head)) return false;
   if (signature(head)) return true;
   if (head.startsWith("MZ") && prefix.length >= 64) {
-    const at = prefix.readUInt32LE(60);
-    if (at >= 64 && prefix.toString("latin1", at, at + 4) === "PE\0\0")
-      return true;
+    const at = new DataView(
+      prefix.buffer,
+      prefix.byteOffset,
+      prefix.byteLength,
+    ).getUint32(60, true);
+    if (at >= 64 && raw.slice(at, at + 4) === "PE\0\0") return true;
   }
   if (requested === "utf-16le" || requested === "utf-16be") return false;
   if (raw.includes("\0")) return true;

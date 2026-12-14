@@ -142,11 +142,28 @@ export declare function createAsyncKfind(limits: {
 }>;
 
 export interface StreamSearchMatcher extends BatchSearchMatcher {
+  visitByteStreamAsync(
+    chunks: AsyncIterable<Uint8Array>,
+    emit: (match: Match) => boolean | void | Promise<boolean | void>,
+    source: SourceOptions | undefined,
+    flow: MatchFlow & {
+      workspaceBytes: number;
+      replayBytes?: number;
+      encoding?:
+        | "auto"
+        | "utf-8"
+        | "utf-16le"
+        | "utf-16be"
+        | "cp949"
+        | "euc-kr"
+        | "windows-949";
+    },
+  ): ReturnType<StreamSearchMatcher["visitStreamAsync"]>;
   visitStreamAsync(
     chunks: AsyncIterable<string>,
     emit: (match: Match) => boolean | void | Promise<boolean | void>,
     source: SourceOptions | undefined,
-    flow: MatchFlow & { workspaceBytes: number },
+    flow: MatchFlow & { workspaceBytes: number; replayBytes?: number },
   ): Promise<
     Awaited<ReturnType<AsyncSearchMatcher["visitMatchesAsync"]>> & {
       inputExhausted: boolean;

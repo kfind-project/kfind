@@ -1,6 +1,12 @@
 // The WASM visitor keeps its stack and document context while the host drains one batch.
-export function serve(create, listen, send) {
-  let matcher, shared, session, stream;
+export function serve(create, listen, send, openReplay) {
+  let matcher, shared, session, stream, store;
+  async function save(text) {
+    stream.replayBytes -= new TextEncoder().encode(text).length;
+    if (stream.replayBytes < 0)
+      throw new RangeError("Markdown replay exceeds replayBytes");
+    await store.write(text);
+  }
   listen(async (request) => {
     try {
       if (request.kind === "compile") {
@@ -17,6 +23,36 @@ export function serve(create, listen, send) {
         stream = request;
         send({ pull: true });
       } else if (request.kind === "chunk") {
+        if (store) {
+          if (!request.eof) {
+            await save(request.text);
+            send({ pull: true });
+            return;
+          }
+          const width = Math.max(
+            1,
+            Math.min(65536, Math.floor(stream.workspaceBytes / 4)),
+          );
+          for await (const part of store.read(width))
+            session.scanReferences(part, false);
+          session.scanReferences("", true);
+          let result;
+          for await (const text of store.read(width)) {
+            result = visit(session, { ...stream, text, eof: false }, send);
+            if (result.stopped || result.progress.enumeration !== "complete")
+              break;
+          }
+          if (
+            !result ||
+            (!result.stopped && result.progress.enumeration === "complete")
+          )
+            result = visit(session, { ...stream, text: "", eof: true }, send);
+          await store.close();
+          session.free();
+          store = session = stream = undefined;
+          send({ value: result.progress });
+          return;
+        }
         const { progress, stopped } = visit(
           session,
           { ...stream, ...request },
@@ -26,9 +62,16 @@ export function serve(create, listen, send) {
           session.free();
           session = stream = undefined;
           send({ value: progress });
-        } else if (session.takeReplayPrefix() !== undefined) {
-          throw new RangeError("Markdown reference replay required");
-        } else send({ pull: true });
+        } else {
+          const prefix = session.takeReplayPrefix();
+          if (prefix !== undefined) {
+            if (!stream.replayBytes || !openReplay)
+              throw new RangeError("Markdown reference replay required");
+            store = await openReplay();
+            await save(prefix);
+          }
+          send({ pull: true });
+        }
       } else if (request.kind === "release") {
         matcher.free();
         matcher = undefined;
@@ -56,6 +99,17 @@ export function serve(create, listen, send) {
         send({ value: progress });
       }
     } catch (error) {
+      if (store) {
+        try {
+          await store.close();
+        } catch (cleanup) {
+          error = new AggregateError(
+            [error, cleanup],
+            "Markdown replay cleanup failed",
+          );
+        }
+        store = undefined;
+      }
       send({ error: String(error), range: error instanceof RangeError });
     }
   });

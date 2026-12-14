@@ -123,8 +123,11 @@ Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
 
 `matcher.visitStreamAsync(chunks, emit, source, { workspaceBytes })`는 문자열
 AsyncIterable을 하나의 문서로 검색합니다. 유니코드 문자 경계에서 조각을 나누세요.
-미확정 입력과 새 조각의 UTF-8 바이트 합이 예산을 넘거나 Markdown 참조를 다시 읽어야
-하면 RangeError가 발생합니다. `inputExhausted`는 입력 끝의 관측 여부이며
+바이트 조각에는 `visitByteStreamAsync`를 사용합니다. BOM 없는 입력은 UTF-8로 읽으며
+CP949는 `encoding: 'cp949'`로 지정합니다. 위치는 디코딩한 문자열의 UTF-16 단위입니다.
+Node.js에서는 `replayBytes`로 Markdown 참조 재탐색용 임시 파일 한도를 지정합니다.
+작업 예산이 부족하거나 브라우저에서 재탐색이 필요하면 RangeError가 발생합니다.
+`inputExhausted`는 입력 끝의 관측 여부이며
 `stopped`와 `progress`는 소비 중단 여부와 검색 상태를 표시합니다.
 
 `compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와

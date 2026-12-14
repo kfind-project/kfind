@@ -12,8 +12,14 @@
 문자열의 AsyncIterable을 한 SearchSession에서 검색한다. `flow.workspaceBytes`는
 미확정 구간과 새 조각의 UTF-8 바이트 예산이다. 출력 배치 소비와 현재 조각의
 검색을 마친 뒤 다음 조각을 요청한다. 원문 좌표는 문서 전체의 UTF-16 단위다.
-반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Markdown 참조가
-재탐색을 요구하는 경우 RangeError를 전달한다. 재탐색은 동기 세션에서 처리한다.
+반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Node.js에서는
+`flow.replayBytes`로 Markdown 재탐색에 쓸 임시 파일 바이트 예산을 지정한다.
+재탐색이 필요한 시점부터 미확정 원문을 UTF-8로 보관한다. 예산이 없거나 부족한 경우,
+브라우저에서 재탐색이 필요한 경우 RangeError를 전달한다.
+
+`visitByteStreamAsync`는 Uint8Array 조각을 순서대로 디코딩한다. 기본 auto는 BOM으로
+UTF-8과 UTF-16LE/BE를 선택하고 BOM이 없으면 UTF-8로 읽는다. CP949는 명시한다.
+위치는 BOM을 제외한 문자열의 UTF-16 단위다. 디코딩 오류와 바이너리 입력은 거절한다.
 
 ### 명시적 통사 관계
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { streamInput } from "./encoding.js";
 
-async function replayStore() {
+export async function replayStore() {
   const path = join(tmpdir(), `kfind-${randomUUID()}`);
   const file = await open(path, "wx+", 0o600);
   // Request deletion before writing any source. Windows can defer removal
@@ -18,8 +18,13 @@ async function replayStore() {
   }
   return {
     write: (text) => file.writeFile(text),
-    read: () =>
-      file.createReadStream({ start: 0, encoding: "utf8", autoClose: false }),
+    read: (highWaterMark) =>
+      file.createReadStream({
+        start: 0,
+        encoding: "utf8",
+        autoClose: false,
+        highWaterMark,
+      }),
     close: () => file.close(),
   };
 }
