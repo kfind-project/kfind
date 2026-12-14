@@ -60,7 +60,8 @@ const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 `compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`, `maxGap`,
 `fuzzy`, `fuzzyRecall`, `precise`를 받습니다. `search`에서는 입력 범위와 결과 제한도 지정할 수 있습니다.
 `fuzzyRecall: true`는 Fuzzy에 ㄹ 받침 격식체와 ㅂ 불규칙 과거형 오류, 지정사 어미 반복과 조사·접속 부사 근거가 있는
-대안을 추가합니다. 고유 명사도 검색될 수 있습니다. 지원 모드와 정밀 검증 조합은 Fuzzy와 같습니다.
+대안을 추가합니다. 같은 조사가 붙고 두벌식 인접 키나 예사소리·거센소리 초성이 바뀌면
+고유 명사도 검색될 수 있습니다. 지원 모드와 정밀 검증 조합은 Fuzzy와 같습니다.
 반복 검색을 끝내면 `matcher.free()`를 호출합니다.
 
 표기 복구 `fuzzy: true`는 Smart·Exact, 정밀 검증 `precise: true`는 Smart·Exact·Broad에

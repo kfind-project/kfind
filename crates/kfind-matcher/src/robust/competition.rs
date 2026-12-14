@@ -1,6 +1,19 @@
 use std::cell::OnceCell;
 
-use kfind_morph::{ConstraintResolver, drop_final};
+use kfind_morph::{ConstraintResolver, Judgment, Uncertainty, drop_final};
+
+// A complete parse supports the source. A failed dictionary probe leaves it open.
+pub(super) fn independent_word(resolver: &ConstraintResolver, word: &str) -> Judgment<()> {
+    if resolver.has_nominal_with_optional_particles(word)
+        || resolver.has_attested_predicate_ending_path(word)
+        || resolver.has_explicit_copula_after_nominal(word)
+        || resolver.has_reduced_copula_after_nominal(word)
+    {
+        Judgment::Satisfied(())
+    } else {
+        Judgment::Undetermined(Uncertainty::NoSelectedPath)
+    }
+}
 
 // The component dictionary also records nonstandard past forms (바꼈, 사겼).
 // Check for independent support for the corresponding -어 form (졌 → 져).

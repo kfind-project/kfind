@@ -99,6 +99,29 @@ impl SurfaceBranch {
         }
         let form = &self.canonical;
         if text.len() > form.len() {
+            if rule != RecoveryRule::ReplaceJamo {
+                return None;
+            }
+            let observed = &text[edit.clone()];
+            let intended = &form[edit.clone()];
+            let onset = |s: &str| s.chars().next().map(|c| hangul_components(c)[0]);
+            let aspiration = matches!(
+                (onset(observed)?, onset(intended)?),
+                ('ᄀ', 'ᄏ')
+                    | ('ᄏ', 'ᄀ')
+                    | ('ᄃ', 'ᄐ')
+                    | ('ᄐ', 'ᄃ')
+                    | ('ᄇ', 'ᄑ')
+                    | ('ᄑ', 'ᄇ')
+                    | ('ᄌ', 'ᄎ')
+                    | ('ᄎ', 'ᄌ')
+            );
+            if !aspiration
+                && self.keys.edit_from(&Keys::from_surface(observed)?)
+                    != Some(RecoveryRule::DubeolsikSubstituteKey)
+            {
+                return None;
+            }
             return super::particles::marked_alternative(matcher, resolver, text, form).then_some(
                 super::EditTarget::MarkedNoun {
                     stem_end: form.len(),
