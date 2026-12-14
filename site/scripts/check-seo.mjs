@@ -195,6 +195,9 @@ function assertIndexableDocument(
   if ((html.match(/<h1(?:\s|>)/gu) ?? []).length !== 1) {
     fail(`${path}에 단일 h1이 없습니다.`);
   }
+  if (/<text\b[^>]*>\s*<p\b/u.test(html)) {
+    fail(`${path} ${locale} SVG 텍스트 안에 HTML 문단이 있습니다.`);
+  }
   if (/<a(?:\s|>)[^>]*>(?:(?!<\/a>).)*<a(?:\s|>)/su.test(html)) {
     fail(`${path} ${locale}에 중첩 link가 있습니다.`);
   }
