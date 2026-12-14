@@ -1213,6 +1213,62 @@ impl ConstraintResolver {
         )
     }
 
+    /// Checks the two realizations of a single regular predicate (지 → 져 → 졌).
+    /// Compact components retain POS and spans, but no lexical sense ID.
+    #[must_use]
+    pub fn has_yeo_past_family(&self, text: &str, past: &str) -> bool {
+        use crate::hangul::{JONG_SSANGSIOT, drop_last_final};
+        use crate::{ContinuationState, PredicateEntry, verify_predicate_continuation};
+
+        let Some(tail) = text.strip_prefix(past) else {
+            return false;
+        };
+        if !past
+            .chars()
+            .next_back()
+            .and_then(decompose_syllable)
+            .is_some_and(|s| s.jungseong == JUNG_YEO && s.jongseong == JONG_SSANGSIOT)
+        {
+            return false;
+        }
+        let Some(surface) = drop_last_final(past) else {
+            return false;
+        };
+        for (tag, pos) in [
+            (StructuralPos::VV, PredicatePos::Verb),
+            (StructuralPos::VA, PredicatePos::Adjective),
+        ] {
+            if !has_exact_sequence(&self.resource, past, &[tag, StructuralPos::EP])
+                || !has_exact_sequence(&self.resource, &surface, &[tag, StructuralPos::EC])
+                || !complete_inflected_ending(
+                    &self.resource,
+                    text,
+                    past.len(),
+                    &[StructuralPos::EP],
+                    |end| end != StructuralPos::EP,
+                )
+                || !verify_predicate_continuation(ContinuationState::Past, pos, past, tail)
+                    .is_some_and(|ending| ending.consumed_bytes == tail.len())
+            {
+                continue;
+            }
+            // A fused -여 may come from -이 + 어 or a stem already ending in ㅕ.
+            // The latter needs an independently attested bare stem.
+            let contracted = replace_last_vowel(&surface, JUNG_I);
+            for stem in contracted.as_deref().into_iter().chain(
+                has_exact_sequence(&self.resource, &surface, &[tag]).then_some(surface.as_str()),
+            ) {
+                let entry =
+                    PredicateEntry::new(format!("{stem}다"), pos, LexicalAlternation::Regular);
+                // The past rule adds ㅆ to precisely this vowel realization.
+                if crate::predicate::has_vowel_connective_surface(&entry, &surface) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// Verifies attested predicate stems followed by a complete ending sequence.
     #[must_use]
     pub fn has_attested_predicate_ending_path(&self, text: &str) -> bool {

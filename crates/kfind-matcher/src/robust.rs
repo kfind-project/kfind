@@ -814,8 +814,7 @@ impl RobustMatcher {
                                 if has_source_competitor()
                                     || (edit.rule == RecoveryRule::WiPastContraction
                                         && source_resolver.is_some_and(|resolver| {
-                                            competition::supports_contracted_past(
-                                                resolver,
+                                            resolver.has_yeo_past_family(
                                                 window.normalized(),
                                                 &window.normalized()[anchor.clone()],
                                             )
