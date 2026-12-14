@@ -50,8 +50,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "fuzzy_recall",
-        "Extend fuzzy recovery with morphological evidence.",
-        "형태 근거를 이용해 비표준 표기의 복구 범위를 넓힙니다.",
+        "Extend fuzzy recovery with morphological evidence. Valid names can match.",
+        "형태 근거로 복구 범위를 넓힙니다. 정상 고유 명사도 일치할 수 있습니다.",
     ),
     (
         "precise",
@@ -558,6 +558,7 @@ mod tests {
         assert!(english.contains("Arguments:"));
         assert!(english.contains("Options:"));
         assert!(english.contains("Print version."));
+        assert!(english.contains("Valid names"));
 
         let korean = help(Language::Korean);
         assert!(korean.contains("한국어 표제어와 활용형"));
@@ -565,6 +566,7 @@ mod tests {
         assert!(korean.contains("인수:"));
         assert!(korean.contains("옵션:"));
         assert!(korean.contains("버전을 출력합니다."));
+        assert!(korean.contains("정상 고유 명사"));
         assert!(!korean.contains("Usage:"));
         assert!(!korean.contains("[default:"));
         assert!(!korean.contains("[possible values:"));
