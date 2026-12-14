@@ -16,6 +16,8 @@ function connection(worker, pool) {
     if ("error" in message) {
       const ErrorType = message.range ? RangeError : Error;
       close(new ErrorType(message.error));
+    } else if (message.pull) {
+      pending.pull().catch(close);
     } else if (message.batch) {
       pending.drain(message).catch(close);
     } else {
@@ -35,7 +37,7 @@ function connection(worker, pool) {
     worker.onmessageerror = () => close(new Error("invalid worker message"));
   }
 
-  async function send(request, signal, drain) {
+  async function send(request, signal, drain, pull) {
     if (closed) throw new Error("search worker has been freed");
     if (current) throw new Error("search worker is busy");
     const abort = () => close(signal.reason);
@@ -43,7 +45,7 @@ function connection(worker, pool) {
       signal?.throwIfAborted();
       signal?.addEventListener("abort", abort, { once: true });
       return await new Promise((resolve, reject) => {
-        current = { resolve, reject, drain };
+        current = { resolve, reject, drain, pull };
         worker.postMessage(request);
       });
     } catch (error) {
@@ -64,7 +66,7 @@ function connection(worker, pool) {
       if (released) throw new Error("search matcher has been freed");
       return send(...args);
     }
-    async function visit(input, emit, source, flow = {}) {
+    async function visit(input, emit, source, flow = {}, pull) {
       const { batchSize = 256, batchBytes = 262144, signal } = flow;
       if (
         ![batchSize, batchBytes].every((n) => Number.isSafeInteger(n) && n > 0)
@@ -96,6 +98,7 @@ function connection(worker, pool) {
           Atomics.store(credit, 0, stats.stopped ? 2 : 1);
           Atomics.notify(credit, 0);
         },
+        pull,
       );
       return { progress, ...stats };
     }
@@ -107,6 +110,46 @@ function connection(worker, pool) {
       },
       visitMatchesAsync(text, emit, source, flow) {
         return visit({ text }, emit, source, flow);
+      },
+      async visitStreamAsync(chunks, emit, source, flow) {
+        const { workspaceBytes, signal } = flow;
+        if (
+          !Number.isSafeInteger(workspaceBytes) ||
+          workspaceBytes <= 0 ||
+          workspaceBytes > 0xffffffff
+        )
+          throw new RangeError("invalid workspaceBytes");
+        signal?.throwIfAborted();
+        let iterator,
+          inputExhausted = false;
+        async function pull() {
+          iterator ??= chunks[Symbol.asyncIterator]();
+          const { done, value } = await iterator.next();
+          if (closed) return;
+          inputExhausted = !!done;
+          const text = done ? "" : value;
+          if (typeof text !== "string" || !text.isWellFormed())
+            throw new TypeError("expected Unicode text chunks");
+          if (text.length > workspaceBytes || utf8Length(text) > workspaceBytes)
+            throw new RangeError("chunk exceeds workspaceBytes");
+          worker.postMessage({ kind: "chunk", text, eof: inputExhausted });
+        }
+        try {
+          const report = await visit(
+            { kind: "stream", workspaceBytes },
+            emit,
+            source,
+            flow,
+            pull,
+          );
+          return { ...report, inputExhausted };
+        } finally {
+          if (!inputExhausted && iterator?.return) {
+            const cleanup = iterator.return();
+            if (!closed) await cleanup;
+            else Promise.resolve(cleanup).catch(() => {});
+          }
+        }
       },
       async visitBatchAsync(texts, emit, source, flow) {
         const { inputCount, inputBytes, signal } = flow;

@@ -115,6 +115,12 @@ Call `matcher.free()` in a `finally` block. Exceeding the queued request count o
 query byte budget raises a `RangeError`. Cancellation removes a queued request or terminates
 the active Worker. Call `await engine.free()` to shut down the pool.
 
+`matcher.visitStreamAsync(chunks, emit, source, { workspaceBytes })` searches an
+AsyncIterable of strings as one document. Split chunks at Unicode scalar boundaries.
+It raises a RangeError when pending input plus the next chunk exceeds the UTF-8 byte
+budget or Markdown references require replay. Check `inputExhausted` for end of input,
+`stopped` for consumer termination and `progress` for search status.
+
 `compileAsync` runs the search in a dedicated Worker. Browsers need module workers
 and cross-origin isolation for SharedArrayBuffer. Each callback finishes before
 the next match is delivered. This example displays one match per frame.

@@ -115,6 +115,12 @@ Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
 바이트 합이 한도를 넘으면 `RangeError`가 발생합니다. 대기 중 취소하면 해당 요청을 제거하고
 실행 중 취소하면 해당 Worker를 종료합니다. 엔진 종료 시 `await engine.free()`를 호출하세요.
 
+`matcher.visitStreamAsync(chunks, emit, source, { workspaceBytes })`는 문자열
+AsyncIterable을 하나의 문서로 검색합니다. 유니코드 문자 경계에서 조각을 나누세요.
+미확정 입력과 새 조각의 UTF-8 바이트 합이 예산을 넘거나 Markdown 참조를 다시 읽어야
+하면 RangeError가 발생합니다. `inputExhausted`는 입력 끝의 관측 여부이며
+`stopped`와 `progress`는 소비 중단 여부와 검색 상태를 표시합니다.
+
 `compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와
 SharedArrayBuffer를 사용할 수 있도록 교차 출처 격리를 설정합니다.
 콜백이 끝나면 다음 일치를 전달합니다. 아래 예제는 화면 갱신마다 한 건씩 표시합니다.
