@@ -1,3 +1,4 @@
+export { matchOccurrences } from "./bin/occurrences.js";
 import { readFile } from "node:fs/promises";
 import { Kfind, SearchPreparation } from "./node/kfind.js";
 import {

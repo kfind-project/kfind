@@ -4,6 +4,8 @@
 //! a [`SearchMatcher`] that can search any number of UTF-8 sources.
 
 pub mod expert;
+mod occurrences;
+pub use occurrences::{MatchOccurrence, match_occurrences};
 pub mod postgres;
 mod session;
 pub use session::{SearchSession, SessionError};

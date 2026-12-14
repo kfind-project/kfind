@@ -24,6 +24,8 @@
 
 Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트가 재탐색을 지원할 수 있습니다. 각 호출 직후 `session.take_replay_prefix()`가 문자열을 반환하면 그 문자열과 이어지는 모든 입력을 저장하세요. 저장한 구간을 `session.scan_references(text, eof)`에 차례로 전달한 뒤 같은 구간을 다시 `push`로 검색하세요.
 
+`kfind::match_occurrences(&result.matches)`는 한 입력의 상세 결과에서 같은 발생 위치를 묶습니다. `primary_index`와 `alternative_indices`로 원래 배열의 대표 일치와 대안을 조회합니다. 표준 일치를 우선하고 복구 여부가 같으면 더 긴 범위를 선택합니다.
+
 ## 입력 창과 결과 수집 [#streaming]
 
 `Matcher::visit_routed_matches(input, &diagnostics, visit)`는 일치와 선택된 질의 경로를 순서대로 전달합니다. 콜백에서 `false`를 반환하면 메서드도 `false`를 반환하며 중단합니다.

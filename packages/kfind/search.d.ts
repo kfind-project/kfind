@@ -26,6 +26,15 @@ export type {
   Span,
 } from "./generated/kfind.js";
 
+export interface MatchOccurrence {
+  readonly primaryIndex: number;
+  readonly alternativeIndices: readonly number[];
+}
+
+export declare function matchOccurrences(
+  matches: readonly Match[],
+): MatchOccurrence[];
+
 export interface SearchEngine {
   compile(query: string, options?: SearchQueryOptions): Promise<SearchMatcher>;
   search(

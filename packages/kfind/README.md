@@ -13,6 +13,14 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+## 발생 위치와 분석 대안
+
+한 입력에서 `details: true`로 얻은 `matches`에 `matchOccurrences(matches)`를 적용합니다.
+각 항목의 `primaryIndex`와 `alternativeIndices`는 원래 배열을 가리킵니다.
+`n:영화`로 `영화 를 봤다`를 Fuzzy 검색하면 대표 일치는 `영화`이며
+`영화 를`의 조사 복구와 편집 범위는 대안 인덱스에서 확인할 수 있습니다.
+검색 한도는 원래 일치 수에 적용되므로 모든 대안을 보려면 전체 결과를 전달하세요.
+
 ## 비동기 결과 처리
 
 `compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서
