@@ -37,6 +37,10 @@ UTF-8 바이트 반열린 범위입니다. `matchedText`에는 일치 부분만 
   영역을 나눕니다. XML 위치는 부품 경로와 1부터 세는 문단 및 표·행·셀의 등장 순번입니다.
   병합 셀의 화면 좌표는 렌더링에 따라 달라집니다.
 
+XML 위치의 `story`는 본문(`body`), 머리말(`header`), 꼬리말(`footer`),
+각주(`footnote`), 미주(`endnote`)를 구분합니다. 부품의 루트 요소가
+관계나 manifest의 종류와 다르면 `Invalid`를 반환합니다.
+
 `end.complete`는 추출과 검증의 완료 여부입니다. PDF에서 읽은 텍스트가 없는 페이지는
 `pagesWithoutText`에 남기고 미완료로 보고합니다. OCR은 수행하지 않습니다.
 암호화 감지, 손상, 한도 초과는 각각 `Encrypted`, `Invalid`, `Limit`로 전달합니다.

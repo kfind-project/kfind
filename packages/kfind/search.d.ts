@@ -54,6 +54,7 @@ export type DocumentLocation =
   | {
       kind: "xml";
       part: string;
+      story: "body" | "header" | "footer" | "footnote" | "endnote";
       paragraph: number;
       cells: readonly { table: number; row: number; column: number }[];
     };

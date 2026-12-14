@@ -233,6 +233,8 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 `kfind-documents`는 문서 식별자와 읽기 순서, 구조 위치, 논리 텍스트를 영역별로 전달한다.
 각 영역은 독립된 Raw 입력이다. 일치와 분석, 복구의 UTF-8 범위는 해당 영역의 텍스트 기준이다.
 페이지와 텍스트 블록 또는 XML 부품과 문단·표·셀 경로로 출처를 식별한다.
+XML 부품은 manifest 또는 관계가 요구하는 루트 요소와 대조한다.
+본문과 머리말·꼬리말·각주·미주는 XML 위치의 `story`로 구분한다.
 영역별 검색 진행 상태와 문서 추출 상태를 별도로 전달한다.
 
 별도 실행 파일 `kfind-documents [--component FILE] [--fuzzy] [--type pdf|docx|hwpx] QUERY PATH...`는

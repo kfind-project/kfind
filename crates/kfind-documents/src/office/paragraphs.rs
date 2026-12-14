@@ -1,9 +1,10 @@
-use super::{Error, Extraction};
+use super::{Error, Extraction, Part, Story};
 use crate::{Cell, Location};
 use quick_xml::{Reader, events::Event};
 
 struct Paragraph {
     number: usize,
+    story: Story,
     text: String,
 }
 
@@ -22,13 +23,16 @@ fn flush(
         std::mem::take(&mut p.text),
         Location::Xml {
             part: name.to_owned(),
+            story: p.story,
             paragraph: p.number,
             cells: cells.to_owned(),
         },
     )
 }
 
-pub(super) fn read(name: &str, data: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> {
+pub(super) fn read(part: &Part, data: &[u8], out: &mut Extraction<'_>) -> Result<(), Error> {
+    let name = &part.name;
+    let mut stories: Vec<(usize, Story)> = vec![];
     let mut reader = Reader::from_reader(data);
     reader.config_mut().expand_empty_elements = true;
     let mut stack: Vec<Paragraph> = vec![];
@@ -45,13 +49,28 @@ pub(super) fn read(name: &str, data: &[u8], out: &mut Extraction<'_>) -> Result<
             Event::DocType(_) => return Err(Error::Invalid),
             Event::Start(e) => {
                 out.charge(1)?;
-                if depth == 0 && root {
+                if depth == 0 && (root || e.local_name().as_ref() != part.root) {
                     return Err(Error::Invalid);
                 }
                 root = true;
                 depth += 1;
                 if skip.is_some() {
                     continue;
+                }
+                if part.root == "sec" {
+                    let story = match e.local_name().as_ref() {
+                        "header" => Some(Story::Header),
+                        "footer" => Some(Story::Footer),
+                        "footNote" => Some(Story::Footnote),
+                        "endNote" => Some(Story::Endnote),
+                        _ => None,
+                    };
+                    if let Some(story) = story {
+                        if let Some(p) = stack.last_mut() {
+                            flush(p, name, &cells, out)?;
+                        }
+                        stories.push((depth, story));
+                    }
                 }
                 match e.local_name().as_ref() {
                     "del" | "moveFrom" | "drawing" | "object" | "pict" => skip = Some(depth),
@@ -74,6 +93,7 @@ pub(super) fn read(name: &str, data: &[u8], out: &mut Extraction<'_>) -> Result<
                         number += 1;
                         stack.push(Paragraph {
                             number,
+                            story: stories.last().map_or(part.story, |&(_, story)| story),
                             text: String::new(),
                         });
                     }
@@ -108,6 +128,9 @@ pub(super) fn read(name: &str, data: &[u8], out: &mut Extraction<'_>) -> Result<
                 }
             }
             Event::End(e) => {
+                if stories.last().is_some_and(|&(at, _)| at == depth) {
+                    stories.pop();
+                }
                 if skip.is_none() {
                     match e.local_name().as_ref() {
                         "p" => flush(&mut stack.pop().ok_or(Error::Invalid)?, name, &cells, out)?,
