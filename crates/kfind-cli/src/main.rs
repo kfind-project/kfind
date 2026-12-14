@@ -8,6 +8,36 @@ use std::io::{self, BufWriter, IsTerminal, Write};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    if env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--documents")
+    {
+        let name = format!("kfind-documents{}", env::consts::EXE_SUFFIX);
+        let binary = env::current_exe()
+            .ok()
+            .map(|p| p.with_file_name(&name))
+            .filter(|p| p.is_file())
+            .unwrap_or_else(|| name.into());
+        return match std::process::Command::new(binary)
+            .arg("--caller-version")
+            .arg(env!("CARGO_PKG_VERSION"))
+            .args(env::args_os().skip(2))
+            .status()
+        {
+            Ok(status) => ExitCode::from(
+                status
+                    .code()
+                    .and_then(|c| u8::try_from(c).ok())
+                    .unwrap_or(2),
+            ),
+            Err(error) => {
+                eprintln!(
+                    "GitHub Release에서 같은 버전의 kfind-documents를 받아 PATH에 설치하세요 ({error})"
+                );
+                ExitCode::from(2)
+            }
+        };
+    }
     let language = Language::from_env();
     let args = match parse_args_from(env::args_os(), language) {
         Ok(args) => args,

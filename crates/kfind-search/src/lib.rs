@@ -3,6 +3,7 @@
 mod executor;
 mod input;
 mod record_memory;
+pub mod resources;
 mod walker;
 
 #[cfg(test)]
@@ -18,4 +19,5 @@ pub use input::{
     SearchLine, SearchLineKind, SearchRecord, document_header, search_path, search_reader,
 };
 pub use kfind_matcher::structured::{InputFormat, InputScope, SearchProgram};
+pub use walker::walk_files;
 pub use walker::{WalkConfigError, WalkOptions, build_walker, resolve_search_paths};
