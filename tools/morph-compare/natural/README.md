@@ -27,6 +27,14 @@ python3 -m unittest discover -s "$n"
 10–350자 안에서 전자우편·URL·긴 숫자열·연락처 표지 등을 거른다.
 개인의 신원과 민감 정보에 대한 수동 검수 전에는 원문을 공유하지 않는다.
 
+추가 영화평 검증 표본은 위 자료와 이력 대조를 마친 뒤
+`python3.13 tools/morph-compare/natural/diversity.py`로 만든다.
+원문·교정문을 함께 고정하고 아래의 Rust 실행 파일과 자원을 준비한 뒤
+`python3.13 tools/morph-compare/natural/diversity_score.py`로 평가한다.
+결과는 `target/diversity-{정책}.json`에 기록한다. 자동 표지의 검수 상태는
+`pending`이다. 품사·오류군·구문별 표본이 서로 겹치므로 합산할 때는
+`original/all`을 사용한다.
+
 [KLUE](https://github.com/KLUE-benchmark/KLUE)는 CC BY-SA 4.0에 따라
 저자와 변경 사항을 표시하고 가공 자료를 배포할 때 같은 조건을 적용한다.
 [TensorFlow 번역](https://github.com/tensorflow/docs-l10n)은 Apache-2.0의
