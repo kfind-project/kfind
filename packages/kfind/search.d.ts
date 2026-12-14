@@ -1,4 +1,5 @@
 import type {
+  Match,
   ScopedSearchResult,
   SearchMatcher,
   SearchOptions,
@@ -43,6 +44,18 @@ export declare function postgresSearch(
   bound?: number,
   options?: Omit<SourceOptions, "limit" | "details">,
 ): ReturnType<SearchMatcher["postgresPredicate"]> & {
+  visitMatches<Row extends object>(
+    rows: AsyncIterable<Row> | Iterable<Row>,
+    limit: number,
+    emit: (row: Row, name: string, hit: Match) => boolean | void,
+    signal?: AbortSignal,
+  ): Promise<{
+    documents: number;
+    exhausted: boolean;
+    verification: ReadonlySet<SearchProgress["verification"]>;
+    presentationLimited: boolean;
+    enumeration: SearchProgress["enumeration"];
+  }>;
   page<Row extends object>(
     rows: AsyncIterable<Row> | Iterable<Row>,
     limit: number,

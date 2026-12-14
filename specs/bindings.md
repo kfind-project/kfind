@@ -85,6 +85,11 @@ UTF8의 text·varchar 열에 적용할 괄호 안 조건과 순서 있는 text �
 페이지 중단과 후보 소진을 구분하고 미일치 필드에서도 관측한 불완전 상태를 보존한다.
 전송 실패나 취소는 오류로 전달한다.
 
+`page`는 한 문서의 일치를 모아 전달한다. Rust `visit_matches`와 JS `visitMatches`는
+행·필드·일치 순으로 동기 방문자에게 한 건씩 전달한다. 방문자가 false를 반환하면
+현재 문서를 포함해 문서 수를 세고 페이지 전체를 멈춘다. 이때 열거 상태는 stopped,
+후보 소진은 false이며 검증 상태는 방문한 범위에만 적용된다.
+
 ### Rust 엔진과 리소스
 
 `InputSearcher::search_path`와 `search_reader`는 수집한 행과 상세 결과 전부를 반환한다.

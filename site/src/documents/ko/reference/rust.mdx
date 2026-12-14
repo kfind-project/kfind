@@ -50,6 +50,8 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 
 `kfind::postgres::Search`는 기존 SQL에 결합할 조건과 바인딩 값을 만들고 같은 스냅샷의 원문을 문서 단위로 검증합니다.
 
+문서 안의 일치를 한 건씩 받으려면 `visit_matches`를 사용합니다. 동기 방문자가 false를 반환하면 현재 문서에서 열거가 멈추며 검증 상태는 처리한 범위에 적용됩니다.
+
 - [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [SQLite 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/sqlite.md)

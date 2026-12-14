@@ -109,6 +109,8 @@ Raw와 Literal은 앵커를 사용하며 Raw의 Precise에도 같은 앵커가 �
 
 `postgresSearch(matcher, fields, bound, options)`는 PostgreSQL 조건과 바인딩 값을 만들고 `page`에서 정렬된 후보 행을 검증합니다. `bound`는 기존 바인딩 개수입니다.
 
+문서 안의 일치를 한 건씩 받으려면 `visitMatches`를 사용합니다. 동기 방문자가 false를 반환하면 현재 문서에서 열거가 멈추며 검증 상태는 처리한 범위에 적용됩니다.
+
 - [PostgreSQL 사용 가이드](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)

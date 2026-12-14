@@ -109,6 +109,8 @@ Raw and Literal searches use anchors, including Precise in Raw scope. Raw Fuzzy 
 
 `postgresSearch(matcher, fields, bound, options)` builds a PostgreSQL predicate and its parameters. Pass the number of existing parameters as `bound`. Use `page` to verify ordered candidate rows.
 
+Use `visitMatches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.
+
 - [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 - [External backend integration guide](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite example](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
