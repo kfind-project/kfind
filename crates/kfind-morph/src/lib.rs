@@ -32,8 +32,8 @@ pub mod predicate;
 
 pub use constraint::{
     AdjacentSide, AdjacentTokenConstraint, CandidateSpans, CandidateTokenRelation,
-    ComponentCapability, CopularFrameRole, MorphContinuation, QueryMorphPattern,
-    StructuralSignature,
+    ComponentCapability, CopularFrameRole, Judgment, MorphContinuation, QueryMorphPattern,
+    StructuralSignature, Uncertainty,
 };
 pub use domain::{
     CoarsePos, ContinuationState, EndingCategory, EndingInitial, EndingSpec, FinePos,

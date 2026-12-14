@@ -5,6 +5,29 @@ use kfind_data::DataFinePos;
 
 use crate::{ContinuationState, FinePos};
 
+/// A fact about one analysis. The caller decides whether it needs positive
+/// support or only a proof that rules this analysis out.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use]
+pub enum Judgment<E> {
+    Satisfied(E),
+    Violated(E),
+    Undetermined(Uncertainty),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Uncertainty {
+    MissingResource,
+    UnsupportedRule,
+    InsufficientSpan,
+    GraphLimit,
+    WorkspaceLimit,
+    MissingContext,
+    NoSelectedPath,
+    MultipleAnalyses,
+    UnknownPronunciation,
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum CandidateTokenRelation {
     Whole,

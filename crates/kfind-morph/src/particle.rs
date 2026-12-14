@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use kfind_data::{ParticleRuleRole, ParticleSelection, ParticleTransitionRule};
 
-use crate::RuleId;
-use crate::hangul::{decompose_syllable, has_final, has_rieul_final};
+use crate::hangul::{JONG_RIEUL, decompose_syllable};
+use crate::{Judgment, RuleId, Uncertainty};
 
 const CONTRACTED_CASE_TOPICS: &[(&str, &str, &str)] = &[
     ("에겐", "에게", "particle.dative"),
@@ -66,18 +66,30 @@ pub enum FinalCondition {
 }
 
 impl FinalCondition {
+    pub fn judge(self, previous: char) -> Judgment<Self> {
+        if self == Self::Any {
+            return Judgment::Satisfied(self);
+        }
+        let Some(last) = decompose_syllable(previous) else {
+            return Judgment::Undetermined(Uncertainty::UnknownPronunciation);
+        };
+        let accepted = match self {
+            Self::Any => true,
+            Self::Vowel => last.jongseong == 0,
+            Self::Consonant => last.jongseong != 0,
+            Self::VowelOrRieul => matches!(last.jongseong, 0 | JONG_RIEUL),
+            Self::ConsonantExceptRieul => !matches!(last.jongseong, 0 | JONG_RIEUL),
+        };
+        if accepted {
+            Judgment::Satisfied(self)
+        } else {
+            Judgment::Violated(self)
+        }
+    }
+
     #[must_use]
     pub fn accepts(self, previous: char) -> bool {
-        match self {
-            Self::Any => true,
-            Self::Vowel => {
-                decompose_syllable(previous).is_some_and(|syllable| syllable.jongseong == 0)
-            }
-            Self::Consonant => has_final(previous),
-            Self::VowelOrRieul => decompose_syllable(previous)
-                .is_some_and(|syllable| syllable.jongseong == 0 || has_rieul_final(previous)),
-            Self::ConsonantExceptRieul => has_final(previous) && !has_rieul_final(previous),
-        }
+        matches!(self.judge(previous), Judgment::Satisfied(_))
     }
 }
 
@@ -374,7 +386,7 @@ impl ParticleVerifier {
             previous_rule = Some(&plural);
         }
 
-        while rule_path.len() < self.model.max_rules {
+        while consumed < following.len() && rule_path.len() < self.model.max_rules {
             let remaining = &following[consumed..];
             if nominal_host
                 && rule_path.len() + 2 <= self.model.max_rules
@@ -457,41 +469,66 @@ impl ParticleVerifier {
     }
 
     pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
-        self.conflicting_allomorphs(core, following).is_some()
+        matches!(
+            self.judge_single_allomorph(core, following),
+            Judgment::Violated(_)
+        )
     }
 
-    /// Returns the offending readings only if every reading rejects the host.
-    #[doc(hidden)]
-    pub fn conflicting_allomorphs<'a>(
+    /// The iterator retains all readings of the claimed marker. A violation
+    /// requires every reading to conflict with the same host.
+    pub fn judge_single_allomorph<'a>(
         &'a self,
         core: &str,
         following: &'a str,
-    ) -> Option<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
-        let previous = core.chars().next_back()?;
-        // A longer tail can admit other splits or an unsupported particle chain.
-        if decompose_syllable(previous).is_none()
-            || !following.chars().next().is_some_and(|character| {
-                following.len() == character.len_utf8() && decompose_syllable(character).is_some()
-            })
+    ) -> Judgment<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
+        let (Some(previous), Some(marker)) = (core.chars().next_back(), following.chars().next())
+        else {
+            return Judgment::Undetermined(Uncertainty::InsufficientSpan);
+        };
+        if decompose_syllable(previous).is_none() {
+            return Judgment::Undetermined(Uncertainty::UnknownPronunciation);
+        }
+        if following.len() != marker.len_utf8()
             || (self.model.allow_plural && following == "들")
             || CONTRACTED_CASE_TOPICS
                 .iter()
                 .any(|(short, _, _)| *short == following)
         {
-            return None;
+            return Judgment::Undetermined(Uncertainty::MissingContext);
+        }
+        if decompose_syllable(marker).is_none() {
+            return Judgment::Undetermined(Uncertainty::UnsupportedRule);
         }
         let mut forms = self
             .model
             .allomorphs
             .iter()
             .filter(move |form| form.surface.as_ref() == following);
-        let first = forms.next()?;
-        if first.condition.accepts(previous)
-            || forms.clone().any(|form| form.condition.accepts(previous))
+        let Some(first) = forms.next() else {
+            return Judgment::Undetermined(Uncertainty::UnsupportedRule);
+        };
+        let readings = std::iter::once(first).chain(forms);
+        if readings
+            .clone()
+            .any(|form| form.condition.accepts(previous))
         {
-            return None;
+            Judgment::Satisfied(readings)
+        } else {
+            Judgment::Violated(readings)
         }
-        Some(std::iter::once(first).chain(forms))
+    }
+
+    #[doc(hidden)]
+    pub fn conflicting_allomorphs<'a>(
+        &'a self,
+        core: &str,
+        following: &'a str,
+    ) -> Option<impl Iterator<Item = &'a ParticleAllomorph> + 'a> {
+        match self.judge_single_allomorph(core, following) {
+            Judgment::Violated(forms) => Some(forms),
+            _ => None,
+        }
     }
 
     /// Verifies a non-empty particle chain whose every rule is auxiliary.
@@ -563,6 +600,36 @@ impl ParticleVerifier {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_marker_proof_preserves_the_rule_and_reason_for_deferral() {
+        let verifier = ParticleVerifier::default();
+        for (host, marker, reason) in [
+            ("", "가", Uncertainty::InsufficientSpan),
+            ("AI", "가", Uncertainty::UnknownPronunciation),
+            ("학교", "을도", Uncertainty::MissingContext),
+            ("학교", "들", Uncertainty::MissingContext),
+            ("학교", "엔", Uncertainty::MissingContext),
+            ("학교", "힣", Uncertainty::UnsupportedRule),
+        ] {
+            assert!(
+                matches!(verifier.judge_single_allomorph(host, marker), Judgment::Undetermined(actual) if actual == reason)
+            );
+        }
+        for (open, closed) in [("학교", "책"), ("바다", "길")] {
+            let Judgment::Satisfied(mut valid) = verifier.judge_single_allomorph(open, "든")
+            else {
+                panic!("{open}")
+            };
+            let Judgment::Violated(mut invalid) = verifier.judge_single_allomorph(closed, "든")
+            else {
+                panic!("{closed}")
+            };
+            let form = valid.next().unwrap();
+            assert_eq!(form.rule_id.as_str(), "particle.alternative.ideun-deun");
+            assert_eq!(invalid.next(), Some(form));
+        }
+    }
 
     #[test]
     fn one_licensed_reading_prevents_an_allomorph_conflict() {

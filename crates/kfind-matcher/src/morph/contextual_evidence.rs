@@ -70,17 +70,28 @@ pub enum ContextualUnavailable {
     LocalStructure(ConstraintUnavailable),
 }
 
-#[cfg(feature = "robust")]
 impl ContextualUnavailable {
-    pub(crate) fn search_status(self) -> crate::SearchStatus {
-        use crate::SearchStatus;
+    #[must_use]
+    pub fn uncertainty(self) -> kfind_morph::Uncertainty {
+        use kfind_morph::Uncertainty;
         match self {
-            Self::ComponentResource => SearchStatus::MissingResource,
+            Self::ComponentResource => Uncertainty::MissingResource,
             Self::Window(
                 AnalysisWindowError::RawBytes { .. }
                 | AnalysisWindowError::NormalizedScalars { .. },
-            )
-            | Self::LocalStructure(ConstraintUnavailable::NodeLimit { .. }) => {
+            ) => Uncertainty::WorkspaceLimit,
+            Self::Window(_) => Uncertainty::InsufficientSpan,
+            Self::LocalStructure(reason) => reason.uncertainty(),
+        }
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn search_status(self) -> crate::SearchStatus {
+        use crate::SearchStatus;
+        use kfind_morph::Uncertainty;
+        match self.uncertainty() {
+            Uncertainty::MissingResource => SearchStatus::MissingResource,
+            Uncertainty::WorkspaceLimit | Uncertainty::GraphLimit => {
                 SearchStatus::VerificationLimit
             }
             _ => SearchStatus::Partial,

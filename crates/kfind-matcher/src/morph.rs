@@ -1891,35 +1891,34 @@ impl MorphMatcher {
         &self,
         haystack: &[u8],
         anchor_span: &Range<usize>,
+        anchor: &str,
         rule_id: &RuleId,
     ) -> bool {
-        let Some(anchor_bytes) = haystack.get(anchor_span.clone()) else {
+        use kfind_morph::{Judgment, Uncertainty};
+        let anchor = context::normalize_token(anchor);
+        let left = context::normalize_token(valid_utf8_suffix(&haystack[..anchor_span.start]));
+        let Some(previous) = kfind_morph::written_particle_host_end(&left) else {
             return false;
         };
-        let Ok(anchor) = std::str::from_utf8(anchor_bytes) else {
-            return false;
-        };
-        let Some(left_bytes) = haystack.get(..anchor_span.start) else {
-            return false;
-        };
-        let normalized_anchor = anchor.nfc().collect::<String>();
-        let normalized_left = valid_utf8_suffix(left_bytes).nfc().collect::<String>();
-        let Some(previous) = kfind_morph::written_particle_host_end(&normalized_left) else {
-            return false;
-        };
-        if self
-            .particle_verifier
-            .model()
-            .allomorphs
-            .iter()
-            .any(|form| {
-                &form.rule_id == rule_id
-                    && form.surface.len() > normalized_anchor.len()
-                    && form.surface.ends_with(&normalized_anchor)
-                    && normalized_left
-                        .ends_with(&form.surface[..form.surface.len() - normalized_anchor.len()])
-            })
-        {
+        let mut licensed = false;
+        for form in self.particle_verifier.model().allomorphs.iter() {
+            if &form.rule_id != rule_id {
+                continue;
+            }
+            let Some(prefix) = form.surface.strip_suffix(anchor.as_ref()) else {
+                continue;
+            };
+            if prefix.is_empty() {
+                licensed |= matches!(
+                    form.condition.judge(previous),
+                    Judgment::Satisfied(_)
+                        | Judgment::Undetermined(Uncertainty::UnknownPronunciation)
+                );
+            } else if left.ends_with(prefix) {
+                return false;
+            }
+        }
+        if !licensed {
             return false;
         }
 
@@ -1936,16 +1935,7 @@ impl MorphMatcher {
             return false;
         }
 
-        self.particle_verifier
-            .model()
-            .allomorphs
-            .iter()
-            .any(|form| {
-                form.surface.as_ref() == normalized_anchor
-                    && &form.rule_id == rule_id
-                    && (kfind_morph::hangul::decompose_syllable(previous).is_none()
-                        || form.condition.accepts(previous))
-            })
+        true
     }
 }
 
