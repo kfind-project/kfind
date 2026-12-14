@@ -50,8 +50,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "fuzzy_recall",
-        "Extend fuzzy recovery with morphological evidence. Valid names can match.",
-        "형태 근거로 복구 범위를 넓힙니다. 정상 고유 명사도 일치할 수 있습니다.",
+        "Recover separated particles too. Valid names can match.",
+        "분리된 조사 등으로 복구 범위를 넓힙니다. 정상 고유 명사도 일치할 수 있습니다.",
     ),
     (
         "precise",

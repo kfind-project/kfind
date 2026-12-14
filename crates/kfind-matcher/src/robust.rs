@@ -523,6 +523,41 @@ impl RobustMatcher {
                         || plan.short_jamo)
             });
             let mut verification_reuse = VerificationReuse::default();
+            if self.high_recall
+                && let Some(resolver) = &self.resolver
+            {
+                for matched in &canonical {
+                    if recovered.exhausted() {
+                        break;
+                    }
+                    let Some((window, gap)) =
+                        spacing::particle_window(matcher, resolver, input, matched)
+                    else {
+                        continue;
+                    };
+                    let Ok(repair) = RecoveredWindow::new(&window, gap, "") else {
+                        continue;
+                    };
+                    let site = RecoverySite {
+                        anchor: &matched.span,
+                        input,
+                        trace,
+                        component,
+                        resolver: Some(resolver),
+                    };
+                    diagnostics.verification_attempts += 1;
+                    let (matches, _) = verification_reuse.matches(matcher, &repair);
+                    verify_repair::<CHECK_SOURCE>(
+                        matcher,
+                        &standard,
+                        &site,
+                        (&repair, matches, EditTarget::JoinedParticle),
+                        RecoveryRule::RemoveInternalSpace,
+                        None,
+                        &mut recovered,
+                    );
+                }
+            }
             let mut last_range = None;
             let mut evidence = SourceEvidence::default();
             for hit in anchors.hits(input.as_bytes(), 0) {
@@ -1329,6 +1364,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum EditTarget {
+    JoinedParticle,
     Conjunction,
     CopulaEnding { stem_end: usize },
     Formal,
@@ -1380,6 +1416,13 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
+            (EditTarget::JoinedParticle, _) => {
+                span == &(0..repair.analysis().len())
+                    && analysis_match
+                        .atoms
+                        .iter()
+                        .any(|atom| atom.core.end <= edit.start && atom.token == *span)
+            }
             (EditTarget::Formal, _) | (_, RecoveryRule::RegularizedBieupPast) => {
                 span == &(0..repair.analysis().len())
                     && analysis_match.atoms.iter().any(|atom| {

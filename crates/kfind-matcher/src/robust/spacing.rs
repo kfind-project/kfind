@@ -5,6 +5,114 @@ use kfind_morph::{ConstraintResolver, FinePos, ParticleVerifier};
 use kfind_query::{Lexicons, PhraseMatch, QueryPlan};
 
 use super::plan::is_hangul_syllable;
+use crate::{DEFAULT_ANALYSIS_WINDOW_LIMITS, window::AnalysisWindowRef};
+
+fn following(input: &str, at: usize) -> Option<AnalysisWindowRef<'_>> {
+    let tail = &input[at..];
+    let rest = tail.trim_start_matches([' ', '\t']);
+    let start = input.len() - rest.len();
+    let first = rest.chars().next()?;
+    if start == at || !crate::boundary::is_token_character(first) {
+        return None;
+    }
+    AnalysisWindowRef::extract(
+        input.as_bytes(),
+        start..start + first.len_utf8(),
+        DEFAULT_ANALYSIS_WINDOW_LIMITS,
+    )
+    .ok()
+}
+
+pub(super) fn particle_window<'a>(
+    matcher: &crate::MorphMatcher,
+    resolver: &ConstraintResolver,
+    input: &'a str,
+    matched: &PhraseMatch,
+) -> Option<(AnalysisWindowRef<'a>, Range<usize>)> {
+    let [atom] = matched.atoms.as_slice() else {
+        return None;
+    };
+    if atom.token != matched.span
+        || atom.core.start != atom.token.start
+        || !atom.origins.iter().any(|o| {
+            matcher.plan().atoms[0].analyses[usize::from(o.analysis_index)].coarse_pos
+                == kfind_morph::CoarsePos::Noun
+        })
+        || !crate::boundary::is_boundary_before(input.as_bytes(), atom.token.start)
+    {
+        return None;
+    }
+    let right = following(input, atom.token.end)?;
+    if !matcher
+        .plan()
+        .particle_allomorphs
+        .iter()
+        .any(|form| right.normalized().starts_with(form.surface.as_ref()))
+    {
+        return None;
+    }
+    let range = right.raw_span();
+    let window = AnalysisWindowRef::extract(
+        input.as_bytes(),
+        atom.token.start..range.end,
+        DEFAULT_ANALYSIS_WINDOW_LIMITS,
+    )
+    .ok()?;
+    let gap = window.normalized_span(atom.token.end..range.start)?;
+    let core = window.normalized_span(atom.core.clone())?;
+    let host = &window.normalized()[core.clone()];
+    let suffix = &window.normalized()[core.end..gap.start];
+    let chain;
+    let tail = if suffix.is_empty() {
+        right.normalized()
+    } else {
+        chain = format!("{suffix}{}", right.normalized());
+        &chain
+    };
+    let parsed = matcher.particle_verifier().verify_exact(host, tail)?;
+    let last = parsed.rule_path.last()?.as_str();
+    if !resolver.has_exact_nominal_surface(host) {
+        return None;
+    }
+    let next = || following(input, range.end);
+    match last {
+        "particle.subject" | "particle.only" | "particle.direction" | "particle.additive" => {
+            let next = next()?;
+            let word = next.normalized();
+            if last == "particle.subject"
+                && is_modifier(resolver.resource(), right.normalized())
+                && (resolver.has_attested_nominal_with_verified_particles(word)
+                    || is_modifier(resolver.resource(), word)
+                    || (resolver.has_explicit_copula_after_nominal(word)
+                        && !resolver.has_attested_predicate_ending_path(word)))
+            {
+                return None;
+            }
+            if !resolver.has_attested_predicate_ending_path(word)
+                && !resolver.has_explicit_copula_after_nominal(word)
+                && !has_whole_positions(resolver.resource(), word, |pos| {
+                    matches!(pos, [ComponentPos::MAG])
+                })
+            {
+                return None;
+            }
+        }
+        "particle.comitative" | "particle.genitive" => {
+            if !resolver.has_nominal_with_optional_particles(next()?.normalized()) {
+                return None;
+            }
+        }
+        "particle.object"
+        | "particle.topic"
+        | "particle.locative"
+        | "particle.source"
+        | "particle.dative"
+        | "particle.from"
+        | "particle.limit.ggaji" => {}
+        _ => return None,
+    }
+    Some((window, gap))
+}
 
 #[derive(Clone, Copy)]
 pub(super) enum WordBreak {
