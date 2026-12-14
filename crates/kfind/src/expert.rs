@@ -21,6 +21,29 @@ use std::sync::Arc;
 pub use crate::structured::{ComponentRequirement, PreparedSearchQuery};
 pub use kfind_query::{Lexicons, QueryComposition, QueryPlan};
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+pub use kfind_matcher::relations::{
+    Dependency, Relation, RelationError, RelationHit, RelationPolicy,
+};
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+pub use kfind_morph::{Judgment, SyntaxRelation, Uncertainty};
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+impl MorphologyMatcher {
+    /// Checks explicit dependencies before selecting non-overlapping matches.
+    pub fn find_relations(
+        &self,
+        text: &str,
+        edges: &[Dependency],
+        policy: RelationPolicy,
+        workspace: usize,
+        steps: usize,
+    ) -> Result<Vec<RelationHit>, RelationError> {
+        self.inner
+            .find_relations(text, edges, policy, workspace, steps)
+    }
+}
+
 /// A compiled morphology-only query over UTF-8 byte slices.
 #[derive(Debug)]
 pub struct MorphologyMatcher {

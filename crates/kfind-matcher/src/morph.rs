@@ -36,6 +36,8 @@ mod exact_token_graphs;
 mod fused_copula;
 mod line_candidate;
 mod phrase;
+#[cfg(feature = "contextual-evidence")]
+pub mod relations;
 pub(crate) mod streaming_phrase;
 mod trailing;
 

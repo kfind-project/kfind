@@ -15,6 +15,14 @@
 반환값의 `inputExhausted`는 입력 종료를 읽었는지 표시한다. Markdown 참조가
 재탐색을 요구하는 경우 RangeError를 전달한다. 재탐색은 동기 세션에서 처리한다.
 
+### 명시적 통사 관계
+
+`contextual-evidence`와 `robust`를 함께 켜면 `expert::MorphologyMatcher::find_relations`가
+한 논리 영역, `Dependency` 목록, `RelationPolicy`, 후보 저장 바이트 예산, 탐색 단계 예산을
+받는다. `Confirmed`는 관계를 확인한 일치, `Possible`은 미판정을 포함한 일치를 반환한다.
+반환 경로에는 원문 UTF-8 범위와 질의 atom 인덱스, 분석 근거가 있다.
+분석 창·그래프·필수 자료의 한계로 판단할 수 없을 때 확인 모드는 검증 오류를 반환한다.
+
 ### 비동기 일치 전달
 
 JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.
