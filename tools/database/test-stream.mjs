@@ -49,6 +49,8 @@ try {
       await completion;
       const state = JSON.parse(lines.pop());
       assert.equal(state.reason, "document-limit");
+      assert.deepEqual(state.enumerations, ["complete"]);
+      assert.deepEqual(state.verification, ["complete"]);
       assert.equal(state.documents, 65);
       assert.deepEqual(
         lines.map((line) => BSON.EJSON.parse(line).id),

@@ -164,7 +164,9 @@ MySQL은 utf8mb4 VARCHAR·TEXT를 이진 LIKE로 비교하고 각 물음표에 �
 
 두 모듈의 Search와 JS의 `mysqlSearch`, `mongoSearch`는 PostgreSQL과 같은
 문서 페이지와 일치 방문자를 제공한다. JS의 Async 변형은 같은 Worker 배치와
-소비 완료 대기를 사용한다. MongoDB의 누락·null은 건너뛰고 배열 요소는
+소비 완료 대기를 사용한다. `withMatcher` 콜백은 `compileAsync`와 같은 매처를
+받으며 방문 결과는 필드별 `enumerations`와 `verification` 집합을 포함한다.
+MongoDB의 누락·null은 건너뛰고 배열 요소는
 인덱스를 포함한 독립 경로로 검증한다. 문서 내부에서 중단하면 직전 완료
 문서의 키부터 재개해 중단한 문서를 다시 검증한다.
 
