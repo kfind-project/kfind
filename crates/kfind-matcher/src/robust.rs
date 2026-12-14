@@ -75,6 +75,8 @@ pub enum RecoveryRule {
     RieulFormalVowel,
     NameAlternative,
     ConjunctiveVowel,
+    RestoreRepeatedSyllable,
+    RemoveEchoSyllable,
 }
 
 impl RecoveryRule {
@@ -111,6 +113,8 @@ impl RecoveryRule {
             Self::RieulFormalVowel => "nonstandard-morphology.rieul-formal-vowel",
             Self::NameAlternative => "alternative.proper-name-particle",
             Self::ConjunctiveVowel => "alternative.conjunctive-vowel",
+            Self::RestoreRepeatedSyllable => "repetition.restore-repeated-syllable",
+            Self::RemoveEchoSyllable => "repetition.remove-echo-syllable",
         }
     }
 
@@ -1062,6 +1066,32 @@ impl RobustMatcher {
                             );
                         }
                         RecoveryBranch::Local(branch) => {
+                            if self.high_recall
+                                && !plan.particle_keys.is_empty()
+                                && let Some(resolver) = self.resolver.as_ref()
+                                && let Some((edit, replacement, rule)) = branch.repeated_nominal(
+                                    window.normalized(),
+                                    &anchor,
+                                    matcher,
+                                    resolver,
+                                )
+                                && !has_source_competitor()
+                                && !evidence.supports_form(
+                                    resolver,
+                                    window.normalized(),
+                                    NominalPolicy::VerifiedParticles,
+                                )
+                            {
+                                verify(
+                                    edit,
+                                    replacement,
+                                    rule,
+                                    None,
+                                    EditTarget::RepeatedNoun {
+                                        stem_end: branch.canonical_len(),
+                                    },
+                                );
+                            }
                             branch.repairs(
                                 window.normalized(),
                                 &anchor,
@@ -1283,6 +1313,7 @@ enum EditTarget {
     CopulaEnding { stem_end: usize },
     Formal,
     MarkedNoun { stem_end: usize },
+    RepeatedNoun { stem_end: usize },
     Match,
     PredicateEnding,
     NominalParticle { stem_end: usize },
@@ -1356,6 +1387,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             }
             (
                 EditTarget::NominalParticle { stem_end }
+                | EditTarget::RepeatedNoun { stem_end }
                 | EditTarget::MarkedNoun { stem_end }
                 | EditTarget::CopulaEnding { stem_end },
                 _,

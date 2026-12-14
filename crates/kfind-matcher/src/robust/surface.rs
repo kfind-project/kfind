@@ -80,6 +80,72 @@ pub(super) struct SurfaceBranch {
 }
 
 impl SurfaceBranch {
+    pub(super) fn canonical_len(&self) -> usize {
+        self.canonical.len()
+    }
+
+    // Reuse the unchanged side of an existing one-syllable branch. In both
+    // directions the remaining stem and the entire particle chain must agree.
+    pub(super) fn repeated_nominal<'a>(
+        &'a self,
+        text: &str,
+        anchor: &Range<usize>,
+        matcher: &crate::MorphMatcher,
+        resolver: &kfind_morph::ConstraintResolver,
+    ) -> Option<(Range<usize>, &'a str, RecoveryRule)> {
+        let unit = NFC_HANGUL_SYLLABLE_BYTES;
+        let form = &self.canonical;
+        if self.edit != SurfaceEdit::Syllable
+            || form.len() < 3 * unit
+            || self.edit_end == form.len()
+        {
+            return None;
+        }
+        let expected = &form[self.edit_offset..self.edit_end];
+        let (edit, replacement, raw_end, rule) = if let Some(empty) = self
+            .observed_range(text, anchor, 0)
+            .filter(|s| s.start == self.edit_offset)
+        {
+            let first = hangul_components(expected.chars().next()?);
+            let second = hangul_components(form[self.edit_end..].chars().next()?);
+            if first[..2] != second[..2] {
+                return None;
+            }
+            (
+                empty,
+                expected,
+                form.len() - unit,
+                RecoveryRule::RestoreRepeatedSyllable,
+            )
+        } else {
+            let pair = self.observed_range(text, anchor, 2 * unit)?;
+            if pair.start != self.edit_offset {
+                return None;
+            }
+            let extra = text[pair].strip_prefix(expected)?;
+            if extra == expected || !form.contains(extra) {
+                return None;
+            }
+            (
+                self.edit_end..self.edit_end + unit,
+                "",
+                form.len() + unit,
+                RecoveryRule::RemoveEchoSyllable,
+            )
+        };
+        let tail = text.get(raw_end..)?;
+        if tail.is_empty()
+            || !resolver.has_exact_common_noun_surface(form)
+            || matcher
+                .particle_verifier()
+                .verify_exact(form, tail)
+                .is_none()
+        {
+            return None;
+        }
+        Some((edit, replacement, rule))
+    }
+
     pub(super) fn alternative(
         &self,
         matcher: &crate::MorphMatcher,
