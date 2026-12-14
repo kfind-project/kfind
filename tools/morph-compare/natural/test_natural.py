@@ -1,6 +1,7 @@
 import unittest
 
 from corpus import Leakage
+from diversity import candidates
 from freeze import atom, case, corrections
 from gold import validate
 from score import compare, matrix
@@ -8,6 +9,19 @@ from observe import common
 
 
 class NaturalTests(unittest.TestCase):
+    def test_diversity_boundaries(self):
+        self.assertFalse(list(candidates("이상 그날 내일")))
+        self.assertFalse(list(candidates("감독 는")))
+        for source, corrected, family in [
+            ("감독 은", "감독은", "particle"), ("멋진작품", "멋진 작품", "adnominal"),
+            ("사겼어요", "사귀었어요", "wi"), ("마니", "많이", "phonetic"),
+        ]:
+            kind, _, edit, versions = next(candidates(source))
+            self.assertEqual(kind, family)
+            self.assertEqual(versions[1][0], corrected)
+            self.assertNotEqual(edit["original"], None)
+            self.assertTrue(all(row["review"] == "pending" for _, row in versions))
+
     def test_pair_and_source_isolation(self):
         audit = Leakage()
         audit.claim("validation", ["source", "author"])
