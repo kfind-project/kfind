@@ -15,6 +15,7 @@ use self::source::SourceStore;
 pub use self::source::{RecordFile, RecordSource};
 
 mod binary;
+pub use binary::{DocumentHeader, document_header};
 mod encoding;
 #[cfg(test)]
 mod reference;

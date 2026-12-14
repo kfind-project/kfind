@@ -191,6 +191,38 @@ try {
 
 const engine = await createKfind();
 try {
+  const regions = ["평", "가", "😀평가", "평가"].map((text, index) => ({
+    text,
+    location: {
+      kind: "xml",
+      part: "word/document.xml",
+      paragraph: index + 1,
+      cells: [],
+    },
+  }));
+  const doc = { id: "report", format: "docx", pagesWithoutText: [], regions };
+  const literal = await engine.compile("평가", { mode: "literal" });
+  try {
+    const found = [];
+    const visited = engine.visitDocument(
+      doc,
+      literal,
+      ({ id, region, location, match }) => {
+        found.push([id, region, location.paragraph, match.start, match.end]);
+      },
+    );
+    assert.deepEqual(found, [
+      ["report", 2, 3, 2, 4],
+      ["report", 3, 4, 0, 2],
+    ]);
+    assert.equal(visited.complete, true);
+    assert.equal(visited.progress.length, 4);
+    const stop = engine.visitDocument(doc, literal, () => false);
+    assert.equal(stop.complete, false);
+    assert.equal(stop.progress.length, 3);
+  } finally {
+    literal.free();
+  }
   for (const [query, options, text, source] of [
     ["API", { mode: "literal" }, "API ".repeat(1000), { scope: "raw" }],
     [

@@ -228,6 +228,23 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 `engine.free()`는 준비 중인 호출을 거절하고 엔진이 시작한 리소스 읽기를 취소한다.
 이미 반환된 매처는 자신의 `free()`를 호출할 때까지 사용할 수 있다.
 
+### 추출 문서 영역
+
+`kfind-documents`는 문서 식별자와 읽기 순서, 구조 위치, 논리 텍스트를 영역별로 전달한다.
+각 영역은 독립된 Raw 입력이다. 일치와 분석, 복구의 UTF-8 범위는 해당 영역의 텍스트 기준이다.
+페이지와 텍스트 블록 또는 XML 부품과 문단·표·셀 경로로 출처를 식별한다.
+영역별 검색 진행 상태와 문서 추출 상태를 별도로 전달한다.
+
+별도 실행 파일 `kfind-documents [--component FILE] [--fuzzy] [--type pdf|docx|hwpx] QUERY PATH...`는
+문서 파일과 디렉터리를 검색한다. `--literal`은 질의 문자열을 그대로 찾는다.
+반복 가능한 형식 필터는 컨테이너와 내부 구조를 확인한 결과에 적용한다.
+표준 출력의 JSONL은 문서 식별자와 영역 순번, 구조 위치, 영역 내 UTF-8 범위와
+각 문서의 종료 상태를 전달한다. 종료 코드는 일치 0, 일치 없음 1, 오류나 불완전 검색 2다.
+
+`--extract PATH`는 한 파일의 Document JSON을 출력한다. JavaScript의
+`engine.visitDocument(document, matcher, emit)`은 동기 매처에 각 영역을 전달하고
+영역 순서대로 진행 상태를 반환한다. 일치 범위는 영역 내부의 UTF-16 코드 단위다.
+
 ### 원문 매핑과 정밀 검증
 
 Text와 Comments의 논리 문자열은 원문의 연속 또는 불연속 구간에 대응한다.

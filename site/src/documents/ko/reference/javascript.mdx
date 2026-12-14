@@ -108,6 +108,10 @@ Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트�
 
 ## 비동기 일치 전달 [#async-matches]
 
+`engine.visitDocument(document, matcher, emit)`는 `kfind-documents --extract PATH`의
+JSON을 파싱한 문서를 검색합니다. 콜백은 문서 식별자와 영역 순번, 구조 위치, 영역 내
+UTF-16 범위를 가진 일치를 받습니다. 반환값의 `complete`와 영역별 `progress`를 확인하세요.
+
 `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`로
 Worker와 각 Worker의 WASM, 사전을 여러 질의에서 재사용합니다.
 `await engine.compile(query, options, signal)`로 받은 매처가 Worker 하나를 점유합니다.

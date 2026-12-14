@@ -4,6 +4,7 @@ members = [
   "crates/kfind-wasm",
   "crates/kfind-cli",
   "crates/kfind-data",
+  "crates/kfind-documents",
   "crates/kfind-matcher",
   "crates/kfind-morph",
   "crates/kfind-query",
