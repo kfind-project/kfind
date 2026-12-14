@@ -13,7 +13,7 @@ const AMBIGUOUS_PREFIX_BYTES: usize = 8 * 1024;
 pub(super) struct DecodedReader<'a, R> {
     source: R,
     requested: InputEncoding,
-    selected: &'a Cell<Option<&'static str>>,
+    pub(super) selected: &'a Cell<Option<&'static str>>,
     decoder: Option<Decoder>,
     input: [u8; INPUT_BYTES],
     start: usize,
@@ -67,6 +67,17 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             }
         }
         Ok(())
+    }
+
+    pub(super) fn binary_prefix(&mut self) -> io::Result<bool> {
+        use super::binary;
+        while !self.eof && binary::needs_more(&self.input[..self.end]) {
+            self.fill(self.end + 1)?;
+        }
+        Ok(binary::is_binary(
+            &self.input[..self.end.min(binary::LIMIT)],
+            self.requested,
+        ))
     }
 
     fn select(&mut self, encoding: &'static Encoding) {
@@ -389,6 +400,36 @@ mod tests {
         fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
             let length = buffer.len().min(self.limit);
             self.bytes.read(&mut buffer[..length])
+        }
+    }
+
+    #[test]
+    fn probe_keeps_split_text_and_stops_at_a_complete_image_header() {
+        let selected = Cell::new(None);
+        let mut source = Chunked {
+            bytes: b"\x89PNG\r\n\x1a\npayload",
+            limit: 1,
+        };
+        let mut reader = DecodedReader::new(&mut source, InputEncoding::Auto, &selected);
+        assert!(reader.binary_prefix().unwrap());
+        assert_eq!(selected.get(), None);
+        assert_eq!(source.bytes, b"payload");
+
+        for limit in 1..=8 {
+            let original = "가나다\n마지막";
+            let mut reader = DecodedReader::new(
+                Chunked {
+                    bytes: original.as_bytes(),
+                    limit,
+                },
+                InputEncoding::Auto,
+                &selected,
+            );
+            assert!(!reader.binary_prefix().unwrap());
+            let mut text = String::new();
+            reader.read_to_string(&mut text).unwrap();
+            assert_eq!(text, original);
+            selected.set(None);
         }
     }
 

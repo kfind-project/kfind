@@ -10,6 +10,37 @@ mod common;
 use common::product_stderr;
 
 #[test]
+fn directory_search_excludes_binary_headers_before_decoding_and_counting() {
+    let directory = tempfile::tempdir().unwrap();
+    let image = directory.path().join("image.txt");
+    std::fs::write(&image, b"\x89PNG\r\n\x1a\n\xffneedle").unwrap();
+    let search = |sort: bool| {
+        Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .args(["--literal", "--count", "--encoding", "utf-8"])
+            .args(if sort { &["--sort", "path"][..] } else { &[] })
+            .arg("needle")
+            .arg(directory.path())
+            .output()
+            .unwrap()
+    };
+    let only = search(false);
+    assert_eq!(only.status.code(), Some(1));
+    assert!(only.stdout.is_empty());
+    assert!(product_stderr(&only.stderr).is_empty());
+    std::fs::write(directory.path().join("text.png"), "needle\n").unwrap();
+    for sorted in [true, false] {
+        let mixed = search(sorted);
+        assert!(mixed.status.success());
+        assert!(product_stderr(&mixed.stderr).is_empty());
+        assert!(
+            String::from_utf8(mixed.stdout)
+                .unwrap()
+                .ends_with("text.png:1\n")
+        );
+    }
+}
+
+#[test]
 fn binary_input_preserves_partial_matches_and_reports_the_path() {
     for (prefix, expected) in [("", 1), ("다음 줄.\n".repeat(20_000).as_str(), 2)] {
         let mut file = tempfile::NamedTempFile::new().unwrap();

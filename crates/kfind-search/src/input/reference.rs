@@ -82,6 +82,7 @@ where
                 records: Vec::new(),
                 matching_lines: 0,
                 matched_spans: options.capture_records.then_some(0),
+                skipped_binary: false,
                 binary_byte_offset: None,
                 progress: SearchProgress::new(
                     SearchEnumeration::Complete,

@@ -44,6 +44,7 @@ fuzz_target!(|data: &[u8]| {
         ],
         matching_lines: 1,
         matched_spans: Some(matched_spans),
+        skipped_binary: false,
         binary_byte_offset: None,
         progress: Default::default(),
     };

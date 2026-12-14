@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use self::source::SourceStore;
 pub use self::source::{RecordFile, RecordSource};
 
+mod binary;
 mod encoding;
 #[cfg(test)]
 mod reference;
@@ -115,6 +116,8 @@ pub struct FileSearchResult {
     pub records: Vec<SearchRecord>,
     pub matching_lines: u64,
     pub matched_spans: Option<u64>,
+    /// Excluded by the CLI input probe before decoding.
+    pub skipped_binary: bool,
     pub binary_byte_offset: Option<u64>,
     pub progress: SearchProgress,
 }
@@ -131,6 +134,7 @@ impl FileSearchResult {
 /// Each traversal worker carries its input policy, cancellation state, and
 /// workspace allocation without sharing mutable search state.
 pub struct InputSearcher {
+    probe_binary: bool,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
     workspace: Workspace,
@@ -164,18 +168,20 @@ impl InputSearcher {
     #[must_use]
     pub fn new(options: InputOptions) -> Self {
         Self {
+            probe_binary: false,
             options,
             cancelled: None,
             workspace: Workspace::partition(48 * 1024 * 1024),
         }
     }
 
-    pub(crate) fn cancellable(
+    pub(crate) fn for_traversal(
         options: InputOptions,
         cancelled: Arc<AtomicBool>,
         workspace: Workspace,
     ) -> Self {
         Self {
+            probe_binary: true,
             options,
             cancelled: Some(cancelled),
             workspace,
@@ -277,7 +283,7 @@ impl InputSearcher {
             reader,
             format,
             self.options,
-            (self.workspace, self.cancelled.as_deref()),
+            (self.workspace, self.cancelled.as_deref(), self.probe_binary),
             emit,
         )
     }
@@ -460,7 +466,7 @@ mod tests {
             InputFormatSelection::Scope(InputScope::Auto),
         ] {
             let cancelled = Arc::new(AtomicBool::new(false));
-            let mut searcher = InputSearcher::cancellable(
+            let mut searcher = InputSearcher::for_traversal(
                 InputOptions {
                     format,
                     ..InputOptions::default()
@@ -2165,7 +2171,7 @@ mod tests {
             "a".repeat(source::SOURCE_CHUNK_BYTES * 5)
         );
         let cancelled = Arc::new(AtomicBool::new(false));
-        let mut searcher = InputSearcher::cancellable(
+        let mut searcher = InputSearcher::for_traversal(
             InputOptions {
                 format: InputFormatSelection::Scope(InputScope::Auto),
                 ..InputOptions::default()
@@ -2774,7 +2780,7 @@ mod tests {
                     source.as_bytes(),
                     InputFormat::Raw.into(),
                     options,
-                    (Workspace::partition(48 * 1024 * 1024), None),
+                    (Workspace::partition(48 * 1024 * 1024), None, false),
                     |record| collected.push(record),
                 )
                 .unwrap();

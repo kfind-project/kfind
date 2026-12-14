@@ -21,6 +21,7 @@ node --unhandled-rejections=strict "$repo_root/scripts/test-npm-resource-cancell
   "$repo_root/packages/kfind/node.js"
 node "$repo_root/scripts/test-npm-cli.cjs" \
   "$repo_root/packages/kfind/bin/kfind.js"
+node "$repo_root/scripts/test-binary-input.mjs"
 
 wasm_bytes=$(wc -c <"$repo_root/packages/kfind/generated/kfind_bg.wasm")
 component_bytes=$(wc -c <"$component_asset")
