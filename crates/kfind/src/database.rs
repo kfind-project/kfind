@@ -2,6 +2,7 @@ use crate::{
     ProjectedMatch, ScopedSearchResult, SearchEnumeration, SearchMatcher, SearchStatus,
     SourceOptions,
 };
+pub(crate) mod plan;
 use std::num::NonZeroUsize;
 /// Prepared once per query and source scope.
 pub struct Search<'a, C> {
