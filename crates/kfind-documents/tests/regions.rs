@@ -35,6 +35,46 @@ fn hwpx(section: &str) -> Vec<u8> {
 }
 
 #[test]
+fn isolated_parser_reaps_on_deadline_and_pipe_limit() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("kfind-isolated-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let file = dir.join("report.hwpx");
+    fs::write(&file, hwpx("<sec><p><t>평가</t></p></sec>")).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kfind-documents"))
+            .args(args)
+            .arg("--extract")
+            .arg(&file)
+            .output()
+            .unwrap()
+    };
+    let local = run(&[]);
+    let isolated = run(&["--isolate"]);
+    assert!(local.status.success() && isolated.status.success());
+    assert_eq!(local.stdout, isolated.stdout);
+    for args in [["--timeout-ms", "0"], ["--max-extract-bytes", "8"]] {
+        let failed = run(&args);
+        assert_eq!(failed.status.code(), Some(2));
+        let end: serde_json::Value = serde_json::from_slice(&failed.stdout).unwrap();
+        assert_eq!(end["complete"], false);
+        assert_eq!(end["error"], "Limit");
+    }
+    for data in [
+        b"%PDF-1.4\ninvalid".to_vec(),
+        hwpx("<!DOCTYPE sec><sec/>"),
+        archive(&[("../outside", "invalid")]),
+    ] {
+        fs::write(&file, data).unwrap();
+        let failed = run(&["--isolate"]);
+        assert_eq!(failed.status.code(), Some(2));
+        let end: serde_json::Value = serde_json::from_slice(&failed.stdout).unwrap();
+        assert_eq!(end["complete"], false);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn cli_respects_ignore_explicit_files_and_per_document_limits() {
     use std::{fs, process::Command};
     let dir = std::env::temp_dir().join(format!("kfind-docs-{}", std::process::id()));
