@@ -36,7 +36,37 @@ export interface SearchEngine {
   free(): void;
 }
 
-export declare function createKfind(): Promise<SearchEngine>;
+export type DocumentLocation =
+  | {
+      kind: "pdf";
+      page: number;
+      bounds: readonly [number, number, number, number];
+    }
+  | {
+      kind: "xml";
+      part: string;
+      paragraph: number;
+      cells: readonly { table: number; row: number; column: number }[];
+    };
+export interface ExtractedDocument {
+  id: string;
+  format: "pdf" | "docx" | "hwpx";
+  pagesWithoutText: readonly number[];
+  regions: readonly { text: string; location: DocumentLocation }[];
+}
+export interface DocumentSearchEngine extends SearchEngine {
+  visitDocument(
+    document: ExtractedDocument,
+    matcher: SearchMatcher,
+    emit: (hit: {
+      id: string;
+      region: number;
+      location: DocumentLocation;
+      match: Match;
+    }) => boolean | void,
+  ): { progress: SearchProgress[]; complete: boolean };
+}
+export declare function createKfind(): Promise<DocumentSearchEngine>;
 
 export interface MatchFlow {
   batchSize?: number;

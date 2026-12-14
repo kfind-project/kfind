@@ -228,6 +228,34 @@ export function createSearchEngine(engine, SearchPreparation, load) {
   }
 
   return {
+    visitDocument(document, matcher, emit) {
+      checkOpen();
+      const { id, regions, pagesWithoutText } = document;
+      if (
+        typeof id !== "string" ||
+        !Array.isArray(regions) ||
+        !Array.isArray(pagesWithoutText) ||
+        typeof emit !== "function"
+      )
+        throw new TypeError("invalid document or visitor");
+      const progress = [];
+      let complete = pagesWithoutText.length === 0;
+      for (const [region, { text, location }] of regions.entries()) {
+        if (typeof text !== "string" || !location)
+          throw new TypeError("invalid document region");
+        const state = matcher.visitMatches(
+          text,
+          (match) => emit({ id, region, location, match }),
+          { scope: "raw", details: true },
+        );
+        progress.push(state);
+        if (state.verification !== "complete" || state.presentationLimited)
+          complete = false;
+        if (state.enumeration !== "complete")
+          return { progress, complete: false };
+      }
+      return { progress, complete };
+    },
     compile(query, options) {
       return run(query, options, false, (preparation) =>
         preparation.compile(engine),

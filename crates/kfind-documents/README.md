@@ -14,6 +14,10 @@ target/release/kfind-documents --component target/component-resource/morphology-
 디렉터리에서 일반 텍스트와 지원 범위 밖의 형식은 건너뜁니다. 같은 파일을 직접 지정하면
 `Unsupported`로 보고합니다. 일반 텍스트와 표준 입력에는 `kfind`를 사용합니다.
 
+단일 문서의 텍스트와 위치는 `kfind-documents --extract report.pdf`로 JSON을 출력합니다.
+JavaScript에서 파싱한 값을 `engine.visitDocument(document, matcher, emit)`에 전달하면
+영역 단위로 검색할 수 있습니다. 반환 좌표는 영역 텍스트의 UTF-16 코드 단위입니다.
+
 ## 위치와 완료 상태
 
 JSONL의 `match` 레코드에서 `document`는 경로, `region`은 0부터 시작하는 영역 순번입니다.

@@ -13,6 +13,24 @@ Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔
 `engine.free()`는 진행 중인 자료 읽기와 질의 준비를 취소합니다. 반환된 매처는
 `matcher.free()`를 호출할 때까지 사용할 수 있습니다.
 
+## 추출 문서 검색
+
+`kfind-documents --extract report.docx`의 출력이나 Rust의 `Document`를 JSON으로
+직렬화한 값을 읽어서 사용합니다. 각 영역을 따로 검색하며 일치 좌표는 해당 영역의
+UTF-16 코드 단위입니다. 콜백이 `false`를 반환하면 다음 영역으로 넘어가기 전에 멈춥니다.
+
+```js
+const matcher = await engine.compile("평가");
+try {
+  const status = engine.visitDocument(document, matcher, ({ id, region, location, match }) => {
+    console.log(id, region, location, match.start, match.end);
+  });
+  console.log(status.complete, status.progress);
+} finally {
+  matcher.free();
+}
+```
+
 ## 비동기 결과 처리
 
 `compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서

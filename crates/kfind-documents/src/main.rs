@@ -15,6 +15,9 @@ use std::{
 #[derive(Parser)]
 #[command(about = "PDF·DOCX·HWPX 문서 영역을 검색하고 JSONL을 출력합니다")]
 struct Args {
+    /// 파일 하나의 영역과 구조를 Document JSON으로 출력
+    #[arg(long,value_name="PATH",conflicts_with_all=["query","paths","component","literal","fuzzy","formats"])]
+    extract: Option<PathBuf>,
     /// 형태 검색용 성분 사전 경로
     #[arg(long)]
     component: Option<PathBuf>,
@@ -31,9 +34,10 @@ struct Args {
     #[arg(long)]
     timeout_ms: Option<u64>,
     /// 검색식
-    query: String,
+    #[arg(required_unless_present = "extract")]
+    query: Option<String>,
     /// 파일 또는 디렉터리
-    #[arg(required = true)]
+    #[arg(required_unless_present = "extract")]
     paths: Vec<PathBuf>,
 }
 
@@ -109,7 +113,7 @@ fn search(
     path: &Path,
     explicit: bool,
     args: &Args,
-    matcher: &SearchMatcher,
+    matcher: Option<&SearchMatcher>,
     out: &mut impl Write,
     result: &mut Outcome,
 ) -> io::Result<()> {
@@ -153,6 +157,12 @@ fn search(
         return Ok(());
     }
     let mut complete = doc.pages_without_text.is_empty();
+    let Some(matcher) = matcher else {
+        serde_json::to_writer(&mut *out, &doc)?;
+        result.found = true;
+        result.incomplete |= !complete;
+        return writeln!(out);
+    };
     for (index, r) in doc.regions.iter().enumerate() {
         let mut write = Ok(());
         let progress = r.visit(matcher, |hit| {
@@ -187,12 +197,21 @@ fn search(
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let args = Args::parse();
+    let mut result = Outcome::default();
+    let mut out = io::stdout().lock();
+    if let Some(path) = &args.extract {
+        if !fs::symlink_metadata(path)?.is_file() {
+            return Err("일반 파일이 필요합니다".into());
+        }
+        search(path, true, &args, None, &mut out, &mut result)?;
+        return Ok(ExitCode::from(if result.incomplete { 2 } else { 0 }));
+    }
     let engine = match &args.component {
         Some(path) => Engine::with_component_resource(fs::read(path)?)?,
         None => Engine::new()?,
     };
     let matcher = engine.compile(
-        &args.query,
+        args.query.as_deref().ok_or("검색식이 필요합니다")?,
         SearchQueryOptions {
             mode: if args.literal {
                 SearchMode::Literal
@@ -203,8 +222,6 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             ..Default::default()
         },
     )?;
-    let mut result = Outcome::default();
-    let mut out = io::stdout().lock();
     let mut stack = vec![];
     for root in &args.paths {
         stack.push((root.clone(), true));
@@ -216,7 +233,14 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                         stack.push((child?.path(), false));
                     }
                 } else if meta.is_file() {
-                    search(&path, explicit, &args, &matcher, &mut out, &mut result)?;
+                    search(
+                        &path,
+                        explicit,
+                        &args,
+                        Some(&matcher),
+                        &mut out,
+                        &mut result,
+                    )?;
                 } else if explicit {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,

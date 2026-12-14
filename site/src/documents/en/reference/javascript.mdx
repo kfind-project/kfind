@@ -104,6 +104,11 @@ Preserve the original text and order during both passes. Chunk boundaries may ch
 
 ## Asynchronous matches [#async-matches]
 
+`engine.visitDocument(document, matcher, emit)` searches the parsed JSON output of
+`kfind-documents --extract PATH`. The callback receives a document ID, region index,
+location and match with UTF-16 offsets within that region. Check `complete` and
+the per-region `progress` array in the result.
+
 `compileAsync` runs the search in a dedicated Worker. Browsers need module workers
 and cross-origin isolation for SharedArrayBuffer. Each callback finishes before
 the next match is delivered. This example displays one match per frame.
