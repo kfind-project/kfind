@@ -621,6 +621,63 @@ fn nominal_component_query_requires_the_explicit_resource() {
 }
 
 #[test]
+fn broad_auxiliary_uses_optional_components_and_rejects_corruption_before_output() {
+    let temp = TempDir::new();
+    let args = || {
+        Args::try_parse_from([
+            "kfind",
+            "--embedded",
+            "--broad",
+            "--json",
+            "--data-dir",
+            temp.0.to_str().unwrap(),
+            "보다",
+            "-",
+        ])
+        .unwrap()
+    };
+    let tokens = || {
+        let (status, output, _) = run(args(), "봐줬다.\n봐 줬다.\n".as_bytes(), false);
+        assert_eq!(status, ExitStatus::Match);
+        String::from_utf8(output)
+            .unwrap()
+            .lines()
+            .map(|line| {
+                serde_json::from_str::<serde_json::Value>(line).unwrap()["spans"][0]["token"]
+                    .clone()
+            })
+            .collect::<Vec<_>>()
+    };
+    let short = serde_json::json!({"start":0,"end":3});
+    assert_eq!(tokens(), [short.clone(), short.clone()]);
+    let data = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("봐", "VV+EC", 0),
+            component_entry("줬다", "VX+EP+EF", 0),
+        ],
+    )
+    .unwrap();
+    temp.write_bytes(COMPONENT_RESOURCE_FILE, &data);
+    assert_eq!(tokens(), [serde_json::json!({"start":0,"end":9}), short]);
+    // Even a miss must report damage to an installed optional file before output.
+    temp.write(COMPONENT_RESOURCE_FILE, "broken");
+    let mut output = Vec::new();
+    let error = run_with_io(
+        &args(),
+        Language::English,
+        "과일".as_bytes(),
+        &mut output,
+        &mut Vec::new(),
+        false,
+        false,
+    )
+    .unwrap_err();
+    assert!(matches!(error, CliError::Data(_)));
+    assert!(output.is_empty());
+}
+
+#[test]
 fn corrupt_component_resource_fails_before_output() {
     let temp = TempDir::new();
     temp.write(COMPONENT_RESOURCE_FILE, "not a component resource");

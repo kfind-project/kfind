@@ -164,6 +164,29 @@ assert.throws(
   /component resource is required for this smart query/,
 );
 
+function broadSpans(query) {
+  const prepared = engine.compile(query, { boundary: "any" });
+  try {
+    const text = "봐줬다. 봐 줬다. 없는 과일은 없다.";
+    return {
+      plan: prepared.candidatePlan(),
+      spans: prepared.findAll(text).map(({ start, end }) => [start, end]),
+    };
+  } finally {
+    prepared.free();
+  }
+}
+const simple = broadSpans("없다");
+const auxiliary = broadSpans("보다");
+assert.deepEqual(simple.spans, [
+  [11, 13],
+  [18, 20],
+]);
+assert.deepEqual(auxiliary.spans, [
+  [0, 1],
+  [5, 6],
+]);
+assert.equal(engine.componentResourceLoaded, false);
 const componentResource = fs.readFileSync(componentPath);
 // Reject a damaged schema and body even when no profile digest is requested.
 const retry = new Kfind();
@@ -185,6 +208,14 @@ retry.free();
 const enrichedPredicates = fs.readFileSync(enrichedPath, "utf8");
 engine.loadComponentResource(componentResource);
 assert.equal(engine.componentResourceLoaded, true);
+assert.deepEqual(broadSpans("없다"), simple);
+assert.deepEqual(broadSpans("보다"), {
+  plan: auxiliary.plan,
+  spans: [
+    [0, 3],
+    [5, 6],
+  ],
+});
 
 const fused = engine.compile("이다", { boundary: "any" });
 assert.deepEqual(fused.candidatePlan().nodes, [{ kind: "all" }]);

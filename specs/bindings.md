@@ -274,7 +274,9 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 
 성분 자료는 인코딩 크기 128 MiB 이하를 요구한다. 디코더는 설치 전에 엔진 버전,
 각 섹션의 SHA-256 및 payload 구조를 검증한다. Native는 큰 섹션의 digest와 구조
-검증을 병렬로 진행할 수 있으며 WASM은 순차 검증한다.
+검증을 병렬로 진행할 수 있으며 WASM은 순차 검증한다. Native CLI에서 배포 프로필을
+명시하면 같은 버퍼의 파일 전체 해시와 내부 검증을 병렬로 계산할 수 있다.
+두 검사 모두 통과해야 하며 파일 전체 해시 오류를 먼저 보고한다.
 
 ### JavaScript 엔진과 수명
 

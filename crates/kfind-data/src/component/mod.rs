@@ -215,6 +215,11 @@ struct Sections {
 #[derive(Debug)]
 pub struct ComponentResource {
     bytes: Box<[u8]>,
+    layout: ComponentLayout,
+}
+
+#[derive(Debug)]
+struct ComponentLayout {
     stats: ComponentResourceStats,
     sections: Sections,
     payload: PayloadLayout,
@@ -226,19 +231,20 @@ pub struct ComponentResource {
 impl ComponentResource {
     #[must_use]
     pub fn stats(&self) -> &ComponentResourceStats {
-        &self.stats
+        &self.layout.stats
     }
 
     #[must_use]
     pub fn has_nominal_role(&self, noun: &str, role: NominalRole) -> bool {
-        self.nominal_roles
+        self.layout
+            .nominal_roles
             .as_ref()
             .is_some_and(|(range, layout)| layout.contains(&self.bytes[range.clone()], noun, role))
     }
 
     #[must_use]
     pub fn has_nominal_roles(&self) -> bool {
-        self.nominal_roles.is_some()
+        self.layout.nominal_roles.is_some()
     }
 
     #[must_use]
@@ -259,13 +265,15 @@ impl ComponentResource {
         input: &[u8],
         mut emit: impl FnMut(usize, Vec<ComponentAnalysis<'a>>),
     ) {
-        let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
-        let payload = &self.bytes[self.sections.payload.clone()];
-        let strings = &self.bytes[self.sections.strings.clone()];
+        let layout = &self.layout;
+        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let payload = &self.bytes[layout.sections.payload.clone()];
+        let strings = &self.bytes[layout.sections.strings.clone()];
         for (group, length) in index.common_prefix_search(input) {
             if let Some(analyses) =
-                self.payload
-                    .group(payload, group, strings, &self.strings, &self.positions)
+                layout
+                    .payload
+                    .group(payload, group, strings, &layout.strings, &layout.positions)
             {
                 emit(length, analyses);
             }
@@ -277,10 +285,11 @@ impl ComponentResource {
         input: &[u8],
         mut emit: impl FnMut(usize, ComponentAnalysisRef<'a>),
     ) {
-        let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
-        let payload = &self.bytes[self.sections.payload.clone()];
+        let layout = &self.layout;
+        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let payload = &self.bytes[layout.sections.payload.clone()];
         for (group, length) in index.common_prefix_search(input) {
-            let Some(records) = self.payload.group_range(payload, group) else {
+            let Some(records) = layout.payload.group_range(payload, group) else {
                 continue;
             };
             for record in records {
@@ -300,30 +309,32 @@ impl ComponentResource {
         input: &[u8],
         mut emit: impl FnMut(usize, &'a [ComponentPos]),
     ) {
-        let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
-        let payload = &self.bytes[self.sections.payload.clone()];
+        let layout = &self.layout;
+        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let payload = &self.bytes[layout.sections.payload.clone()];
         for (group, length) in index.common_prefix_search(input) {
-            self.payload
-                .for_each_positions(payload, group, &self.positions, |positions| {
+            layout
+                .payload
+                .for_each_positions(payload, group, &layout.positions, |positions| {
                     emit(length, positions);
                 });
         }
     }
 
     fn analysis_pos(&self, record: u32) -> Option<&str> {
-        self.payload.analysis_pos(
-            &self.bytes[self.sections.payload.clone()],
+        self.layout.payload.analysis_pos(
+            &self.bytes[self.layout.sections.payload.clone()],
             record,
-            &self.bytes[self.sections.strings.clone()],
-            &self.strings,
+            &self.bytes[self.layout.sections.strings.clone()],
+            &self.layout.strings,
         )
     }
 
     fn analysis_positions(&self, record: u32) -> Option<&[ComponentPos]> {
-        self.payload.analysis_positions(
-            &self.bytes[self.sections.payload.clone()],
+        self.layout.payload.analysis_positions(
+            &self.bytes[self.layout.sections.payload.clone()],
             record,
-            &self.positions,
+            &self.layout.positions,
         )
     }
 
@@ -331,11 +342,11 @@ impl ComponentResource {
         &self,
         record: u32,
     ) -> Option<impl ExactSizeIterator<Item = ComponentPart<'_>> + Clone + '_> {
-        self.payload.analysis_components(
-            &self.bytes[self.sections.payload.clone()],
+        self.layout.payload.analysis_components(
+            &self.bytes[self.layout.sections.payload.clone()],
             record,
-            &self.bytes[self.sections.strings.clone()],
-            &self.strings,
+            &self.bytes[self.layout.sections.strings.clone()],
+            &self.layout.strings,
         )
     }
 }
@@ -447,6 +458,53 @@ fn encode_resource(
     Ok(output)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+pub enum ComponentLoadError {
+    Profile(String),
+    Data(DataError),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl crate::ResourceProfile {
+    /// Both checks borrow the same private buffer. Profile errors take precedence.
+    pub fn decode_component(
+        self,
+        source: &str,
+        input: Vec<u8>,
+    ) -> Result<ComponentResource, ComponentLoadError> {
+        if !(PARALLEL_DIGEST_MIN_SECTION_LEN..=MAX_COMPONENT_RESOURCE_BYTES).contains(&input.len())
+        {
+            self.verify("component", &input)
+                .map_err(ComponentLoadError::Profile)?;
+            return decode_component_resource(source, input, &COMPONENT_RESOURCE_SOURCE_DIGEST)
+                .map_err(ComponentLoadError::Data);
+        }
+        let layout = std::thread::scope(|scope| {
+            let verify = || self.verify("component", &input);
+            let worker = std::thread::Builder::new()
+                .name("kfind-component-profile".into())
+                .spawn_scoped(scope, verify);
+            let layout = parse_component(source, &input, &COMPONENT_RESOURCE_SOURCE_DIGEST);
+            worker
+                .map_or_else(
+                    |_| verify(),
+                    |handle| {
+                        handle
+                            .join()
+                            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+                    },
+                )
+                .map_err(ComponentLoadError::Profile)?;
+            layout.map_err(ComponentLoadError::Data)
+        })?;
+        Ok(ComponentResource {
+            bytes: input.into_boxed_slice(),
+            layout,
+        })
+    }
+}
+
 pub fn decode_component_resource(
     source: &str,
     input: Vec<u8>,
@@ -467,16 +525,33 @@ pub fn decode_with_digest(
     expected_source_digest: &[u8; 32],
     #[cfg(target_arch = "wasm32")] digest_section: impl Fn(&[u8]) -> [u8; 32],
 ) -> Result<ComponentResource, DataError> {
+    let layout = parse_component(
+        source,
+        &input,
+        expected_source_digest,
+        #[cfg(target_arch = "wasm32")]
+        digest_section,
+    )?;
+    Ok(ComponentResource {
+        bytes: input.into_boxed_slice(),
+        layout,
+    })
+}
+
+fn parse_component(
+    source: &str,
+    bytes: &[u8],
+    expected_source_digest: &[u8; 32],
+    #[cfg(target_arch = "wasm32")] digest_section: impl Fn(&[u8]) -> [u8; 32],
+) -> Result<ComponentLayout, DataError> {
     #[cfg(not(target_arch = "wasm32"))]
     let digest_section = sha256;
-    validate_encoded_size(input.len(), source)?;
-    let bytes = input.into_boxed_slice();
+    validate_encoded_size(bytes.len(), source)?;
     if bytes.len() < HEADER_LEN || bytes.get(..MAGIC.len()) != Some(MAGIC) {
         return Err(resource_error(source, "truncated header or invalid magic"));
     }
     let mut cursor = MAGIC.len();
-    let schema =
-        read_u32(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+    let schema = read_u32(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     if !matches!(
         schema,
         SCHEMA_VERSION | LEGACY_NOMINAL_ROLE_SCHEMA_VERSION | NOMINAL_ROLE_SCHEMA_VERSION
@@ -497,14 +572,14 @@ pub fn decode_with_digest(
     }
     cursor += 4;
     let source_digest =
-        read_array::<32>(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+        read_array::<32>(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     if &source_digest != expected_source_digest {
         return Err(DataError::new(
             SourceLocation::new(source),
             DataErrorKind::ComponentResourceSourceMismatch,
         ));
     }
-    let version_bytes = read_array::<RESOURCE_VERSION_LEN>(&bytes, &mut cursor)
+    let version_bytes = read_array::<RESOURCE_VERSION_LEN>(bytes, &mut cursor)
         .map_err(|message| resource_error(source, message))?;
     let resource_version = decode_resource_version(source, &version_bytes)?;
     if resource_version != COMPONENT_RESOURCE_VERSION {
@@ -517,35 +592,35 @@ pub fn decode_with_digest(
         ));
     }
     let surface_count =
-        read_u32(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+        read_u32(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     let analysis_count =
-        read_u32(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+        read_u32(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     let component_count =
-        read_u32(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+        read_u32(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     if surface_count == 0 || analysis_count == 0 {
         return Err(resource_error(source, "empty resource counts"));
     }
     let mut lengths = [0_usize; SECTION_COUNT];
     for length in &mut lengths {
         *length = usize::try_from(
-            read_u64(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?,
+            read_u64(bytes, &mut cursor).map_err(|message| resource_error(source, message))?,
         )
         .map_err(|error| resource_error(source, &error.to_string()))?;
     }
     let mut digests = [[0_u8; 32]; SECTION_COUNT];
     for digest in &mut digests {
         *digest =
-            read_array(&bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
+            read_array(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     }
     if cursor != HEADER_LEN {
         return Err(resource_error(source, "invalid header length"));
     }
     let nominal_roles = if schema != SCHEMA_VERSION {
-        let len = read_u64(&bytes, &mut cursor)
+        let len = read_u64(bytes, &mut cursor)
             .ok()
             .and_then(|len| usize::try_from(len).ok())
             .ok_or_else(|| resource_error(source, "invalid nominal role section length"))?;
-        let digest = read_array::<32>(&bytes, &mut cursor)
+        let digest = read_array::<32>(bytes, &mut cursor)
             .map_err(|message| resource_error(source, message))?;
         let start = bytes
             .len()
@@ -581,7 +656,7 @@ pub fn decode_with_digest(
     };
     let (strings, payload, pos_counts) = validate_resource_sections(
         source,
-        &bytes,
+        bytes,
         &ranges,
         digests,
         &sections,
@@ -592,8 +667,7 @@ pub fn decode_with_digest(
         digest_section,
     )?;
     let positions = ComponentPosLayout::parse(source, &bytes[sections.strings.clone()], &strings)?;
-    Ok(ComponentResource {
-        bytes,
+    Ok(ComponentLayout {
         stats: ComponentResourceStats {
             schema_version: schema,
             resource_version: resource_version.to_owned(),

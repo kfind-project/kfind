@@ -618,7 +618,14 @@ fn resolve_enriched_predicates(args: &Args) -> Option<PathBuf> {
 
 fn load_component_resource(args: &Args, path: &Path) -> Result<ComponentResource, CliError> {
     let bytes = read_resource(path, MAX_COMPONENT_RESOURCE_BYTES)?;
-    verify(args, "component", &bytes)?;
+    if let Some(profile) = args.resource_profile {
+        return profile
+            .decode_component(&path.to_string_lossy(), bytes)
+            .map_err(|error| match error {
+                kfind_data::ComponentLoadError::Profile(message) => CliError::Profile(message),
+                kfind_data::ComponentLoadError::Data(error) => CliError::Data(error),
+            });
+    }
     decode_component_resource(
         &path.to_string_lossy(),
         bytes,

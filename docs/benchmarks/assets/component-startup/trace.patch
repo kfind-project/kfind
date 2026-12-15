@@ -1,0 +1,213 @@
+diff --git a/crates/kfind-cli/src/run.rs b/crates/kfind-cli/src/run.rs
+index fa4e727a4..c291974d0 100644
+--- a/crates/kfind-cli/src/run.rs
++++ b/crates/kfind-cli/src/run.rs
+@@ -132,2 +132,3 @@ where
+     let query = args.query().ok_or(CliError::MissingQuery)?;
++    eprintln!("start {:?}", std::time::SystemTime::now());
+     let options = args.compile_options();
+@@ -165,2 +166,29 @@ where
+     features.validate_plan(&plan).map_err(CliError::Policy)?;
++    eprintln!(
++        "require {:?} {:?}",
++        features,
++        features.component_requirement(&plan)
++    );
++    for (i, a) in plan.atoms.iter().enumerate() {
++        for (j, p) in a.programs.iter().enumerate() {
++            let kind = format!("{:?}", p.consumption);
++            if p.uses_optional_component()
++                || p.decision.is_structural()
++                || p.checks_possibility_subject(a)
++                || kind.starts_with("DirectParticleHost")
++            {
++                eprintln!(
++                    "program {i}.{j} {:?} {} {:?} structural={} possibility={} dependent={} aux={}",
++                    a.boundary,
++                    kind.split("allowed_rule_ids").next().unwrap(),
++                    p.pronoun_contractions(),
++                    p.decision.is_structural(),
++                    p.checks_possibility_subject(a),
++                    p.is_dependent_nominal_copula_ending(),
++                    p.can_extend_attached_auxiliary()
++                );
++            }
++        }
++    }
++    let t = std::time::Instant::now();
+     let component_path = match features.component_requirement(&plan) {
+@@ -184,2 +212,3 @@ where
+             .into_iter()
++            .inspect(|path| eprintln!("stat {:?}", path))
+             .find(|path| path.is_file()),
+@@ -187,2 +216,3 @@ where
+     };
++    eprintln!("resolve {:?} {:?}", t.elapsed(), component_path);
+     let component = component_path
+@@ -620,3 +650,5 @@ fn load_component_resource(args: &Args, path: &Path) -> Result<ComponentResource
+     let bytes = read_resource(path, MAX_COMPONENT_RESOURCE_BYTES)?;
++    let t = std::time::Instant::now();
+     verify(args, "component", &bytes)?;
++    eprintln!("verify {:?}", t.elapsed());
+     decode_component_resource(
+@@ -658,2 +690,3 @@ fn component_candidates(args: &Args) -> Vec<PathBuf> {
+ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
++    let t = std::time::Instant::now();
+     let file = fs::File::open(path).map_err(|source| CliError::Read {
+@@ -662,2 +695,4 @@ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
+     })?;
++    eprintln!("open {:?} {:?}", path, t.elapsed());
++    let t = std::time::Instant::now();
+     let metadata = file.metadata().map_err(|source| CliError::Read {
+@@ -680,2 +715,10 @@ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
+         })?;
++    eprintln!(
++        "stat/reserve {:?} {} {} {:p}",
++        t.elapsed(),
++        metadata.len(),
++        bytes.capacity(),
++        bytes.as_ptr()
++    );
++    let t = std::time::Instant::now();
+     file.take(limit as u64 + 1)
+@@ -686,2 +729,9 @@ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
+         })?;
++    eprintln!(
++        "read {:?} {} {} {:p}",
++        t.elapsed(),
++        bytes.len(),
++        bytes.capacity(),
++        bytes.as_ptr()
++    );
+     if bytes.len() > limit {
+diff --git a/crates/kfind-data/src/component/mod.rs b/crates/kfind-data/src/component/mod.rs
+index a0270b8d9..0eac69b0a 100644
+--- a/crates/kfind-data/src/component/mod.rs
++++ b/crates/kfind-data/src/component/mod.rs
+@@ -233,2 +233,3 @@ impl ComponentResource {
+     pub fn has_nominal_role(&self, noun: &str, role: NominalRole) -> bool {
++        eprintln!("lookup role");
+         self.nominal_roles
+@@ -261,2 +262,3 @@ impl ComponentResource {
+     ) {
++        eprintln!("lookup group");
+         let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
+@@ -279,2 +281,3 @@ impl ComponentResource {
+     ) {
++        eprintln!("lookup ref {:?}", std::time::SystemTime::now());
+         let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
+@@ -302,2 +305,7 @@ impl ComponentResource {
+     ) {
++        eprintln!(
++            "lookup pos {:?} {:?}",
++            std::time::SystemTime::now(),
++            String::from_utf8_lossy(input)
++        );
+         let index = DoubleArray::new(&self.bytes[self.sections.index.clone()]);
+@@ -305,2 +313,3 @@ impl ComponentResource {
+         for (group, length) in index.common_prefix_search(input) {
++            eprintln!("record {group} {length}");
+             self.payload
+@@ -473,2 +482,4 @@ pub fn decode_with_digest(
+     let bytes = input.into_boxed_slice();
++    eprintln!("box {:p}", bytes.as_ptr());
++    let start_time = std::time::Instant::now();
+     if bytes.len() < HEADER_LEN || bytes.get(..MAGIC.len()) != Some(MAGIC) {
+@@ -581,2 +592,3 @@ pub fn decode_with_digest(
+     };
++    eprintln!("header/roles {:?} {:?}", start_time.elapsed(), ranges);
+     let (strings, payload, pos_counts) = validate_resource_sections(
+@@ -593,3 +605,9 @@ pub fn decode_with_digest(
+     )?;
++    let t = std::time::Instant::now();
+     let positions = ComponentPosLayout::parse(source, &bytes[sections.strings.clone()], &strings)?;
++    eprintln!(
++        "positions {:?} decode {:?}",
++        t.elapsed(),
++        start_time.elapsed()
++    );
+     Ok(ComponentResource {
+@@ -634,3 +652,5 @@ fn validate_resource_layout(
+     }
++    let t = std::time::Instant::now();
+     let strings = StringLayout::parse(source, &bytes[sections.strings.clone()])?;
++    eprintln!("strings {:?}", t.elapsed());
+     let (payload, pos_counts) = PayloadLayout::parse(
+@@ -644,2 +664,3 @@ fn validate_resource_layout(
+     )?;
++    eprintln!("layout {:?}", t.elapsed());
+     Ok((strings, payload, pos_counts))
+@@ -714,3 +735,5 @@ fn validate_resource_sections(
+             });
++        let t = std::time::Instant::now();
+         let digest_result = validate_section_digests(source, bytes, ranges, digests);
++        eprintln!("digests {:?}", t.elapsed());
+         let Ok(worker) = worker else {
+diff --git a/crates/kfind-matcher/src/morph.rs b/crates/kfind-matcher/src/morph.rs
+index 4051759af..350d2eb13 100644
+--- a/crates/kfind-matcher/src/morph.rs
++++ b/crates/kfind-matcher/src/morph.rs
+@@ -130,9 +130,7 @@ impl MorphMatcher {
+             .any(|pattern| pattern.fine_pos == DataFinePos::Vx);
+-        Self::build(
+-            plan,
+-            Some(
+-                ConstraintResolver::new(component_resource)
+-                    .with_attached_auxiliary(attached_auxiliary),
+-            ),
+-        )
++        let t = std::time::Instant::now();
++        let resolver =
++            ConstraintResolver::new(component_resource).with_attached_auxiliary(attached_auxiliary);
++        eprintln!("resolver {:?}", t.elapsed());
++        Self::build(plan, Some(resolver))
+     }
+@@ -160,2 +158,8 @@ impl MorphMatcher {
+             unique_anchors(&plan, constraint_resolver.is_some());
++        eprintln!(
++            "anchors {} {:?} {:?}",
++            anchors.len(),
++            fused_copula_anchor,
++            anchors
++        );
+         let projection_anchors = if !plan.explicit_literal && fused_copula_anchor.is_none() {
+@@ -194,2 +198,3 @@ impl MorphMatcher {
+         let particle_verifier = ParticleVerifier::new(particle_model);
++        let t = std::time::Instant::now();
+         let prepared_exact_tokens = constraint_resolver
+@@ -199,2 +204,7 @@ impl MorphMatcher {
+             });
++        eprintln!(
++            "graphs {:?} projection={}",
++            t.elapsed(),
++            projection_anchors.is_some()
++        );
+         Ok(Self {
+@@ -672,2 +682,3 @@ impl MorphMatcher {
+         for hit in self.anchor_hits(haystack, at) {
++            eprintln!("hit");
+             if best.as_ref().is_some_and(|matched: &VerifiedSpan| {
+diff --git a/crates/kfind-matcher/src/morph/candidate_policy.rs b/crates/kfind-matcher/src/morph/candidate_policy.rs
+index ce8acce06..07af4b656 100644
+--- a/crates/kfind-matcher/src/morph/candidate_policy.rs
++++ b/crates/kfind-matcher/src/morph/candidate_policy.rs
+@@ -425,2 +425,3 @@ impl MorphMatcher {
+         };
++        eprintln!("candidate");
+         if accepted
+@@ -430,2 +431,3 @@ impl MorphMatcher {
+         {
++            eprintln!("extension {}", end > candidate.verified.token.end);
+             candidate.verified.token.end = end;
+diff --git a/crates/kfind-matcher/src/morph/trailing.rs b/crates/kfind-matcher/src/morph/trailing.rs
+index d67bf6757..f8212d09d 100644
+--- a/crates/kfind-matcher/src/morph/trailing.rs
++++ b/crates/kfind-matcher/src/morph/trailing.rs
+@@ -77,2 +77,3 @@ impl MorphMatcher {
+     ) -> Option<usize> {
++        eprintln!("aux-enter");
+         let resolver = self.constraint_resolver.as_ref()?;
+@@ -101,2 +102,3 @@ impl MorphMatcher {
+         let (host, trailing) = token.split_at_checked(host_len)?;
++        eprintln!("aux-pass {trailing}");
+         if !resolver.has_vowel_auxiliary_inflection(trailing, pos) {

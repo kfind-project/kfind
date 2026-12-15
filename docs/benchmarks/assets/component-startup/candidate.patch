@@ -1,0 +1,40 @@
+diff --git a/crates/kfind-cli/src/run.rs b/crates/kfind-cli/src/run.rs
+index 14442870c..92bbc22bc 100644
+--- a/crates/kfind-cli/src/run.rs
++++ b/crates/kfind-cli/src/run.rs
+@@ -669,2 +669,3 @@ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
+     })?;
++    eprintln!("open {:?}",path);
+     let metadata = file.metadata().map_err(|source| CliError::Read {
+@@ -693,2 +694,3 @@ fn read_resource(path: &Path, limit: usize) -> Result<Vec<u8>, CliError> {
+         })?;
++    eprintln!("read {}",bytes.len());
+     if bytes.len() > limit {
+diff --git a/crates/kfind-data/src/component/mod.rs b/crates/kfind-data/src/component/mod.rs
+index 9874b25bb..e6b878465 100644
+--- a/crates/kfind-data/src/component/mod.rs
++++ b/crates/kfind-data/src/component/mod.rs
+@@ -238,2 +238,3 @@ impl ComponentResource {
+     pub fn has_nominal_role(&self, noun: &str, role: NominalRole) -> bool {
++        eprintln!("lookup role");
+         self.layout
+@@ -267,2 +268,3 @@ impl ComponentResource {
+     ) {
++        eprintln!("lookup group");
+         let layout = &self.layout;
+@@ -287,2 +289,3 @@ impl ComponentResource {
+     ) {
++        eprintln!("lookup ref");
+         let layout = &self.layout;
+@@ -311,2 +314,3 @@ impl ComponentResource {
+     ) {
++        eprintln!("lookup pos");
+         let layout = &self.layout;
+diff --git a/crates/kfind-matcher/src/morph.rs b/crates/kfind-matcher/src/morph.rs
+index 4051759af..36febd4e0 100644
+--- a/crates/kfind-matcher/src/morph.rs
++++ b/crates/kfind-matcher/src/morph.rs
+@@ -160,2 +160,3 @@ impl MorphMatcher {
+             unique_anchors(&plan, constraint_resolver.is_some());
++        eprintln!("anchors {} {:?} {:?}",anchors.len(),fused_copula_anchor,anchors);
+         let projection_anchors = if !plan.explicit_literal && fused_copula_anchor.is_none() {
