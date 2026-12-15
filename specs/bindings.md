@@ -388,6 +388,11 @@ atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 
 
 ### SQLite 참조 인덱스
 
+`search_with_budget`은 검색 전 전체 후보 허용 여부를 확인하고 후보 수, UTF-8
+바이트와 단조 경과 시간을 누적한다. 검증 완료 ID까지 확정하고 같은 읽기
+트랜잭션에서 예산을 추가해 재개한다. `verify_rows_with_budget`의 SQL 실행과
+스냅샷 유지는 호출자가 담당한다.
+
 `IndexedStore`는 SQLite main schema에서 별도의 원문 테이블과 인코딩 Unicode scalar
 1–3 gram FTS5 인덱스를 관리한다. 원문 변경과 인덱스 변경은 같은 SQL 문과
 transaction에서 적용되며 rollback도 함께 적용된다. 인덱스 포맷은 사전·형태 규칙

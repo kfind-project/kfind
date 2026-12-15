@@ -30,6 +30,124 @@ fn options() -> CompileOptions {
 }
 
 #[test]
+fn candidate_budget_commits_only_verified_documents() {
+    use kfind::database::Policy;
+    use kfind_sqlite::{BudgetStop, CandidateBudget, Selection, verify_rows_with_budget};
+    use std::time::Duration;
+    let mut db = Connection::open_in_memory().unwrap();
+    IndexedStore::create(&mut db).unwrap();
+    let tx = db.transaction().unwrap();
+    let store = IndexedStore::open(&tx).unwrap();
+    for (id, text) in [(-7, "🙂"), (-1, ""), (4, "원문"), (19, "원문 원문")] {
+        store.upsert(id, text).unwrap();
+    }
+    let matcher = Engine::new()
+        .unwrap()
+        .compile_morphology("lit:원문", &options())
+        .unwrap();
+    let expected = collect(&store, &matcher, SearchMode::Scan);
+    assert_eq!(expected.len(), 2);
+    for mode in [SearchMode::Scan, SearchMode::Indexed] {
+        let mut state = CandidateBudget::new(Policy {
+            max_candidate_documents: Some(0),
+            max_candidate_bytes: Some(3),
+            ..Policy::default()
+        });
+        let mut actual = Vec::new();
+        let mut page = |state: &mut CandidateBudget| {
+            store
+                .search_with_budget(&matcher, mode, state, |doc| {
+                    actual.push(doc);
+                    ControlFlow::Continue(())
+                })
+                .unwrap()
+                .exhausted
+        };
+        assert!(!page(&mut state));
+        assert_eq!(state.stop, BudgetStop::Documents);
+        state.extend(3, 0, Duration::ZERO);
+        assert!(!page(&mut state));
+        assert_eq!(state.stop, BudgetStop::Bytes);
+        assert_eq!(state.last_verified, None);
+        state.extend(0, 7, Duration::ZERO);
+        assert!(!page(&mut state));
+        assert_eq!(state.last_verified, Some(4));
+        if mode == SearchMode::Scan {
+            assert_eq!((state.documents, state.bytes), (3, 10));
+        }
+        state.extend(1, 13, Duration::ZERO);
+        assert!(page(&mut state));
+        assert_eq!(state.last_verified, Some(19));
+        assert_eq!(actual, expected);
+    }
+    let mut state = CandidateBudget::new(Policy {
+        allow_full_scan: false,
+        ..Policy::default()
+    });
+    let old = tx
+        .set_limit(Limit::SQLITE_LIMIT_VARIABLE_NUMBER, 1)
+        .unwrap();
+    let status = store
+        .search_with_budget(&matcher, SearchMode::Indexed, &mut state, |_| {
+            panic!("scan")
+        })
+        .unwrap();
+    assert!(!status.exhausted);
+    assert_eq!(
+        (state.documents, state.stop, state.selection),
+        (0, BudgetStop::FullScan, Selection::All)
+    );
+    tx.set_limit(Limit::SQLITE_LIMIT_VARIABLE_NUMBER, old)
+        .unwrap();
+    state.policy.timeout = Some(Duration::ZERO);
+    store
+        .search_with_budget(&matcher, SearchMode::Indexed, &mut state, |_| {
+            panic!("expired")
+        })
+        .unwrap();
+    assert_eq!(state.stop, BudgetStop::Timeout);
+    let mut stmt = tx
+        .prepare("SELECT id,body FROM kfind_documents ORDER BY id")
+        .unwrap();
+    let mut rows = stmt.query([]).unwrap();
+    let mut direct = CandidateBudget::new(Policy::default());
+    let mut actual = Vec::new();
+    verify_rows_with_budget(&mut rows, &matcher, None, &mut direct, |doc| {
+        actual.push(doc);
+        ControlFlow::Continue(())
+    })
+    .unwrap();
+    assert_eq!(actual, expected);
+    assert_eq!((direct.documents, direct.bytes), (4, 23));
+}
+
+#[test]
+fn owned_connection_interrupt_and_reuse() {
+    let db = Connection::open_in_memory().unwrap();
+    let handle = db.get_interrupt_handle();
+    db.create_scalar_function(
+        "cancel_test",
+        0,
+        rusqlite::functions::FunctionFlags::default(),
+        move |_| {
+            handle.interrupt();
+            Ok(1)
+        },
+    )
+    .unwrap();
+    let error=db.query_row("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<1000) SELECT sum(cancel_test()) FROM n",[],|row|row.get::<_,i64>(0)).unwrap_err();
+    assert_eq!(
+        error.sqlite_error_code(),
+        Some(rusqlite::ErrorCode::OperationInterrupted)
+    );
+    assert_eq!(
+        db.query_row("SELECT 1", [], |row| row.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
 fn indexed_results_match_the_original_bytes_under_all_fallbacks() {
     let mut db = Connection::open_in_memory().unwrap();
     let docs = [

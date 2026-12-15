@@ -38,7 +38,7 @@ pub(super) fn candidate_ids(
     plan: &CandidatePlan<'_>,
     fts: &str,
 ) -> Result<Option<SearchSql>> {
-    let query = match lower(db, plan, fts, 0)? {
+    let query = match lower(db, plan, fts, 0, &mut false)? {
         Lowered::All => return Ok(None),
         Lowered::None => SearchSql {
             statement: "SELECT NULL AS id WHERE 0".to_owned(),
@@ -75,9 +75,24 @@ impl SearchSql {
         db: &Connection,
         plan: &CandidatePlan<'_>,
         after_id: Option<i64>,
-    ) -> Result<Self> {
-        let sql = match lower(db, plan, "kfind_grams", usize::from(after_id.is_some()))? {
-                Lowered::All => Self::scan(after_id),
+    ) -> Result<(Self, super::Selection)> {
+        use super::Selection;
+        let mut relaxed = false;
+        let lowered = lower(
+            db,
+            plan,
+            "kfind_grams",
+            usize::from(after_id.is_some()),
+            &mut relaxed,
+        )?;
+        let selection = match lowered {
+            Lowered::All => return Ok((Self::scan(after_id), Selection::All)),
+            Lowered::None => Selection::Empty,
+            _ if relaxed => Selection::Partial,
+            _ => Selection::Restricted,
+        };
+        let sql = match lowered {
+                Lowered::All => unreachable!(),
                 Lowered::None => Self {
                     statement: "SELECT id, body FROM main.kfind_documents WHERE 0".to_owned(),
                     parameters: Vec::new(),
@@ -105,9 +120,9 @@ impl SearchSql {
             };
         let max_sql = usize::try_from(db.limit(Limit::SQLITE_LIMIT_SQL_LENGTH)?).unwrap_or(0);
         Ok(if sql.statement.len() > max_sql {
-            Self::scan(after_id)
+            (Self::scan(after_id), Selection::All)
         } else {
-            sql
+            (sql, selection)
         })
     }
 
@@ -135,6 +150,7 @@ fn lower(
     plan: &CandidatePlan<'_>,
     fts: &str,
     reserved_parameters: usize,
+    relaxed: &mut bool,
 ) -> Result<Lowered> {
     let variable_limit =
         usize::try_from(db.limit(Limit::SQLITE_LIMIT_VARIABLE_NUMBER)?).unwrap_or(0);
@@ -146,7 +162,7 @@ fn lower(
     if max_parameters != 0 {
         let max_bytes = usize::try_from(db.limit(Limit::SQLITE_LIMIT_LENGTH)?).unwrap_or(0);
         use boolean::Predicate;
-        match boolean::expression(plan, max_bytes) {
+        match boolean::expression(plan, max_bytes, relaxed) {
             Predicate::All => return Ok(Lowered::All),
             Predicate::Empty => return Ok(Lowered::None),
             Predicate::Match(text) => return Ok(Lowered::Boolean(text)),
@@ -174,6 +190,7 @@ fn lower(
                         Condition::Select(id)
                     })
                 } else {
+                    *relaxed = true;
                     Condition::All
                 }
             }
@@ -197,7 +214,10 @@ fn lower(
                     match inputs.as_slice() {
                         [] => identity,
                         [only] => *only,
-                        _ if inputs.len() > max_clauses => Condition::All,
+                        _ if inputs.len() > max_clauses => {
+                            *relaxed = true;
+                            Condition::All
+                        }
                         _ => {
                             let id = selects.len();
                             let statements = inputs.into_iter().map(|child| {

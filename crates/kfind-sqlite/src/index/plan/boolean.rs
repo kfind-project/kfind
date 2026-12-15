@@ -28,7 +28,11 @@ enum Node {
     },
 }
 
-pub(super) fn expression(plan: &CandidatePlan<'_>, max_bytes: usize) -> Predicate {
+pub(super) fn expression(
+    plan: &CandidatePlan<'_>,
+    max_bytes: usize,
+    relaxed: &mut bool,
+) -> Predicate {
     let mut conditions = Vec::with_capacity(plan.nodes().len());
     let mut nodes = Vec::new();
     let mut terms = HashMap::new();
@@ -42,6 +46,7 @@ pub(super) fn expression(plan: &CandidatePlan<'_>, max_bytes: usize) -> Predicat
                         id
                     }))
                 } else {
+                    *relaxed = true;
                     Condition::All
                 }
             }
