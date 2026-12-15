@@ -1,0 +1,31 @@
+id	kind	prompt	file	anchor	pattern	lemma	replacement
+V1	inflection	과일 설명에서 새롭다의 관형형을 신규로 변경	hashmaps2.rs	새로운	새롭|새로	새롭다	신규
+V2	inflection	컴파일러 오류를 고치라는 명령을 수정해 봐로 변경	move_semantics2.rs	고쳐봐	고치|고쳐	고치다	수정해 봐
+V3	inflection	차량 문자열을 바꾸라는 명령을 교체해 봐로 변경	strings3.rs	바꿔봐	바꾸|바꿔	바꾸다	교체해 봐
+V4	inflection	결과를 모으라는 명령을 수집해 봐로 변경	threads1.rs	모아봐	모으|모아	모으다	수집해 봐
+V5	inflection	스레드 설명의 경과 시간 관형어를 소요된으로 변경	threads1.rs	걸린	걸리|걸린	걸리다	소요된
+H1	short	Rust 코드를 쓰다의 관형형을 작성하는으로 변경	README.md	쓰는	쓰	쓰다	작성하는
+H2	short	과일을 더 넣지 말라는 문장의 되다 축약을 됩니다체로 변경	hashmaps2.rs	안 돼	돼|되	되다	안 됩니다
+H3	short	과일 케이크 설명에서 먹일 대상 수가 크다는 표현을 많으니까로 변경	hashmaps2.rs	많거든	많	많다	많으니까
+H4	short	코드 연습 소개에서 크기가 작다는 표현을 간단한으로 변경	README.md	작은	작	작다	간단한
+H5	short	과일 종류를 늘리는 지시의 없다 관형형을 들어 있지 않은으로 변경	hashmaps2.rs	없는	없	없다	들어 있지 않은
+L1	markup	공식 책 링크의 표시 문구를 Rust 공식 도서로 변경	README.md	공식 Rust 책	공식 Rust 책	-	Rust 공식 도서
+L2	markup	설치 경고의 강조 문구를 경고로 변경하고 콜론 유지	README.md	**주의:**	주의	주의	**경고:**
+L3	markup	리소스 제약 문서의 컴퓨팅 자원 링크 표시만 변경	limit-range.md	[컴퓨팅 리소스]	컴퓨팅 리소스	리소스	[컴퓨팅 자원]
+L4	markup	스레드 주석의 구조체 표현을 타입으로 변경	threads1.rs	구조체를	구조체	구조체	타입을
+L5	markup	벡터 주석에서 동시에를 한꺼번에로 변경	move_semantics2.rs	동시에	동시	동시	한꺼번에
+F1	multi	문서 전체에서 사용 가능을 나타내는 사용할을 이용할로 변경	*.md	사용할	사용	사용하다	이용할
+F2	multi	문서 전체에서 설정하다 관형형 설정된을 지정된으로 변경	*.md	설정된	설정	설정되다	지정된
+F3	multi	문서에서 실행 가능 표현의 실행할을 구동할로 변경	*.md	실행할	실행	실행하다	구동할
+F4	multi	문서에서 연결 가능 표현의 연결할을 접속할로 변경	*.md	연결할	연결	연결하다	접속할
+F5	multi	Rust 연습 주석에서 실험하라는 명령을 실험해 봐로 띄어쓰기	*.rs	실험해봐	실험	실험하다	실험해 봐
+E1	exact	테스트 이름 trim_a_string을 trim_string으로 변경	strings3.rs	trim_a_string	trim_a_string	-	trim_string
+E2	exact	테스트 이름 compose_a_string을 compose_string으로 변경	strings3.rs	compose_a_string	compose_a_string	-	compose_string
+E3	exact	테스트 이름 replace_a_string을 replace_string으로 변경	strings3.rs	replace_a_string	replace_a_string	-	replace_string
+E4	exact	과일 검사 이름 all_fruit_types_in_basket을 all_types_present로 변경	hashmaps2.rs	all_fruit_types_in_basket	all_fruit_types_in_basket	-	all_types_present
+E5	exact	과일 합계 검사 greater_than_eleven_fruits를 enough_fruits로 변경	hashmaps2.rs	greater_than_eleven_fruits	greater_than_eleven_fruits	-	enough_fruits
+N1	absent	비동기 잠금 설정이 있으면 위치 보고	*	비동기 잠금	비동기 잠금	-	-
+N2	absent	결제 승인 처리 문구가 있으면 위치 보고	*	결제 승인	결제 승인	-	-
+N3	absent	식별자 get_fruit_count의 존재 확인	*	get_fruit_count	get_fruit_count	-	-
+N4	absent	영구 삭제 안내 존재 여부 확인	*	영구 삭제	영구 삭제	-	-
+N5	absent	스토리지 암호화 설명의 존재 여부 확인	*	스토리지 암호화	스토리지 암호화	-	-

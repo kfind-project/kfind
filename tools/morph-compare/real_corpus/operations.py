@@ -38,7 +38,7 @@ def operations(fixture, paths, cache):
                 for line, text in enumerate(data.splitlines(), 1):
                     for match in re.finditer(re.escape(row["anchor"].encode()), text):
                         gold.add((str(path), line, *match.span()))
-            if not gold or row["kind"] == "multi" and len({g[0] for g in gold}) < 2:
+            if (not gold) != (row["kind"] == "absent") or row["kind"] == "multi" and len({g[0] for g in gold}) < 2:
                 raise ValueError(row)
             yield row, gold, files
 
@@ -59,15 +59,15 @@ def summarize_trial(events, gold):
         if found and first is None:
             first = elapsed
     failed = any(e["status"] not in (0, 1) for e in events)
-    return dict(success=not failed and found == gold, failed=failed,
+    return dict(success=not failed and found == gold and (bool(gold) or not viewed), failed=failed,
                 anchors=len(gold), found=len(found), files=len(viewed),
                 target_files=len({g[0] for g in gold}), hit_files=len({g[0] for g in found}),
                 first_ms=first, tool_ms=elapsed, calls=len(events), bytes=size)
 
 
-def validate(trials, cases):
+def validate(trials, cases, reverse=False):
     expected = [(row["id"], arm, gold) for i, (row, gold, _) in enumerate(cases)
-                for arm in ("BA" if i % 2 else "AB")]
+                for arm in ("BA" if (i % 2) ^ reverse else "AB")]
     for trial, (task, arm, gold) in zip(trials, expected, strict=True):
         if (trial["id"], trial["arm"]) != (task, arm) or not 1 <= len(trial["events"]) <= 2:
             raise ValueError(task)
@@ -75,11 +75,11 @@ def validate(trials, cases):
             raise ValueError(task)
 
 
-def replay(cases, args, lexicon, parse):
+def replay(cases, args, lexicon, parse, reverse=False):
     trials = []
     for i, (row, gold, files) in enumerate(cases):
         rg = ["rg", "--no-config", "--json", "--", row["pattern"], "."]
-        for arm in ("BA" if i % 2 else "AB"):
+        for arm in ("BA" if (i % 2) ^ reverse else "AB"):
             commands = [rg]
             if arm == "B" and row["lemma"] != "-":
                 commands.insert(0, [str(args.candidate.resolve()), "--embedded", "--broad",
@@ -97,17 +97,17 @@ def replay(cases, args, lexicon, parse):
                         ms = (time.perf_counter() - at) * 1000
                         matches = parse(result.stdout, cmd == rg)
                         events.append(dict(command=cmd, status=result.returncode, ms=ms,
-                                           bytes=len(result.stdout), matches=matches,
+                                           stdout=result.stdout.decode(), bytes=len(result.stdout), matches=matches,
                                            stderr=result.stderr.decode()))
                     except subprocess.TimeoutExpired as error:
                         events.append(dict(command=cmd, status="timeout", matches=[],
                                            ms=(time.perf_counter() - at) * 1000,
-                                           bytes=len(error.stdout or b"")))
+                                           partial_hex=(error.stdout or b"").hex(), bytes=len(error.stdout or b"")))
                         break
                     if result.returncode != 1:
                         break
             trials.append(dict(id=row["id"], arm=arm, events=events,
                                elapsed_ms=(time.perf_counter() - start) * 1000,
                                summary=summarize_trial(events, gold)))
-    validate(trials, cases)
+    validate(trials, cases, reverse)
     return trials
