@@ -269,6 +269,15 @@ pub fn reference_root_block(source: &str, workspace: usize) -> Option<(usize, Re
 
 #[doc(hidden)]
 pub fn reference_root_checkpoint(source: &str, workspace: usize) -> usize {
+    // The catalog only needs a root restart, not sentence or inline boundaries.
+    // A blank line before unindented input closes all but delimited blocks.
+    let end = earlier_root_checkpoint(source, source.len());
+    if end != 0
+        && parser_cost_fits(&source[..end], workspace)
+        && !may_hide_reference_checkpoint(&source[..end])
+    {
+        return end;
+    }
     independent_local_prefix(source, false, true, workspace, |_| true)
 }
 
@@ -1283,6 +1292,29 @@ mod completion_tests {
                 expected,
                 "{source}"
             );
+        }
+    }
+
+    #[test]
+    fn catalog_restart_preserves_hidden_labels_and_partial_lines() {
+        for newline in ["\n", "\r\n"] {
+            let visible = format!("문단{newline}{newline}[보임]: /path{newline}");
+            let restart = super::reference_root_checkpoint(&visible, DEFAULT_PARSER_WORKSPACE);
+            assert_eq!(&visible[restart..], format!("[보임]: /path{newline}"));
+            for opener in ["~~~", "<!--", "<style>", "   ```"] {
+                let source = format!("{opener}{newline}{visible}");
+                assert_eq!(
+                    super::reference_root_checkpoint(&source, DEFAULT_PARSER_WORKSPACE),
+                    0
+                );
+            }
+            for suffix in ["", "  이어짐", "\t들여쓰기"] {
+                let part = format!("문단{newline}{newline}{suffix}");
+                assert_eq!(
+                    super::reference_root_checkpoint(&part, DEFAULT_PARSER_WORKSPACE),
+                    0
+                );
+            }
         }
     }
 
