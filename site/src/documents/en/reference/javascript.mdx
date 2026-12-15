@@ -169,10 +169,10 @@ in the browser. Check `inputExhausted` for end of input,
 `compileAsync` uses a module Worker. Check `transport` on the pool or matcher.
 The default is `shared` when shared memory is available and `message` otherwise.
 
-| Search | shared | message |
-|---|---|---|
-| Single and multiple documents, occurrences, database candidates | Supported | Supported |
-| Text and byte streams | Supported | Throws on invocation |
+| Search                                                          | shared    | message              |
+| --------------------------------------------------------------- | --------- | -------------------- |
+| Single and multiple documents, occurrences, database candidates | Supported | Supported            |
+| Text and byte streams                                           | Supported | Throws on invocation |
 
 Message delivery can revisit a document prefix when preparing the next batch. Each callback finishes before
 the next match is delivered. This example displays one match per frame.
