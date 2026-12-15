@@ -4,7 +4,7 @@
 
 ## Dedicated entry points [#specialized]
 
-Put [`--relation`](/cli/phrases#relations) or [`--documents`](/guide/installation#documents) first in the native CLI. The npm CLI searches ordinary text. Relations read physical UTF-8 lines as Raw automatically. The options are `--relation-policy confirmed|possible`, `--max-gap`, `--derived`, `--data-dir`, `--hidden`, `--no-ignore`, `--glob` and `--json`. Relations require standard morphology. Literal, Fuzzy, Precise and stream sessions are incompatible.
+[`--relation`](/cli/phrases#relations) can precede or follow `--json`. Put [`--documents`](/guide/installation#documents) first in the native CLI. The npm CLI searches ordinary text. Relations read physical UTF-8 lines as Raw automatically. The options are `--relation-policy confirmed|possible`, `--max-gap`, `--derived`, `--data-dir`, `--hidden`, `--no-ignore`, `--glob` and `--json`. Relations require standard morphology. Literal, Fuzzy, Precise and stream sessions are incompatible.
 
 ```bash
 kfind --relation 0:1:subject --help

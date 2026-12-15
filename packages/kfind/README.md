@@ -154,6 +154,23 @@ try {
 
 ## PostgreSQL
 
+조회 전에 정책을 만듭니다. 같은 스냅샷에서 `lastVerified` 다음 키부터 다시 조회합니다. `exhausted`가 거짓이면 `reason`과 `verification`을 확인합니다. 예산에는 탈락 행의 UTF-8 바이트도 포함되며 일치 좌표는 UTF-16 단위입니다.
+
+```js
+const search = postgresSearch(matcher, ["body"], 1);
+const visit = search.withPolicy({
+  allowFullScan: false,
+  maxCandidateDocuments: 10000,
+  maxCandidateBytes: 64 * 1024 * 1024,
+  timeoutMs: 500,
+});
+const page = await visit(rows, 100, row => row.id, (row, name, hit) => {
+  console.log(row.id, name, hit.start, hit.end);
+});
+```
+
+Native CLI 관계 검색에서는 `--json`을 `--relation` 앞뒤에 쓸 수 있습니다. 관계 좌표는 물리 행 기준 UTF-8 바이트입니다.
+
 비동기 매처는 `await postgresSearchAsync(matcher, ["body"])`로 후보 조건을 준비합니다.
 `visitMatchesAsync(rows, limit, emit, flow)`에서 비동기 콜백이 끝날 때까지 기다립니다.
 문서 중간에서 중단하면 `reason`이 `consumer-stop`이고 해당 문서부터 다시 읽습니다.

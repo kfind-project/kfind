@@ -1,20 +1,25 @@
-# kfind
+kfind는 한국어 단어의 활용형을 원문에서 찾습니다. 미리 형태소 색인을 만들지 않고 파일과 문자열을 검색할 수 있습니다.
 
-[기술 문서와 플레이그라운드](https://kfind.pages.dev)
+Node.js 환경에서 npm CLI를 설치하고 두 문장에서 ‘걷다’를 찾아보세요.
 
-`kfind`는 한국어 표제어와 활용형을 원문에서 찾는 검색 엔진입니다.
-입력 오류 복구와 명시적 통사 관계 검증을 선택할 수 있습니다. 문서 CLI는
-구조 위치를 보존하며 본문을 추출합니다. Rust와 JavaScript에서는 애플리케이션
-문자열이나 외부 데이터베이스에서 추린 후보 원문을 검증합니다.
-검색 질의를 한 번 형태 분석해 개수가 제한된 후보 프로그램으로
-컴파일합니다. 원문에서는 고정 바이트 문자열을 찾고 일치 후보 주변의 형태를
-검증합니다.
-
-```console
-$ kfind -n 걷다 src docs
-docs/guide.md:12: 길을 걸어 갔다.
-src/example.txt:8: 손님이 오래 걸었습니다.
+```sh
+npm install --global @kfind/kfind
+printf '%s\n' '길을 걸었다.' '매일 걷고 있다.' | kfind 걷다
 ```
+
+```text
+<stdin>:1:4:걸었다
+<stdin>:2:4:걷고
+```
+
+[플레이그라운드](https://kfind.pages.dev/playground)에서 직접 검색할 수 있습니다.
+
+- [파일과 디렉터리 검색](#기본-검색)
+- [Rust](https://kfind.pages.dev/reference/rust)와 [JavaScript](https://kfind.pages.dev/reference/javascript) 문자열 검색
+- [데이터베이스 후보 검증](docs/retrieval.md)
+- [PDF·DOCX·HWPX 추출](crates/kfind-documents/README.md)
+
+[검색 정책](specs/kfind.md) · [품질과 성능 측정](docs/benchmarks/README.md)
 
 Native와 npm CLI는 파일과 표준 입력의 첫 구간에서 헤더와 제어 문자를 확인해
 바이너리를 건너뜁니다. 디렉터리에서는 조용히 제외하고 직접 지정한 파일과 표준 입력은
