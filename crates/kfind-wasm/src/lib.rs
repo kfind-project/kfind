@@ -248,6 +248,20 @@ impl Kfind {
             .map_err(initialization_error)
     }
 
+    #[wasm_bindgen(js_name = verifyProfileDigest, skip_typescript)]
+    pub fn verify_profile_digest(
+        &self,
+        profile: &str,
+        resource: &str,
+        digest: &str,
+    ) -> Result<(), JsError> {
+        profile
+            .parse::<kfind::ResourceProfile>()
+            .map_err(JsError::new)?
+            .verify_sha256(resource, digest)
+            .map_err(initialization_error)
+    }
+
     #[wasm_bindgen(js_name = profileResources)]
     pub fn profile_resources(&self, profile: &str) -> Result<Vec<String>, JsError> {
         let selected = profile

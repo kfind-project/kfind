@@ -398,7 +398,7 @@ function paths(names) {
   };
 }
 
-export function createSearchEngine(engine, SearchPreparation, load, profile) {
+export function createSearchEngine(engine, SearchPreparation, load, profile, digest) {
   let allowed;
   try {
     if (profile !== undefined) allowed = engine.profileResources(profile);
@@ -426,8 +426,13 @@ export function createSearchEngine(engine, SearchPreparation, load, profile) {
       })
       .then((bytes) => {
         checkOpen();
-        if (allowed) engine.installProfileResource(profile, resource, bytes);
-        else engine.installSearchResource(resource, bytes);
+        if (allowed && !digest) {
+          engine.installProfileResource(profile, resource, bytes);
+        } else {
+          // Node owns this readFile buffer through the synchronous WASM copy.
+          if (allowed) engine.verifyProfileDigest(profile, resource, digest(bytes));
+          engine.installSearchResource(resource, bytes);
+        }
         installed.add(resource);
       })
       .catch((error) => {
