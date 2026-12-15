@@ -97,6 +97,31 @@ def checksum(rows):
     return digest(json.dumps(rows, sort_keys=True, ensure_ascii=False))
 
 
+def observations(data, native):
+    rows = data["rows"]
+    if checksum(rows) != data["sha256"]:
+        raise ValueError("freeze changed")
+    index(rows)
+    groups = defaultdict(list)
+    result = []
+    for row in rows:
+        if row["status"] == "agreed":
+            groups[row["mode"]].append(row)
+    for mode, batch in groups.items():
+        if mode not in ("smart", "exact", "broad", "precise", "fuzzy", "recall"):
+            result.extend(dict(id=r["id"], status="unsupported", spans=[]) for r in batch)
+            continue
+        requests = [dict(text=r["text"], query=r["query"], scope=r.get("scope", "raw"),
+                         derived=r.get("derived", False)) for r in batch]
+        for row, response in zip(batch, native(mode, requests), strict=True):
+            complete = (response["verification"] == response["enumeration"] == "complete"
+                        and response["limited"] is False)
+            found = sorted({tuple(hit["span"]) for hit in response["hits"]})
+            result.append(dict(id=row["id"], spans=spans(row, found),
+                               status="complete" if complete else "incomplete"))
+    return result
+
+
 def freeze(rows, reviews):
     decisions = index(reviews)
     frozen = []
@@ -130,9 +155,10 @@ def summarize(batch, seed):
         genres[row["genre"]].add(row["query"])
         actual = spans(row, result["spans"])
         gold = min(choices(row, row), key=lambda g: (len(set(g) ^ set(actual)), g))
-        totals["document"].update(matrix([1] if gold else [], [1] if actual else []))
-        totals["span"].update(matrix(gold, actual))
-        totals["overlap"].update(span_counts(gold, actual, True))
+        if state == "complete":
+            totals["document"].update(matrix([1] if gold else [], [1] if actual else []))
+            totals["span"].update(matrix(gold, actual))
+            totals["overlap"].update(span_counts(gold, actual, True))
         ok = state == "complete" and tuple(actual) == gold
         groups[row["group"]].append(ok)
         queries[key].append(ok)
@@ -182,19 +208,31 @@ def load(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["example", "collect", "freeze", "score"])
+    parser.add_argument("action", choices=["template", "example", "collect", "freeze", "observe", "score"])
+    parser.add_argument("--history", action="append", type=Path, default=[])
     parser.add_argument("input", nargs="?")
     parser.add_argument("decisions", nargs="?")
     parser.add_argument("--seed", type=int, default=220)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    if args.action == "example":
+    if args.action == "template":
+        result = [{k: None for k in example()} | dict(genre=genre, split="final")
+                  for genre in ("코드 주석", "기술 문서", "업무 행정", "일상 대화", "기사")
+                  for _ in range(20)]
+    elif args.action == "example":
         result = [example()]
+    elif args.action == "observe":
+        from observe import native
+        result = observations(load(args.input), native)
     elif args.action == "score":
         result = score(load(args.input), load(args.decisions), args.seed)
     else:
         rows = load(args.input)
         def history():
+            for path in args.history:
+                with path.open(encoding="utf-8") as stream:
+                    for line in stream:
+                        yield json.loads(line)["text"]
             if any(r["split"] != "example" for r in rows):
                 yield from historical()
                 for doc in documents():

@@ -3,10 +3,33 @@ import unittest
 
 from unicodedata import normalize
 
-from independent import check, digest, freeze, score, example
+from independent import check, digest, freeze, score, example, observations
 
 
 class IndependentTests(unittest.TestCase):
+    def test_observe_only_after_freeze(self):
+        row = example()
+        review = dict(row, reviewer="demo2")
+        data = freeze([row], [review])
+        def native(mode, requests):
+            self.assertEqual(mode, "smart")
+            self.assertEqual(set(requests[0]), {"query", "text", "scope", "derived"})
+            return [dict(hits=[{"span": [7, 16]}], verification="complete",
+                         enumeration="complete", limited=True)]
+        results = observations(data, native)
+        self.assertEqual(score(data, results, 220)["groups"]["example/natural"]["incomplete"], 1)
+        self.assertEqual(observations(freeze([row], []), native), [])
+        unknown = freeze([row | dict(mode="other")], [review | dict(mode="other")])
+        self.assertEqual(observations(unknown, native)[0]["status"], "unsupported")
+        # 누락, 중복, 잘못된 UTF-8 범위와 동결 해시 변조를 각각 거절한다.
+        for invalid in ([], results * 2, [results[0] | dict(spans=[[1, 3]])]):
+            with self.assertRaises(ValueError):
+                score(data, invalid, 220)
+        with self.assertRaises(ValueError):
+            observations(data, lambda *_: [])
+        with self.assertRaisesRegex(ValueError, "freeze changed"):
+            observations(data | dict(sha256="invalid"), native)
+
     def test_public_example_split_applies_to_standalone_final_import(self):
         demo = example()
         text = "오늘은 강변을 걷는다."
