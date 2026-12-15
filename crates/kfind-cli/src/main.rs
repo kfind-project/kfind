@@ -8,14 +8,6 @@ use std::io::{self, BufWriter, IsTerminal, Write};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    if env::args_os().nth(1).is_some_and(|arg| {
-        arg == "--relation" || arg.to_str().is_some_and(|s| s.starts_with("--relation="))
-    }) {
-        return kfind_cli::run_relations().unwrap_or_else(|error| {
-            eprintln!("kfind: {error}");
-            ExitCode::from(2)
-        });
-    }
     if env::args_os()
         .nth(1)
         .is_some_and(|arg| arg == "--documents")
@@ -58,6 +50,12 @@ fn main() -> ExitCode {
             return ExitCode::from(error.exit_code());
         }
     };
+    if !args.relation.is_empty() {
+        return kfind_cli::run_relations(&args).unwrap_or_else(|error| {
+            let _ = writeln!(io::stderr(), "kfind: {error}");
+            ExitCode::from(2)
+        });
+    }
     let stdin = io::stdin();
     let stdout = io::stdout();
     let stderr = io::stderr();

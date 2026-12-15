@@ -101,6 +101,12 @@ pub struct Args {
     #[arg(value_name = "PATH", num_args = 0..)]
     pub paths: Vec<PathBuf>,
 
+    #[arg(long, conflicts_with_all = ["literal","exact","broad","fuzzy","fuzzy_recall","precise","text","comments","line_number","with_filename","no_filename","context","before_context","after_context","files_with_matches","count","quiet","color","column","explain","sort","check_data","init","uninstall"])]
+    pub relation: Vec<String>,
+
+    #[arg(long, requires = "relation", value_parser = ["confirmed", "possible"])]
+    pub relation_policy: Option<String>,
+
     /// Match inflected forms and particles at independent word boundaries.
     #[arg(long, conflicts_with = "literal")]
     pub exact: bool,

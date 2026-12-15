@@ -9,7 +9,10 @@
 ### 0.3 CLI 세부 정책
 
 - 첫 인자 `--documents`는 같은 버전의 선택 설치 CLI에 위임한다. 첫 인자
-  `--relation 0:1:subject`는 UTF-8 원문을 물리 행별로 검증한다. 관계 옵션을 반복해
+  `--relation 0:1:subject`는 UTF-8 원문을 물리 행별로 검증한다. `--json` 등 공통
+  옵션과 순서를 바꿀 수 있다. 첫 인자 `--documents`는 별도 프로그램에 위임한다.
+  BOM과 줄바꿈을 제외하고 4 MiB를 넘긴 행은 건너뛰고 경로, 행 번호와 사유를
+  보고한다. 이후 행의 검색을 계속하며 부분 결과의 종료 코드는 2다. 관계 옵션을 반복해
   복수 링크를 요청하고 `--relation-policy possible`로 미판정을 포함한다.
   JSONL의 line은 1부터, span은 행 시작부터 UTF-8 바이트로 센다. 문서 관계는
   `--documents --relation`으로 요청하며 [영역 좌표](bindings.md#추출-문서-영역)를 쓴다.

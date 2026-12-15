@@ -74,6 +74,9 @@ kfind --fuzzy --json n:영화 docs
 
 ## 관계와 문서 검색
 
+`--json`은 `--relation` 앞뒤에 쓸 수 있습니다. 문서 검색은 `--documents`로 시작합니다.
+UTF-8 원문에서 4 MiB를 넘긴 행은 `line_byte_limit`으로 보고하며 종료 코드 2는 부분 결과입니다.
+
 ```sh
 kfind --relation 0:1:subject --json 'n:평가 v:마감되다' .
 kfind --relation 0:1:object --json 'n:평가 v:작성하다' .

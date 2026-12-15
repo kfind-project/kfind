@@ -12,6 +12,16 @@ const HELP_TEMPLATE_KOREAN: &str = "{about-with-newline}\n사용법: {usage}\n  
 
 const HELP_TEXT: &[(&str, &str, &str)] = &[
     (
+        "relation",
+        "Check a UTF-8 line relation (0:1:subject). Repeatable, before or after --json.",
+        "UTF-8 행에서 관계(0:1:subject)를 검증합니다. --json 앞뒤에 반복할 수 있습니다.",
+    ),
+    (
+        "relation_policy",
+        "Include uncertain relations with possible (default: confirmed).",
+        "possible은 미판정을 포함합니다(기본 confirmed).",
+    ),
+    (
         "query",
         "Korean lemma, `|` alternatives, short phrase, or tagged query. Groups nest up to 256 levels.",
         "한국어 표제어, `|` 대안, 짧은 구 또는 품사 태그 쿼리. 괄호는 256단계까지 중첩할 수 있습니다.",
@@ -267,7 +277,14 @@ pub(crate) fn localized_command(language: Language) -> Command {
             argument.help(language.select(english, korean))
         });
     }
-    for id in ["encoding", "explain", "color", "sort", "agent"] {
+    for id in [
+        "encoding",
+        "explain",
+        "color",
+        "sort",
+        "agent",
+        "relation_policy",
+    ] {
         command = command.mut_arg(id, |argument| {
             argument.hide_default_value(true).hide_possible_values(true)
         });
