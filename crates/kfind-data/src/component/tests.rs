@@ -2,6 +2,19 @@ use crate::MecabSourceMorphologyEntry;
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn profile_digest_error_precedes_invalid_component_header() {
+    // A damaged distribution fails both checks, even on the parallel path.
+    let profile = crate::ResourceProfile::Standard;
+    for size in [0, PARALLEL_DIGEST_MIN_SECTION_LEN] {
+        let bytes = vec![0; size];
+        let expected = profile.verify("component", &bytes).unwrap_err();
+        assert!(matches!(profile.decode_component("broken", bytes),
+            Err(ComponentLoadError::Profile(message)) if message == expected));
+    }
+}
+
 #[test]
 fn resource_size_limit_is_checked_without_allocating_the_input() {
     assert!(validate_encoded_size(MAX_COMPONENT_RESOURCE_BYTES, "fixture").is_ok());
