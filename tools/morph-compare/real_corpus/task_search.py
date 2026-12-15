@@ -243,6 +243,9 @@ def main():
         "--source-cache", type=Path, default=Path("target/task-search/sources")
     )
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--operations", action="store_true")
+    parser.add_argument("--verify-operations", action="store_true")
+    parser.add_argument("--prepare-trial", metavar="ID")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--warmups", type=int, default=1)
     args = parser.parse_args()
@@ -256,6 +259,29 @@ def main():
     paths, lines = prepare_sources(manifest, cases, cache)
     empty_lexicon = cache.parent / "empty-user-lexicon.toml"
     empty_lexicon.write_text("")
+    if args.operations or args.verify_operations or args.prepare_trial:
+        from operations import operations, prepare_trial, replay, validate
+
+        tasks = fixture / "operations.tsv"
+        inputs = list(operations(tasks, paths, cache))
+        if args.prepare_trial:
+            print(prepare_trial(inputs, args.prepare_trial, args.output))
+            return
+        hashes = [sha256(tasks), sha256(fixture / "sources.json"), sha256(args.candidate)]
+        if args.verify_operations:
+            data = load_json(args.output)
+            if data["hashes"] != hashes:
+                raise ValueError("작업 입력 또는 실행 파일 해시 불일치")
+            validate(data["trials"], inputs)
+        else:
+            data = dict(hashes=hashes, trials=replay(inputs, args, empty_lexicon, matches_from_json))
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(data, ensure_ascii=False) + "\n")
+        for arm in "AB":
+            results = [t["summary"] for t in data["trials"] if t["arm"] == arm]
+            print(arm, len(results), {key: sum(r[key] for r in results)
+                  for key in ("success", "failed", "calls", "bytes", "files", "found", "anchors")})
+        return
     rg = shutil.which("rg")
     if not rg:
         parser.error("rg is required")
