@@ -175,7 +175,8 @@ The default is `shared` when shared memory is available and `message` otherwise.
 | Text and byte streams                                           | Supported | Throws on invocation |
 
 Message delivery retains the search position for Literal queries outside comments-only scope.
-Morphological and comments-only searches can revisit the document prefix for each batch. Each callback finishes before
+Morphological and comments-only searches resume in place using WebAssembly JSPI.
+Without JSPI, each batch can revisit the document prefix. Use larger batches or shared transport for dense results. Each callback finishes before
 the next match is delivered. This example displays one match per frame.
 
 ```js

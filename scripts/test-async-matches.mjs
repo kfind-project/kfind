@@ -16,6 +16,39 @@ const ordinary = await createAsyncKfind({
 });
 try {
   assert.equal(ordinary.transport, "message");
+  await ordinary.withMatcher("걷다", {}, async (m) => {
+    const text = "길을 걸었다. 매일 걷고 있다.";
+    for (const [input, source, expected] of [
+      [
+        text,
+        { scope: "raw" },
+        [
+          [3, 6],
+          [11, 13],
+        ],
+      ],
+      [
+        '"걷고"; // ' + text + "\r\n/* 걷고 */",
+        { scope: "comments", extension: "rs" },
+        [
+          [12, 15],
+          [20, 22],
+          [31, 33],
+        ],
+      ],
+    ]) {
+      const hits = [];
+      const r = await m.visitMatchesAsync(
+        input,
+        (h) => hits.push([h.start, h.end]),
+        source,
+        { batchSize: 16, batchBytes: 128 },
+      );
+      assert.deepEqual(hits, expected);
+      assert.equal(r.maxBatchSize, 1);
+      assert.equal(r.progress.enumeration, "complete");
+    }
+  });
   await ordinary.withMatcher("가", { mode: "literal" }, async (matcher) => {
     const hits = [];
     const stats = await matcher.visitMatchesAsync(
