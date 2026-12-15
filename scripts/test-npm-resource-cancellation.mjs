@@ -42,6 +42,37 @@ try {
   syncBuiltinESMExports();
 }
 
+// Simulate replacing the same resource between failed and successful reads.
+const standard = await createKfind({ resourceProfile: "standard" });
+const counts = new Map();
+let damage;
+fs.readFile = async (url, options) => {
+  const bytes = await readFile(url, options);
+  counts.set(url.pathname, (counts.get(url.pathname) ?? 0) + 1);
+  if (url.pathname.endsWith("full-pos.bin")) {
+    if (damage === "truncate") return bytes.subarray(0, bytes.length - 1);
+    if (damage === "version") bytes[4] ^= 1;
+    if (damage === "body") bytes[bytes.length - 1] ^= 1;
+  }
+  return bytes;
+};
+syncBuiltinESMExports();
+try {
+  const run = () => standard.search("길을 걸었다.", "걷다");
+  for (damage of ["truncate", "version", "body"]) {
+    await assert.rejects(run(), /fullPos: SHA-256 mismatch/);
+    assert(!standard.resourceStatus().installed.includes("fullPos"));
+  }
+  damage = undefined;
+  for (const result of await Promise.all([run(), run()]))
+    assert.equal(result.matches.length, 1);
+  assert.deepEqual([...counts.values()].sort(), [1, 1, 4]);
+} finally {
+  fs.readFile = readFile;
+  syncBuiltinESMExports();
+  standard.free();
+}
+
 const independent = await createKfind();
 const matcher = await independent.compile("v:걷다", { mode: "exact" });
 independent.free();

@@ -1,5 +1,6 @@
 export { matchOccurrences, visitOccurrences } from "./bin/occurrences.js";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { Kfind, SearchPreparation } from "./node/kfind.js";
 import {
   componentResourceFileUrl,
@@ -75,5 +76,6 @@ export async function createKfind({ resourceProfile } = {}) {
     SearchPreparation,
     (resource, signal) => readFile(urls[resource], { signal }),
     resourceProfile,
+    (bytes) => createHash("sha256").update(bytes).digest("hex"),
   );
 }

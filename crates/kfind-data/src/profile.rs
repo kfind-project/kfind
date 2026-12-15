@@ -35,6 +35,11 @@ impl ResourceProfile {
         }
     }
     pub fn verify(self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        self.verify_sha256(name, &format!("{:x}", Sha256::digest(bytes)))
+    }
+
+    /// Check the digest computed by the host over its private installation buffer.
+    pub fn verify_sha256(self, name: &str, digest: &str) -> Result<(), String> {
         if !self.resources().contains(&name) {
             return Err(format!("{name} requires a different resource profile"));
         }
@@ -49,7 +54,7 @@ impl ResourceProfile {
             }
             _ => return Err(format!("unknown resource {name}")),
         };
-        if format!("{:x}", Sha256::digest(bytes)) != expected.trim() {
+        if digest != expected.trim() {
             return Err(format!(
                 "{name}: SHA-256 mismatch, reinstall kfind {} data",
                 env!("CARGO_PKG_VERSION")
