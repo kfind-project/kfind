@@ -100,6 +100,17 @@ impl<'a> Search<'a> {
         let condition = predicate(&matcher.candidate_plan(options), fields, bound)?;
         Ok(Self::prepare(matcher, options, fields.len(), condition))
     }
+    pub fn session<K>(
+        &self,
+        policy: crate::database::Policy,
+    ) -> Result<crate::database::Session<'_, 'a, Predicate, K>, &'static str> {
+        self.start(
+            policy,
+            self.predicate().fallback,
+            self.predicate().parameters.len(),
+        )
+    }
+
     #[must_use]
     pub fn predicate(&self) -> &Predicate {
         self.condition()

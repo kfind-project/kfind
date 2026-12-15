@@ -151,6 +151,17 @@ impl<'a> Search<'a> {
         })
     }
 
+    pub fn session<K>(
+        &self,
+        policy: crate::database::Policy,
+    ) -> Result<crate::database::Session<'_, 'a, Predicate, K>, &'static str> {
+        self.inner.start(
+            policy,
+            self.predicate().fallback,
+            self.predicate().parameters.len(),
+        )
+    }
+
     #[must_use]
     pub fn predicate(&self) -> &Predicate {
         self.inner.condition()

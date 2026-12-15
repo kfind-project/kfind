@@ -5,6 +5,63 @@ use kfind::{
 use std::num::NonZeroUsize;
 
 #[test]
+fn candidate_limits_keep_rejected_rows_and_resume_at_the_first_unverified_key() {
+    use kfind::database::{Policy, Stop};
+    let matcher = Engine::new()
+        .unwrap()
+        .compile(
+            "가",
+            SearchQueryOptions {
+                mode: SearchMode::Literal,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let fields = ["a", "b"];
+    let strict = Policy {
+        allow_full_scan: false,
+        max_candidate_documents: Some(2),
+        max_candidate_bytes: Some(7),
+        ..Default::default()
+    };
+    let forced = Search::new(&matcher, SourceOptions::default(), &fields, 65535).unwrap();
+    assert!(forced.session::<i32>(strict).is_err());
+    let search = Search::new(&matcher, SourceOptions::default(), &fields, 0).unwrap();
+    let mut session = search.session(strict).unwrap();
+    let mut rows = [
+        Ok::<_, &'static str>((1, vec![None, Some("🙂")])),
+        Ok((2, vec![Some("가"), Some("")])),
+        Ok((3, vec![None, Some("가")])),
+    ]
+    .into_iter()
+    .peekable();
+    let mut keys = vec![];
+    let mut emit = |k, _| {
+        keys.push(k);
+        Ok(())
+    };
+    let first = session
+        .page(&mut rows, NonZeroUsize::MIN, &mut emit)
+        .unwrap();
+    assert_eq!(first.reason, Stop::Page);
+    assert_eq!(
+        (first.candidates, first.bytes, first.last_verified),
+        (2, 7, Some(2))
+    );
+    let second = session
+        .page(&mut rows, NonZeroUsize::MIN, &mut emit)
+        .unwrap();
+    assert_eq!(second.reason, Stop::Documents);
+    assert_eq!(rows.peek().unwrap().as_ref().unwrap().0, 3);
+    let mut resumed = search.session(strict).unwrap();
+    let last = resumed
+        .page(&mut rows, NonZeroUsize::new(2).unwrap(), &mut emit)
+        .unwrap();
+    assert!(last.page.exhausted);
+    assert_eq!(keys, [2, 3]);
+}
+
+#[test]
 fn same_fields_same_bindings_and_verified_page() {
     let matcher = Engine::new()
         .unwrap()
