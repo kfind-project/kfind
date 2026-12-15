@@ -15,10 +15,14 @@ d=$(mktemp -d)
 python3 "$t" example --output "$d/author.json"
 python3 "$t" collect "$d/author.json" --output "$d/blind.json"
 python3 "$t" freeze "$d/author.json" tools/morph-compare/natural/example-review.json --output "$d/gold.json"
-python3 "$t" score "$d/gold.json" tools/morph-compare/natural/example-results.json --output "$d/report.json"
+python3 "$t" observe "$d/gold.json" --output "$d/observed.json"
+python3 "$t" score "$d/gold.json" "$d/observed.json" --seed 220 --output "$d/report.json"
 ```
 
-실자료는 기존 자료 생성 후 author.json과 같은 배열로 준비한다. 한 행은 질의·문서 한 쌍이다.
+실자료는 별도 비공개 경로에서 `python3 "$t" template --output "$private/author.json"`으로
+다섯 장르별 20개 입력란을 만든다. 익명 작성자 ID를 사용하고 작성자가 직접 확인한
+필드만 채운다. 수집 전 빈 행은 별도 양식에 남기고 실제 제출분을 새 배열로 저장한다.
+한 행은 질의·문서 한 쌍이다. 모드와 문서가 달라도 같은 질의는 한 번 센다.
 출처, 이용 조건, 판본, 원문 UTF-8 SHA-256, 문서와 유사 문서 그룹, 장르, 작성자,
 검색 의도, 질의 변형 그룹, 모드를 기록한다. gold는 문서 시작 기준 UTF-8 반열린 구간
 전체이며 alternatives는 허용할 전체 구간 목록들의 배열이다. 음성은 빈 배열과 근거를 쓴다.
@@ -27,6 +31,9 @@ final은 결과를 보지 않은 사람 작성자의 비노출 자료로 한정�
 작성자, 유사 문서 그룹, 질의 변형 그룹 또는 정규화한 질의가 겹치면 거절한다.
 노출 시 기존 동결본과
 점수를 보존하고 새 수집본에 exposure 이력과 dev 구분을 넣는다.
+collect와 freeze에 같은 `--history 경로`를 반복해 노출된 작업 원문과 교정 전후
+자료를 추가한다. 각 JSONL 행의 text를 기존 이력과 함께 중복·근접 중복 검사한다.
+고정 자연 원문에는 자체 검토 541쌍의 출처도 포함된다.
 
 이용이 허용된 별도 검수자에게 blind.json만 전달한다. 검수자는 각 행에 reviewer, human,
 blind, gold, alternatives, reason을 채운다. 신원과 노출 여부는 수집 담당자가 확인한다.
@@ -34,6 +41,9 @@ blind, gold, alternatives, reason을 채운다. 신원과 노출 여부는 수�
 실행한다. 합의한 각 ID의 전체 spans와 complete, incomplete, unsupported 중 하나를
 example-results.json 형식으로 제공한다. 출력은 검토된 쌍 기준이며 전체 코퍼스 재현율로
 외삽하지 않는다. 문서 그룹을 복원 추출한 1,000회 쌍 성공률 구간의 기본 seed는 220이다.
+observe는 아래의 natural-search 실행기와 사전 환경 변수를 사용한다. 합의한 행만
+모드별로 실행하며 scope 기본값은 raw, derived 기본값은 false다. 미지원과 미완료는
+전체 성공에서 실패로 계산하고 문서와 범위 혼동행렬은 완료된 관측으로 계산한다.
 
 ## 자료 생성과 검수
 
