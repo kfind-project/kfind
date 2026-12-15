@@ -1,5 +1,22 @@
 # 데이터베이스 연동 시험
 
+## 서버 실행 취소
+
+아래 MySQL과 MongoDB 드라이버 및 `npm install --prefix target/pg --ignore-scripts --no-save pg@8.23.1`을 준비합니다.
+`scripts/benchmark-run.sh run --name db-cancel -- bash tools/database/cancel.sh`는
+Docker에 PostgreSQL 17, MySQL 8.4, MongoDB 8.0 전용 인스턴스를 만들고 종료합니다.
+별도 연결에서 현재 시험 요청을 식별한 뒤에만 취소합니다. 서버 취소 권한이 필요한
+시험입니다. 임의의 운영 연결에서 실행하지 마세요.
+
+| Node 드라이버 | 요청 소유자와 취소 | 시간 제한 | 후속 작업 |
+|---|---|---|---|
+| pg | 전용 연결의 PID에 pg_cancel_backend | statement_timeout | 실패한 트랜잭션 rollback 후 재사용 |
+| mysql2 | 대여한 연결의 threadId에 KILL QUERY | MAX_EXECUTION_TIME | rollback 후 재사용 |
+| mongodb | 고유 comment로 찾은 작업에 killOp | maxTimeMS | 커서 close 후 같은 풀에서 ping |
+
+매처 소비를 멈춘 뒤에도 드라이버가 실행 중인 경우 호출자가 서버 작업을 취소합니다.
+취소 응답과 실행 종료를 확인한 뒤 연결을 반환합니다.
+
 격리한 시험용 MySQL 데이터베이스와 MongoDB replica set의 데이터베이스 이름을
 포함한 연결 URI를 MYSQL_URL과 MONGO_URL로 설정합니다. MySQL 연결은 utf8mb4,
 MongoDB 단일 노드는 directConnection=true를 사용합니다. 저장소 루트에서 실행합니다.
