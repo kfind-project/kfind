@@ -269,6 +269,15 @@ pub fn reference_root_block(source: &str, workspace: usize) -> Option<(usize, Re
 
 #[doc(hidden)]
 pub fn reference_root_checkpoint(source: &str, workspace: usize) -> usize {
+    // The catalog only needs a root restart, not sentence or inline boundaries.
+    // A blank line before unindented input closes all but delimited blocks.
+    let end = earlier_root_checkpoint(source, source.len());
+    if end != 0
+        && parser_cost_fits(&source[..end], workspace)
+        && !may_hide_reference_checkpoint(&source[..end])
+    {
+        return end;
+    }
     independent_local_prefix(source, false, true, workspace, |_| true)
 }
 
