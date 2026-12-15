@@ -4,9 +4,43 @@ from pathlib import Path
 
 from task_search import matches_from_json, score
 from operations import prepare_trial, summarize_trial, validate
+from edit_replay import compare, edit
 
 
 class TaskSearchTests(unittest.TestCase):
+    def test_byte_edits_and_strict_tree(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "a"
+            other = root / "b"
+            other.write_bytes(b"keep")
+            for eof in (b"", b"\n", b"\r\n", b"\n\n"):
+                original = "\ufeff가🙂\r\nx\na a".encode() + eof
+                files = {Path("a"): original, Path("b"): b"keep"}
+                path.write_bytes(original)
+                edit(path, {3}, b"a", b"bc")
+                expected = "\ufeff가🙂\r\nx\nbc bc".encode() + eof
+                self.assertEqual(path.read_bytes(), expected)
+
+                def errors():
+                    return [r for r in compare(root, files, "a", b"a", b"bc")
+                            if r["difference"] is not None]
+
+                self.assertEqual(errors(), [])
+                # 추가 LF, 무관한 공백, 한 건 누락을 각각 검출한다.
+                for bad in (expected + b"\n", b" " + expected, expected.replace(b"bc", b"a", 1)):
+                    path.write_bytes(bad)
+                    self.assertEqual(len(errors()), 1)
+                path.write_bytes(expected)
+            # 비대상 변경, 삭제, 파일 추가도 각각 실패해야 한다.
+            other.write_bytes(b"changed")
+            self.assertEqual(len(errors()), 1)
+            other.unlink()
+            self.assertEqual(len(errors()), 1)
+            other.write_bytes(b"keep")
+            (root / "extra").touch()
+            self.assertEqual(len(errors()), 1)
+
     def test_trial_copies_only_sources_and_refuses_reuse(self):
         cases = [({"id": "x", "prompt": "공백 찾기"}, set(), {Path("a/b"): b"x"})]
         with tempfile.TemporaryDirectory() as root:
