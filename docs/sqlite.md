@@ -37,6 +37,26 @@ route, provenance와 `structuralVerificationIncomplete`를 반환합니다.
 일치가 많으면 반환할 JSON 문자열도 커집니다. 문서별 결과 수를 제한할 때는
 `SearchOptions::max_matches_per_document` 또는 `verify_rows`의 상한을 사용합니다.
 
+## 후보 예산과 재개
+
+`CandidateBudget::new(kfind::database::Policy { max_candidate_documents: Some(100),
+..Default::default() })`를 만들고 `store.search_with_budget(&matcher, options,
+&mut budget, visit)`에 전달합니다. `original`은 원래 후보 범위이고 `selection`은
+SQLite 계획입니다. `Partial`은 일부 조건을 완화한 제한 조회입니다.
+`allow_full_scan: false`이면 직접 스캔과 전체 후보로 완화된 계획 모두
+원문 조회 전에 `BudgetStop::FullScan`으로 멈춥니다.
+
+탈락 문서도 검증을 마치면 문서 수와 UTF-8 바이트에 포함합니다. 한도와 같은 크기는
+허용합니다. `stop`과 `last_verified`를 확인하고 같은 읽기 트랜잭션에서
+`budget.extend(100, 0, Duration::ZERO)`로 문서 예산을 100개 추가한 뒤 같은
+호출을 반복합니다. 시간은 예산 생성부터 대기 시간을 포함하며 문서 경계에서 검사합니다.
+SQLite 실행 자체의 취소는 연결 소유자가 담당합니다. 스냅샷이 끝났다면 해당 예산과
+커서를 폐기하고 새 검색을 시작합니다.
+
+`verify_rows_with_budget`은 호출자가 연 행을 검증합니다. SQL 계획 검사와 실행은
+호출자가 맡고, 한도 초과 행을 포함하도록 마지막 검증 ID 다음부터 다시 조회합니다.
+NULL 원문은 건너뜁니다. 행별 스칼라 함수에는 누적 예산이 없습니다.
+
 ## 참조 인덱스 생성 및 검색
 
 ```rust

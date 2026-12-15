@@ -72,6 +72,9 @@ let result = searcher.search_reader_stream(&program, path, reader, |record| {
 `SearchMatcher::candidate_plan(source_options)` provides byte-sequence conditions for selecting candidates from an external index. Raw and Literal searches use anchors, including Precise in Raw scope. Raw Fuzzy queries can use required literal terms in a phrase. Projected morphology and Fuzzy queries without required anchors admit every document. Fetch the original text from the same snapshot and verify it with the same matcher and source options.
 
 `kfind-sqlite` provides scalar functions for scanning text on an existing SQLite connection and a reference index based on 1–3 grams of the original text.
+`IndexedStore::search_with_budget` can reject full scans and limit candidate documents, UTF-8 bytes and elapsed time.
+Use `CandidateBudget::extend` in the same read transaction to resume after the last verified ID.
+The connection owner manages SQL cancellation and the snapshot.
 `SourceIndex` indexes an existing TEXT column and lets you combine its candidate IDs with application SQL for access control and tenant scope.
 
 `kfind::postgres::Search` builds a predicate and parameters for your SQL query and verifies each document in the same snapshot.

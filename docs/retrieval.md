@@ -31,7 +31,8 @@ const page = await visit(rows, 100, row => row.id, (row, name, hit) => {
 |---|---|---|
 | Rust PostgreSQL·MySQL·MongoDB | `search.session::<Key>(policy)?`와 `session.page` | 같은 Peekable 유지 또는 last_verified 다음 키 |
 | npm 동기·Worker 세 DB | `withPolicy`의 행 단위 방문, 동기 콜백 | 같은 스냅샷에서 lastVerified 다음 키 |
-| SQLite·기존 페이지와 일치 방문 | 호출자가 조회와 검증 예산 관리 | 각 커서 계약 적용 |
+| SQLite | `search_with_budget` 또는 호출자 SQL 뒤 `verify_rows_with_budget` | 같은 읽기 트랜잭션의 last_verified 다음 ID |
+| 기존 페이지와 일치 방문 | 호출자가 조회와 검증 예산 관리 | 각 커서 계약 적용 |
 
 후보 수와 UTF-8 바이트는 탈락 행도 누적합니다. NULL은 0바이트입니다.
 문서 수는 페이지별로 셉니다. 한도와 같은 행까지 검증하고 다음 행이 있으면

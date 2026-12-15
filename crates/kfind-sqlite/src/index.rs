@@ -11,7 +11,9 @@ use crate::user_error;
 
 use self::plan::SearchSql;
 
+mod budget;
 mod grams;
+pub use budget::{BudgetStop, CandidateBudget, Selection, verify_rows_with_budget};
 mod plan;
 mod schema;
 mod source;
@@ -153,7 +155,7 @@ impl<'connection> IndexedStore<'connection> {
         let options = options.into();
         let plan = match options.mode {
             SearchMode::Indexed => {
-                SearchSql::indexed(self.db, &matcher.candidate_plan(), options.after_id)?
+                SearchSql::indexed(self.db, &matcher.candidate_plan(), options.after_id)?.0
             }
             SearchMode::Scan => SearchSql::scan(options.after_id),
         };
@@ -164,6 +166,7 @@ impl<'connection> IndexedStore<'connection> {
             matcher,
             options.max_matches_per_document,
             false,
+            None,
             visit,
         )
     }
@@ -179,7 +182,7 @@ pub fn verify_rows(
     max_matches_per_document: Option<usize>,
     visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
 ) -> Result<SearchStatus> {
-    verify_selected(rows, matcher, max_matches_per_document, true, visit)
+    verify_selected(rows, matcher, max_matches_per_document, true, None, visit)
 }
 
 fn verify_selected(
@@ -187,6 +190,7 @@ fn verify_selected(
     matcher: &Matcher,
     max_matches: Option<usize>,
     nullable: bool,
+    mut budget: Option<&mut CandidateBudget>,
     mut visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
 ) -> Result<SearchStatus> {
     let diagnostics = SearchDiagnostics::default();
@@ -197,6 +201,12 @@ fn verify_selected(
             continue;
         }
         let body = body.as_str().map_err(user_error)?;
+        if let Some(state) = budget.as_deref_mut()
+            && !state.admit(body.len())
+        {
+            exhausted = false;
+            break;
+        }
         let matches = matcher
             .find_all_with_routes_limit_and_diagnostics(
                 body.as_bytes(),
@@ -204,12 +214,28 @@ fn verify_selected(
                 &diagnostics,
             )
             .map_err(user_error)?;
+        if let Some(state) = budget.as_deref_mut() {
+            state.commit(
+                row.get(0)?,
+                body.len(),
+                diagnostics.structural_verification_incomplete(),
+            );
+        }
         if !matches.is_empty()
             && visit(VerifiedDocument {
                 id: row.get(0)?,
                 matches,
             })
             .is_break()
+        {
+            exhausted = false;
+            if let Some(state) = budget.as_deref_mut() {
+                state.stop = BudgetStop::Visitor;
+            }
+            break;
+        }
+        if let Some(state) = budget.as_deref_mut()
+            && state.expired()
         {
             exhausted = false;
             break;

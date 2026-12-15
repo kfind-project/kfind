@@ -3,8 +3,9 @@
 mod index;
 
 pub use index::{
-    CandidateIds, IndexedStore, SearchMode, SearchOptions, SearchStatus, SourceIndex,
-    SourceIndexSpec, VerifiedDocument, register_source_index_writer, verify_rows,
+    BudgetStop, CandidateBudget, CandidateIds, IndexedStore, SearchMode, SearchOptions,
+    SearchStatus, Selection, SourceIndex, SourceIndexSpec, VerifiedDocument,
+    register_source_index_writer, verify_rows, verify_rows_with_budget,
 };
 
 use std::error::Error;

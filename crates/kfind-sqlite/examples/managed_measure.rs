@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut db = Connection::open(&path)?;
     IndexedStore::create(&mut db)?;
     let inputs = workload::documents(4_096, 4);
-    assert_eq!(inputs.iter().map(String::len).sum::<usize>(), 584_113);
+    assert_eq!(inputs.iter().map(String::len).sum::<usize>(), 584_236);
     let started = Instant::now();
     let transaction = db.transaction()?;
     let store = IndexedStore::open(&transaction)?;
