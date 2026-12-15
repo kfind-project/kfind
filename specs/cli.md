@@ -70,7 +70,10 @@ JSON으로 출력한다. 사용자 사전은 별도다. 문서 프로그램은 �
   `CandidateProgram`이 하나라도 있으면 matcher 초기화 전에
   `morphology-component-compact.kfc`를 resolve하고 검증한다. resource 누락·손상·schema 또는
   source mismatch는 기존 경계 판정으로 fallback하지 않고 초기화 오류와 exit code 2를 반환한다.
-  resource-required program이 없는 계획은 이 resource를 열지 않는다.
+  선택 성분 검증이 있는 계획은 프로필을 생략하면 탐색 순서에서 처음 찾은 파일을
+  검증한다. 파일이 없으면 내장 규칙으로 검색한다. `standard`와 `full`을 명시하면
+  선택 성분 파일도 필요하고, `minimal`은 선택 성분 파일을 건너뛰며 필수 계획을 거절한다.
+  성분을 사용하지 않는 계획은 파일을 열지 않는다.
 - 명시적 `--data-dir`과 `KFIND_DATA_DIR`은 full POS lexicon과 compact component resource가
   함께 있는 디렉터리를 뜻한다. component resource가 필요한 계획에서 해당 파일이 없으면 다른
   후보 경로를 탐색하지 않는다. 자동 탐색은 executable prefix, XDG data, 개발 경로와 Homebrew

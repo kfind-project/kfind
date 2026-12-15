@@ -251,6 +251,9 @@ full POS를 로드하지 않은 `auto` 품사 판별은 preview 상태로 표시
 대규모 외부 사전은 코드와 분리된 데이터 산출물로 만든다. full POS lexicon은 최소 배포에서
 제외하고 품사 태그 중심으로 동작할 수 있지만, component 판정을 제공하는 `smart` 배포는 compact
 component resource를 바이너리 밖의 필수 정적 asset으로 함께 제공해야 한다.
+설치 자료 중 검색에 사용할 파일은 질의 계획과 프로필로 정한다. Native CLI는
+붙여 쓴 보조 용언의 범위를 확인하는 Broad 계획에서도 선택 성분 자료를 사용할 수 있다.
+파일 선택과 초기화 오류는 [CLI 사양](cli.md)을 따른다.
 
 활용 정보가 있는 source는 표제어·품사와 분리해 다음 절차로 처리한다.
 

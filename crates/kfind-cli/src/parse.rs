@@ -73,8 +73,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "embedded",
-        "Skip the full POS lexicon and use only the embedded lexicon.",
-        "full POS lexicon을 건너뛰고 내장 사전만 사용합니다.",
+        "Skip full POS and enriched predicates. The query may still use component data.",
+        "전체 품사와 보강 용언 사전을 건너뜁니다. 질의에 따라 성분 사전을 사용합니다.",
     ),
     (
         "max_gap",

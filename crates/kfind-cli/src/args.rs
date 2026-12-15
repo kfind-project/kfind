@@ -135,7 +135,7 @@ pub struct Args {
     #[arg(long, conflicts_with = "max_gap")]
     pub literal: bool,
 
-    /// Use only the lexicon embedded in the binary.
+    /// Skip full POS and enriched predicates. The query may still use component data.
     #[arg(long, hide = true)]
     pub embedded: bool,
 
