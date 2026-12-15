@@ -90,8 +90,9 @@ Node.js에서는 내장 worker_threads를 사용합니다. 기본값은 공유 �
 | postgresPredicate, mysqlPredicate, mongoFilter, 비동기 DB 조회 | 지원 | 지원 |
 | visitStreamAsync, visitByteStreamAsync | 지원 | 호출 시 오류 |
 
-message는 한 배치를 소비한 뒤 다음 전송을 요청합니다. 한 문서가 여러 배치에
-걸리면 매처가 같은 문서의 앞부분을 다시 방문하므로 조밀한 검색은 비용이 커집니다.
+message는 한 배치를 소비한 뒤 다음 전송을 요청합니다. Literal은 주석 전용 범위를
+제외하고 문서별 검색 위치를 유지합니다. 형태 검색과 주석 전용 검색은 배치마다
+문서 앞부분을 다시 방문할 수 있습니다.
 범위는 원문 UTF-16 단위입니다.
 
 ```js

@@ -120,6 +120,34 @@ try {
             standalone.free();
             standalone.free();
             const total = performance.now() - t;
+            const reference = await createKfind();
+            try {
+              for (const [query, input, opts] of [
+                ["aa", "🙂aaaaa", options],
+                ["걷다", "걸었다. 걷고 있다.", {}],
+              ]) {
+                const source = { details: true };
+                const expected = await reference.search(input, query, {
+                  ...opts,
+                  ...source,
+                });
+                const hits = [];
+                const actual = await pool.withMatcher(query, opts, (m) =>
+                  m.visitMatchesAsync(input, (hit) => hits.push(hit), source, {
+                    batchSize: 1,
+                  }),
+                );
+                if (
+                  JSON.stringify({
+                    matches: hits,
+                    progress: actual.progress,
+                  }) !== JSON.stringify(expected)
+                )
+                  throw new Error("visitor mismatch: " + query);
+              }
+            } finally {
+              reference.free();
+            }
             const times = [];
             await pool.withMatcher("가", options, async (m) => {
               const input = "x".repeat(1048576) + "가 ".repeat(1024);
@@ -151,6 +179,7 @@ try {
         });
         console.log(browser.name(), path, JSON.stringify(results));
         assert.equal(results.isolated, path === "isolated");
+        assert.equal(results.transport, isolated ? "shared" : "message");
         assert.deepEqual(results.expected, [
           [2, 3],
           [4, 5],

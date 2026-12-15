@@ -1,4 +1,4 @@
-export function visitOccurrences(matcher, text, emit, options) {
+export function occurrenceOptions(options) {
   const { maxPendingMatches, occurrenceLimit, ...source } = options;
   for (const n of [
     maxPendingMatches,
@@ -8,6 +8,12 @@ export function visitOccurrences(matcher, text, emit, options) {
       throw new RangeError("invalid occurrence bound");
   if (source.limit !== undefined || source.details === false)
     throw new TypeError("occurrences require unlimited detailed matches");
+  return { ...source, details: true, limit: occurrenceLimit };
+}
+
+export function visitOccurrences(matcher, text, emit, options) {
+  const { limit: occurrenceLimit, ...source } = occurrenceOptions(options);
+  const { maxPendingMatches } = options;
   if (typeof emit !== "function") throw new TypeError("invalid visitor");
   const pending = [];
   let count = 0,
