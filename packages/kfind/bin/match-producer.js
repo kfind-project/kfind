@@ -1,9 +1,9 @@
-import { visitOccurrences } from "./occurrences.js";
+import { occurrenceOptions, visitOccurrences } from "./occurrences.js";
 
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send, openReplay) {
   let matcher, shared, session, stream, store;
-  let delivery;
+  let delivery, literal;
   async function save(text) {
     stream.replayBytes -= new TextEncoder().encode(text).length;
     if (stream.replayBytes < 0)
@@ -13,7 +13,7 @@ export function serve(create, listen, send, openReplay) {
   listen(async (request) => {
     try {
       if (request.kind === "visit" && !request.credit) {
-        delivery = deliver(matcher, request, send);
+        delivery = deliver(matcher, request, send, literal);
         const step = delivery.next();
         if (step.done) {
           delivery = undefined;
@@ -31,6 +31,8 @@ export function serve(create, listen, send, openReplay) {
         const engine = shared ?? (await create());
         try {
           matcher = await engine.compile(request.query, request.options);
+          literal =
+            request.options?.mode === "literal" && !request.options.relations;
         } finally {
           if (!shared) engine.free();
         }
@@ -132,14 +134,63 @@ export function serve(create, listen, send, openReplay) {
   });
 }
 
-// A synchronous visitor cannot suspend its WASM stack. Re-enter only the
-// current document at a deterministic result ordinal after the receiver drains.
-function* deliver(matcher, request, send) {
+function* deliver(matcher, request, send, literal) {
   const { text, texts, source, occurrences, batchBytes, batchSize, requestId } =
     request;
   const encoder = new TextEncoder();
   const results = [];
+  let batchId = 0;
+  function* flush(batch, bytes) {
+    send({ requestId, batchId: ++batchId, batch, bytes });
+    let ack = yield;
+    while (ack.requestId !== requestId || ack.batchId !== batchId) ack = yield;
+    return ack.stopped;
+  }
   for (const [index, document] of (texts ?? [text]).entries()) {
+    if (literal && source?.scope !== "comments") {
+      const cursor = matcher.literalCursor(
+        document,
+        occurrences ? occurrenceOptions(source) : source,
+      );
+      try {
+        let batch = [],
+          bytes = 0,
+          stopped = false;
+        for (let hit; (hit = cursor.advance()) !== undefined;) {
+          const item = texts
+            ? [index, hit]
+            : occurrences
+              ? { primary: hit, alternatives: [] }
+              : hit;
+          const size = encoder.encode(JSON.stringify(item)).byteLength;
+          if (size > batchBytes)
+            throw new RangeError("match exceeds batchBytes");
+          if (bytes + size > batchBytes) {
+            stopped = yield* flush(batch, bytes);
+            batch = [];
+            bytes = 0;
+            if (stopped) break;
+          }
+          bytes += size;
+          batch.push(item);
+          if (batch.length === batchSize) {
+            stopped = yield* flush(batch, bytes);
+            batch = [];
+            bytes = 0;
+            if (stopped) break;
+          }
+        }
+        if (batch.length) stopped = yield* flush(batch, bytes);
+        const progress = cursor.progress();
+        if (stopped) progress.enumeration = "stopped";
+        results.push(progress);
+        if (stopped) break;
+      } finally {
+        cursor.free();
+      }
+      continue;
+    }
+    // Contextual visitors still need the complete document on each entry.
     let delivered = 0;
     for (;;) {
       let seen = 0,
@@ -163,10 +214,7 @@ function* deliver(matcher, request, send) {
         ? visitOccurrences(matcher, document, append, source)
         : matcher.visitMatches(document, append, source);
       if (batch.length) {
-        send({ requestId, batch, bytes });
-        let ack = yield;
-        while (ack.requestId !== requestId) ack = yield;
-        if (ack.stopped) {
+        if (yield* flush(batch, bytes)) {
           const stopped = { ...progress, enumeration: "stopped" };
           return texts ? [...results, stopped] : stopped;
         }

@@ -113,7 +113,7 @@ function connection(worker, pool, legacyDecoder, transport) {
           requestId,
         },
         signal,
-        async ({ batch, bytes }) => {
+        async ({ batch, batchId, bytes }) => {
           stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
           stats.maxBatchBytes = Math.max(stats.maxBatchBytes, bytes);
           for (const hit of batch) {
@@ -128,6 +128,7 @@ function connection(worker, pool, legacyDecoder, transport) {
           if (!credit) {
             worker.postMessage({
               kind: "ack",
+              batchId,
               requestId,
               stopped: stats.stopped,
             });

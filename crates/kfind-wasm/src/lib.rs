@@ -4,6 +4,7 @@ mod candidate_retrieval;
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 mod database;
+mod literal_cursor;
 mod options;
 mod output;
 mod resources;
