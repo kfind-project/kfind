@@ -5,6 +5,41 @@ kfind는 질의를 분석해 활용형과 형태별 검색 경로를 준비합�
 품사를 태깅할 필요가 없습니다. 인덱스 문자열 포맷이 같으면 형태 사전과 규칙을
 바꿔도 인덱스를 재구축할 필요가 없습니다.
 
+## 후보 조회 정책과 재개
+
+PostgreSQL·MySQL·MongoDB에서 조건을 준비한 뒤 DB 호출 전에 정책을 적용합니다.
+
+```js
+const search = postgresSearch(matcher, ["body"], 1)
+const visit = search.withPolicy({
+  allowFullScan: false, maxCandidateDocuments: 10000,
+  maxCandidateBytes: 64 * 1024 * 1024, timeoutMs: 500
+})
+const page = await visit(rows, 100, row => row.id, (row, name, hit) => {
+  console.log(row.id, name, hit)
+})
+```
+
+`rows`는 권한 조건과 `search.sql`을 AND로 결합하고 기존 바인딩 뒤에
+`search.parameters`를 붙여 조회합니다. 정책 함수는 한 검색 동안 재사용합니다.
+`candidates.original`과 `effective`는 원래 조건과 변환된 조건을 구분합니다.
+`fallback`은 조건을 전체로 완화한 이유입니다. `nodes`는 원래 그래프 노드 수,
+`bindings`는 추가 바인딩 수, `anchorBytes`는 보장되는 앵커의 UTF-8 길이입니다.
+제한 조건도 인덱스 사용 여부는 DB 실행 계획에서 확인합니다.
+
+| 경로 | 정책 적용 | 재개 |
+|---|---|---|
+| Rust PostgreSQL·MySQL·MongoDB | `search.session::<Key>(policy)?`와 `session.page` | 같은 Peekable 유지 또는 last_verified 다음 키 |
+| npm 동기·Worker 세 DB | `withPolicy`의 행 단위 방문, 동기 콜백 | 같은 스냅샷에서 lastVerified 다음 키 |
+| SQLite·기존 페이지와 일치 방문 | 호출자가 조회와 검증 예산 관리 | 각 커서 계약 적용 |
+
+후보 수와 UTF-8 바이트는 탈락 행도 누적합니다. NULL은 0바이트입니다.
+문서 수는 페이지별로 셉니다. 한도와 같은 행까지 검증하고 다음 행이 있으면
+정지합니다. 시간은 정책 생성부터 행 경계에서 확인합니다. 커서 대기와 단일
+WASM 호출 중에는 드라이버 제한 또는 Worker 취소를 사용합니다.
+`exhausted`가 거짓이면 반환 사유와 검증 상태를 확인합니다. 소비자가 행 중간에
+중지하면 해당 행은 재개할 때 다시 나오므로 행 단위로 출력을 확정합니다.
+
 ## 검색창의 기본 설정
 
 검색창에서 받은 `사용자`, `권한 확인하다`, `API 요청`은 품사를 지정하지 않고
