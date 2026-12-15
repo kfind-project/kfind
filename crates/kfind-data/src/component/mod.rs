@@ -452,6 +452,23 @@ pub fn decode_component_resource(
     input: Vec<u8>,
     expected_source_digest: &[u8; 32],
 ) -> Result<ComponentResource, DataError> {
+    decode_with_digest(
+        source,
+        input,
+        expected_source_digest,
+        #[cfg(target_arch = "wasm32")]
+        sha256,
+    )
+}
+
+pub fn decode_with_digest(
+    source: &str,
+    input: Vec<u8>,
+    expected_source_digest: &[u8; 32],
+    #[cfg(target_arch = "wasm32")] digest_section: impl Fn(&[u8]) -> [u8; 32],
+) -> Result<ComponentResource, DataError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let digest_section = sha256;
     validate_encoded_size(input.len(), source)?;
     let bytes = input.into_boxed_slice();
     if bytes.len() < HEADER_LEN || bytes.get(..MAGIC.len()) != Some(MAGIC) {
@@ -536,7 +553,7 @@ pub fn decode_component_resource(
             .filter(|start| *start >= cursor)
             .ok_or_else(|| resource_error(source, "truncated nominal role section"))?;
         let section = &bytes[start..];
-        if sha256(section) != digest {
+        if digest_section(section) != digest {
             return Err(resource_error(
                 source,
                 "nominal role section digest mismatch",
@@ -571,6 +588,8 @@ pub fn decode_component_resource(
         surface_count,
         analysis_count,
         component_count,
+        #[cfg(target_arch = "wasm32")]
+        digest_section,
     )?;
     let positions = ComponentPosLayout::parse(source, &bytes[sections.strings.clone()], &strings)?;
     Ok(ComponentResource {
@@ -637,8 +656,13 @@ fn validate_resource_sections(
     surface_count: u32,
     analysis_count: u32,
     component_count: u32,
+    digest_section: impl Fn(&[u8]) -> [u8; 32],
 ) -> Result<(StringLayout, PayloadLayout, BTreeMap<String, u32>), DataError> {
-    validate_section_digests(source, bytes, ranges, digests)?;
+    for (range, expected) in ranges.iter().zip(digests) {
+        if digest_section(&bytes[range.clone()]) != expected {
+            return Err(resource_error(source, "section digest mismatch"));
+        }
+    }
     validate_resource_layout(
         source,
         bytes,
@@ -739,6 +763,7 @@ fn decode_resource_version<'a>(
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn validate_section_digests(
     source: &str,
     bytes: &[u8],
@@ -749,14 +774,6 @@ fn validate_section_digests(
         return Err(resource_error(source, "section digest mismatch"));
     }
     Ok(())
-}
-
-#[cfg(target_arch = "wasm32")]
-fn section_digests(
-    bytes: &[u8],
-    ranges: &[Range<usize>; SECTION_COUNT],
-) -> [[u8; 32]; SECTION_COUNT] {
-    sequential_section_digests(bytes, ranges)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -786,6 +803,7 @@ fn section_digests(
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn sequential_section_digests(
     bytes: &[u8],
     ranges: &[Range<usize>; SECTION_COUNT],
@@ -833,7 +851,7 @@ fn read_array<const N: usize>(input: &[u8], cursor: &mut usize) -> Result<[u8; N
     bytes.try_into().map_err(|_| "invalid header field")
 }
 
-fn sha256(input: &[u8]) -> [u8; 32] {
+pub fn sha256(input: &[u8]) -> [u8; 32] {
     #[cfg(target_arch = "wasm32")]
     {
         // Let the runtime switch to optimized compression code between batches.

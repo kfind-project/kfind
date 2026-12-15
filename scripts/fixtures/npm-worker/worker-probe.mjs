@@ -121,17 +121,105 @@ try {
             standalone.free();
             const total = performance.now() - t;
             const reference = await createKfind();
+            let comparisons = 0;
             try {
-              for (const [query, input, opts] of [
+              for (const q of [
+                "aa",
+                "가",
+                "가 가",
+                "a_b",
+                "🙂",
+                "a",
+                "aa aa",
+                "가".normalize("NFD"),
+              ]) {
+                const m = await reference.compile(q, options);
+                try {
+                  await pool.withMatcher(q, options, async (worker) => {
+                    for (const input of [
+                      "",
+                      "aaaaa",
+                      "🙂" + q.repeat(3),
+                      "// " + q + "\n" + q,
+                      "[" + q + "](url) **" + q + "**",
+                    ]) {
+                      for (const scope of ["raw", "text", "auto", "comments"]) {
+                        for (const limit of [undefined, 1, 2, 4]) {
+                          const source = {
+                            scope,
+                            extension: scope === "comments" ? "rs" : "md",
+                            limit,
+                          };
+                          const expected = [],
+                            actual = [];
+                          const progress = m.visitMatches(
+                            input,
+                            (h) => expected.push(h),
+                            source,
+                          );
+                          const r = await worker.visitMatchesAsync(
+                            input,
+                            (h) => actual.push(h),
+                            source,
+                            { batchSize: 1 },
+                          );
+                          if (
+                            JSON.stringify([expected, progress]) !==
+                            JSON.stringify([actual, r.progress])
+                          )
+                            throw new Error(
+                              "batch mismatch " +
+                                JSON.stringify([q, input, source]),
+                            );
+                          comparisons++;
+                        }
+                      }
+                    }
+                  });
+                } finally {
+                  m.free();
+                }
+              }
+              for (const [query, input, opts, scope = "raw"] of [
                 ["aa", "🙂aaaaa", options],
                 ["걷다", "걸었다. 걷고 있다.", {}],
+                [
+                  "걷다",
+                  "🙂길을 걸었다. 매일 걷고 있다.\r\n".normalize("NFD"),
+                  {},
+                ],
+                [
+                  "걷다",
+                  'let s = "걷고"; // 길을 걸었다.\r\n/* 매일 걷고 있다. */',
+                  {},
+                  "comments",
+                ],
+                [
+                  "걷다",
+                  "/* 길을 **걸었다**. 매일 걷고 있다. */",
+                  {},
+                  "comments",
+                ],
+                [
+                  "걷다",
+                  "[걸었다][id] 매일 **걷고** 있다.\n\n[id]: /url",
+                  {},
+                  "auto",
+                ],
+                ["(길 | 매일) 걷다", "길을 걸었다. 매일 걷고 있다.", {}],
               ]) {
-                const source = { details: true };
+                const source = {
+                  details: true,
+                  scope,
+                  extension: scope === "comments" ? "rs" : "md",
+                };
                 const expected = await reference.search(input, query, {
                   ...opts,
                   ...source,
                 });
                 const hits = [];
+                if (!expected.matches.length)
+                  throw new Error("empty control " + query + input);
                 const actual = await pool.withMatcher(query, opts, (m) =>
                   m.visitMatchesAsync(input, (hit) => hits.push(hit), source, {
                     batchSize: 1,
@@ -144,6 +232,39 @@ try {
                   }) !== JSON.stringify(expected)
                 )
                   throw new Error("visitor mismatch: " + query);
+              }
+              for (const form of ["NFC", "NFD"]) {
+                const input = "😀영화 를 봤다. 영화 를 봤다.".normalize(form);
+                const opts = { fuzzy: true };
+                const source = { scope: "raw", maxPendingMatches: 2 };
+                const sync = await reference.compile("n:영화", opts);
+                const expected = [],
+                  actual = [];
+                try {
+                  const progress = window.kfind.visitOccurrences(
+                    sync,
+                    input,
+                    (h) => expected.push(h),
+                    source,
+                  );
+                  const r = await pool.withMatcher("n:영화", opts, (m) =>
+                    m.visitOccurrencesAsync(
+                      input,
+                      (h) => actual.push(h),
+                      source,
+                      { batchSize: 1 },
+                    ),
+                  );
+                  if (
+                    actual.length !== 2 ||
+                    actual.some((h) => h.alternatives.length !== 1) ||
+                    JSON.stringify([actual, r.progress]) !==
+                      JSON.stringify([expected, progress])
+                  )
+                    throw new Error("occurrence mismatch");
+                } finally {
+                  sync.free();
+                }
               }
             } finally {
               reference.free();
@@ -159,6 +280,7 @@ try {
               }
             });
             return {
+              comparisons,
               isolated: crossOriginIsolated,
               transport: pool.transport,
               expected,
@@ -179,6 +301,7 @@ try {
         });
         console.log(browser.name(), path, JSON.stringify(results));
         assert.equal(results.isolated, path === "isolated");
+        assert.equal(results.comparisons, 640);
         assert.equal(results.transport, isolated ? "shared" : "message");
         assert.deepEqual(results.expected, [
           [2, 3],

@@ -16,6 +16,70 @@ const ordinary = await createAsyncKfind({
 });
 try {
   assert.equal(ordinary.transport, "message");
+  await ordinary.withMatcher("걷다", {}, async (m) => {
+    const text = "길을 걸었다. 매일 걷고 있다.";
+    for (const [input, source, expected] of [
+      [
+        text,
+        { scope: "raw" },
+        [
+          [3, 6],
+          [11, 13],
+        ],
+      ],
+      [
+        '"걷고"; // ' + text + "\r\n/* 걷고 */",
+        { scope: "comments", extension: "rs" },
+        [
+          [12, 15],
+          [20, 22],
+          [31, 33],
+        ],
+      ],
+    ]) {
+      const hits = [];
+      const r = await m.visitMatchesAsync(
+        input,
+        (h) => hits.push([h.start, h.end]),
+        source,
+        { batchSize: 16, batchBytes: 128 },
+      );
+      assert.deepEqual(hits, expected);
+      assert.equal(r.maxBatchSize, 1);
+      assert.equal(r.progress.enumeration, "complete");
+    }
+    const seen = [];
+    const stopped = await m.visitBatchAsync(
+      ["", "미적중", text, text],
+      async (i, hit) => {
+        await delay(2);
+        seen.push([i, hit.start]);
+        return seen.length < 3;
+      },
+      { scope: "raw" },
+      { inputCount: 4, inputBytes: 512, batchSize: 1 },
+    );
+    assert.deepEqual(seen, [
+      [2, 3],
+      [2, 11],
+      [3, 3],
+    ]);
+    assert(stopped.stopped);
+    assert.equal(stopped.progress.at(-1).enumeration, "stopped");
+    assert.equal((await m.visitMatchesAsync(text, () => true)).consumed, 2);
+  });
+  await ordinary.withMatcher("n:영화", { fuzzy: true }, async (m) => {
+    const r = await m.visitOccurrencesAsync(
+      "영화 를 봤다. 영화 를 봤다.",
+      (h) => {
+        assert.equal(h.alternatives.length, 1);
+      },
+      { maxPendingMatches: 2, occurrenceLimit: 1, scope: "raw" },
+      { batchSize: 1 },
+    );
+    assert.equal(r.consumed, 1);
+    assert.equal(r.progress.enumeration, "limited");
+  });
   await ordinary.withMatcher("가", { mode: "literal" }, async (matcher) => {
     const hits = [];
     const stats = await matcher.visitMatchesAsync(

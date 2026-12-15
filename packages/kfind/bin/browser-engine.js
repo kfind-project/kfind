@@ -14,7 +14,11 @@ async function fetchResource(url, signal, cache) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function browserEngine({ Kfind, SearchPreparation }, profile) {
+export async function browserEngine(
+  { Kfind, SearchPreparation },
+  profile,
+  read,
+) {
   const urls = {
     fullPos: fullPosFileUrl,
     enrichedPredicates: enrichedPredicatesFileUrl,
@@ -26,6 +30,7 @@ export async function browserEngine({ Kfind, SearchPreparation }, profile) {
     SearchPreparation,
     async (resource, signal) => {
       const url = urls[resource];
+      if (read) return read(url, { signal });
       try {
         return await fetchResource(url, signal, "default");
       } catch (error) {

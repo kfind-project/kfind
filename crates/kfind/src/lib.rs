@@ -189,6 +189,24 @@ impl Engine {
         Ok(())
     }
 
+    /// Validate KFC sections using the host SHA-256 implementation when available.
+    #[cfg(target_arch = "wasm32")]
+    #[doc(hidden)]
+    pub fn load_component_with_host_sha256(
+        &mut self,
+        bytes: Vec<u8>,
+        digest: impl Fn(&[u8]) -> Option<[u8; 32]>,
+    ) -> Result<(), DataError> {
+        let resource = kfind_data::decode_with_digest(
+            "component resource",
+            bytes,
+            &COMPONENT_RESOURCE_SOURCE_DIGEST,
+            |section| digest(section).unwrap_or_else(|| kfind_data::sha256(section)),
+        )?;
+        self.component_resource = Some(Arc::new(resource));
+        Ok(())
+    }
+
     /// Validates and installs predicate frames for subsequently compiled Precise searches.
     pub fn load_predicate_frames(&mut self, bytes: &[u8]) -> Result<(), PredicateFrameError> {
         self.predicate_frames = Some(Arc::new(PredicateFrames::decode(bytes)?));

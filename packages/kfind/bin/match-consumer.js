@@ -142,7 +142,10 @@ function connection(worker, pool, legacyDecoder, transport) {
       return { progress, ...stats };
     }
 
-    await run({ kind: "compile", query, options, pooled: !!pool }, signal);
+    await run(
+      { kind: "compile", query, options, pooled: !!pool, transport },
+      signal,
+    );
     const matcher = {
       transport,
       mysqlPredicate(fields, bound, source) {

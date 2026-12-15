@@ -244,6 +244,13 @@ impl Kfind {
 
     #[wasm_bindgen(js_name = loadComponentResource)]
     pub fn load_component_resource(&mut self, component_resource: Vec<u8>) -> Result<(), JsError> {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(hash) = resources::node_sha256() {
+            return self
+                .inner
+                .load_component_with_host_sha256(component_resource, hash)
+                .map_err(initialization_error);
+        }
         self.inner
             .load_component_resource(component_resource)
             .map_err(initialization_error)
@@ -571,6 +578,17 @@ impl SearchMatcher {
         }
         let result = self.inner.search_first(text, options.source_options());
         serialize_scoped_result(text, &result, self.inner.plan()).map_err(Into::into)
+    }
+
+    // JSPI wraps this export in a Promise. Return a single externref so the
+    // synchronous bindgen glue never unpacks a pending multi-value Result.
+    #[wasm_bindgen(js_name = workerVisit, skip_typescript)]
+    pub fn worker_visit(&self, text: &str, emit: &js_sys::Function, options: JsValue) -> JsValue {
+        match self.visit_matches(text, emit, options) {
+            Ok(progress) => js_sys::Array::of1(&progress),
+            Err(error) => js_sys::Array::of2(&JsValue::UNDEFINED, &error),
+        }
+        .into()
     }
 
     #[wasm_bindgen(js_name = visitMatches, skip_typescript)]

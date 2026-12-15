@@ -2,6 +2,35 @@ use js_sys::{Object, Reflect, Uint8Array};
 use kfind::{Engine, ResourceBundle};
 use wasm_bindgen::{JsCast, JsError, JsValue};
 
+#[cfg(target_arch = "wasm32")]
+pub fn node_sha256() -> Option<impl Fn(&[u8]) -> Option<[u8; 32]>> {
+    use js_sys::{Array, Function, WebAssembly::Memory};
+    let process = Reflect::get(&js_sys::global(), &"process".into()).ok()?;
+    let builtin = Reflect::get(&process, &"getBuiltinModule".into())
+        .ok()?
+        .dyn_into::<Function>()
+        .ok()?;
+    let crypto = Reflect::apply(&builtin, &process, &Array::of1(&"node:crypto".into())).ok()?;
+    let hash = Reflect::get(&crypto, &"hash".into())
+        .ok()?
+        .dyn_into::<Function>()
+        .ok()?;
+    let memory = wasm_bindgen::memory().dyn_into::<Memory>().ok()?;
+    Some(move |section: &[u8]| {
+        // The synchronous builtin consumes the view before returning. Reacquire
+        // the buffer after any intervening growth of the WebAssembly memory.
+        let start = u32::try_from(section.as_ptr().addr()).ok()?;
+        let len = u32::try_from(section.len()).ok()?;
+        let bytes = Uint8Array::new_with_byte_offset_and_length(&memory.buffer(), start, len);
+        let args = Array::of3(&"sha256".into(), &bytes, &"buffer".into());
+        let result = Reflect::apply(&hash, &crypto, &args)
+            .ok()?
+            .dyn_into::<Uint8Array>()
+            .ok()?;
+        result.to_vec().try_into().ok()
+    })
+}
+
 const RESOURCE_FIELDS: [&str; 4] = [
     "component",
     "enrichedPredicates",

@@ -1,9 +1,10 @@
 import { occurrenceOptions, visitOccurrences } from "./occurrences.js";
+import { visitSuspended } from "./suspended.js";
 
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send, openReplay) {
   let matcher, shared, session, stream, store;
-  let delivery, literal;
+  let delivery, literal, resume, suspend;
   async function save(text) {
     stream.replayBytes -= new TextEncoder().encode(text).length;
     if (stream.replayBytes < 0)
@@ -13,6 +14,27 @@ export function serve(create, listen, send, openReplay) {
   listen(async (request) => {
     try {
       if (request.kind === "visit" && !request.credit) {
+        if (suspend && (!literal || request.source?.scope === "comments")) {
+          const value = await visitSuspended(
+            matcher,
+            request,
+            (message) =>
+              new Promise((resolve) => {
+                resume = (ack) => {
+                  if (
+                    ack.requestId !== message.requestId ||
+                    ack.batchId !== message.batchId
+                  )
+                    return;
+                  resume = undefined;
+                  resolve(ack.stopped);
+                };
+                send(message);
+              }),
+          );
+          send({ requestId: request.requestId, value });
+          return;
+        }
         delivery = deliver(matcher, request, send, literal);
         const step = delivery.next();
         if (step.done) {
@@ -20,6 +42,7 @@ export function serve(create, listen, send, openReplay) {
           send({ requestId: request.requestId, value: step.value });
         }
       } else if (request.kind === "ack") {
+        if (resume) return resume(request);
         if (!delivery) return;
         const step = delivery.next(request);
         if (step.done) {
@@ -27,8 +50,11 @@ export function serve(create, listen, send, openReplay) {
           send({ requestId: request.requestId, value: step.value });
         }
       } else if (request.kind === "compile") {
-        if (request.pooled) shared ??= await create();
-        const engine = shared ?? (await create());
+        suspend =
+          request.transport === "message" &&
+          typeof WebAssembly.Suspending === "function";
+        if (request.pooled) shared ??= await create(request.transport);
+        const engine = shared ?? (await create(request.transport));
         try {
           matcher = await engine.compile(request.query, request.options);
           literal =
