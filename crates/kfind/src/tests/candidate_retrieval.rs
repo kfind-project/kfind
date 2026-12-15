@@ -10,6 +10,51 @@ use kfind_data::{
 
 use super::component_resource;
 
+#[test]
+fn embedded_auto_predicates_retain_token_ranges_and_retrieval_anchors() {
+    let engine = Engine::new().unwrap();
+    let exact = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        ..Default::default()
+    };
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for (lemma, form, contrast) in [
+        ("없다", "없는", "없은"),
+        ("뽑다", "뽑아서", "뽑히다"),
+        ("쏟다", "쏟았다", "쏟었다"),
+        ("쏟다", "쏟아지다", "쏟다발"),
+        ("씹다", "씹으면", "씹히다"),
+        ("씻다", "씻고", "씻기다"),
+    ] {
+        let text = format!("{lemma} {form} {contrast}");
+        let matcher = engine.compile(lemma, exact).unwrap();
+        let result = matcher.search(&text, raw);
+        let spans: Vec<_> = result
+            .matches
+            .iter()
+            .map(|hit| hit.routed.matched.span.clone())
+            .collect();
+        assert_eq!(
+            spans,
+            [
+                0..lemma.len(),
+                lemma.len() + 1..lemma.len() + 1 + form.len()
+            ],
+            "{lemma}"
+        );
+        assert!(matcher.candidate_plan(raw).accepts(form.as_bytes()));
+    }
+    let matcher = engine.compile("(없다|좋다) lit:과일", exact).unwrap();
+    for text in ["없는 과일", "없는 과일", "좋은 과일"] {
+        assert_eq!(matcher.search(text, raw).matches.len(), 1);
+        assert!(matcher.candidate_plan(raw).accepts(text.as_bytes()));
+    }
+}
+
 #[cfg(feature = "robust")]
 #[test]
 fn raw_fuzzy_keeps_only_required_standard_atoms() {

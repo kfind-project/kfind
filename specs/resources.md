@@ -109,6 +109,15 @@ data/
 
 ### 16.2 용언 사전
 
+자동 질의용 보완 표는 `crates/kfind-query/src/lexicons.rs`의 `embedded_predicate`에서
+관리한다. 형용사 `없다`의 현재 관형형은 `없는`으로 한정하고 동사 `뽑다`, `쏟다`,
+`씹다`, `씻다`는 규칙 활용을 사용한다. 이 표는 core 조회와 사용자 사전 병합에 참여하지
+않는다. 갱신 시 고정 사전의 진단형과 출처별 활용 누락을
+[`predicate_coverage.py`](../tools/morph-compare/natural/predicate_coverage.py)로
+대조하고 경쟁 분석, 별도 원문 회수, 혼동 사례와 배포 비용을 검토한다.
+
+core 용언 TSV의 열과 예시는 다음과 같다.
+
 ```tsv
 lemma	pos	alternation	flags
 걷다	VV	DToL

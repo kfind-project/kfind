@@ -501,6 +501,25 @@ fn exact_fine_analysis(lemma: &str, fine_pos: FinePos, source: AnalysisSource) -
     }
 }
 
+// Automatic queries only. See data/enriched/NOTICE.md for source records.
+pub(crate) fn embedded_predicate(lemma: &str) -> Option<Analysis> {
+    use kfind_morph::PredicateFlags;
+    let (pos, flags) = match lemma {
+        "뽑다" | "쏟다" | "씹다" | "씻다" => (PredicatePos::Verb, PredicateFlags::NONE),
+        "없다" => (PredicatePos::Adjective, PredicateFlags::NEUN_ADNOMINAL_ONLY),
+        _ => return None,
+    };
+    let mut predicate = PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
+    predicate.flags = flags;
+    Some(Analysis {
+        lemma: lemma.into(),
+        coarse_pos: pos.coarse(),
+        fine_pos: pos.fine(),
+        morphology: Morphology::Predicate(predicate),
+        source: AnalysisSource::BuiltinLexicon,
+    })
+}
+
 fn default_analysis(
     lemma: &str,
     pos: DataFinePos,

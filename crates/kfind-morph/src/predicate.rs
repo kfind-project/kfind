@@ -886,7 +886,9 @@ fn compile_productive(
     } else {
         past.clone()
     };
-    push_derived(branches, entry, past, ContinuationState::Terminal);
+    if !entry.flags.contains(PredicateFlags::NEUN_ADNOMINAL_ONLY) {
+        push_derived(branches, entry, past, ContinuationState::Terminal);
+    }
     background.rules.pop();
     push_derived(branches, entry, background, ContinuationState::NieunEnding);
     let mut rieul = future_adnominal(entry, stem)?;

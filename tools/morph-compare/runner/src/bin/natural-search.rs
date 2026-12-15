@@ -28,13 +28,26 @@ fn main() -> Result<()> {
         "broad" => SearchMode::Broad,
         _ => bail!("unknown policy {policy}"),
     };
-    let lexicon = resource("KFIND_FULL_POS_LEXICON")?;
-    let predicates = resource("KFIND_ENRICHED_PREDICATES")?;
+    let profile = std::env::args().nth(2).unwrap_or_else(|| "FR".into());
+    let (full, enriched) = match profile.as_str() {
+        "E" => (false, false),
+        "F" => (true, false),
+        "R" => (false, true),
+        "FR" => (true, true),
+        _ => bail!("unknown lexicon profile {profile}"),
+    };
+    let lexicon = full
+        .then(|| resource("KFIND_FULL_POS_LEXICON"))
+        .transpose()?;
+    let predicates = enriched
+        .then(|| resource("KFIND_ENRICHED_PREDICATES"))
+        .transpose()?;
     let engine = Engine::with_resources(ResourceBundle {
-        full_pos: Some(&lexicon),
+        full_pos: lexicon.as_deref(),
         component: Some(resource("KFIND_COMPONENT_RESOURCE")?),
-        enriched_predicates: Some(std::str::from_utf8(&predicates)?),
+        enriched_predicates: predicates.as_deref().map(std::str::from_utf8).transpose()?,
     })?;
+    eprintln!("profile={profile} full_pos={full} enriched={enriched} component=true");
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let case: Request = serde_json::from_str(&line?)?;
@@ -45,14 +58,25 @@ fn main() -> Result<()> {
             derived: case.derived,
             ..Default::default()
         };
-        let matcher = if policy == "recall" {
+        let compiled = if policy == "recall" {
             engine
-                .prepare_fuzzy_recall(&case.query, options)?
-                .compile(&engine)
+                .prepare_fuzzy_recall(&case.query, options)
+                .and_then(|prepared| prepared.compile(&engine))
         } else {
             engine.compile(&case.query, options)
+        };
+        if profile != "FR"
+            && matches!(
+                compiled,
+                Err(kfind::SearchCompileError::Policy(
+                    kfind::SearchPolicyError::RequiresMorphology
+                ))
+            )
+        {
+            writeln!(out, "{}", json!({"unsupported":"requires-morphology"}))?;
+            continue;
         }
-        .with_context(|| case.query.clone())?;
+        let matcher = compiled.with_context(|| case.query.clone())?;
         let (scope, extension) = match case.scope.as_str() {
             "raw" => (InputScope::Raw, ""),
             "markdown" => (InputScope::Text, "md"),
