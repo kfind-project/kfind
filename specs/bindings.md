@@ -167,6 +167,14 @@ Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재�
 필수 앵커가 없는 Fuzzy는 전체 범위 조건을 반환한다. 후보의 원문 전체를 같은 매처의
 `search` 또는 `visit_matches`로 검증한다.
 
+### 사전 프로필
+
+Minimal은 내장 자료, Standard는 Full POS·보강 용언·성분, Full은 Standard와
+술어 프레임을 사용한다. 구성은 자원 선택 범위이며 검색 옵션은 별도로 지정한다.
+프로필을 지정한 배포 자원은 버전에 대응하는 SHA-256으로 확인한다.
+CLI와 npm은 해당 질의가 쓰는 자원만 읽는다. Rust 생성자는 호출자가 제공한 묶음을
+검증한다. 사용자 사전은 독립적으로 지정한다.
+
 ### MySQL과 MongoDB 원문 조회
 
 Rust의 `mysql::predicate`와 `mongodb::filter`, WASM의 `mysqlPredicate`와

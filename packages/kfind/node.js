@@ -53,7 +53,7 @@ export async function compileAsync(query, options, signal) {
   );
 }
 
-export async function createKfind() {
+export async function createKfind({ resourceProfile } = {}) {
   const urls = {
     fullPos: fullPosFileUrl,
     enrichedPredicates: enrichedPredicatesFileUrl,
@@ -64,5 +64,6 @@ export async function createKfind() {
     new Kfind(),
     SearchPreparation,
     (resource, signal) => readFile(urls[resource], { signal }),
+    resourceProfile,
   );
 }

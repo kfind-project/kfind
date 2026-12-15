@@ -12,6 +12,11 @@ const HELP_TEMPLATE_KOREAN: &str = "{about-with-newline}\n사용법: {usage}\n  
 
 const HELP_TEXT: &[(&str, &str, &str)] = &[
     (
+        "resource_profile",
+        "Select minimal, standard or full distribution resources.",
+        "배포 사전을 minimal, standard, full 중 선택합니다.",
+    ),
+    (
         "relation",
         "Check a UTF-8 line relation (0:1:subject). Repeatable, before or after --json.",
         "UTF-8 행에서 관계(0:1:subject)를 검증합니다. --json 앞뒤에 반복할 수 있습니다.",

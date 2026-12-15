@@ -32,7 +32,7 @@ use expert::MorphologyMatcher as Matcher;
 #[cfg(feature = "robust")]
 use expert::{RobustMatcher, RobustnessPolicy};
 pub use kfind_data::{
-    DataError, DataErrorKind, PredicateFrameError, PredicateFrames, SourceLocation,
+    DataError, DataErrorKind, PredicateFrameError, PredicateFrames, ResourceProfile, SourceLocation,
 };
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::structured::ProjectedConstruction;
@@ -84,6 +84,34 @@ impl Engine {
     /// Creates an engine with the embedded core lexicon.
     pub fn new() -> Result<Self, DataError> {
         Self::with_resources(ResourceBundle::default())
+    }
+
+    /// Validate the selected distribution resources once at engine construction.
+    pub fn with_profile(
+        profile: ResourceProfile,
+        resources: ResourceBundle<'_>,
+        frames: Option<&[u8]>,
+    ) -> Result<Self, Box<dyn Error + Send + Sync>> {
+        for (name, value) in [
+            ("fullPos", resources.full_pos),
+            (
+                "enrichedPredicates",
+                resources.enriched_predicates.map(str::as_bytes),
+            ),
+            ("component", resources.component.as_deref()),
+            ("predicateFrames", frames),
+        ] {
+            if let Some(bytes) = value {
+                profile.verify(name, bytes)?;
+            } else if profile.resources().contains(&name) {
+                return Err(format!("missing {name}: install the matching kfind data").into());
+            }
+        }
+        let mut engine = Self::with_resources(resources)?;
+        if let Some(bytes) = frames {
+            engine.load_predicate_frames(bytes)?;
+        }
+        Ok(engine)
     }
 
     /// Creates an engine from one validated dictionary-resource profile.

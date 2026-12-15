@@ -49,6 +49,7 @@ impl Display for LocalizedCliError<'_> {
                     "이 빌드에서는 {feature} 검색을 사용할 수 없습니다"
                 ),
             },
+            CliError::Profile(message) => formatter.write_str(message),
             CliError::Data(error) => data::write_error(error, self.language, formatter),
             CliError::Frames { path, source } => write!(
                 formatter,

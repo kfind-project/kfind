@@ -284,8 +284,16 @@ function paths(names) {
   };
 }
 
-export function createSearchEngine(engine, SearchPreparation, load) {
+export function createSearchEngine(engine, SearchPreparation, load, profile) {
+  let allowed;
+  try {
+    if (profile !== undefined) allowed = engine.profileResources(profile);
+  } catch (error) {
+    engine.free();
+    throw error;
+  }
   const resources = new Map();
+  const installed = new Set();
   let closed = false;
   let resourceLoads;
 
@@ -304,7 +312,9 @@ export function createSearchEngine(engine, SearchPreparation, load) {
       })
       .then((bytes) => {
         checkOpen();
-        engine.installSearchResource(resource, bytes);
+        if (allowed) engine.installProfileResource(profile, resource, bytes);
+        else engine.installSearchResource(resource, bytes);
+        installed.add(resource);
       })
       .catch((error) => {
         resources.delete(resource);
@@ -319,11 +329,16 @@ export function createSearchEngine(engine, SearchPreparation, load) {
     checkOpen();
     const preparation = new SearchPreparation(query, options, includeSource);
     try {
-      if (preparation.needsLexicon) {
+      if (
+        preparation.needsLexicon &&
+        (!allowed || allowed.includes("fullPos"))
+      ) {
         await Promise.all([install("fullPos"), install("enrichedPredicates")]);
       }
       checkOpen();
-      const required = preparation.plan(engine);
+      const required = preparation
+        .plan(engine)
+        .filter((name) => !allowed || allowed.includes(name));
       if (required.length > 0) await Promise.all(required.map(install));
       return preparation;
     } catch (error) {
@@ -342,6 +357,10 @@ export function createSearchEngine(engine, SearchPreparation, load) {
   }
 
   return {
+    resourceStatus() {
+      checkOpen();
+      return { profile, installed: [...installed].sort() };
+    },
     visitDocument(document, matcher, emit) {
       checkOpen();
       const { id, regions, pagesWithoutText } = document;

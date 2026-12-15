@@ -9,6 +9,9 @@ pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
     if !matches!(args.encoding, EncodingArg::Auto | EncodingArg::Utf8) {
         return Err("--relation requires UTF-8 input".into());
     }
+    if args.resource_profile == Some(kfind_data::ResourceProfile::Minimal) {
+        return Err("--relation requires --resource-profile standard or full".into());
+    }
     let relations = RelationQuery::parse(
         &args.relation,
         args.relation_policy.as_deref().unwrap_or("confirmed"),
@@ -25,7 +28,7 @@ pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
         &args.compile_options(),
         &analyzer,
     )?;
-    let component = load_component_resource(&resolve_component_resource(args)?)?;
+    let component = load_component_resource(args, &resolve_component_resource(args)?)?;
     let matcher = SearchProgram::compile(
         Arc::new(plan),
         Some(Arc::new(component)),
