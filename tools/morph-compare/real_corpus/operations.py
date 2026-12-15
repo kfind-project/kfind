@@ -8,6 +8,21 @@ import time
 from pathlib import Path
 
 
+def prepare_copy(root, files):
+    for path, data in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_bytes(data)
+
+
+def prepare_trial(cases, task, root):
+    for row, _, files in cases:
+        if row["id"] == task:
+            root.mkdir(parents=True, exist_ok=False)
+            prepare_copy(root, files)
+            return row["prompt"]
+    raise ValueError(task)
+
+
 def operations(fixture, paths, cache):
     files = {p.relative_to(cache): p.read_bytes() for group in paths.values() for p in group}
     seen = set()
@@ -74,9 +89,7 @@ def replay(cases, args, lexicon, parse):
             start = time.perf_counter()
             events = []
             with tempfile.TemporaryDirectory() as root:
-                for path, data in files.items():
-                    (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
-                    (Path(root) / path).write_bytes(data)
+                prepare_copy(Path(root), files)
                 for cmd in commands:
                     at = time.perf_counter()
                     try:

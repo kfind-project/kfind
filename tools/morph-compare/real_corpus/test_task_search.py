@@ -1,11 +1,22 @@
+import tempfile
 import unittest
 from pathlib import Path
 
 from task_search import matches_from_json, score
-from operations import summarize_trial, validate
+from operations import prepare_trial, summarize_trial, validate
 
 
 class TaskSearchTests(unittest.TestCase):
+    def test_trial_copies_only_sources_and_refuses_reuse(self):
+        cases = [({"id": "x", "prompt": "공백 찾기"}, set(), {Path("a/b"): b"x"})]
+        with tempfile.TemporaryDirectory() as root:
+            copy = Path(root) / "trial"
+            self.assertEqual(prepare_trial(cases, "x", copy), "공백 찾기")
+            self.assertEqual(list(copy.rglob("*/b")), [copy / "a/b"])
+            # 같은 디렉터리 재사용 시 앞선 패치가 섞이므로 거절해야 한다.
+            with self.assertRaises(FileExistsError):
+                prepare_trial(cases, "x", copy)
+
     def test_operations_require_all_ranges_and_keep_incomplete_runs(self):
         gold = {("a", 1, 0, 3), ("b", 1, 0, 3)}
         event = dict(status=0, ms=2, bytes=18, matches=[

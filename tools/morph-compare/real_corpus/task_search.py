@@ -245,6 +245,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--operations", action="store_true")
     parser.add_argument("--verify-operations", action="store_true")
+    parser.add_argument("--prepare-trial", metavar="ID")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--warmups", type=int, default=1)
     args = parser.parse_args()
@@ -258,11 +259,14 @@ def main():
     paths, lines = prepare_sources(manifest, cases, cache)
     empty_lexicon = cache.parent / "empty-user-lexicon.toml"
     empty_lexicon.write_text("")
-    if args.operations or args.verify_operations:
-        from operations import operations, replay, validate
+    if args.operations or args.verify_operations or args.prepare_trial:
+        from operations import operations, prepare_trial, replay, validate
 
         tasks = fixture / "operations.tsv"
         inputs = list(operations(tasks, paths, cache))
+        if args.prepare_trial:
+            print(prepare_trial(inputs, args.prepare_trial, args.output))
+            return
         hashes = [sha256(tasks), sha256(fixture / "sources.json"), sha256(args.candidate)]
         if args.verify_operations:
             data = load_json(args.output)
