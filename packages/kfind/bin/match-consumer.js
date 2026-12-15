@@ -4,15 +4,18 @@ export async function prepareWorker(
   options,
   signal,
   legacyDecoder,
+  transport = "shared",
 ) {
-  return connection(worker, undefined, legacyDecoder).compile(
+  return connection(worker, undefined, legacyDecoder, transport).compile(
     query,
     options,
     signal,
   );
 }
 
-function connection(worker, pool, legacyDecoder) {
+function connection(worker, pool, legacyDecoder, transport) {
+  // Each replacement has a new Worker and connection, including its own sequence.
+  let sequence = 0;
   let current, closed;
   function close(error = new Error("search worker has been freed")) {
     if (closed) return closed;
@@ -23,6 +26,8 @@ function connection(worker, pool, legacyDecoder) {
   function receive(message) {
     const pending = current;
     if (!pending || closed) return;
+    if (message.requestId !== undefined && message.requestId !== sequence)
+      return;
     if ("error" in message) {
       const ErrorType = message.range ? RangeError : Error;
       close(new ErrorType(message.error));
@@ -83,7 +88,14 @@ function connection(worker, pool, legacyDecoder) {
       )
         throw new RangeError("invalid batch limit");
       if (typeof emit !== "function") throw new TypeError("invalid visitor");
-      const credit = new Int32Array(new SharedArrayBuffer(4));
+      if (transport === "message" && pull)
+        throw new TypeError("streaming requires shared transport");
+      const credit =
+        transport === "shared"
+          ? new Int32Array(new SharedArrayBuffer(4))
+          : undefined;
+      if (current) throw new Error("search worker is busy");
+      const requestId = ++sequence;
       const stats = {
         consumed: 0,
         stopped: false,
@@ -91,7 +103,15 @@ function connection(worker, pool, legacyDecoder) {
         maxBatchBytes: 0,
       };
       const progress = await run(
-        { kind: "visit", ...input, source, credit, batchSize, batchBytes },
+        {
+          kind: "visit",
+          ...input,
+          source,
+          credit,
+          batchSize,
+          batchBytes,
+          requestId,
+        },
         signal,
         async ({ batch, bytes }) => {
           stats.maxBatchSize = Math.max(stats.maxBatchSize, batch.length);
@@ -105,6 +125,14 @@ function connection(worker, pool, legacyDecoder) {
               break;
             }
           }
+          if (!credit) {
+            worker.postMessage({
+              kind: "ack",
+              requestId,
+              stopped: stats.stopped,
+            });
+            return;
+          }
           Atomics.store(credit, 0, stats.stopped ? 2 : 1);
           Atomics.notify(credit, 0);
         },
@@ -115,6 +143,7 @@ function connection(worker, pool, legacyDecoder) {
 
     await run({ kind: "compile", query, options, pooled: !!pool }, signal);
     const matcher = {
+      transport,
       mysqlPredicate(fields, bound, source) {
         return run({ kind: "mysql", fields, bound, source });
       },
@@ -232,6 +261,7 @@ export function workerPool(
   create,
   { workers, maxPendingRequests, maxPendingBytes },
   legacyDecoder,
+  transport = "shared",
 ) {
   if (
     ![workers, maxPendingRequests, maxPendingBytes].every(
@@ -270,7 +300,7 @@ export function workerPool(
       try {
         if (slot) idle.delete(slot);
         else {
-          slot = connection(create(), pool, legacyDecoder);
+          slot = connection(create(), pool, legacyDecoder, transport);
           slots.add(slot);
         }
         slot
@@ -282,6 +312,7 @@ export function workerPool(
     }
   }
   const engine = {
+    transport,
     async withMatcher(query, options, use, signal) {
       if (typeof use !== "function")
         throw new TypeError("invalid matcher callback");

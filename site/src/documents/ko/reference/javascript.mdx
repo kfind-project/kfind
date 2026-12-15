@@ -141,7 +141,7 @@ Markdown 참조를 문서 끝까지 확인해야 하는 큰 입력은 호스트�
 
 ## 비동기 일치 전달 [#async-matches]
 
-유휴 매처를 `free()`하면 풀은 Worker를 재사용합니다. 반환하지 않은 매처는 계속 한 자리를 차지합니다. `withMatcher`는 오류가 나도 임대를 반환합니다. 실행 중인 검색의 취소 신호는 `flow.signal`로 전달하세요. 브라우저에서 교차 출처 격리나 SharedArrayBuffer가 없으면 동기 매처를 사용합니다.
+유휴 매처를 `free()`하면 풀은 Worker를 재사용합니다. 반환하지 않은 매처는 계속 한 자리를 차지합니다. `withMatcher`는 오류가 나도 임대를 반환합니다. 실행 중인 검색의 취소 신호는 `flow.signal`로 전달하세요.
 
 `engine.visitDocument(document, matcher, emit)`는 `kfind-documents --extract PATH`의
 JSON을 파싱한 문서를 검색합니다. 콜백은 문서 식별자와 영역 순번, 구조 위치, 영역 내
@@ -165,8 +165,15 @@ Node.js에서는 `replayBytes`로 Markdown 참조 재탐색용 임시 파일 한
 `inputExhausted`는 입력 끝의 관측 여부이며
 `stopped`와 `progress`는 소비 중단 여부와 검색 상태를 표시합니다.
 
-`compileAsync`는 전용 Worker에서 검색합니다. 브라우저에서는 모듈 Worker와
-SharedArrayBuffer를 사용할 수 있도록 교차 출처 격리를 설정합니다.
+`compileAsync`는 모듈 Worker에서 검색합니다. 풀과 매처의 `transport`로 전송 방식을 확인합니다.
+공유 메모리를 사용할 수 있으면 `shared`, 그 밖에는 `message`를 선택합니다.
+
+| 검색 | shared | message |
+|---|---|---|
+| 단일·다중 문서, 발생 위치, DB 후보 | 지원 | 지원 |
+| 문자열·바이트 스트림 | 지원 | 호출 시 오류 |
+
+message는 다음 배치를 준비할 때 같은 문서의 앞부분을 재검사할 수 있습니다.
 콜백이 끝나면 다음 일치를 전달합니다. 아래 예제는 화면 갱신마다 한 건씩 표시합니다.
 
 ```js

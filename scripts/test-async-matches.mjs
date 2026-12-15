@@ -8,6 +8,65 @@ import {
   postgresSearchAsync,
 } from "../packages/kfind/node.js";
 
+const ordinary = await createAsyncKfind({
+  workers: 1,
+  maxPendingRequests: 2,
+  maxPendingBytes: 128,
+  transport: "message",
+});
+try {
+  assert.equal(ordinary.transport, "message");
+  await ordinary.withMatcher("가", { mode: "literal" }, async (matcher) => {
+    const hits = [];
+    const stats = await matcher.visitMatchesAsync(
+      "🙂가 가 가",
+      async (h) => {
+        await delay(1);
+        hits.push([h.start, h.end]);
+      },
+      undefined,
+      { batchSize: 1 },
+    );
+    assert.deepEqual(hits, [
+      [2, 3],
+      [4, 5],
+      [6, 7],
+    ]);
+    assert.equal(stats.maxBatchSize, 1);
+    await assert.rejects(
+      matcher.visitStreamAsync([], () => true, undefined, {
+        workspaceBytes: 1024,
+      }),
+      /shared transport/,
+    );
+    const stop = await matcher.visitMatchesAsync(
+      "가 가 가",
+      () => false,
+      undefined,
+      { batchSize: 1 },
+    );
+    assert.equal(stop.stopped, true);
+  });
+  await assert.rejects(
+    ordinary.withMatcher("가", { mode: "literal" }, (m) =>
+      m.visitMatchesAsync("가", () => {
+        throw new Error("visitor failed");
+      }),
+    ),
+    /visitor failed/,
+  );
+  const next = await ordinary.withMatcher("가", { mode: "literal" }, (m) =>
+    m.visitBatchAsync(["가", "가"], () => true, undefined, {
+      inputCount: 2,
+      inputBytes: 6,
+      batchSize: 1,
+    }),
+  );
+  assert.equal(next.consumed, 2);
+} finally {
+  await ordinary.free();
+}
+
 const relationEngine = await createAsyncKfind({
   workers: 1,
   maxPendingRequests: 1,

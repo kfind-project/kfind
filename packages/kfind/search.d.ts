@@ -103,6 +103,7 @@ export interface MatchFlow {
 }
 
 export interface AsyncSearchMatcher {
+  readonly transport?: "shared" | "message";
   visitMatchesAsync(
     text: string,
     emit: (match: Match) => boolean | void | Promise<boolean | void>,
@@ -145,10 +146,12 @@ export interface BatchSearchMatcher extends AsyncSearchMatcher {
 }
 
 export declare function createAsyncKfind(limits: {
+  transport?: "auto" | "shared" | "message";
   workers: number;
   maxPendingRequests: number;
   maxPendingBytes: number;
 }): Promise<{
+  readonly transport: "shared" | "message";
   compile: typeof compileAsync;
   withMatcher<T>(
     query: string,
@@ -199,6 +202,7 @@ export declare function compileAsync(
   query: string,
   options?: SearchQueryOptions,
   signal?: AbortSignal,
+  transport?: "auto" | "shared" | "message",
 ): Promise<StreamSearchMatcher & DatabaseMatcher>;
 
 export interface DatabaseMatcher extends AsyncSearchMatcher {
