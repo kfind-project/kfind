@@ -88,6 +88,13 @@ impl<'a> Search<'a> {
         let condition = filter(&matcher.candidate_plan(options), fields)?;
         Ok(Self::prepare(matcher, options, fields.len(), condition))
     }
+    pub fn session<K>(
+        &self,
+        policy: crate::database::Policy,
+    ) -> Result<crate::database::Session<'_, 'a, Filter, K>, &'static str> {
+        self.start(policy, self.filter().fallback, 0)
+    }
+
     #[must_use]
     pub fn filter(&self) -> &Filter {
         self.condition()

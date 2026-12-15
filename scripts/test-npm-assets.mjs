@@ -47,6 +47,12 @@ try {
   const result = await worker.visitMatchesAsync("API API", async () => {}, { scope: "raw" });
   assert.equal(result.consumed, 2);
   const search = await kfind.postgresSearchAsync(worker, ["body"]);
+  const budget = search.withPolicy({allowFullScan:false, maxCandidateBytes:7});
+  const checked = await budget([{body:"🙂"},{body:"API"},{body:"가"}], 2, row => row.body, () => true);
+  assert.equal(checked.reason,"candidate-bytes");
+  assert.equal(checked.bytes,7);
+  assert.equal(checked.candidates,2);
+  assert.equal(checked.lastVerified,"API");
   const page = await search.visitMatchesAsync([{body:"API API"}], 2, async () => {});
   assert.equal(page.consumed, 2);
   assert.equal(page.reason, "exhausted");
@@ -103,6 +109,17 @@ try {
       assert.match(search.sql, /LIKE \$2 /);
       assert.deepEqual(search.parameters, ["%a!_b%"]);
       const rows = [{ body: "axb" }, { body: "a_b a_b" }, { body: "a_b" }];
+      const full = kfind.postgresSearch(matcher, ["body"], 65535);
+      assert.throws(() => full.withPolicy({ allowFullScan: false }), /parameter budget/);
+      assert.equal(search.candidates.effective, "restricted");
+      const limited = search.withPolicy({ maxCandidateDocuments: 2, maxCandidateBytes: 10 });
+      const result = await limited(rows, 2, row => row.body, () => true);
+      assert.equal(result.reason, "candidate-documents");
+      assert.equal(result.lastVerified, "a_b a_b");
+      assert.equal(result.candidates, 2);
+      assert.equal(result.documents, 1);
+      assert.equal(result.bytes, 10);
+      assert.equal((await limited(rows.slice(2), 1, row => row.body, () => true)).reason, "candidate-documents");
       const spans = [];
       const page = await search.page(rows, 1, (_, hits) => {
         spans.push(...hits[0].result.matches.map(({ start, end }) => [start, end]));

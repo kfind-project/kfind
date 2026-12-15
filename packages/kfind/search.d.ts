@@ -218,16 +218,56 @@ type DatabaseProgress = {
   presentationLimited: boolean;
   reason: "consumer-stop" | "match-limit" | "document-limit" | "exhausted";
 };
-type DatabaseRows = Pick<ReturnType<typeof postgresSearch>, "page"> & {
-  visitMatches<Row extends object>(
+interface CandidateAdapter {
+  readonly candidates: {
+    original: "all" | "empty" | "restricted";
+    effective: "all" | "empty" | "restricted";
+    anchorBytes?: number;
+    nodes: number;
+    bindings: number;
+  };
+  withPolicy<K>(policy: {
+    allowFullScan?: boolean;
+    maxCandidateDocuments?: number;
+    maxCandidateBytes?: number;
+    timeoutMs?: number;
+  }): <Row extends object>(
     rows: AsyncIterable<Row> | Iterable<Row>,
     limit: number,
+    key: (row: Row) => K,
     emit: (row: Row, name: string, hit: Match) => boolean | void,
     signal?: AbortSignal,
-    matchLimit?: number,
-  ): Promise<DatabaseProgress & { enumeration: SearchProgress["enumeration"] }>;
-};
-type AsyncDatabaseRows<M> = {
+  ) => Promise<{
+    documents: number;
+    candidates: number;
+    bytes: number;
+    lastVerified: K | undefined;
+    verification: ReadonlySet<SearchProgress["verification"]>;
+    presentationLimited: boolean;
+    exhausted: boolean;
+    reason:
+      | "exhausted"
+      | "document-limit"
+      | "candidate-documents"
+      | "candidate-bytes"
+      | "timeout"
+      | "consumer-stop";
+  }>;
+}
+
+type DatabaseRows = CandidateAdapter &
+  Pick<ReturnType<typeof postgresSearch>, "page"> & {
+    visitMatches<Row extends object>(
+      rows: AsyncIterable<Row> | Iterable<Row>,
+      limit: number,
+      emit: (row: Row, name: string, hit: Match) => boolean | void,
+      signal?: AbortSignal,
+      matchLimit?: number,
+    ): Promise<
+      DatabaseProgress & { enumeration: SearchProgress["enumeration"] }
+    >;
+  };
+type AsyncDatabaseRows<M> = CandidateAdapter & {
   visitMatchesAsync<Row extends object>(
     rows: AsyncIterable<Row> | Iterable<Row>,
     limit: number,
@@ -275,28 +315,29 @@ export declare function postgresSearchAsync<M extends AsyncSearchMatcher>(
   bound?: number,
   options?: Omit<SourceOptions, "limit" | "details">,
 ): Promise<
-  ReturnType<SearchMatcher["postgresPredicate"]> & {
-    visitMatchesAsync<Row extends object>(
-      rows: AsyncIterable<Row> | Iterable<Row>,
-      limit: number,
-      emit: (
-        row: Row,
-        name: string,
-        hit: Match,
-      ) => boolean | void | Promise<boolean | void>,
-      flow?: M extends BatchSearchMatcher
-        ? MatchFlow | InputBatchFlow
-        : MatchFlow,
-    ): Promise<{
-      documents: number;
-      consumed: number;
-      exhausted: boolean;
-      reason: "consumer-stop" | "document-limit" | "exhausted";
-      enumerations: ReadonlySet<SearchProgress["enumeration"]>;
-      verification: ReadonlySet<SearchProgress["verification"]>;
-      presentationLimited: boolean;
-    }>;
-  }
+  ReturnType<SearchMatcher["postgresPredicate"]> &
+    CandidateAdapter & {
+      visitMatchesAsync<Row extends object>(
+        rows: AsyncIterable<Row> | Iterable<Row>,
+        limit: number,
+        emit: (
+          row: Row,
+          name: string,
+          hit: Match,
+        ) => boolean | void | Promise<boolean | void>,
+        flow?: M extends BatchSearchMatcher
+          ? MatchFlow | InputBatchFlow
+          : MatchFlow,
+      ): Promise<{
+        documents: number;
+        consumed: number;
+        exhausted: boolean;
+        reason: "consumer-stop" | "document-limit" | "exhausted";
+        enumerations: ReadonlySet<SearchProgress["enumeration"]>;
+        verification: ReadonlySet<SearchProgress["verification"]>;
+        presentationLimited: boolean;
+      }>;
+    }
 >;
 
 export declare function postgresSearch(
@@ -304,31 +345,32 @@ export declare function postgresSearch(
   fields: readonly string[],
   bound?: number,
   options?: Omit<SourceOptions, "limit" | "details">,
-): ReturnType<SearchMatcher["postgresPredicate"]> & {
-  visitMatches<Row extends object>(
-    rows: AsyncIterable<Row> | Iterable<Row>,
-    limit: number,
-    emit: (row: Row, name: string, hit: Match) => boolean | void,
-    signal?: AbortSignal,
-  ): Promise<{
-    documents: number;
-    exhausted: boolean;
-    verification: ReadonlySet<SearchProgress["verification"]>;
-    presentationLimited: boolean;
-    enumeration: SearchProgress["enumeration"];
-  }>;
-  page<Row extends object>(
-    rows: AsyncIterable<Row> | Iterable<Row>,
-    limit: number,
-    visit: (
-      row: Row,
-      hits: readonly { name: string; result: ScopedSearchResult }[],
-    ) => void | Promise<void>,
-    signal?: AbortSignal,
-  ): Promise<{
-    documents: number;
-    exhausted: boolean;
-    verification: ReadonlySet<SearchProgress["verification"]>;
-    presentationLimited: boolean;
-  }>;
-};
+): ReturnType<SearchMatcher["postgresPredicate"]> &
+  CandidateAdapter & {
+    visitMatches<Row extends object>(
+      rows: AsyncIterable<Row> | Iterable<Row>,
+      limit: number,
+      emit: (row: Row, name: string, hit: Match) => boolean | void,
+      signal?: AbortSignal,
+    ): Promise<{
+      documents: number;
+      exhausted: boolean;
+      verification: ReadonlySet<SearchProgress["verification"]>;
+      presentationLimited: boolean;
+      enumeration: SearchProgress["enumeration"];
+    }>;
+    page<Row extends object>(
+      rows: AsyncIterable<Row> | Iterable<Row>,
+      limit: number,
+      visit: (
+        row: Row,
+        hits: readonly { name: string; result: ScopedSearchResult }[],
+      ) => void | Promise<void>,
+      signal?: AbortSignal,
+    ): Promise<{
+      documents: number;
+      exhausted: boolean;
+      verification: ReadonlySet<SearchProgress["verification"]>;
+      presentationLimited: boolean;
+    }>;
+  };
