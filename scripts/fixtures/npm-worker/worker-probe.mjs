@@ -121,7 +121,65 @@ try {
             standalone.free();
             const total = performance.now() - t;
             const reference = await createKfind();
+            let comparisons = 0;
             try {
+              for (const q of [
+                "aa",
+                "가",
+                "가 가",
+                "a_b",
+                "🙂",
+                "a",
+                "aa aa",
+                "가".normalize("NFD"),
+              ]) {
+                const m = await reference.compile(q, options);
+                try {
+                  await pool.withMatcher(q, options, async (worker) => {
+                    for (const input of [
+                      "",
+                      "aaaaa",
+                      "🙂" + q.repeat(3),
+                      "// " + q + "\n" + q,
+                      "[" + q + "](url) **" + q + "**",
+                    ]) {
+                      for (const scope of ["raw", "text", "auto", "comments"]) {
+                        for (const limit of [undefined, 1, 2, 4]) {
+                          const source = {
+                            scope,
+                            extension: scope === "comments" ? "rs" : "md",
+                            limit,
+                          };
+                          const expected = [],
+                            actual = [];
+                          const progress = m.visitMatches(
+                            input,
+                            (h) => expected.push(h),
+                            source,
+                          );
+                          const r = await worker.visitMatchesAsync(
+                            input,
+                            (h) => actual.push(h),
+                            source,
+                            { batchSize: 1 },
+                          );
+                          if (
+                            JSON.stringify([expected, progress]) !==
+                            JSON.stringify([actual, r.progress])
+                          )
+                            throw new Error(
+                              "batch mismatch " +
+                                JSON.stringify([q, input, source]),
+                            );
+                          comparisons++;
+                        }
+                      }
+                    }
+                  });
+                } finally {
+                  m.free();
+                }
+              }
               for (const [query, input, opts, scope = "raw"] of [
                 ["aa", "🙂aaaaa", options],
                 ["걷다", "걸었다. 걷고 있다.", {}],
@@ -222,6 +280,7 @@ try {
               }
             });
             return {
+              comparisons,
               isolated: crossOriginIsolated,
               transport: pool.transport,
               expected,
@@ -242,6 +301,7 @@ try {
         });
         console.log(browser.name(), path, JSON.stringify(results));
         assert.equal(results.isolated, path === "isolated");
+        assert.equal(results.comparisons, 640);
         assert.equal(results.transport, isolated ? "shared" : "message");
         assert.deepEqual(results.expected, [
           [2, 3],
