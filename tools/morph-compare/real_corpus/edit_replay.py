@@ -64,8 +64,10 @@ def main():
     paths, _ = prepare_sources(load_json(fixture / "sources.json"),
                                load_jsonl(fixture / "cases.jsonl"), cache)
     cases = list(operations(fixture / "operations.tsv", paths, cache))
-    trials = load_json(args.operations)["trials"]
-    validate(trials, cases)
+    data = load_json(args.operations)
+    offset = data.get("warmups", 0)
+    trials = data["rounds"][offset] if "rounds" in data else data["trials"]
+    validate(trials, cases, bool(offset % 2))
     failures = 0
     for trial in trials:
         task, arm = trial["id"], trial["arm"]

@@ -8,6 +8,25 @@ from edit_replay import compare, edit
 
 
 class TaskSearchTests(unittest.TestCase):
+    def test_no_answer_files_and_timeout_is_not_absence(self):
+        from rounds import details
+        row = dict(id="N", prompt="존재 여부 확인", anchor="금지", file="*",
+                   replacement="-", kind="absent")
+        case = (row, set(), {Path("a"): b"source"})
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "trial"
+            prompt = prepare_trial([case], "N", root)
+            self.assertNotIn(row["anchor"], prompt)
+            self.assertEqual({p.name for p in root.iterdir()}, {"a"})
+        # 시간 초과의 빈 출력은 부재 확인에 실패한 것으로 집계한다.
+        event = dict(status="timeout", partial_hex="", bytes=0, ms=60000, matches=[])
+        trial = dict(events=[event], summary=summarize_trial([event], set()))
+        self.assertFalse(details(case, trial, matches_from_json)["strict"])
+        event.update(status=1, stdout="", command=["rg"], bytes=1)
+        # 원시 출력과 길이가 다르면 검증이 실패해야 한다.
+        with self.assertRaisesRegex(ValueError, "stdout mismatch"):
+            details(case, trial, matches_from_json)
+
     def test_byte_edits_and_strict_tree(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
