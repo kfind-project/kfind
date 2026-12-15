@@ -1,0 +1,9 @@
+diff --git a/tools/morph-compare/real_corpus/operations.py b/tools/morph-compare/real_corpus/operations.py
+index b4cc58661..4f8c4ccd7 100644
+--- a/tools/morph-compare/real_corpus/operations.py
++++ b/tools/morph-compare/real_corpus/operations.py
+@@ -84,3 +84,3 @@ def replay(cases, args, lexicon, parse, reverse=False):
+             if arm == "B" and row["lemma"] != "-":
+-                commands.insert(0, [str(args.candidate.resolve()), "--embedded", "--broad",
++                commands.insert(0, [str(args.candidate.resolve()), "--resource-profile", "minimal", "--broad",
+                                     "--json", "--no-pager", "--threads", "1",
