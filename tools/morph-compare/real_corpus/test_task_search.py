@@ -2,9 +2,32 @@ import unittest
 from pathlib import Path
 
 from task_search import matches_from_json, score
+from operations import summarize_trial, validate
 
 
 class TaskSearchTests(unittest.TestCase):
+    def test_operations_require_all_ranges_and_keep_incomplete_runs(self):
+        gold = {("a", 1, 0, 3), ("b", 1, 0, 3)}
+        event = dict(status=0, ms=2, bytes=18, matches=[
+            dict(path="./a", line=1, spans=[dict(byte_start=0, byte_end=3)]),
+            dict(path="./b", line=1, spans=[dict(byte_start=3, byte_end=6)]),
+        ])
+        self.assertEqual(summarize_trial([event], gold)["found"], 1)
+        event["matches"][1]["spans"][0]["byte_start"] = 0
+        self.assertTrue(summarize_trial([event], gold)["success"])
+        event["status"] = 2
+        result = summarize_trial([event], gold)
+        self.assertFalse(result["success"])
+        trials = [dict(id="x", arm=a, events=[event], summary=result) for a in "AB"]
+        cases = [({"id": "x"}, gold, {})]
+        validate(trials, cases)
+        # 누락한 조건과 사후에 고친 성공 표시를 각각 거부해야 한다.
+        with self.assertRaises(ValueError):
+            validate(trials[:1], cases)
+        result["success"] = True
+        with self.assertRaises(ValueError):
+            validate(trials, cases)
+
     def test_native_and_ripgrep_json_describe_the_same_match(self):
         native = b'{"type":"match","path":"/a","line":2,"text":"abc","spans":[{"token":{"start":0,"end":3}}]}'
         rg = b'{"type":"match","data":{"path":{"text":"/a"},"line_number":2,"lines":{"text":"abc\\n"},"submatches":[{"start":0,"end":3}]}}'

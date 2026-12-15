@@ -1,0 +1,31 @@
+id	kind	prompt	file	anchor	pattern	lemma
+C1	comment	두 벡터에 동시에 접근하라는 주석 찾기	move_semantics2.rs	동시에	동시	동시
+C2	comment	양끝 공백을 없애는 연습 지시 찾기	strings3.rs	제거해봐	제거	제거하다
+C3	comment	문자열 뒤에 내용을 붙이라는 지시 찾기	strings3.rs	붙여봐	붙이|붙여	붙이다
+C4	comment	기존 과일을 더 넣지 말라는 설명 찾기	hashmaps2.rs	넣으면	넣	넣다
+C5	comment	테스트를 읽으라는 안내 찾기	errors4.rs	읽고	읽	읽다
+C6	comment	스레드 종료를 기다리라는 설명 찾기	threads1.rs	기다리고	기다리	기다리다
+D1	doc	Rust 선행 설치 안내의 요청 표현을 ‘설치해 주세요’로 교정	README.md	설치해주세요	설치	설치하다
+D2	doc	터미널을 다시 시작하라는 안내의 보조 용언 띄어쓰기 교정	README.md	재시작해주세요	재시작	재시작하다
+D3	doc	영어 기본 버전 생성 경고의 금지 표현을 ‘실행하지 마십시오’로 수정	README.md	실행하지	실행	실행하다
+D4	doc	리눅스 운영체제 요구 조건의 중복 공백 제거	crictl.md	필요로	필요	필요
+D5	doc	커맨드 출력 예시 안내 끝의 청유형을 ‘확인한다’로 수정	crictl.md	확인해보자	확인	확인하다
+D6	doc	CRI 업그레이드 제목 앞에 CRI 추가	cri.md	## 업그레이드	업그레이드	업그레이드
+D7	doc	리소스 제약 예시 제목에서 예시를 예제로 수정	limit-range.md	## 리소스 제약 예시	제약	제약
+strings	code	문자열 공백 제거와 접미 문자열 추가 및 치환을 원본 테스트에 맞게 구현	strings3.rs	문자열	문자열	문자열
+basket	code	기존 과일 수를 보존하면서 부족한 종류와 합계를 채우기	hashmaps2.rs	추가해봐	추가	추가하다
+positive	code	양의 정수 생성 시 영과 음수를 서로 다른 오류로 반환	errors4.rs	반환하면	반환	반환하다
+threads	code	각 스레드의 소요 시간을 모두 수집하도록 구현	threads1.rs	모아봐	모으|모아	모으다
+M1	multi	모든 기술 문서에서 런타임을 영문 runtime으로 일괄 변경	*.md	런타임	런타임	-
+M2	multi	모든 기술 문서에서 컨테이너를 영문 container로 일괄 변경	*.md	컨테이너	컨테이너	-
+M3	multi	모든 기술 문서에서 쿠버네티스를 Kubernetes로 일괄 변경	*.md	쿠버네티스	쿠버네티스	-
+M4	multi	모든 기술 문서에서 파드를 Pod로 일괄 변경	*.md	파드	파드	-
+M5	multi	모든 기술 문서에서 클러스터를 cluster로 일괄 변경	*.md	클러스터	클러스터	-
+M6	multi	모든 기술 문서에서 노드를 node로 일괄 변경	*.md	노드	노드	-
+I1	exact	trim_me 정의와 호출 위치 찾기	strings3.rs	trim_me	trim_me	-
+I2	exact	compose_me 정의와 호출 위치 찾기	strings3.rs	compose_me	compose_me	-
+I3	exact	replace_me 정의와 호출 위치 찾기	strings3.rs	replace_me	replace_me	-
+I4	exact	get_fruit_basket 정의와 호출 위치 찾기	hashmaps2.rs	get_fruit_basket	get_fruit_basket	-
+I5	exact	PositiveNonzeroInteger 참조 전부 찾기	errors4.rs	PositiveNonzeroInteger	PositiveNonzeroInteger	-
+I6	exact	JoinHandle 언급 위치 찾기	threads1.rs	JoinHandle	JoinHandle	-
+I7	exact	fill_vec 정의와 호출 위치 찾기	move_semantics2.rs	fill_vec	fill_vec	-
