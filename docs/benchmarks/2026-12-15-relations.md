@@ -49,3 +49,26 @@ done
 붙이면 후보의 최대 RSS는 각각 69,566,464·69,632,000·69,468,160·69,484,544바이트였다.
 모두 2행을 찾았고 뒤 두 입력은 코드 2와 line_byte_limit을 반환했다.
 큰 행 내부의 관계를 확인하려면 원문을 문장 단위로 나눠야 한다.
+
+## 출력 소비자가 파이프를 닫은 경우
+
+기준 3bca3fb5e와 후보 036125e37을 위 환경에서 `cargo build --locked --release -p kfind-cli --features robust,contextual-evidence`로 각각 빌드했다. [프로필 측정](2026-12-15-profiles.md)의 사전을 사용했다.
+
+```sh
+scripts/benchmark-run.sh run --name relation-pipe -- zsh -c '
+export KFIND_DATA_DIR=target/p12-data
+for i in {0..5};do
+ bins=(target/p11-current-cli target/p01-pipe)
+ ((i%2)) && bins=(target/p01-pipe target/p11-current-cli)
+ for b in $bins;do
+  echo "$i $b"
+  printf "평가가 마감되었다.\n" | /usr/bin/time -l "$b" --relation 0:1:subject --json "n:평가 v:마감되다" 2>&1 | grep -E "real|resident|relationConfirmed"
+ done
+done'
+```
+
+1회 예열 뒤 교대 5회에서 양쪽 모두 confirmed 0..25이고 경과 시간은
+중앙값 0.04초(0.04–0.05, 0%)다. RSS 바이트는 67,518,464(67,420,160–67,600,384)에서
+67,371,008(67,272,704–67,420,160)로 0.22% 줄었다.
+동일 입력의 출력 파이프를 먼저 닫으면 종료 상태가 2에서 0으로 바뀐다.
+잘못된 UTF-8을 먼저 읽었을 때 후보는 코드 2를 반환한다.

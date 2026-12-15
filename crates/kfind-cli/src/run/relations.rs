@@ -95,11 +95,13 @@ pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
                 Ok(Some(Err(reason))) => {
                     incomplete = true;
                     if args.json {
-                        writeln!(
+                        if output_closed(writeln!(
                             stdout,
                             "{}",
                             serde_json::json!({"type":"verification","path":path.to_string_lossy(),"line":index+1,"verification":reason,"enumeration":"incomplete"})
-                        )?;
+                        ))? {
+                            return Ok(ExitCode::from(2));
+                        }
                     } else {
                         diagnostic(&path, index + 1, reason)?;
                     }
@@ -139,15 +141,25 @@ pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
                 };
                 write.is_ok()
             })?;
-            write?;
+            if output_closed(write)? {
+                return Ok(ExitCode::from(
+                    if incomplete || progress.verification != SearchStatus::Complete {
+                        2
+                    } else {
+                        0
+                    },
+                ));
+            }
             if progress.verification != SearchStatus::Complete {
                 incomplete = true;
                 if args.json {
-                    writeln!(
+                    if output_closed(writeln!(
                         stdout,
                         "{}",
                         serde_json::json!({"type":"verification","path":path.to_string_lossy(),"line":index+1,"verification":progress.verification.as_str(),"enumeration":progress.enumeration.as_str()})
-                    )?;
+                    ))? {
+                        return Ok(ExitCode::from(2));
+                    }
                 } else {
                     diagnostic(&path, index + 1, progress.verification.as_str())?;
                 }
@@ -159,6 +171,14 @@ pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
     } else {
         u8::from(!found)
     }))
+}
+
+fn output_closed(result: io::Result<()>) -> io::Result<bool> {
+    match result {
+        Ok(()) => Ok(false),
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(true),
+        Err(error) => Err(error),
+    }
 }
 
 fn diagnostic(path: &Path, line: usize, reason: impl Display) -> io::Result<()> {
@@ -200,6 +220,22 @@ fn physical_line<'a>(
     } else {
         std::str::from_utf8(content).map_err(|_| "invalid_utf8")
     }))
+}
+
+#[test]
+fn physical_line_propagates_partial_read_failure() {
+    struct Failure;
+    impl io::Read for Failure {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("injected read failure"))
+        }
+    }
+    // Failure before LF and while discarding overflow must both reject the fragment.
+    for prefix in ["ab", "abcdefghijk"] {
+        let mut stream = BufReader::new(prefix.as_bytes().chain(Failure));
+        let error = physical_line(&mut stream, &mut Vec::new(), false, 3).unwrap_err();
+        assert_eq!(error.to_string(), "injected read failure");
+    }
 }
 
 #[test]

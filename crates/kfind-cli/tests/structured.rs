@@ -385,6 +385,47 @@ fn minimal_skips_distribution_data_and_rejects_required_components() {
 }
 
 #[test]
+fn relation_pipe_close_stops_output_and_preserves_input_errors() {
+    let resources = component_fixture();
+    // Close the reader before supplying stdin. An invalid UTF-8 line must
+    // still count as incomplete even when its diagnostic cannot be delivered.
+    for (json, invalid, code) in [
+        (true, false, 0),
+        (false, false, 0),
+        (true, true, 2),
+        (false, true, 2),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_kfind"));
+        if json {
+            command.arg("--json");
+        }
+        let mut child = command
+            .args(["--embedded", "--data-dir"])
+            .arg(resources.path())
+            .args(["--relation=0:1:subject", "n:평가 v:마감되다", "-"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        drop(child.stdout.take());
+        let mut input = Vec::new();
+        if invalid {
+            input.extend_from_slice(b"\xff\n");
+        }
+        input.extend_from_slice("평가가 마감되었다.\n".as_bytes());
+        child.stdin.take().unwrap().write_all(&input).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        if invalid && !json {
+            assert!(String::from_utf8_lossy(&output.stderr).contains("invalid_utf8"));
+        } else {
+            assert!(output.stderr.is_empty(), "{output:?}");
+        }
+    }
+}
+
+#[test]
 fn relation_options_share_the_search_parser() {
     let resources = component_fixture();
     let dir = tempfile::tempdir().unwrap();
