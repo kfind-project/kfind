@@ -23,7 +23,9 @@ python3 "$t" score "$d/gold.json" tools/morph-compare/natural/example-results.js
 검색 의도, 질의 변형 그룹, 모드를 기록한다. gold는 문서 시작 기준 UTF-8 반열린 구간
 전체이며 alternatives는 허용할 전체 구간 목록들의 배열이다. 음성은 빈 배열과 근거를 쓴다.
 exhaustive는 해당 문서 전체 검토를 뜻한다. natural과 challenge를 분리한다.
-final은 결과를 보지 않은 사람 작성자의 비노출 자료로 한정한다. 노출 시 기존 동결본과
+final은 결과를 보지 않은 사람 작성자의 비노출 자료로 한정한다. 공개 예제와 문서 ID,
+작성자, 유사 문서 그룹, 질의 변형 그룹 또는 정규화한 질의가 겹치면 거절한다.
+노출 시 기존 동결본과
 점수를 보존하고 새 수집본에 exposure 이력과 dev 구분을 넣는다.
 
 이용이 허용된 별도 검수자에게 blind.json만 전달한다. 검수자는 각 행에 reviewer, human,

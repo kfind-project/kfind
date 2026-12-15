@@ -1,10 +1,26 @@
 import copy
 import unittest
 
-from independent import check, freeze, score, example
+from unicodedata import normalize
+
+from independent import check, digest, freeze, score, example
 
 
 class IndependentTests(unittest.TestCase):
+    def test_public_example_split_applies_to_standalone_final_import(self):
+        demo = example()
+        text = "오늘은 강변을 걷는다."
+        row = demo | dict(id="trial", document="other", group="river", author="writer",
+                          human=True, exposure=[], split="final", variant="shore",
+                          query="강변", text=text, sha256=digest(text), gold=[[10, 19]])
+        check([row], [])
+        # 예제를 별도 파일에 두어도 최종 평가와 그룹이 겹치면 거절한다.
+        for key in ("author", "document", "group", "variant"):
+            with self.assertRaisesRegex(ValueError, "split leak"):
+                check([row | {key: demo[key]}], [])
+        with self.assertRaisesRegex(ValueError, "split leak"):
+            check([row | dict(query=normalize("NFD", demo["query"]), gold=[[20, 29]])], [])
+
     def test_invalid_inputs(self):
         row = example()
         for change in ({"sha256": "bad"}, {"gold": [[1, 4]]}, {"gold": [[0, 90]]}):
