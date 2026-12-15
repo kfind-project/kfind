@@ -50,27 +50,37 @@ def index(rows):
     return result
 
 
+def split_keys(row):
+    return {(key, row[key]) for key in ("document", "author", "group", "variant")} | {
+        ("query", canonical(row["query"]))
+    }
+
+
 def check(rows, history):
     index(rows)
     audit = Leakage()
+    demo = example()
+    public_keys = split_keys(demo)
     for text in history:
         audit.insert([text], history=True)
     seen = {}
     pairs = set()
     for r in rows:
-        for key, value in example().items():
+        for key, value in demo.items():
             if type(r[key]) is not type(value) or isinstance(value, str) and not r[key].strip():
                 raise ValueError(key)
         if r["sha256"] != digest(r["text"]):
             raise ValueError("document hash")
         if r["split"] not in ("dev", "final", "example") or r["sample"] not in ("natural", "challenge"):
             raise ValueError("partition")
-        if r["split"] == "final" and (r["exposure"] or not r["human"] or not r["blind"]
-                                     or not r["exhaustive"] or r["query"] == example()["query"]):
-            raise ValueError("exposed or non-human")
+        keys = split_keys(r)
+        if r["split"] == "final":
+            if r["exposure"] or not r["human"] or not r["blind"] or not r["exhaustive"]:
+                raise ValueError("exposed or non-human")
+            if not public_keys.isdisjoint(keys):
+                raise ValueError("split leak: public example")
         choices(r, r)
-        audit.claim(r["split"], [(key, r[key]) for key in ("document", "author", "group", "variant")]
-                    + [("query", canonical(r["query"]))])
+        audit.claim(r["split"], keys)
         pair = (r["document"], r["query"], r["mode"])
         if pair in pairs:
             raise ValueError("duplicate pair")
