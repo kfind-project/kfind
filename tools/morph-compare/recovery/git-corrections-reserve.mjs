@@ -11,7 +11,11 @@ const checkouts = { vue, react };
 const manifest = new URL("git-corrections-reserve.jsonl", import.meta.url);
 const cases = readFileSync(manifest, "utf8").trimEnd().split("\n").map(line => JSON.parse(line));
 
-const policies = [
+const policies = process.argv[6] === "--compare-recall" ? [
+  ["smart", []],
+  ["fuzzy", ["--fuzzy"]],
+  ["recall", ["--fuzzy-recall"]],
+] : [
   ["smart", []],
   ["fuzzy", ["--fuzzy"]],
   ["precise", ["--precise"]],
