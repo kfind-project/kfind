@@ -206,6 +206,8 @@ impl PredicateFlags {
     pub const NO_I_EO_CONTRACTION: Self = Self(1 << 3);
     pub const NO_DECLARATIVE_CONTINUATION: Self = Self(1 << 4);
     pub const NO_PLAIN_PRESENT_NEUN: Self = Self(1 << 5);
+    /// A stative stem with -는 as its sole plain adnominal ending in the present.
+    pub const NEUN_ADNOMINAL_ONLY: Self = Self(1 << 6);
 
     #[must_use]
     pub const fn contains(self, other: Self) -> bool {

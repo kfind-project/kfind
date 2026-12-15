@@ -47,6 +47,8 @@ The npm CLI emits confirmed matches as it reads. It may store long stretches of 
 
 Scripts use the [JSON records and coordinates](/reference/jsonl) produced by the installed CLI. The native CLI provides `--check-data`, `--embedded`, and `--init`.
 
+With the native CLI’s `--embedded` option or npm’s `minimal` profile, a search for `없다` also finds `없는`. The built-in fallback recognizes the adjective `없다` and the verbs `뽑다`, `쏟다`, `씹다`, and `씻다`. To include `없이`, use a standard installation with enriched predicates. For an unlisted lemma, specify the part of speech as in `v:읽다`.
+
 ## Native installation [#native-installation]
 
 The personal Homebrew tap supports macOS and Linux. Environments with the build toolchain can install the same CLI with Cargo.

@@ -550,6 +550,68 @@ fn core_predicate_analysis_suppresses_the_same_full_pos_coarse_pos() {
 }
 
 #[test]
+fn automatic_predicates_yield_to_loaded_analyses_in_either_order() {
+    let data = LexiconData {
+        predicates: [DataFinePos::Va, DataFinePos::Vv, DataFinePos::Vx]
+            .map(|pos| PredicateRecord {
+                lemma: "없다".to_owned(),
+                pos,
+                alternation: DataAlternation::Regular,
+                flags: BTreeSet::new(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .into(),
+        ..LexiconData::default()
+    };
+    let binary = encode_pos_lexicon(&collect_pos_entries(&data)).unwrap();
+    let enriched = include_str!("../../../data/enriched/predicates.tsv");
+    let mut outcomes = Vec::new();
+    for full_first in [true, false] {
+        let mut analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        // A truncated header must fail without changing the next automatic query.
+        assert!(analyzer.load_full_pos(&binary[..1]).is_err());
+        let initial = analyzer.analyze(&atom("없다")).unwrap();
+        assert_eq!(initial.len(), 1);
+        assert_eq!(initial[0].source, AnalysisSource::BuiltinLexicon);
+        if full_first {
+            analyzer.load_full_pos(&binary).unwrap();
+        } else {
+            analyzer.load_enriched_predicates(enriched).unwrap();
+        }
+        let partial = analyzer.analyze(&atom("없다")).unwrap();
+        assert!(partial.iter().all(|a| a.source
+            == if full_first {
+                AnalysisSource::FullPosLexicon
+            } else {
+                AnalysisSource::EnrichedLexicon
+            }));
+        if full_first {
+            analyzer.load_enriched_predicates(enriched).unwrap();
+        } else {
+            analyzer.load_full_pos(&binary).unwrap();
+        }
+        let combined = analyzer.analyze(&atom("없다")).unwrap();
+        assert_eq!(
+            combined
+                .iter()
+                .filter(|a| a.source == AnalysisSource::FullPosLexicon)
+                .count(),
+            3
+        );
+        assert_eq!(
+            combined
+                .iter()
+                .filter(|a| a.source == AnalysisSource::EnrichedLexicon)
+                .count(),
+            2
+        );
+        outcomes.push(combined);
+    }
+    assert_eq!(outcomes[0], outcomes[1]);
+}
+
+#[test]
 fn user_replace_suppresses_lazy_full_pos_category() {
     let full_data = LexiconData {
         predicates: vec![PredicateRecord {

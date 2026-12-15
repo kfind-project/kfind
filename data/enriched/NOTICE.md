@@ -16,6 +16,10 @@
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
+- `crates/kfind-query/src/lexicons.rs`의 자동 질의용 용언 표와 배포 바이너리에
+  포함된 해당 자료 (한국어기초사전 / 표준국어대사전 항목 번호)
+  - 뽑다 26962 / 440358, 쏟다 62333 / 455126, 씹다 65972 / 455084
+  - 씻다 17191 / 455247, 없다 89917 / 454741
 - `tools/nikl-lexicon/predicate_frames.py export`로 별도 생성하는 한국어기초사전 문형
 - `data/rules/syntax-variant-endings.rs`의 우리말샘 옛말 어미와 해당 원천 ID
 

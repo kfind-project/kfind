@@ -260,6 +260,11 @@ impl LexiconQueryAnalyzer {
             return Ok(vec![predicate]);
         }
         if atom.raw.ends_with('다') {
+            if options.expand != ExpandMode::Literal
+                && let Some(predicate) = crate::lexicons::embedded_predicate(&atom.raw)
+            {
+                return Ok(vec![predicate]);
+            }
             return Ok(vec![exact_analysis(
                 &atom.raw,
                 CoarsePos::Literal,
