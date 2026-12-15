@@ -78,8 +78,21 @@ Worker마다 WASM과 필요한 사전을 유지합니다. 대기 중 취소하�
 실행 중 취소하면 해당 Worker를 종료합니다. 종료할 때 `await engine.free()`를 호출합니다.
 
 `compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서
-순차 처리하면 초기화 비용을 공유합니다. 브라우저에서는 모듈 Worker와
-`crossOriginIsolated` 환경이 필요합니다. Node.js에서는 내장 worker_threads를 사용합니다.
+순차 처리하면 초기화 비용을 공유합니다. 브라우저는 모듈 Worker를 사용합니다.
+Node.js에서는 내장 worker_threads를 사용합니다. 기본값은 공유 메모리가 있으면
+`shared`, 없으면 `message`입니다. 풀의 `transport` 옵션이나 `compileAsync`의
+네 번째 인수로 지정하고 풀과 매처의 `transport`에서 확인합니다.
+
+| API | shared | message |
+|---|---|---|
+| createAsyncKfind, compileAsync, compile, withMatcher, free | 지원 | 지원 |
+| visitMatchesAsync, visitBatchAsync, visitOccurrencesAsync | 지원 | 지원 |
+| postgresPredicate, mysqlPredicate, mongoFilter, 비동기 DB 조회 | 지원 | 지원 |
+| visitStreamAsync, visitByteStreamAsync | 지원 | 호출 시 오류 |
+
+message는 한 배치를 소비한 뒤 다음 전송을 요청합니다. 한 문서가 여러 배치에
+걸리면 매처가 같은 문서의 앞부분을 다시 방문하므로 조밀한 검색은 비용이 커집니다.
+범위는 원문 UTF-16 단위입니다.
 
 ```js
 import { compileAsync } from "@kfind/kfind";

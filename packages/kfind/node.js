@@ -30,6 +30,13 @@ async function legacyDecoder() {
   };
 }
 
+function nodeTransport(mode) {
+  if (mode === undefined || mode === "auto" || mode === "shared")
+    return "shared";
+  if (mode === "message") return mode;
+  throw new TypeError("invalid Worker transport");
+}
+
 export async function createAsyncKfind(limits) {
   const { Worker } = await import("node:worker_threads");
   const { workerPool } = await import("./bin/match-consumer.js");
@@ -37,11 +44,13 @@ export async function createAsyncKfind(limits) {
     () => new Worker(new URL("./bin/node-matches.js", import.meta.url)),
     limits,
     legacyDecoder,
+    nodeTransport(limits.transport),
   );
 }
 
-export async function compileAsync(query, options, signal) {
+export async function compileAsync(query, options, signal, mode) {
   signal?.throwIfAborted();
+  const transport = nodeTransport(mode);
   const { Worker } = await import("node:worker_threads");
   const { prepareWorker } = await import("./bin/match-consumer.js");
   return prepareWorker(
@@ -50,6 +59,7 @@ export async function compileAsync(query, options, signal) {
     options,
     signal,
     legacyDecoder,
+    transport,
   );
 }
 

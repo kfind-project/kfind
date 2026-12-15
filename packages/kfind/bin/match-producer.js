@@ -3,6 +3,7 @@ import { visitOccurrences } from "./occurrences.js";
 // The WASM visitor keeps its stack and document context while the host drains one batch.
 export function serve(create, listen, send, openReplay) {
   let matcher, shared, session, stream, store;
+  let delivery;
   async function save(text) {
     stream.replayBytes -= new TextEncoder().encode(text).length;
     if (stream.replayBytes < 0)
@@ -11,7 +12,21 @@ export function serve(create, listen, send, openReplay) {
   }
   listen(async (request) => {
     try {
-      if (request.kind === "compile") {
+      if (request.kind === "visit" && !request.credit) {
+        delivery = deliver(matcher, request, send);
+        const step = delivery.next();
+        if (step.done) {
+          delivery = undefined;
+          send({ requestId: request.requestId, value: step.value });
+        }
+      } else if (request.kind === "ack") {
+        if (!delivery) return;
+        const step = delivery.next(request);
+        if (step.done) {
+          delivery = undefined;
+          send({ requestId: request.requestId, value: step.value });
+        }
+      } else if (request.kind === "compile") {
         if (request.pooled) shared ??= await create();
         const engine = shared ?? (await create());
         try {
@@ -115,6 +130,55 @@ export function serve(create, listen, send, openReplay) {
       send({ error: String(error), range: error instanceof RangeError });
     }
   });
+}
+
+// A synchronous visitor cannot suspend its WASM stack. Re-enter only the
+// current document at a deterministic result ordinal after the receiver drains.
+function* deliver(matcher, request, send) {
+  const { text, texts, source, occurrences, batchBytes, batchSize, requestId } =
+    request;
+  const encoder = new TextEncoder();
+  const results = [];
+  for (const [index, document] of (texts ?? [text]).entries()) {
+    let delivered = 0;
+    for (;;) {
+      let seen = 0,
+        bytes = 0,
+        overflow = false;
+      const batch = [];
+      function append(hit) {
+        if (seen++ < delivered) return true;
+        const item = texts ? [index, hit] : hit;
+        const size = encoder.encode(JSON.stringify(item)).byteLength;
+        if (size > batchBytes) throw new RangeError("match exceeds batchBytes");
+        if (batch.length === batchSize || bytes + size > batchBytes) {
+          overflow = true;
+          return false;
+        }
+        bytes += size;
+        batch.push(item);
+        return true;
+      }
+      const progress = occurrences
+        ? visitOccurrences(matcher, document, append, source)
+        : matcher.visitMatches(document, append, source);
+      if (batch.length) {
+        send({ requestId, batch, bytes });
+        let ack = yield;
+        while (ack.requestId !== requestId) ack = yield;
+        if (ack.stopped) {
+          const stopped = { ...progress, enumeration: "stopped" };
+          return texts ? [...results, stopped] : stopped;
+        }
+        delivered += batch.length;
+      }
+      if (!overflow) {
+        results.push(progress);
+        break;
+      }
+    }
+  }
+  return texts ? results : results[0];
 }
 
 function visit(

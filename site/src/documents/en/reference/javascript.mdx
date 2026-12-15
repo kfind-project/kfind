@@ -141,7 +141,7 @@ Preserve the original text and order during both passes. Chunk boundaries may ch
 
 ## Asynchronous matches [#async-matches]
 
-Freeing an idle matcher returns its Worker to the pool for reuse. An unreleased matcher keeps one slot occupied. `withMatcher` releases it even on errors. Pass `flow.signal` to cancel an active search. In browsers without cross-origin isolation or SharedArrayBuffer, use a synchronous matcher.
+Freeing an idle matcher returns its Worker to the pool for reuse. An unreleased matcher keeps one slot occupied. `withMatcher` releases it even on errors. Pass `flow.signal` to cancel an active search.
 
 `engine.visitDocument(document, matcher, emit)` searches the parsed JSON output of
 `kfind-documents --extract PATH`. The callback receives a document ID, region index,
@@ -166,8 +166,15 @@ Insufficient workspace or replay storage raises a RangeError, as does a replay r
 in the browser. Check `inputExhausted` for end of input,
 `stopped` for consumer termination and `progress` for search status.
 
-`compileAsync` runs the search in a dedicated Worker. Browsers need module workers
-and cross-origin isolation for SharedArrayBuffer. Each callback finishes before
+`compileAsync` uses a module Worker. Check `transport` on the pool or matcher.
+The default is `shared` when shared memory is available and `message` otherwise.
+
+| Search                                                          | shared    | message              |
+| --------------------------------------------------------------- | --------- | -------------------- |
+| Single and multiple documents, occurrences, database candidates | Supported | Supported            |
+| Text and byte streams                                           | Supported | Throws on invocation |
+
+Message delivery can revisit a document prefix when preparing the next batch. Each callback finishes before
 the next match is delivered. This example displays one match per frame.
 
 ```js
