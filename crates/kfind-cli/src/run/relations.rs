@@ -1,48 +1,31 @@
 use super::*;
-use clap::Parser;
 use kfind_matcher::structured::RelationQuery;
 use std::{
     io::{BufRead, BufReader, IsTerminal},
     process::ExitCode,
 };
 
-#[derive(Parser)]
-#[command(name = "kfind", about = "UTF-8 원문을 행별로 통사 관계 검색합니다")]
-struct Request {
-    /// 경로 내 두 위치와 관계 종류 (0:1:subject)
-    #[arg(long, required = true)]
-    relation: Vec<String>,
-    #[arg(long, default_value = "confirmed")]
-    relation_policy: String,
-    #[arg(long)]
-    data_dir: Option<PathBuf>,
-    #[arg(long)]
-    max_gap: Option<usize>,
-    #[arg(long)]
-    derived: bool,
-    #[arg(long)]
-    json: bool,
-    #[arg(long)]
-    hidden: bool,
-    #[arg(long)]
-    no_ignore: bool,
-    #[arg(long)]
-    glob: Vec<String>,
-    query: String,
-    paths: Vec<PathBuf>,
-}
-
-pub fn run_relations() -> Result<ExitCode, Box<dyn Error>> {
-    let request = Request::parse();
-    let relations = RelationQuery::parse(&request.relation, &request.relation_policy)?;
-    let mut args = Args::try_parse_from(["kfind", "--", &request.query])?;
-    args.data_dir = request.data_dir;
-    args.max_gap = request.max_gap;
-    args.derived = request.derived;
-    let loaded = load_lexicons(&args, FullPosMode::Auto)?;
+pub fn run_relations(args: &Args) -> Result<ExitCode, Box<dyn Error>> {
+    if !matches!(args.encoding, EncodingArg::Auto | EncodingArg::Utf8) {
+        return Err("--relation requires UTF-8 input".into());
+    }
+    let relations = RelationQuery::parse(
+        &args.relation,
+        args.relation_policy.as_deref().unwrap_or("confirmed"),
+    )?;
+    let mode = if args.embedded {
+        FullPosMode::Disabled(FullPosNotRequiredReason::EmbeddedMode)
+    } else {
+        FullPosMode::Auto
+    };
+    let loaded = load_lexicons(args, mode)?;
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(loaded.lexicons));
-    let plan = compile_query(&request.query, &args.compile_options(), &analyzer)?;
-    let component = load_component_resource(&resolve_component_resource(&args)?)?;
+    let plan = compile_query(
+        args.query().ok_or("missing query")?,
+        &args.compile_options(),
+        &analyzer,
+    )?;
+    let component = load_component_resource(&resolve_component_resource(args)?)?;
     let matcher = SearchProgram::compile(
         Arc::new(plan),
         Some(Arc::new(component)),
@@ -51,50 +34,88 @@ pub fn run_relations() -> Result<ExitCode, Box<dyn Error>> {
     )?;
     relations.validate(&matcher)?;
     let stdin = io::stdin();
-    let paths = resolve_search_paths(&request.paths, stdin.is_terminal());
-    let walk = WalkOptions {
-        globs: request.glob,
-        hidden: request.hidden,
-        no_ignore: request.no_ignore,
-        ..Default::default()
-    };
+    let config = search_config(args, resolve_search_paths(&args.paths, stdin.is_terminal()));
     let mut found = false;
     let mut incomplete = false;
     let mut stdout = io::stdout().lock();
-    for entry in kfind_search::walk_files(&paths, &walk, false)? {
-        let (path, explicit) = entry?;
+    for entry in kfind_search::walk_files(&config.paths, &config.walk, false)? {
+        let (path, explicit) = match entry {
+            Ok(item) => item,
+            Err(error) => {
+                incomplete = true;
+                writeln!(io::stderr(), "kfind: {error}")?;
+                continue;
+            }
+        };
         let mut reader: Box<dyn BufRead> = if path == Path::new("-") {
             Box::new(stdin.lock())
         } else {
             if !path.is_file() {
-                return Err("일반 파일이 필요합니다".into());
+                incomplete = true;
+                diagnostic(&path, 1, "일반 파일이 필요합니다")?;
+                continue;
             }
-            Box::new(BufReader::new(fs::File::open(&path)?))
+            match fs::File::open(&path) {
+                Ok(file) => Box::new(BufReader::new(file)),
+                Err(error) => {
+                    incomplete = true;
+                    diagnostic(&path, 1, &error)?;
+                    continue;
+                }
+            }
         };
-        let prefix = reader.fill_buf()?;
+        let prefix = match reader.fill_buf() {
+            Ok(prefix) => prefix,
+            Err(error) => {
+                incomplete = true;
+                diagnostic(&path, 1, error)?;
+                continue;
+            }
+        };
         if prefix.contains(&0) || kfind_search::document_header(prefix).is_some() {
             if explicit {
-                return Err(
-                    "UTF-8 텍스트가 필요합니다. 문서는 kfind --documents --relation으로 검색하세요"
-                        .into(),
-                );
+                incomplete = true;
+                diagnostic(
+                    &path,
+                    1,
+                    "UTF-8 텍스트가 필요합니다. 문서는 kfind --documents --relation으로 검색하세요",
+                )?;
             }
             continue;
         }
-        for (index, line) in reader.lines().enumerate() {
-            let line = line?;
-            let line = line
-                .strip_prefix('\u{feff}')
-                .filter(|_| index == 0)
-                .unwrap_or(&line);
+        const LIMIT: usize = 4 * 1024 * 1024;
+        let mut bytes = Vec::new();
+        for index in 0usize.. {
+            let line = match physical_line(&mut reader, &mut bytes, index == 0, LIMIT) {
+                Ok(None) => break,
+                Ok(Some(Ok(line))) => line,
+                Ok(Some(Err(reason))) => {
+                    incomplete = true;
+                    if args.json {
+                        writeln!(
+                            stdout,
+                            "{}",
+                            serde_json::json!({"type":"verification","path":path.to_string_lossy(),"line":index+1,"verification":reason,"enumeration":"incomplete"})
+                        )?;
+                    } else {
+                        diagnostic(&path, index + 1, reason)?;
+                    }
+                    continue;
+                }
+                Err(error) => {
+                    incomplete = true;
+                    diagnostic(&path, index + 1, error)?;
+                    break;
+                }
+            };
             let mut write = Ok(());
             let progress = relations.visit(&matcher, line, |hit| {
                 found = true;
                 let span = hit.route.matched.span;
                 let text = &line[span.clone()];
-                write = if request.json {
+                write = if args.json {
                     let value = serde_json::json!({
-                        "type":"match", "path":path, "line":index+1,
+                        "type":"match", "path":path.to_string_lossy(), "line":index+1,
                         "coordinates":"line-utf8", "span":span, "text":text,
                         "queryAtomIndices":hit.route.query_atom_indices,
                         "relationConfirmed":hit.confirmed, "relationUncertainty":hit.uncertainty
@@ -118,19 +139,14 @@ pub fn run_relations() -> Result<ExitCode, Box<dyn Error>> {
             write?;
             if progress.verification != SearchStatus::Complete {
                 incomplete = true;
-                if request.json {
+                if args.json {
                     writeln!(
                         stdout,
                         "{}",
-                        serde_json::json!({"type":"verification","path":path,"line":index+1,"verification":progress.verification.as_str(),"enumeration":progress.enumeration.as_str()})
+                        serde_json::json!({"type":"verification","path":path.to_string_lossy(),"line":index+1,"verification":progress.verification.as_str(),"enumeration":progress.enumeration.as_str()})
                     )?;
                 } else {
-                    eprintln!(
-                        "{}:{}: {}",
-                        path.display(),
-                        index + 1,
-                        progress.verification.as_str()
-                    );
+                    diagnostic(&path, index + 1, progress.verification.as_str())?;
                 }
             }
         }
@@ -140,4 +156,72 @@ pub fn run_relations() -> Result<ExitCode, Box<dyn Error>> {
     } else {
         u8::from(!found)
     }))
+}
+
+fn diagnostic(path: &Path, line: usize, reason: impl Display) -> io::Result<()> {
+    let mut err = io::stderr().lock();
+    write_safe_path(&mut err, path)?;
+    writeln!(err, ":{line}: {reason}")
+}
+
+fn physical_line<'a>(
+    reader: &mut dyn BufRead,
+    bytes: &'a mut Vec<u8>,
+    first: bool,
+    limit: usize,
+) -> io::Result<Option<Result<&'a str, &'static str>>> {
+    bytes.clear();
+    // Reserve room for BOM, CRLF and a byte proving overflow.
+    let cap = limit + if first { 6 } else { 3 };
+    let n = reader.take(cap as u64).read_until(b'\n', bytes)?;
+    if n == 0 {
+        return Ok(None);
+    }
+    if bytes.last() == Some(&b'\n') {
+        bytes.pop();
+        if bytes.last() == Some(&b'\r') {
+            bytes.pop();
+        }
+    } else if n == cap {
+        reader.skip_until(b'\n')?;
+    }
+    let content = if first {
+        bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)
+    } else {
+        bytes
+    };
+    Ok(Some(if content.len() > limit {
+        Err("line_byte_limit")
+    } else if content.contains(&0) {
+        Err("binary_input")
+    } else {
+        std::str::from_utf8(content).map_err(|_| "invalid_utf8")
+    }))
+}
+
+#[test]
+fn physical_lines_preserve_boundaries_after_overflow() {
+    let mut input = &b"\xef\xbb\xbfabc\r\nab\n1234\n123456789\n\xff\nok\n12345678"[..];
+    let mut bytes = Vec::new();
+    for (i, expected) in [
+        Ok("abc"),
+        Ok("ab"),
+        Err("line_byte_limit"),
+        Err("line_byte_limit"),
+        Err("invalid_utf8"),
+        Ok("ok"),
+        Err("line_byte_limit"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(
+            physical_line(&mut input, &mut bytes, i == 0, 3).unwrap(),
+            Some(expected)
+        );
+    }
+    assert_eq!(
+        physical_line(&mut input, &mut bytes, false, 3).unwrap(),
+        None
+    );
 }

@@ -364,13 +364,62 @@ fn fuzzy_projects_formal_edits_across_markdown_fragments() {
     }
 }
 
+#[test]
+fn relation_options_share_the_search_parser() {
+    let resources = component_fixture();
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["hit.txt", ".hidden.txt", "skip.log"] {
+        std::fs::write(dir.path().join(name), "\u{feff}평가가 마감되었다.\r\n").unwrap();
+    }
+    let search = |flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .args(flags)
+            .args(["--embedded", "--data-dir"])
+            .arg(resources.path())
+            .args(["--glob", "!*.log", "--", "n:평가 v:마감되다"])
+            .arg(dir.path())
+            .output()
+            .unwrap()
+    };
+    let first = search(&["--relation", "0:1:subject", "--json"]);
+    assert!(first.status.success(), "{:?}", first);
+    let record: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(record["relationConfirmed"], true);
+    assert_eq!(record["span"]["start"], 0);
+    for flags in [
+        &["--json", "--relation", "0:1:subject"][..],
+        &["--json", "--relation=0:1:subject"],
+    ] {
+        let next = search(flags);
+        assert_eq!(next.status, first.status);
+        assert_eq!(next.stdout, first.stdout);
+    }
+    for flags in [
+        &["--relation=0:9:subject"][..],
+        &["--relation=0:1:subject", "--literal"],
+    ] {
+        let error = search(flags);
+        assert_eq!(error.status.code(), Some(2));
+        assert!(!error.stderr.is_empty());
+    }
+}
+
 fn component_fixture() -> tempfile::TempDir {
     let resources = tempfile::tempdir().unwrap();
     let component = encode_component_resource(
         COMPONENT_RESOURCE_SOURCE_DIGEST,
-        &[MecabSourceMorphologyEntry {
-            surface: "입력".to_owned(),
-            pos: "NNG".to_owned(),
+        &[
+            ("입력", "NNG"),
+            ("평가", "NNG"),
+            ("가", "JKS"),
+            ("마감", "NNG"),
+            ("되", "XSV"),
+            ("었", "EP"),
+            ("다", "EF"),
+        ]
+        .map(|(surface, pos)| MecabSourceMorphologyEntry {
+            surface: surface.to_owned(),
+            pos: pos.to_owned(),
             left_id: 1,
             right_id: 1,
             word_cost: 0,
@@ -378,7 +427,7 @@ fn component_fixture() -> tempfile::TempDir {
             start_pos: "*".to_owned(),
             end_pos: "*".to_owned(),
             expression: "*".to_owned(),
-        }],
+        }),
     )
     .unwrap();
     std::fs::write(

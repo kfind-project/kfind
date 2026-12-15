@@ -45,7 +45,9 @@ Use standard morphology without fuzzy or precise options.
 .PP
 Install the matching kfind-documents executable separately. Put
 --documents first to search only PDF, DOCX and HWPX regions.
-See kfind --documents --help and kfind --relation 0:1:subject --help.
+The --json option may precede --relation. Lines exceeding 4 MiB of UTF-8
+content are skipped with line_byte_limit and exit status 2.
+See kfind --documents --help and kfind --help.
 .SS Agent automation
 Specify the part of speech for each morphology atom and request JSON Lines.
 Start with smart boundaries to check inflections and word components.
