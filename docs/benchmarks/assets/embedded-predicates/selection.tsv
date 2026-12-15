@@ -1,0 +1,54 @@
+lemma	fine_pos	source_record_ids	source_versions	license_scope	source_groups	document_frequency	eligible_inflected_documents	embedded_missed_documents	missed_forms	existing_analysis	competing_analyses	alternation	flags	evidence	decision	reason	score
+없다	VA	89917/454741:454741001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[8, 318]	[8, 207]	[8, 207]	없게|없고|없는|없습니다|없어|없어서|없었다|없으면|없을|없지|없지만	literal	adjective|auxiliary-verb|verb	Regular	NEUN_ADNOMINAL_ONLY	dictionary-conjugation	검토	양쪽 활용과 사전 진단	11239/21096
+있다	VA	68797/275069:275069002	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[9, 76]	[9, 41]	[9, 41]	있게|있고|있는|있습니다|있어|있어서|있어야|있었다|있으면|있을|있지|있지만	literal	adjective|auxiliary-verb|general-adverb|verb	SurfaceOnly		dictionary-conjugation	보류	부사·보조 용언 경쟁	1213/2344
+받다	VV	61478|66636/131134:131134001|427342:427342001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[6, 176]	[6, 145]	[6, 145]	받게|받고|받는|받습니다|받아|받아서|받아야|받았다|받으면|받은|받을|받지|받지만	literal	adjective|verb	Regular		regular-control	보류	복수 품사·진단형 미확정	2779/7032
+잡다	VV	70378/281090:281090001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[5, 13]	[5, 7]	[5, 7]	잡게|잡고|잡는|잡습니다|잡아|잡았다|잡은|잡을|잡지	literal	auxiliary-verb|verb	Regular		regular-control	보류	부사·보조 용언 경쟁	5923/21096
+얻다	VV	73863/458308:458308001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[5, 54]	[4, 45]	[4, 45]	얻게|얻고|얻는|얻어|얻어서|얻었다|얻으면|얻은|얻을|얻지	literal	adjective|verb	Regular		regular-control	보류	복수 품사·진단형 미확정	5093/21096
+입다	VV	17174/471529:471529001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[5, 26]	[3, 21]	[3, 21]	입고|입는|입습니다|입어|입었다|입으면|입은|입을	literal	adjective|verb	Regular		regular-control	보류	복수 품사·진단형 미확정	1235/7032
+쌓다	VV	62095/454511:454511001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 14]	[3, 5]	[3, 5]	쌓고|쌓아|쌓으면|쌓을	literal	auxiliary-verb|verb	Regular		regular-control	보류	부사·보조 용언 경쟁	1187/7032
+놓다	VV	89534/68357:68357001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 21]	[2, 13]	[2, 13]	놓게|놓고|놓아서|놓아야|놓았다|놓으면|놓은|놓을|놓지	literal	adjective|auxiliary-verb|verb	Regular		regular-control	보류	부사·보조 용언 경쟁	2461/21096
+뽑다	VV	26962/440358:440358001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 4]	[2, 3]	[2, 3]	뽑게|뽑는|뽑아|뽑아서|뽑을	literal	verb	Regular		regular-control	검토	양쪽 활용과 사전 진단	2371/21096
+쏟다	VV	62333/455126:455126001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 1]	[2, 1]	[2, 1]	쏟게|쏟아서|쏟았다|쏟은	literal	verb	Regular		regular-control	검토	양쪽 활용과 사전 진단	2353/21096
+굳다	VV	36860/405592:405592001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 0]	[2, 0]	[2, 0]	굳게	literal	adjective|verb	Regular		regular-control	보류	품사·활용 중의	1/9
+집다	VV	71575/488149:488149001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 0]	[2, 0]	[2, 0]	집어	literal	adjective|verb	Regular		regular-control	보류	두 출처 활용 근거 부족	1/9
+넣다	VV	64509/406793:406793001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 32]	[1, 27]	[1, 27]	넣고|넣는|넣어|넣어서|넣었다|넣으면|넣을|넣지	literal	auxiliary-verb|verb	Regular		regular-control	보류	부사·보조 용언 경쟁	1415/21096
+씹다	VV	65972/455084:455084001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 4]	[1, 4]	[1, 4]	씹어|씹어야|씹으면|씹을	literal	verb	Regular		regular-control	검토	양쪽 활용과 사전 진단	151/2637
+낳다	VV	64391/405847:405847001|63332:63332001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 6]	[1, 4]	[1, 4]	낳고|낳았다|낳을	literal	adjective|verb	Regular		regular-control	보류	복수 품사·진단형 미확정	151/2637
+씻다	VV	17191/455247:455247001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 3]	[1, 3]	[1, 3]	씻고|씻어야	literal	verb	Regular		regular-control	검토	양쪽 활용과 사전 진단	1199/21096
+닿다	VV	62308/411389:411389001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 0]	[1, 0]	[1, 0]	닿게	literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	1/18
+뺏다	VV	15650/441495:441495001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 1]	[1, 0]	[1, 0]	뺏은	literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	1/18
+웃다	VV	71461/464856:464856001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 17]	[0, 10]	[0, 10]	웃게|웃고|웃는|웃었다|웃을	literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	5/1172
+꼽다	VV	38210/54103:54103001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 6]	[0, 4]	[0, 4]	꼽을	literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	1/586
+좁다	VA	75801/481492:481492001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 3]	[0, 3]	[0, 3]	좁고|좁은	literal	adjective|verb	Regular		regular-control	보류	두 출처 활용 근거 부족	3/2344
+업다	VV	15184/462175:462175001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 2]	[0, 2]	[0, 2]	업고|업는	literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	1/1172
+굳다	VA	65591/405592:405592002	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 1]	[0, 1]	[0, 1]	굳게	literal	adjective|verb	Regular|SurfaceOnly		dictionary-conjugation|regular-control	보류	품사·활용 중의	1/2344
+걷다	VV	15920|15933|25357/14751:14751001|14752:14752001|391931:391931001;29667/391946:391946001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 16]	[0, 4]	[0, 0]		verb	adjective|verb	DToL|Regular		core-duplicate	보류	기존 분석	0
+곧다	VA	25565/26336:26336001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	adjective|verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+곱다	VA	18590/27661:27661001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	adjective|verb	Regular		mixed-regular	보류	품사·활용 중의	0
+곱다	VV	87857/27660:27660001|27737:27737001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	adjective|verb	Regular		regular-control	보류	품사·활용 중의	0
+굽다	VV	36199/42193:42193001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 0]	[0, 0]	[0, 0]		literal	adjective|verb	Regular		mixed-regular	보류	품사·활용 중의	0
+낫다	VA	38524/61560:61560001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 18]	[0, 2]	[0, 0]		adjective	adjective|verb	DropS		core-duplicate	보류	기존 분석	0
+눕다	VV	62063/410143:410143001|69397:69397001|69453:69453001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 2]	[0, 0]	[0, 0]		verb	verb	BToWo		core-duplicate	보류	기존 분석	0
+닫다	VV	57289/413536:413536001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 1]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+돋다	VV	48604/416196:416196001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+돕다	VV	17203/412091:412091001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 40]	[0, 1]	[0, 0]		verb	verb	BToWa		core-duplicate	보류	기존 분석	0
+듣다	VV	50557|74104/417319:417319001|93600:93600001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 89]	[1, 30]	[0, 0]		verb	verb	DToL		core-duplicate	보류	기존 분석	0
+땋다	VV	50359/416558:416558001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+뜯다	VV	14460/414673:414673001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+묻다	VV	15722|46165/424557:424557001|424772:424772001;69471/124951:124951001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 13]	[1, 0]	[0, 0]		verb	verb	DToL|Regular		core-duplicate	보류	기존 분석	0
+믿다	VV	69478/428840:428840001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[4, 19]	[3, 11]	[0, 0]		verb	adjective|verb	Regular		core-duplicate	보류	기존 분석	0
+벋다	VV	59112/431317:431317001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+벗다	VV	58494/428970:428970001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 1]	[0, 1]	[0, 0]		verb	verb	Regular		core-duplicate	보류	기존 분석	0
+빗다	VV	60158/161402:161402001|165396:165396001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+빻다	VV	61509/156471:156471001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+뻗다	VV	71274/435052:435052001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+솟다	VV	15611/448026:448026001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+쉽다	VA	66314/449909:449909001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 147]	[3, 122]	[0, 0]		adjective	adjective	BToWo		core-duplicate	보류	기존 분석	0
+싣다	VV	58173/451732:451732001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[2, 0]	[1, 0]	[0, 0]		verb	verb	DToL		core-duplicate	보류	기존 분석	0
+잇다	VV	24748/273907:273907001|471374:471374001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 1]	[0, 0]	[0, 0]		verb	adjective|verb	DropS		core-duplicate	보류	기존 분석	0
+접다	VV	31735/481802:481802001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+좋다	VA	79033/302141:302141001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[8, 485]	[7, 363]	[0, 0]		adjective	adjective|verb	Regular		core-duplicate	보류	기존 분석	0
+짓다	VV	66585/321955:321955001|321956:321956001|486065:486065001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[3, 12]	[1, 3]	[0, 0]		verb	verb	DropS		core-duplicate	보류	기존 분석	0
+찧다	VV	80183/485959:485959001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 0]	[0, 0]	[0, 0]		literal	verb	Regular		regular-control	보류	두 출처 활용 근거 부족	0
+춥다	VA	72146/493124:493124001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[0, 48]	[0, 19]	[0, 0]		adjective	adjective|proper-noun	BToWo		core-duplicate	보류	기존 분석	0
+푸다	VV	83568/357901:357901001	KR20260619/STD20260705/UD2.18	CC-BY-SA-KR2.0/UD4.0	Kaist/KSL	[1, 0]	[0, 0]	[0, 0]		verb	proper-noun|verb	UToEo		core-duplicate	보류	기존 분석	0
