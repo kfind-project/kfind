@@ -41,9 +41,122 @@ export async function mongoSearchAsync(matcher, fields, options = {}) {
     asyncRows(matcher, names, source, condition, paths(names)),
   );
 }
+function candidatePolicy(matcher, source, condition, extract, worker) {
+  return function withPolicy({
+    allowFullScan = true,
+    maxCandidateDocuments,
+    maxCandidateBytes,
+    timeoutMs,
+  }) {
+    const { candidates } = condition;
+    if (typeof allowFullScan !== "boolean" || !candidates)
+      throw new TypeError("invalid scan policy or missing candidate plan");
+    if (!allowFullScan && candidates.effective === "all")
+      throw new RangeError(
+        condition.fallback ?? "full candidate scan forbidden",
+      );
+    for (const n of [maxCandidateDocuments, maxCandidateBytes, timeoutMs])
+      if (n !== undefined && (!Number.isSafeInteger(n) || n < 0))
+        throw new RangeError("invalid candidate budget");
+    const start = performance.now();
+    const expired = () =>
+      timeoutMs !== undefined && performance.now() - start >= timeoutMs;
+    let count = 0,
+      bytes = 0,
+      lastVerified,
+      busy = false;
+    const encoder = new TextEncoder();
+    const scratch = new Uint8Array(4096);
+    function size(text) {
+      let length = 0;
+      for (let offset = 0; offset < text.length;) {
+        const { read, written } = encoder.encodeInto(
+          text.slice(offset),
+          scratch,
+        );
+        offset += read;
+        length += written;
+      }
+      return length;
+    }
+    return async function visitPage(rows, limit, key, emit, signal) {
+      if (busy) throw new Error("candidate session already active");
+      if (!Number.isSafeInteger(limit) || limit < 1)
+        throw new RangeError("invalid document limit");
+      signal?.throwIfAborted();
+      const verification = new Set();
+      let documents = 0,
+        presentationLimited = false;
+      const finish = (reason) => ({
+        reason,
+        exhausted: reason === "exhausted",
+        documents,
+        candidates: count,
+        bytes,
+        lastVerified,
+        verification,
+        presentationLimited,
+      });
+      if (expired()) return finish("timeout");
+      busy = true;
+      try {
+        for await (const row of rows) {
+          signal?.throwIfAborted();
+          if (expired()) return finish("timeout");
+          if (count >= maxCandidateDocuments)
+            return finish("candidate-documents");
+          const fields = [];
+          let next = bytes;
+          for (const field of extract(row)) {
+            next += size(field.text);
+            if (!Number.isSafeInteger(next) || next > maxCandidateBytes)
+              return finish("candidate-bytes");
+            fields.push(field);
+          }
+          if (expired()) return finish("timeout");
+          const id = key(row);
+          count++;
+          bytes = next;
+          let matched = false;
+          for (const { name, text } of fields) {
+            const receive = (hit) => {
+              matched = true;
+              const result = emit(row, name, hit);
+              if (typeof result?.then === "function")
+                throw new TypeError("synchronous callback required");
+              return result;
+            };
+            const progress = worker
+              ? (
+                  await matcher.visitMatchesAsync(text, receive, source, {
+                    signal,
+                  })
+                ).progress
+              : matcher.visitMatches(text, receive, source);
+            signal?.throwIfAborted();
+            verification.add(progress.verification);
+            presentationLimited ||= progress.presentationLimited;
+            if (progress.enumeration !== "complete")
+              return finish("consumer-stop");
+          }
+          lastVerified = id;
+          if (matched) documents++;
+          if (expired()) return finish("timeout");
+          if (documents === limit) return finish("document-limit");
+        }
+        signal?.throwIfAborted();
+        return finish(expired() ? "timeout" : "exhausted");
+      } finally {
+        busy = false;
+      }
+    };
+  };
+}
+
 function asyncRows(matcher, names, source, condition, extract) {
   return {
     ...condition,
+    withPolicy: candidatePolicy(matcher, source, condition, extract, true),
     async visitMatchesAsync(rows, limit, emit, flow = {}) {
       if (!Number.isSafeInteger(limit) || limit < 1)
         throw new RangeError("invalid document limit");
@@ -117,6 +230,7 @@ export function mongoSearch(matcher, fields, options = {}) {
 function syncRows(matcher, source, condition, extract) {
   return {
     ...condition,
+    withPolicy: candidatePolicy(matcher, source, condition, extract, false),
     async visitMatches(rows, limit, emit, signal) {
       if (!Number.isSafeInteger(limit) || limit < 1)
         throw new RangeError("invalid document limit");

@@ -514,17 +514,20 @@ impl SearchMatcher {
             sql: String,
             parameters: Vec<String>,
             fallback: Option<&'static str>,
+            candidates: database::Candidates,
         }
         let options = JsSourceOptions::parse(options)?;
         let fields: Vec<String> =
             serde_wasm_bindgen::from_value(fields).map_err(|e| JsError::new(&e.to_string()))?;
+        let plan = self.inner.candidate_plan(options.source_options());
         let predicate = kfind::postgres::predicate(
-            &self.inner.candidate_plan(options.source_options()),
+            &plan,
             &fields.iter().map(String::as_str).collect::<Vec<_>>(),
             nonnegative_u32(bound, "bound")?,
         )
         .map_err(JsError::new)?;
         serde_wasm_bindgen::to_value(&Output {
+            candidates: database::candidates(&plan, predicate.fallback, predicate.parameters.len()),
             sql: predicate.sql,
             parameters: predicate.parameters,
             fallback: predicate.fallback,

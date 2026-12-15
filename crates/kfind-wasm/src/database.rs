@@ -3,6 +3,36 @@ use js_sys::{Array, Object, Reflect};
 use kfind::mongodb::Query;
 use wasm_bindgen::prelude::*;
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Candidates {
+    original: &'static str,
+    effective: &'static str,
+    anchor_bytes: Option<usize>,
+    nodes: usize,
+    bindings: usize,
+}
+
+pub(super) fn candidates(
+    plan: &kfind::CandidatePlan<'_>,
+    fallback: Option<&str>,
+    bindings: usize,
+) -> Candidates {
+    use kfind::database::Coverage;
+    let (original, bytes) = match kfind::database::coverage(plan) {
+        Coverage::All => ("all", None),
+        Coverage::Empty => ("empty", None),
+        Coverage::Restricted(n) => ("restricted", Some(n)),
+    };
+    Candidates {
+        original,
+        effective: if fallback.is_some() { "all" } else { original },
+        anchor_bytes: bytes.filter(|_| fallback.is_none()),
+        nodes: plan.nodes().len(),
+        bindings,
+    }
+}
+
 fn entry(key: &str, value: JsValue) -> Result<JsValue, JsValue> {
     let obj = Object::new();
     Reflect::set(&obj, &key.into(), &value)?;
@@ -40,13 +70,23 @@ impl SearchMatcher {
     ) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse(options)?;
         let fields: Vec<String> = serde_wasm_bindgen::from_value(fields)?;
+        let plan = self.inner.candidate_plan(options.source_options());
         let condition = kfind::mysql::predicate(
-            &self.inner.candidate_plan(options.source_options()),
+            &plan,
             &fields.iter().map(String::as_str).collect::<Vec<_>>(),
             nonnegative_u32(bound, "bound")?,
         )
         .map_err(JsError::new)?;
         let result = entry("sql", condition.sql.into())?;
+        Reflect::set(
+            &result,
+            &"candidates".into(),
+            &serde_wasm_bindgen::to_value(&candidates(
+                &plan,
+                condition.fallback,
+                condition.parameters.len(),
+            ))?,
+        )?;
         Reflect::set(
             &result,
             &"parameters".into(),
@@ -62,12 +102,18 @@ impl SearchMatcher {
     pub fn mongo_filter(&self, fields: JsValue, options: JsValue) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse(options)?;
         let fields: Vec<String> = serde_wasm_bindgen::from_value(fields)?;
+        let plan = self.inner.candidate_plan(options.source_options());
         let condition = kfind::mongodb::filter(
-            &self.inner.candidate_plan(options.source_options()),
+            &plan,
             &fields.iter().map(String::as_str).collect::<Vec<_>>(),
         )
         .map_err(JsError::new)?;
         let result = entry("filter", bson(condition.query)?)?;
+        Reflect::set(
+            &result,
+            &"candidates".into(),
+            &serde_wasm_bindgen::to_value(&candidates(&plan, condition.fallback, 0))?,
+        )?;
         if let Some(reason) = condition.fallback {
             Reflect::set(&result, &"fallback".into(), &reason.into())?;
         }

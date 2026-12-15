@@ -3,6 +3,8 @@ use crate::{
     SourceOptions,
 };
 pub(crate) mod plan;
+mod policy;
+pub use policy::{BudgetPage, Coverage, Policy, Session, Stop, coverage};
 use std::num::NonZeroUsize;
 /// Prepared once per query and source scope.
 pub struct Search<'a, C> {
