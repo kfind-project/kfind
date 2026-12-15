@@ -209,6 +209,26 @@ typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`
 
 Raw and Literal searches use anchors, including Precise in Raw scope. Raw Fuzzy queries can use required literal terms in a phrase. Projected morphology and Fuzzy queries without required anchors admit every document. Fetch the complete original text from the same snapshot and pass it to the same matcher's `search` method with the same source options.
 
+Create the policy before querying. Resume after `lastVerified` in the same snapshot. Check `reason` and `verification` when `exhausted` is false. The budget includes UTF-8 bytes of rejected rows. Match offsets use UTF-16 code units.
+
+```js
+const search = postgresSearch(matcher, ['body'], 1);
+const visit = search.withPolicy({
+  allowFullScan: false,
+  maxCandidateDocuments: 10000,
+  maxCandidateBytes: 64 * 1024 * 1024,
+  timeoutMs: 500,
+});
+const page = await visit(
+  rows,
+  100,
+  (row) => row.id,
+  (row, name, hit) => {
+    console.log(row.id, name, hit.start, hit.end);
+  },
+);
+```
+
 `postgresSearch(matcher, fields, bound, options)` builds a PostgreSQL predicate and its parameters. Pass the number of existing parameters as `bound`. Use `page` to verify ordered candidate rows.
 
 Use `visitMatches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.

@@ -5,7 +5,7 @@
 ## Explicit relations [#relations]
 
 `kfind --relation 0:1:subject 'n:평가 v:마감되다' .` searches raw UTF-8 input one line at a time.
-Place the relation first. Positions start at zero on the selected alternative path.
+The order of `--json` and `--relation` is flexible. Positions start at zero on the selected alternative path.
 Use `subject` for a nominative argument followed by a predicate and `topic` for a topic marker.
 The default policy is `confirmed`. Use `--relation-policy possible` to include unresolved links.
 For documents, place the relation after `--documents`. Relations require Fuzzy and Precise to be off.

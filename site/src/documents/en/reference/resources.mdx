@@ -4,6 +4,8 @@
 
 ## Resource profiles [#profiles]
 
+Use `--resource-profile` or `createKfind({ resourceProfile: "standard" })`. `minimal` uses embedded data. `standard` includes full POS, enriched predicates and components. `full` adds predicate frames. Resources load on demand. Inspect the CLI with `--check-data` and npm with `resourceStatus()`.
+
 Full-POS `lexicon.bin` supplies broad lemmas and detailed POS; enriched TSV supplies verified predicate alternation and derivation. Compact KFC lets a `smart` plan verify same-POS component spans inside source tokens and adjacent-token structure.
 
 The npm `createKfind()` and CLI validate the bundled `krdict.kfpf` predicate frames when compiling a Precise query. GitHub Releases also offer `kfind-predicate-frames-VERSION.tar.gz` for native installations. The archive contains the data, a `MANIFEST.json` with the dictionary snapshot and SHA-256, and `NOTICE.md`. [Predicate-frame license](/reference/licenses#distribution)
