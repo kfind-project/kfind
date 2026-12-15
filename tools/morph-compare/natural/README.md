@@ -5,6 +5,34 @@
 재사용할 때 SHA-256을 대조한다. Python 3.13과 Node 26, Rust 1.97,
 JDK 24 환경에서 다음 명령으로 평가한다.
 
+## 독립 질의 검수
+
+비공개 입력은 로컬 전용 디렉터리에 둔다. 아래 예제는 절차 확인용이며 독립 점수에서 제외한다.
+
+```sh
+t=tools/morph-compare/natural/independent.py
+d=$(mktemp -d)
+python3 "$t" example --output "$d/author.json"
+python3 "$t" collect "$d/author.json" --output "$d/blind.json"
+python3 "$t" freeze "$d/author.json" tools/morph-compare/natural/example-review.json --output "$d/gold.json"
+python3 "$t" score "$d/gold.json" tools/morph-compare/natural/example-results.json --output "$d/report.json"
+```
+
+실자료는 기존 자료 생성 후 author.json과 같은 배열로 준비한다. 한 행은 질의·문서 한 쌍이다.
+출처, 이용 조건, 판본, 원문 UTF-8 SHA-256, 문서와 유사 문서 그룹, 장르, 작성자,
+검색 의도, 질의 변형 그룹, 모드를 기록한다. gold는 문서 시작 기준 UTF-8 반열린 구간
+전체이며 alternatives는 허용할 전체 구간 목록들의 배열이다. 음성은 빈 배열과 근거를 쓴다.
+exhaustive는 해당 문서 전체 검토를 뜻한다. natural과 challenge를 분리한다.
+final은 결과를 보지 않은 사람 작성자의 비노출 자료로 한정한다. 노출 시 기존 동결본과
+점수를 보존하고 새 수집본에 exposure 이력과 dev 구분을 넣는다.
+
+이용이 허용된 별도 검수자에게 blind.json만 전달한다. 검수자는 각 행에 reviewer, human,
+blind, gold, alternatives, reason을 채운다. 신원과 노출 여부는 수집 담당자가 확인한다.
+미제출·불일치는 합의 전까지 보류한다. freeze 직후 SHA-256을 기록하고 이후에만 엔진을
+실행한다. 합의한 각 ID의 전체 spans와 complete, incomplete, unsupported 중 하나를
+example-results.json 형식으로 제공한다. 출력은 검토된 쌍 기준이며 전체 코퍼스 재현율로
+외삽하지 않는다. 문서 그룹을 복원 추출한 1,000회 쌍 성공률 구간의 기본 seed는 220이다.
+
 ## 자료 생성과 검수
 
 ```sh

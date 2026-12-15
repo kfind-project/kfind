@@ -1,0 +1,1 @@
+[{"id":"example","query":"걷다","mode":"smart","intent":"보행 표현","sha256":"a5349de8f28ebe03ce281dd32cf0208307807a714047d4228a4a777b4296a6e1","reviewer":"demo2","blind":true,"human":false,"reason":"예시","gold":[[7,16]],"alternatives":[]}]
