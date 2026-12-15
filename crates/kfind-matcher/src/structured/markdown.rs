@@ -1296,6 +1296,29 @@ mod completion_tests {
     }
 
     #[test]
+    fn catalog_restart_preserves_hidden_labels_and_partial_lines() {
+        for newline in ["\n", "\r\n"] {
+            let visible = format!("문단{newline}{newline}[보임]: /path{newline}");
+            let restart = super::reference_root_checkpoint(&visible, DEFAULT_PARSER_WORKSPACE);
+            assert_eq!(&visible[restart..], format!("[보임]: /path{newline}"));
+            for opener in ["~~~", "<!--", "<style>", "   ```"] {
+                let source = format!("{opener}{newline}{visible}");
+                assert_eq!(
+                    super::reference_root_checkpoint(&source, DEFAULT_PARSER_WORKSPACE),
+                    0
+                );
+            }
+            for suffix in ["", "  이어짐", "\t들여쓰기"] {
+                let part = format!("문단{newline}{newline}{suffix}");
+                assert_eq!(
+                    super::reference_root_checkpoint(&part, DEFAULT_PARSER_WORKSPACE),
+                    0
+                );
+            }
+        }
+    }
+
+    #[test]
     fn reference_checkpoint_skips_only_blocks_that_cannot_swallow_the_definition() {
         for (body, settled) in [
             ("- 항목\n  이어진 문장\n\n", true),
