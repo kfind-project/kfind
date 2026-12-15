@@ -165,6 +165,23 @@ assert.throws(
 );
 
 const componentResource = fs.readFileSync(componentPath);
+// Reject a damaged schema and body even when no profile digest is requested.
+const retry = new Kfind();
+for (const [index, diagnostic] of [
+  [8, /schema/],
+  [componentResource.length - 1, /digest mismatch/],
+]) {
+  const damaged = Buffer.from(componentResource);
+  damaged[index] ^= 1;
+  assert.throws(
+    () => retry.installSearchResource("component", damaged),
+    diagnostic,
+  );
+  assert.equal(retry.componentResourceLoaded, false);
+}
+retry.installSearchResource("component", componentResource);
+assert.equal(retry.componentResourceLoaded, true);
+retry.free();
 const enrichedPredicates = fs.readFileSync(enrichedPath, "utf8");
 engine.loadComponentResource(componentResource);
 assert.equal(engine.componentResourceLoaded, true);

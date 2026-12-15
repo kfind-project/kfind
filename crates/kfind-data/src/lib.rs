@@ -2,6 +2,8 @@
 
 mod binary;
 mod component;
+#[cfg(target_arch = "wasm32")]
+pub use component::{decode_with_digest, sha256};
 mod copula;
 mod error;
 mod fixture;
