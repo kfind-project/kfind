@@ -139,6 +139,9 @@ pub struct Args {
     #[arg(long, hide = true)]
     pub embedded: bool,
 
+    #[arg(long, conflicts_with_all = ["embedded", "init", "uninstall"])]
+    pub resource_profile: Option<kfind_data::ResourceProfile>,
+
     /// Maximum Unicode scalar gap between phrase atoms. Defaults to 24.
     #[arg(long)]
     pub max_gap: Option<usize>,

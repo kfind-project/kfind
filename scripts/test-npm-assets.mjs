@@ -91,6 +91,11 @@ try {
   const assets = join(isolated, "assets");
   await mkdir(assets);
   const { createKfind: createIsolatedEngine } = await import(pathToFileURL(join(isolated, "node.js")));
+  const minimal=await createIsolatedEngine({resourceProfile:"minimal"});
+  try {
+    assert.equal((await minimal.search("API","API",{mode:"literal"})).matches.length,1);
+    assert.deepEqual(minimal.resourceStatus(),{profile:"minimal",installed:[]});
+  }finally{minimal.free();}
   const lazy = await createIsolatedEngine();
   try {
     const literal = await lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });

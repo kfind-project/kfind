@@ -143,13 +143,14 @@ where
     } else {
         features
     };
-    let full_pos_mode = if args.embedded {
-        FullPosMode::Disabled(FullPosNotRequiredReason::EmbeddedMode)
-    } else if options.requires_full_pos_lexicon() {
-        FullPosMode::Auto
-    } else {
-        FullPosMode::Disabled(FullPosNotRequiredReason::LiteralQuery)
-    };
+    let full_pos_mode =
+        if args.embedded || args.resource_profile == Some(kfind_data::ResourceProfile::Minimal) {
+            FullPosMode::Disabled(FullPosNotRequiredReason::EmbeddedMode)
+        } else if options.requires_full_pos_lexicon() {
+            FullPosMode::Auto
+        } else {
+            FullPosMode::Disabled(FullPosNotRequiredReason::LiteralQuery)
+        };
     let loaded_lexicons = load_lexicons(args, full_pos_mode)?;
     let full_pos_status = loaded_lexicons.full_pos;
     let lexicons = Arc::new(loaded_lexicons.lexicons);
@@ -163,6 +164,21 @@ where
     .map_err(CliError::Compile)?;
     features.validate_plan(&plan).map_err(CliError::Policy)?;
     let component_path = match features.component_requirement(&plan) {
+        ComponentRequirement::Required
+            if args.resource_profile == Some(kfind_data::ResourceProfile::Minimal) =>
+        {
+            return Err(CliError::Profile(
+                "component requires --resource-profile standard or full".into(),
+            ));
+        }
+        ComponentRequirement::Optional
+            if args.resource_profile == Some(kfind_data::ResourceProfile::Minimal) =>
+        {
+            None
+        }
+        ComponentRequirement::Optional if args.resource_profile.is_some() => {
+            Some(resolve_component_resource(args)?)
+        }
         ComponentRequirement::Required => Some(resolve_component_resource(args)?),
         ComponentRequirement::Optional => component_candidates(args)
             .into_iter()
@@ -171,16 +187,22 @@ where
     };
     let component = component_path
         .as_deref()
-        .map(load_component_resource)
+        .map(|path| load_component_resource(args, path))
         .transpose()?
         .map(Arc::new);
-    let frames = if features.precise()
-        && let Some(path) = resolve_predicate_frames(args)
-    {
+    let frames = if let Some(path) = match (features.precise(), args.resource_profile) {
+        (true, None) => resolve_predicate_frames(args),
+        (true, Some(profile)) if profile.resources().contains(&"predicateFrames") => Some(
+            resolve_predicate_frames(args)
+                .ok_or_else(|| CliError::MissingData(PREDICATE_FRAMES_FILE.into()))?,
+        ),
+        _ => None,
+    } {
         let bytes = fs::read(&path).map_err(|source| CliError::Read {
             path: path.clone(),
             source,
         })?;
+        verify(args, "predicateFrames", &bytes)?;
         Some(Arc::new(
             PredicateFrames::decode(&bytes).map_err(|source| CliError::Frames { path, source })?,
         ))
@@ -390,6 +412,42 @@ struct ComponentCheck {
 }
 
 fn check_data(args: &Args, stdout: &mut impl Write) -> Result<ExitStatus, CliError> {
+    if let Some(profile) = args.resource_profile {
+        let mut paths = std::collections::BTreeMap::new();
+        for &name in profile.resources() {
+            let (path, limit) = match name {
+                "fullPos" => (
+                    match resolve_full_pos(args)? {
+                        FullPosStatus::Loaded { path } => path,
+                        _ => return Err(CliError::MissingData(FULL_POS_FILE.into())),
+                    },
+                    MAX_POS_LEXICON_BYTES,
+                ),
+                "component" => (
+                    resolve_component_resource(args)?,
+                    MAX_COMPONENT_RESOURCE_BYTES,
+                ),
+                "enrichedPredicates" => (
+                    resolve_enriched_predicates(args)
+                        .ok_or_else(|| CliError::MissingData(ENRICHED_PREDICATES_FILE.into()))?,
+                    MAX_TEXT_RESOURCE_BYTES,
+                ),
+                "predicateFrames" => (
+                    resolve_predicate_frames(args)
+                        .ok_or_else(|| CliError::MissingData(PREDICATE_FRAMES_FILE.into()))?,
+                    MAX_TEXT_RESOURCE_BYTES,
+                ),
+                _ => return Err(CliError::Profile(format!("unknown resource {name}"))),
+            };
+            verify(args, name, &read_resource(&path, limit)?)?;
+            paths.insert(name, path.to_string_lossy().into_owned());
+        }
+        let report = serde_json::json!({"type":"data-check","status":"ok","profile":format!("{profile:?}").to_lowercase(),"version":env!("CARGO_PKG_VERSION"),"resources":paths});
+        writeln!(stdout, "{report}")
+            .map_err(OutputError::Io)
+            .map_err(CliError::Output)?;
+        return Ok(ExitStatus::Match);
+    }
     let full_pos_path = match resolve_full_pos(args)? {
         FullPosStatus::Loaded { path } => path,
         FullPosStatus::Preview { candidate_paths } => {
@@ -484,13 +542,29 @@ enum FullPosMode {
     Disabled(FullPosNotRequiredReason),
 }
 
+fn verify(args: &Args, name: &str, bytes: &[u8]) -> Result<(), CliError> {
+    if let Some(profile) = args.resource_profile {
+        profile.verify(name, bytes).map_err(CliError::Profile)?;
+    }
+    Ok(())
+}
+
 fn load_lexicons(args: &Args, full_pos_mode: FullPosMode) -> Result<LoadedLexicons, CliError> {
     let mut lexicons = Lexicons::embedded().map_err(CliError::Data)?;
     if !args.embedded
         && !args.literal
-        && let Some(path) = resolve_enriched_predicates(args)
+        && args.resource_profile != Some(kfind_data::ResourceProfile::Minimal)
+        && let Some(path) = if args.resource_profile.is_some() {
+            Some(
+                resolve_enriched_predicates(args)
+                    .ok_or_else(|| CliError::MissingData(ENRICHED_PREDICATES_FILE.into()))?,
+            )
+        } else {
+            resolve_enriched_predicates(args)
+        }
     {
         let source = read_text_resource(&path, MAX_TEXT_RESOURCE_BYTES)?;
+        verify(args, "enrichedPredicates", source.as_bytes())?;
         lexicons
             .load_enriched_predicates(&path.to_string_lossy(), &source)
             .map_err(CliError::Data)?;
@@ -500,7 +574,10 @@ fn load_lexicons(args: &Args, full_pos_mode: FullPosMode) -> Result<LoadedLexico
             let resolved_full_pos = resolve_full_pos(args)?;
             if let FullPosStatus::Loaded { path } = &resolved_full_pos {
                 let bytes = read_resource(path, MAX_POS_LEXICON_BYTES)?;
+                verify(args, "fullPos", &bytes)?;
                 lexicons.load_full_pos(&bytes).map_err(CliError::Data)?;
+            } else if args.resource_profile.is_some() {
+                return Err(CliError::MissingData(FULL_POS_FILE.into()));
             }
             resolved_full_pos
         }
@@ -539,8 +616,9 @@ fn resolve_enriched_predicates(args: &Args) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-fn load_component_resource(path: &Path) -> Result<ComponentResource, CliError> {
+fn load_component_resource(args: &Args, path: &Path) -> Result<ComponentResource, CliError> {
     let bytes = read_resource(path, MAX_COMPONENT_RESOURCE_BYTES)?;
+    verify(args, "component", &bytes)?;
     decode_component_resource(
         &path.to_string_lossy(),
         bytes,
@@ -796,6 +874,7 @@ const fn status_from_summary(summary: SearchSummary) -> ExitStatus {
 
 #[derive(Debug)]
 pub enum CliError {
+    Profile(String),
     AgentHook(AgentHookError),
     Init(InitError),
     MissingQuery,
@@ -846,6 +925,7 @@ impl Display for CliError {
             Self::MissingData(path) => {
                 write!(formatter, "full POS lexicon is missing: {}", path.display())
             }
+            Self::Profile(message) => formatter.write_str(message),
             Self::MissingComponent(paths) => {
                 formatter.write_str("component resource is missing")?;
                 for path in paths {
@@ -863,7 +943,7 @@ impl Error for CliError {
         match self {
             Self::AgentHook(error) => Some(error),
             Self::Init(error) => Some(error),
-            Self::MissingQuery => None,
+            Self::MissingQuery | Self::Profile(_) => None,
             Self::Policy(error) => Some(error),
             Self::Data(error) => Some(error),
             Self::Frames { source, .. } => Some(source),

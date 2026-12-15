@@ -365,6 +365,26 @@ fn fuzzy_projects_formal_edits_across_markdown_fragments() {
 }
 
 #[test]
+fn minimal_skips_distribution_data_and_rejects_required_components() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("sample.txt");
+    std::fs::write(&file, "API 평가가 마감되었다.").unwrap();
+    let search = |flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .args(["--resource-profile", "minimal", "--data-dir"])
+            .arg(dir.path())
+            .args(flags)
+            .arg(&file)
+            .output()
+            .unwrap()
+    };
+    assert!(search(&["--literal", "API"]).status.success());
+    let relation = search(&["--relation", "0:1:subject", "n:평가 v:마감되다"]);
+    assert_eq!(relation.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&relation.stderr).contains("standard"));
+}
+
+#[test]
 fn relation_options_share_the_search_parser() {
     let resources = component_fixture();
     let dir = tempfile::tempdir().unwrap();

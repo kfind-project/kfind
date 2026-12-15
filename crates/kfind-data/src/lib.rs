@@ -9,6 +9,8 @@ mod lexicon;
 mod mecab;
 mod morphology;
 mod predicate_frames;
+mod profile;
+pub use profile::ResourceProfile;
 mod rules;
 mod tsv;
 mod validation;

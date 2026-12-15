@@ -72,6 +72,12 @@ kfind --fuzzy --json n:영화 docs
 일치가 없으면 경로와 품사, 질의 분절을 확인합니다. 옵션을 바꿔 다시 검색할 때는
 각 실행의 결과를 구분합니다.
 
+## 설치 자료 확인
+
+`kfind --resource-profile standard --check-data`로 배포 사전과 경로를 확인합니다.
+`minimal`은 내장 자료, `standard`는 전체 품사·보강 용언·성분, `full`은 술어 프레임까지
+사용합니다. 검색 옵션과 사용자 사전은 따로 지정합니다.
+
 ## 관계와 문서 검색
 
 `--json`은 `--relation` 앞뒤에 쓸 수 있습니다. 문서 검색은 `--documents`로 시작합니다.

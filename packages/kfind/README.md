@@ -9,6 +9,11 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 브라우저는 검색 자료의 전송이나 본문 읽기에서 `TypeError`가 발생하면 HTTP 캐시를
 거치지 않고 한 번 재시도합니다. HTTP 오류와 취소는 바로 전달합니다.
 
+프로필은 `await createKfind({ resourceProfile: "standard" })`로 선택합니다.
+`minimal`은 내장 자료만 쓰며 성분이 필요한 질의는 오류를 반환합니다.
+`standard`는 전체 품사·보강 용언·성분을, `full`은 술어 프레임까지 질의에 따라
+읽고 배포 해시를 확인합니다. `engine.resourceStatus()`로 선택값과 적재 목록을 확인합니다.
+
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다.
 `await engine.search()`와 `await engine.compile()`은 질의에 필요한 자료를 자동으로
 준비합니다. Literal 검색은 검색 자료를 읽지 않습니다. 같은 엔진에서 여러 질의가

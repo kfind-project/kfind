@@ -94,7 +94,17 @@ export interface DocumentSearchEngine extends SearchEngine {
     }) => boolean | void,
   ): { progress: SearchProgress[]; complete: boolean };
 }
-export declare function createKfind(): Promise<DocumentSearchEngine>;
+type ResourceProfile = "minimal" | "standard" | "full";
+export declare function createKfind(options?: {
+  resourceProfile?: ResourceProfile;
+}): Promise<
+  DocumentSearchEngine & {
+    resourceStatus(): {
+      profile: ResourceProfile | undefined;
+      installed: string[];
+    };
+  }
+>;
 
 export interface MatchFlow {
   batchSize?: number;

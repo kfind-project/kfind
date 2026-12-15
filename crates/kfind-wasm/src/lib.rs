@@ -248,6 +248,33 @@ impl Kfind {
             .map_err(initialization_error)
     }
 
+    #[wasm_bindgen(js_name = profileResources)]
+    pub fn profile_resources(&self, profile: &str) -> Result<Vec<String>, JsError> {
+        let selected = profile
+            .parse::<kfind::ResourceProfile>()
+            .map_err(JsError::new)?;
+        Ok(selected
+            .resources()
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect())
+    }
+
+    #[wasm_bindgen(js_name = installProfileResource)]
+    pub fn install_profile_resource(
+        &mut self,
+        profile: &str,
+        resource: &str,
+        bytes: Vec<u8>,
+    ) -> Result<(), JsError> {
+        profile
+            .parse::<kfind::ResourceProfile>()
+            .map_err(JsError::new)?
+            .verify(resource, &bytes)
+            .map_err(initialization_error)?;
+        self.install_search_resource(resource, bytes)
+    }
+
     #[wasm_bindgen(js_name = installSearchResource)]
     pub fn install_search_resource(
         &mut self,

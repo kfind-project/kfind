@@ -14,7 +14,7 @@ async function fetchResource(url, signal, cache) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function browserEngine({ Kfind, SearchPreparation }) {
+export async function browserEngine({ Kfind, SearchPreparation }, profile) {
   const urls = {
     fullPos: fullPosFileUrl,
     enrichedPredicates: enrichedPredicatesFileUrl,
@@ -34,5 +34,6 @@ export async function browserEngine({ Kfind, SearchPreparation }) {
         return fetchResource(url, signal, "no-store");
       }
     },
+    profile,
   );
 }
