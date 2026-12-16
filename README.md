@@ -14,6 +14,10 @@ printf '%s\n' '길을 걸었다.' '매일 걷고 있다.' | kfind 걷다
 
 [플레이그라운드](https://kfind.pages.dev/playground)에서 직접 검색할 수 있습니다.
 
+Python에서 여러 문자열에 같은 질의를 실행하려면 [로컬 wheel](packages/python/README.md)의
+`Engine.compile`을 사용합니다. 파일 검색은 `python -m kfind --json`으로 실행합니다.
+C와 C++에서는 [C SDK](crates/kfind-capi/README.md)의 공유 라이브러리를 연결합니다.
+
 - [파일과 디렉터리 검색](#기본-검색)
 - [Rust](https://kfind.pages.dev/reference/rust)와 [JavaScript](https://kfind.pages.dev/reference/javascript) 문자열 검색
 - [데이터베이스 후보 검증](docs/retrieval.md)

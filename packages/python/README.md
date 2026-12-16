@@ -3,3 +3,48 @@
 로컬 wheel을 `python -m pip install --no-index --find-links dist kfind`로 설치합니다.
 `python -m kfind --version`으로 이 환경의 CLI를 확인합니다. 배포 자료와 고지는
 패키지의 `share/kfind`에 있습니다.
+
+## 반복 검색
+
+```python
+import json
+import kfind
+
+with kfind.Engine() as engine:
+    with engine.compile("v:걷다") as matcher:
+        for text in ["길을 걸었다.", "비가 왔다."]:
+            result = matcher.search(text)
+            print(json.dumps(result.to_dict(), ensure_ascii=False))
+```
+
+단건은 `kfind.search("v:걷다", text)`로 검색합니다. 일치의 start와 end는 Python 문자열,
+start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 문자열이고 fragments가
+있으면 각 start와 end 바이트 쌍이 실제 조각입니다. details=True이면 분석 근거와 대안을 포함합니다.
+[옵션과 자료 프로필](../../crates/kfind-capi/README.md)은 C와 같습니다. data_dir에는 pathlib.Path를 넘깁니다.
+
+빈 matches는 반환된 일치가 없다는 뜻입니다. progress.enumeration이 limited이면 한도에
+도달했습니다. diagnostics.verification이 complete인지, presentation_limited가 false인지
+확인하세요. KfindError.code는 인자 1, UTF-8 2, 질의 3, 자료 4, 정책 5, 내부 오류 6입니다.
+[문자열 예제](examples/search.py)와 [파일 예제](examples/files.py)를 참고하세요.
+파일 검색은 `python -m kfind --json v:걷다 ./texts`의 JSON Lines를 순서대로 처리하고
+종료 코드 0(일치), 1(미일치), 2(오류·부분 결과)를 확인합니다.
+
+## 소스 빌드
+
+저장소 루트에서 Python 3.11 이상과 저장소의 Rust 도구 체인으로 실행합니다.
+
+```sh
+scripts/build-full-pos.sh target/full-pos
+scripts/build-component-resource.sh target/component
+scripts/build-predicate-frames.sh --frozen target/frames
+cargo build --release --locked -p kfind-cli -p kfind-capi
+python -m pip install build
+python -m build --wheel -o dist packages/python
+python tools/release/sdk.py dist
+python tools/release/check_native.py
+```
+
+빌드 디렉터리에는 해당 플랫폼의 wheel 한 개만 둡니다. 배포용은 Native SDK 워크플로에서
+플랫폼 의존성을 검사한 뒤 SDK를 생성합니다. 검증 대상은 CPython 3.10–3.15,
+glibc Linux x86_64·aarch64, macOS arm64·x86_64, Windows x64입니다.
+설치할 환경의 플랫폼 태그와 해당 빌드의 native-manifest.json을 대조하세요.

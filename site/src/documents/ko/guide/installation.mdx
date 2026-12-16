@@ -61,6 +61,24 @@ kfind --version
 cargo install --locked --path crates/kfind-cli
 ```
 
+## Python과 C SDK [#python-sdk]
+
+플랫폼에 맞는 wheel을 `dist`에 두고 `python -m pip install --no-index --find-links dist kfind`로 설치합니다. 다른 설치본과 명령 이름이 겹치면 `python -m kfind --version`으로 현재 환경을 확인합니다.
+
+```python
+import json
+import kfind
+
+with kfind.Engine() as engine:
+    with engine.compile("v:걷다") as matcher:
+        for text in ["길을 걸었다.", "비가 왔다."]:
+            print(json.dumps(matcher.search(text).to_dict(), ensure_ascii=False))
+```
+
+문자열의 `start`와 `end`, UTF-8의 `start_byte`와 `end_byte`는 끝을 제외합니다. `matches`가 비어 있으면 열거와 검증의 완료 여부를 확인합니다. 파일 검색은 `python -m kfind --json`의 JSON Lines를 읽고 종료 코드 0(일치), 1(미일치), 2(오류 또는 부분 결과)를 확인합니다.
+
+[C SDK](https://github.com/kfind-project/kfind/tree/main/crates/kfind-capi)는 헤더와 공유 라이브러리, 자료를 포함합니다. 반환된 버퍼를 길이만큼 복사한 뒤 같은 라이브러리의 `kfind_buffer_free`로 해제합니다.
+
 ## npm 설치 [#npm-installation]
 
 Node.js 20 이상에서 `@kfind/kfind`를 설치하면 프로젝트에 `kfind` 명령이 등록됩니다. `npm install @kfind/kfind`로 최신 안정판을 설치합니다. 저장소에서 패키지를 직접 빌드할 때는 다음 명령을 사용합니다.

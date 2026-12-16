@@ -11,6 +11,14 @@ For Korean lemma and inflection searches in source code or documentation, load a
 
 # kfind 한국어 원문 검색
 
+Python wheel을 설치한 환경에서 여러 문자열을 검색할 때는 `with kfind.Engine() as engine`과
+`with engine.compile("v:걷다") as matcher`로 질의를 재사용합니다.
+`matcher.search(text).to_dict()`는 원문별 JSON 객체입니다. 문자열에는 start/end,
+UTF-8에는 start_byte/end_byte를 사용합니다. 열거와 검증이 모두 complete이고
+presentation_limited가 false일 때 빈 matches를 미일치로 처리합니다.
+파일은 `python -m kfind --json`으로 검색하고 한 줄씩 읽은 뒤 종료 상태를 확인합니다.
+0은 일치, 1은 미일치, 2는 오류 또는 부분 결과입니다.
+
 한국어 표제어가 조사, 어미, 불규칙 활용 또는 등록된 파생형으로 나타날 수 있으면
 `kfind` 형태 검색을 사용합니다. 정확한 오류 메시지나 표기를 찾을 때는
 `kfind --literal`, `rg -F`, `grep -F`, `git grep -F`, `fgrep` 또는 IDE 고정 문자열 검색을

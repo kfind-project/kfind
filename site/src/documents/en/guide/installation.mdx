@@ -60,6 +60,24 @@ kfind --version
 cargo install --locked --path crates/kfind-cli
 ```
 
+## Python and C SDK [#python-sdk]
+
+Place the wheel for your platform in `dist` and run `python -m pip install --no-index --find-links dist kfind`. If several installations provide the same command, use `python -m kfind --version` to check the current environment.
+
+```python
+import json
+import kfind
+
+with kfind.Engine() as engine:
+    with engine.compile("v:걷다") as matcher:
+        for text in ["길을 걸었다.", "비가 왔다."]:
+            print(json.dumps(matcher.search(text).to_dict(), ensure_ascii=False))
+```
+
+String indices `start` and `end` and UTF-8 offsets `start_byte` and `end_byte` exclude the end position. When `matches` is empty, check whether enumeration and verification completed. For files, read JSON Lines from `python -m kfind --json` and check the exit code for matches (0), no matches (1), or errors and partial results (2).
+
+The [C SDK](https://github.com/kfind-project/kfind/tree/main/crates/kfind-capi) includes the header, shared library and data. Copy the specified number of bytes from each buffer and release it with `kfind_buffer_free` from the same library.
+
 ## npm installation [#npm-installation]
 
 On Node.js 20 or later, installing `@kfind/kfind` adds the `kfind` command to the project. Run `npm install @kfind/kfind` for the latest stable release. To build from source, use the following commands.
