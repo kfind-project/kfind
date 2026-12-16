@@ -1,0 +1,136 @@
+use super::*;
+use kfind::{InputScope, ProjectedAnalysis, SearchMatcher, SourceOptions};
+use serde::Serialize;
+use std::ops::Range;
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Source {
+    scope: Option<String>,
+    extension: String,
+    limit: Option<usize>,
+    details: bool,
+}
+
+#[derive(Serialize)]
+struct Hit {
+    start_byte: usize,
+    end_byte: usize,
+    fragments: Vec<Range<usize>>,
+    recovered: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    details: Option<Value>,
+}
+
+fn evidence(a: &ProjectedAnalysis) -> Value {
+    let atoms = a.routed.matched.atoms.iter().enumerate().map(|(i, atom)| {
+        let origins = atom.origins.iter().map(|origin| {
+            let rules = origin.rule_path.iter().map(|r| r.as_str()).collect::<Vec<_>>();
+            json!({"analysis_index": origin.analysis_index, "rules": rules})
+        }).collect::<Vec<_>>();
+        let fragments = a.atoms.get(i).map(|p| json!({"core": p.core, "token": p.token}));
+        json!({"core": atom.core, "token": atom.token, "origins": origins, "fragments": fragments})
+    }).collect::<Vec<_>>();
+    let recoveries = a
+        .recoveries
+        .iter()
+        .map(|r| {
+            let construction = r.construction.as_ref().map(|c| {
+                json!({
+                    "requirement": c.requirement.as_str(), "support": c.support.as_str(),
+                    "anchor": c.anchor, "analyzed": c.analyzed
+                })
+            });
+            json!({
+                "query_atom_index": r.query_atom_index, "rule": r.rule,
+                "supporting_rules": r.supporting_rules, "cost": r.cost,
+                "observed": r.observed, "corrected": r.corrected, "source_edits": r.source_edits,
+                "verification": r.verification, "contextual_incomplete": r.contextual_incomplete,
+                "contextual_ranges": r.contextual_ranges, "construction": construction
+            })
+        })
+        .collect::<Vec<_>>();
+    let precision = a
+        .precision
+        .iter()
+        .map(|p| {
+            let alternatives = p.alternatives.iter().map(|v| json!({
+            "role": v.role, "predicate": v.predicate, "predicate_pos": v.predicate_pos,
+            "supports_query_origin": v.supports_query_origin, "frame_support": v.frame_support,
+            "subjects": v.subjects, "objects": v.objects
+        })).collect::<Vec<_>>();
+            json!({
+                "query_atom_index": p.query_atom_index, "verification": p.verification.as_str(),
+                "alternatives": alternatives
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "query_atom_indices": a.routed.query_atom_indices, "atoms": atoms,
+        "precision": precision, "recoveries": recoveries,
+        "recovered": a.recovered, "fragments": a.fragments
+    })
+}
+
+pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u8>> {
+    let s: Source = options(input)?;
+    let scope = match s.scope.as_deref().unwrap_or("auto") {
+        "auto" => InputScope::Auto,
+        "raw" => InputScope::Raw,
+        "text" => InputScope::Text,
+        "comments" => InputScope::Comments,
+        _ => return Err(fail(1, "unknown scope")),
+    };
+    let result = m.search(
+        text,
+        SourceOptions {
+            scope,
+            extension: &s.extension,
+            limit: s.limit,
+            details: s.details,
+        },
+    );
+    let p = result.progress;
+    let hits = result.matches.into_iter().map(|mut x| {
+        let span = x.routed.matched.span.clone();
+        let recovered = x.recovered;
+        let (fragments, details) = if s.details {
+            let alternatives = std::mem::take(&mut x.alternatives);
+            let primary = ProjectedAnalysis::from(x);
+            let details = json!({
+                "primary": evidence(&primary),
+                "alternatives": alternatives.iter().map(evidence).collect::<Vec<_>>()
+            });
+            (primary.fragments, Some(details))
+        } else {
+            (x.fragments, None)
+        };
+        Hit {
+            start_byte: span.start,
+            end_byte: span.end,
+            fragments,
+            recovered,
+            details,
+        }
+    });
+    #[derive(Serialize)]
+    struct Response {
+        schema_version: u8,
+        matches: Vec<Hit>,
+        progress: Value,
+        diagnostics: Value,
+    }
+    serde_json::to_vec(&Response {
+        schema_version: 1,
+        matches: hits.collect(),
+        progress: json!({
+            "enumeration": p.enumeration.as_str(),
+            "precision_profile": p.precision_profile.map(|v| v.as_str())
+        }),
+        diagnostics: json!({
+            "verification": p.verification.as_str(),
+            "presentation_limited": p.presentation_limited
+        }),
+    })
+    .map_err(|e| fail(6, e))
+}

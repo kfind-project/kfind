@@ -1,5 +1,9 @@
 # 웹과 패키지 배포
 
+2.4.0 계열부터 단일 소스 커밋으로 플랫폼별 Python wheel과 C SDK를 만든다.
+각 쌍은 같은 ABI v1 공유 라이브러리와 외부 자료를 사용한다. 정식 버전은
+GitHub Release 성공 후 검증된 wheel을 PyPI에 게시한다.
+
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
 `@kfind/kfind`의 공통 검색 API는 `fuzzy`, `fuzzyRecall`, `precise`를 지원한다. Native CLI는

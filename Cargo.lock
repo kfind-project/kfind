@@ -1076,6 +1076,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kfind-capi"
+version = "2.3.0"
+dependencies = [
+ "kfind",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kfind-cli"
 version = "2.3.0"
 dependencies = [

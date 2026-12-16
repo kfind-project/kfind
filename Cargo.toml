@@ -1,6 +1,7 @@
 [workspace]
 members = [
   "crates/kfind",
+  "crates/kfind-capi",
   "crates/kfind-wasm",
   "crates/kfind-cli",
   "crates/kfind-data",

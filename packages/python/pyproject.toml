@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kfind"
+dynamic = ["version"]
+description = "한국어 활용형 검색 라이브러리와 네이티브 CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+kfind = "kfind.__main__:main"
+
+[tool.hatch.metadata.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["kfind"]
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
