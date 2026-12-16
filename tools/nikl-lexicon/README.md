@@ -66,7 +66,8 @@ python3 "$t/compound_mine.py" "$out"
 표준사전 동형어별 경계와 MeCab 분절, 경쟁 관계, 보조 용언 여부를 `review.tsv`에
 기록합니다. `proposal`은 원천을 대조할 검토 후보입니다. 검색 결과와 판정은
 `paths.tsv`와 `causes.tsv`, 절단 진단은 `cuts.tsv`에서 확인합니다.
-표집·재현 절차는 [합성 동사 평가](../../docs/benchmarks/2026-12-16-compound-generalization.md)에 있습니다.
+`compound_sample.py`는 표준사전 전체어를 표집합니다. 표본은
+[고정 검토 자료](../morph-compare/predicates/generalization/reserve.tsv)와 대조합니다.
 
 검토한 관계의 근거와 전체어 활용을 `data/rules/compound-verbs.tsv`에 기록한 뒤
 `python3 tools/nikl-lexicon/compound_table.py`로 배포 표를 생성합니다.
