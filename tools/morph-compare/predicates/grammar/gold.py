@@ -1,4 +1,4 @@
-"""예비 문서의 완전한 어절에 한정해 활용과 혼동 원형을 먼저 주석한다."""
+"""예비 문서에서 문맥 검토용 질의 후보를 수집한다."""
 from collections import defaultdict
 import os
 import re
@@ -106,11 +106,10 @@ if __name__=="__main__":
                 if doc in docs:
                     continue
                 docs.add(doc)
-                for q in yes.split(","):
-                    if q!="-":
-                        yield n,doc,digest,a,b,word,q,f"{a}-{b}"
-                yield n,doc,digest,a,b,word,no,"-"
+                for q in sorted(set(yes.split(",")) | {no}):
+                    if q != "-":
+                        yield n,doc,digest,a,b,word,q
                 k+=1
                 if k==int(os.environ.get("GRAMMAR_EXAMPLES",12)):
                     break
-    write(OUT/"gold.tsv","line doc hash start end surface query expected",sample())
+    write(OUT/"candidates.tsv","line doc hash start end surface query",sample())

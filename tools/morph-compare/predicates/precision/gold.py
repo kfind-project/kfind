@@ -1,8 +1,7 @@
 """검색과 무관하게 원문 후보와 경쟁 원형을 묶는다."""
-from population import HERE, ROOT, read, write, relations, digest
+from population import ROOT, read, relations
 from collections import defaultdict
 import re
-import sys
 
 # 같은 연결형의 다른 후행어, 같은 후행어의 다른 연결형, 표기 경쟁
 pairs = """
@@ -42,91 +41,74 @@ other = """
 요구하다 요청하다 요구되다
 신고하다 신청하다 신고되다
 """
-words = {w: (f,l,h) for w,f,l,h in relations()}
-specs = {w:neg for w,*neg in map(str.split,(pairs+other).splitlines())}
-tails = {"가":"가 간 갈 갑 갔", "오":"오 온 올 옵 왔", "서":"서 선 설 섭 섰",
-         "주":"주 준 줄 줍 줬", "보":"보 본 볼 봅 봤", "나":"나 난 날 납 났",
-         "이":"이 인 일 입 였", "니":"니 닌 닐 닙 녔", "하":"하 한 할 합 해 했",
-         "들":"들 든 들었"}
-ending = "(?:고|지|기|는|다|요|며|면|서|어|아|게|지만|고자|니|는데|습니다|니다|던|다는|겠어요|습니까|세요|죠|라|려고|고요|십시오|겠습니다|고있다|겠습니다|라고|자|을|은|으니|아서|어서|으면|거나|더니|음|으세요|았[다어]|었[다어])?"
-def candidates():
-    pattern = {}
-    for w in specs:
-        last = w[-2]
-        pattern[w] = w[:-2]+"(?:"+"|".join(tails.get(last,last).split())+")"+ending
-    finder = re.compile(r"(?<![가-힣])(?:"+"|".join(pattern.values())+r")(?![가-힣])")
-    groups = defaultdict(list)
-    for i,s in enumerate((ROOT/"gold.txt").read_text().splitlines(),1):
-        if len(s)>55:
-            continue
-        matches=list(finder.finditer(s))
-        if len(matches)!=1:
-            continue
-        m=matches[0]
-        w=next(k for k,v in pattern.items() if re.fullmatch(v,m[0]))
-        groups[w].append((i,s,m.start(),m.end()))
-    for w in specs:
-        rows=sorted(groups[w],key=lambda r:(len(r[1]),digest(str(r[0]))))
-        for i,s,a,b in rows[:16]:
-            yield w,i,s,a,b
+specs = {w: neg for w, *neg in map(str.split, (pairs + other).splitlines())}
 
 
-selected = set(map(int,"""
-1 2 3 4 5 7 10 16 17 18 19 21 26 27 28 32 34 35 36 37 38 41 44 48 50 51 54 55 57 58 60 62 65 67 68 69 70 72 75 76 81 82 84 85 86 89 93 96 97 98 99 101 102 104 106 108 113 114 115 116 117 119 120 126 130 132 133 135 136 137 138 139 145 146 147 149 152 153 155 156
-162 164 166 167 168 169 170
-177 178 179 180 181 183 185 186
-193 194 196 197 198 200 201 202
-209 210 211 212 213 214 216 217
-225 226 227 229 230 231 232 234
-241 242 243 244 247 248 249 250
-258 259 261 262 263 265 266
-273 275 276 277 278 279 280 282
-289 290 292 293 294 295 298
-305 306 307 308 309 310 312 313
-321 322 323 324 325 327 328 330
-338 339 340 341 342 343 344 345
-353 354 355 356 357 358 360 362
-369 371 373 374 376 377 378
-385 386 387 388 391 392 393 394
-401 402 403 405 406 407 408 410
-417 418 420 421 422 423 424 425
-434 435 436 437 438 440 441 442
-449 450 451 452 454 455 457 458
-465 467 468 469 470 471 472 473
-481 482 483 484 485 486 487 488
-497 498 499 501 502 503 505 506
-""".split()))
+def splits(rows):
+    by_word = defaultdict(set)
+    for whole, first, link, head in rows:
+        if link + head != whole:
+            raise ValueError((whole, link, head))
+        by_word[whole].add((first, link, head))
+    return {w: sorted(options) for w, options in by_word.items()}
 
 
-def annotate():
-    chosen = {i:(n,w,s,a,b) for n,(w,i,s,a,b) in enumerate(candidates(),1) if n in selected}
-    assert len(chosen)==len(selected)
-    evidence = defaultdict(set)
-    for r in read(ROOT.parent/"compound-audit/run1/evidence.tsv"):
-        if r["source"]=="stdict":
-            evidence[r["lemma"]].add(r["id"].split(":")[0])
-    prior={r[k] for r in read(HERE.parent/"audit1335/review-1335.tsv") for k in ("whole","first","head")}
-    assert not prior.intersection(other.split()) and not set(other.split()).intersection(
-        q for w,f,l,h in relations() for q in (w,f,h))
-    for i,loc in enumerate((r for r in read(ROOT/"locations.tsv") if r["split"]=="gold"),1):
-        if i not in chosen:
-            continue
-        n,w,s,a,b=chosen[i]
-        queries=[("W" if w in words else "U",w,a,"표제어 활용")]
-        if w in words:
-            f,l,h=words[w]
-            assert s[a:b].startswith(l)
-            queries.extend([("F",f,a,l+"+"+h),("H",h,a+len(l),l+" 뒤 "+h)])
-        for q in specs[w]:
-            queries.append(("N" if w in words else "UN",q,None,w+"의 활용과 어간 불일치"))
-        assert len(set(q for role,q,start,reason in queries))==len(queries)
-        for role,q,start,reason in queries:
-            span="-" if start is None else f"{len(s[:start].encode())}-{len(s[:b].encode())}"
-            yield n,i,loc["doc"],loc["part"],loc["hash"],w,role,q,span,reason,",".join(sorted(evidence[w])) or "647"
+def forms(word, evidence):
+    stem = word[:-1]
+    yield from (stem + suffix for suffix in
+                "다 고 지 기 는데 며 면 게 지만 고자 니 던 다는 겠어요 죠 려고 고요 겠습니다 자 거나 더니".split())
+    final = (ord(stem[-1]) - 0xAC00) % 28
+    # 받침 ㄹ은 ㄴ·ㅂ·ㅅ 앞에서 탈락한다.
+    if final in (0, 8):
+        base = stem[:-1] + chr(ord(stem[-1]) - final)
+        yield from (base + suffix for suffix in ("는", "세요", "십시오"))
+        for consonant, endings in ((4, ("", "다", "다는")), (8, ("", "까")), (17, ("니다", "니까"))):
+            for ending in endings:
+                yield base[:-1] + chr(ord(base[-1]) + consonant) + ending
+    else:
+        yield from (stem + suffix for suffix in ("는", "습니다", "습니까"))
+        # ㄷ 불규칙의 모음 앞 어간을 사전 활용 자료에서 확인한다.
+        vowel_stems = {s[:-1] for s in evidence["AOrEo"] if s.endswith(("아", "어"))
+                       and len(s) == len(stem) + 1}
+        for base in vowel_stems:
+            yield from (base + suffix for suffix in ("은", "을", "으면", "으니", "으세요"))
+    for form in evidence["AOrEo"]:
+        yield from (form + suffix for suffix in ("", "요", "서", "도", "라"))
+    for form in evidence["Past"]:
+        yield from (form + suffix for suffix in
+                    "다 고 어 어요 으니 으면 습니다 습니까 지 는데 던 다는 더니 겠어요".split())
 
 
-if __name__=="__main__" and len(sys.argv)>1:
-    write(HERE/"gold.tsv","card line doc part hash whole role query expected reason source",annotate())
-elif __name__=="__main__":
-    for n,(w,i,s,a,b) in enumerate(candidates(),1):
-        print(n,s[:a]+"["+s[a:b]+"]"+s[b:])
+def inventory(rows):
+    evidence = defaultdict(lambda: defaultdict(set))
+    for r in rows:
+        if r["lemma"] in specs:
+            evidence[r["lemma"]][r["state"]].add(r["surface"])
+    mapping = defaultdict(set)
+    for word in specs:
+        for surface in forms(word, evidence[word]):
+            mapping[surface].add(word)
+    return mapping
+
+
+def candidates(lines, mapping):
+    indexed = defaultdict(set)
+    for surface, words in mapping.items():
+        for suffix in ("", "라고", "라는", "는", "은", "도", "를", "을", "만", "이", "가"):
+            indexed[surface + suffix].update((word, len(surface)) for word in words)
+    tokens = re.compile("[가-힣]+")
+    for i, text in enumerate(lines, 1):
+        for match in tokens.finditer(text):
+            options = indexed.get(match[0])
+            if options:
+                for word, size in sorted(options):
+                    yield word, i, text, match.start(), match.start() + size
+
+
+if __name__ == "__main__":
+    mapping = inventory(read(ROOT.parent / "compound-audit/run1/forms.tsv"))
+    options = splits(relations())
+    with (ROOT / "gold.txt").open() as lines:
+        for w, i, s, a, b in candidates(lines, mapping):
+            print(i, w, len(s[:a].encode()), len(s[:b].encode()),
+                  options.get(w, []), s[:a] + "[" + s[a:b] + "]" + s[b:].rstrip(), sep="\t")

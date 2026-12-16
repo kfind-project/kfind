@@ -4,6 +4,30 @@
 질의는 queries.tsv의 전체어 W, 선행 F, 후행 H를 통합한 993개다. 자료 선택과 표집 시드는
 `ko-647/1/`이다. 위치는 문장 안의 UTF-8 반개구간이다. 원문은 로컬에 보존한다.
 
+## 후보와 문맥 검수
+
+저장소 루트에서 아래 명령을 실행한다. gold.py는 target/compound-audit/run1/forms.tsv의
+활용 단서와 어미 조합을 사용한다. 출력의 분할은 검토용이며 모든 원형을 보존한다.
+grammar/gold.py가 만드는 candidates.tsv도 질의 후보만 담는다. 기존 gold.tsv는
+원점수 복원용으로 보존한다. paths/contexts.py는 paths/plan.md의 자료와 각 출처 덤프를
+읽어 target/path-review/review.jsonl에 문서 위치, 질의, 목표 구간, 앞뒤 원문을 기록한다.
+
+```sh
+d=tools/morph-compare/predicates
+python3 -m unittest discover -s $d/precision
+python3 $d/precision/gold.py
+PYTHONPATH=$d/grammar:$d/precision python3 $d/paths/contexts.py
+python3 $d/precision/score.py "$END" target/pred-data target/path-review/target.tsv target
+```
+
+score.py의 마지막 두 인수는 채점 단위와 검수표 경로다. historical은 원래 단일 범위를
+문장 전체에 적용한다. 기본 target은 목표 어절과 겹치는 반환을 채점하고 나머지를
+outside에 센다. sentence는 모든 카드·질의에 대해 문장 전체를 검수한 표가 필요하다.
+검수표 열은 card, query, hash, scope, expected다. scope는 채점 단위와 같아야 한다.
+expected는 쉼표로 구분한 시작-끝 목록이며 빈 집합은 `-`로 표시한다.
+
+## 표집 기준
+
 - 2026년 12월 1일 한국어 위키뉴스와 위키문헌의 pages-articles, 2019년 3월 6일
   akngs 청원 본문 순서로 문장부호 다음 공백과 줄바꿈에서 나눈다. 위키는 일반 이름공간을 쓴다.
   원문 ID별 SHA-256 앞 32비트의 100 나머지로 개발 0–3, 선주석 4–13,
