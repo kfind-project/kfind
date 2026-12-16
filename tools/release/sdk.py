@@ -1,0 +1,75 @@
+"""최종 wheel에서 공유 라이브러리와 사전을 추출해 독립 SDK를 구성한다."""
+
+import hashlib, json, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
+from pathlib import Path
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def build(directory):
+    (wheel,) = directory.glob("*.whl")
+    version = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"][
+        "version"
+    ]
+    target = (
+        subprocess.check_output(["rustc", "-vV"], text=True)
+        .split("host: ")[1]
+        .splitlines()[0]
+    )
+    sdk = Path("target/sdk")
+    sdk.mkdir(exist_ok=False)
+    capi = Path("crates/kfind-capi")
+    with zipfile.ZipFile(wheel) as z:
+        for item in z.namelist():
+            if item.startswith(
+                ("kfind/share/", "kfind/lib/", "kfind/bin/kfind_abi1.dll")
+            ):
+                dest = sdk / item.removeprefix("kfind/")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(item))
+                assert digest(dest) == hashlib.sha256(z.read(item)).hexdigest()
+            elif ".libs/" in item:
+                raise ValueError("unexpected bundled dependency " + item)
+    if sys.platform == "win32":
+        (sdk / "lib").mkdir()
+        shutil.copyfile("target/release/kfind_abi1.dll.lib", sdk / "lib/kfind_abi1.lib")
+        lib = sdk / "bin/kfind_abi1.dll"
+    else:
+        (lib,) = (sdk / "lib").glob("libkfind_abi1.*")
+        lib.chmod(0o755)
+        if sys.platform == "darwin":
+            symbols = subprocess.check_output(["nm", "-gU", lib], text=True)
+        else:
+            symbols = subprocess.check_output(
+                ["nm", "-D", "--defined-only", lib], text=True
+            )
+        expected = set(
+            re.findall(r"KFIND_CALL (kfind_\w+)\(", Path("include/kfind.h").read_text())
+        )
+        assert set(re.findall(r"\b_?(kfind_\w+)\b", symbols)) == expected
+    for folder in ("schema", "examples"):
+        shutil.copytree(
+            capi / folder, sdk / folder, ignore=shutil.ignore_patterns("*.rs")
+        )
+    shutil.copytree("include", sdk / "include")
+    shutil.copy(capi / "README.md", sdk)
+    data = json.loads((sdk / "share/kfind/resources.json").read_text())
+    assert data["version"] == version
+    for name, sha in data["sha256"].items():
+        assert digest(sdk / "share/kfind" / name) == sha
+    for name in data["licenses"]:
+        assert (sdk / "share/kfind" / name).stat().st_size > 0
+    archive = directory / f"kfind-sdk-{version}-{target}.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(sdk, arcname="kfind")
+    for file in (archive, wheel):
+        (directory / (file.name + ".sha256")).write_text(
+            f"{digest(file)}  {file.name}\n"
+        )
+    print(target, wheel.name, digest(wheel), archive.name, digest(archive))
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]))

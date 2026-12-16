@@ -1,0 +1,136 @@
+"""체크아웃 외부에서 설치된 배포본을 검사한다."""
+
+import concurrent.futures as futures
+import ctypes as c
+import json, os, subprocess, sys, tempfile, unicodedata
+from pathlib import Path
+from unittest.mock import patch
+import kfind
+
+assert "kfind.api" not in sys.modules
+from kfind import api
+
+root = Path(kfind.__file__).parent
+fixtures = Path(__file__).resolve().parents[3] / "crates/kfind-capi/fixtures"
+
+
+def fixture(name):
+    return json.loads((fixtures / f"{name}.json").read_text())
+
+
+def rejected(error, call):
+    try:
+        call()
+    except error:
+        return
+    raise AssertionError(error)
+
+
+def run():
+    with kfind.Engine() as e:
+        assert not e.resource_status()["component"]
+        with e.compile("x", mode="literal") as lit:
+            assert not e.resource_status()["full_pos"]
+            text = "😀\r\n\0" + unicodedata.normalize("NFD", "한") + "éxx"
+            assert [m.start for m in lit.search(text).matches] == [
+                len(text) - 2,
+                len(text) - 1,
+            ]
+            assert not lit.search("").matches
+            assert lit.search(text, limit=1).progress["enumeration"] == "limited"
+            rejected(kfind.ArgumentError, lambda: lit.search(text, scope="invalid"))
+            with (
+                patch.object(api.json, "loads", side_effect=ValueError),
+                patch.object(api, "_free", wraps=api._free) as free,
+            ):
+                rejected(ValueError, lambda: lit.search(text))
+                free.assert_called_once()
+        rejected(
+            kfind.PolicyError, lambda: e.compile("x", mode="literal", derived=True)
+        )
+        rejected(kfind.QueryError, lambda: e.compile(""))
+        matcher = e.compile("v:걷다")
+        assert e.resource_status() == fixture("resources")
+        with e.compile("v:걷다", fuzzy=True) as fuzzy:
+            assert fuzzy.search("걸었다").matches
+        with e.compile("길을 걸었다", mode="exact") as phrase:
+            assert phrase.search("길을 걸었다.").matches
+        with e.compile("v:걷다") as md:
+            assert (
+                md.search("길을 **걸었다**.", extension="md", details=True)
+                .matches[0]
+                .details
+            )
+    assert api._read(
+        matcher._invoke(api._search, *api._encode("길을 걸었다."), None, 0)
+    ) == fixture("search")
+    matcher.close()
+    matcher.close()
+    rejected(RuntimeError, lambda: matcher.search("x"))
+    with kfind.Engine(resource_profile="full") as e:
+        with e.compile("v:걷다", precise=True) as m:
+            assert e.resource_status()["predicate_frames"]
+            assert m.search("길을 걸었다.", details=True).matches
+    with tempfile.TemporaryDirectory() as d:
+        with kfind.Engine(data_dir=Path(d)) as e:
+            rejected(kfind.ResourceError, lambda: e.compile("v:걷다"))
+            (Path(d) / "lexicon.bin").write_bytes(b"corrupt")
+            rejected(kfind.ResourceError, lambda: e.compile("v:걷다"))
+        with kfind.Engine(resource_profile="minimal", data_dir=Path(d)) as e:
+            assert e.compile("x", mode="literal").search("x").matches
+            assert not e.resource_status()["full_pos"]
+
+    def task(i):
+        with kfind.Engine(resource_profile="minimal") as e:
+            with e.compile("x", mode="literal") as m:
+                assert m.search("x").matches
+
+    with futures.ThreadPoolExecutor(4) as pool:
+        list(pool.map(task, range(100)))
+        m = kfind.Engine().compile("x", mode="literal")
+        job = pool.submit(m.search, "x" * 1000)
+        m.close()
+        try:
+            job.result()
+        except RuntimeError as exc:
+            assert "closed" in str(exc)
+    # 잘못된 입력과 슬롯은 상태와 출력 초기화를 함께 검사한다.
+    for value, n, code in [
+        (None, 1, 1),
+        (b"x", c.c_size_t(-1).value, 1),
+        (b"\xff", 1, 2),
+        (b"{", 1, 1),
+        (b'{"bad":1}', 9, 1),
+    ]:
+        out, err = c.c_void_p(1), c.c_void_p()
+        assert api._new(value, n, c.byref(out), c.byref(err)) == code and not out
+        assert api._read(err)["code"] == code
+    out = c.c_void_p(1)
+    assert api._new(None, 0, c.byref(out), None) == 1 and not out
+    assert api._new(None, 0, c.byref(out), c.byref(out)) == 1 and not out
+    api._free(None)
+    cli = root / "bin" / ("kfind.exe" if os.name == "nt" else "kfind")
+    assert os.access(cli, os.X_OK)
+
+    def invoke(prefix, args):
+        p = subprocess.run(
+            [*prefix, *args], input="길을 걸었다.\n".encode(), capture_output=True
+        )
+        return p.returncode, p.stdout, p.stderr
+
+    for args in [
+        ["--json", "v:걷다"],
+        ["--literal", "--", "absent"],
+        ["--unknown"],
+        ["--documents", "--version"],
+        ["--check-data", "--json"],
+        ["--resource-profile", "minimal", "--literal", "길"],
+        ["--data-dir", "missing", "v:걷다"],
+    ]:
+        direct = invoke([cli], args)
+        assert invoke([sys.executable, "-m", "kfind"], args) == direct, (args, direct)
+        assert invoke([Path(sys.executable).parent / cli.name], args) == direct
+
+
+if __name__ == "__main__":
+    run()
