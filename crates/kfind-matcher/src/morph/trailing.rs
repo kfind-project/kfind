@@ -174,9 +174,6 @@ impl MorphMatcher {
                 .chain(&candidate.suffix_rules)
                 .any(|rule| rule.as_str() == expected)
         };
-        let source_predicate_continuation = self.supports_source_predicate_trailing(
-            haystack, candidate, &whole, trailing, branch, resolver,
-        );
         let source_attached_auxiliary = candidate.suffix_rules.is_empty()
             && has_rule("ending.aoeo")
             && match branch.consumption {
@@ -250,81 +247,83 @@ impl MorphMatcher {
                     let vowel_auxiliary = resolver.has_vowel_auxiliary_inflection(trailing, pos);
                     let source_auxiliary_suffix =
                         resolver.supports_auxiliary_sequence(trailing, DEFAULT_LATTICE_NODE_LIMIT);
-                    let unambiguous_contraction = if at_word_start {
-                        resolver.has_unambiguous_predicate_surface(&host, source_positions)
-                    } else {
-                        context::normalized_token(haystack, core.start..candidate.consumed.end)
-                            .is_some_and(|surface| {
-                                resolver
-                                    .has_unambiguous_predicate_surface(&surface, source_positions)
-                            })
-                    };
-                    let extended_predicate_prefix = resolver.has_extended_predicate_prefix_path(
-                        &token,
-                        core_len,
-                        source_positions,
-                        DEFAULT_LATTICE_NODE_LIMIT,
-                    );
-                    let unambiguous_whole_path =
-                        resolver.has_unambiguous_attached_auxiliary_whole_path(&token);
-                    let resultative_contraction = (complete_attached_path
-                        || source_auxiliary_suffix)
-                        && resolver.has_attached_resultative_inflection(trailing, pos);
-                    let aligned_auxiliary = complete_attached_path
-                        && resolver.supports_auxiliary_with_fused_prefinal(
-                            trailing,
+                    let extended_predicate_prefix = || {
+                        resolver.has_extended_predicate_prefix_path(
+                            &token,
+                            core_len,
+                            source_positions,
                             DEFAULT_LATTICE_NODE_LIMIT,
                         )
-                        && resolver.has_exact_predicate_connective_path(&host, source_positions);
-                    let supported_connective = source_auxiliary_suffix
-                        && vowel_auxiliary
-                        && (resolver
-                            .has_derived_predicate_connective_surface(&host, source_positions)
-                            || (at_word_start
-                                && resolver
-                                    .has_exact_predicate_connective_path(&host, source_positions)));
-                    let competing_lexical_predicate = at_word_start
+                    };
+                    if at_word_start
                         && !source_auxiliary_suffix
-                        && extended_predicate_prefix
-                        && !vowel_auxiliary;
-                    let licensed_compound = visible_connective
+                        && !vowel_auxiliary
+                        && extended_predicate_prefix()
+                    {
+                        break 'attached false;
+                    }
+                    if visible_connective
                         && complete_attached_path
-                        && source_auxiliary_suffix
-                        && pos.is_action()
-                        && ConstraintResolver::has_vowel_connective_compound_head(trailing);
-                    let licensed_auxiliary = vowel_auxiliary
-                        && ((complete_attached_path
-                            && (visible_connective
-                                || unambiguous_contraction
-                                || resultative_contraction))
+                        && (vowel_auxiliary
                             || (source_auxiliary_suffix
-                                && (unambiguous_contraction
-                                    || aligned_auxiliary
-                                    || extended_predicate_prefix
-                                    || unambiguous_whole_path
-                                    || resultative_contraction))
-                            || supported_connective);
-                    !competing_lexical_predicate
-                        && (licensed_auxiliary
-                            || licensed_compound
-                            || (resolver
-                                .has_exact_predicate_connective_path(&host, source_positions)
-                                && !branch.origins.iter().all(|origin| {
-                                    origin
-                                        .rule_path
-                                        .iter()
-                                        .any(|rule| rule.as_str() == "lexical.dictionary-voice")
+                                && pos.is_action()
+                                && ConstraintResolver::has_vowel_connective_compound_head(
+                                    trailing,
+                                )))
+                    {
+                        break 'attached true;
+                    }
+                    let unambiguous_contraction = || {
+                        if at_word_start {
+                            resolver.has_unambiguous_predicate_surface(&host, source_positions)
+                        } else {
+                            context::normalized_token(haystack, core.start..candidate.consumed.end)
+                                .is_some_and(|surface| {
+                                    resolver.has_unambiguous_predicate_surface(
+                                        &surface,
+                                        source_positions,
+                                    )
                                 })
-                                && trailing.char_indices().skip(1).any(|(split, _)| {
-                                    let (auxiliary, particles) = trailing.split_at(split);
-                                    self.particle_verifier
-                                        .verify_exact(auxiliary, particles)
-                                        .is_some()
-                                        && resolver.has_nominalized_attached_auxiliary_path(
-                                            &token[..connective_end + split],
-                                            DEFAULT_LATTICE_NODE_LIMIT,
-                                        )
-                                })))
+                        }
+                    };
+                    let supported_connective = || {
+                        resolver.has_derived_predicate_connective_surface(&host, source_positions)
+                            || ((at_word_start
+                                || (complete_attached_path
+                                    && resolver.supports_auxiliary_with_fused_prefinal(
+                                        trailing,
+                                        DEFAULT_LATTICE_NODE_LIMIT,
+                                    )))
+                                && resolver
+                                    .has_exact_predicate_connective_path(&host, source_positions))
+                    };
+                    let licensed_auxiliary = vowel_auxiliary
+                        && (complete_attached_path || source_auxiliary_suffix)
+                        && (unambiguous_contraction()
+                            || resolver.has_attached_resultative_inflection(trailing, pos)
+                            || (source_auxiliary_suffix
+                                && (supported_connective()
+                                    || extended_predicate_prefix()
+                                    || resolver
+                                        .has_unambiguous_attached_auxiliary_whole_path(&token))));
+                    licensed_auxiliary
+                        || (resolver.has_exact_predicate_connective_path(&host, source_positions)
+                            && !branch.origins.iter().all(|origin| {
+                                origin
+                                    .rule_path
+                                    .iter()
+                                    .any(|rule| rule.as_str() == "lexical.dictionary-voice")
+                            })
+                            && trailing.char_indices().skip(1).any(|(split, _)| {
+                                let (auxiliary, particles) = trailing.split_at(split);
+                                self.particle_verifier
+                                    .verify_exact(auxiliary, particles)
+                                    .is_some()
+                                    && resolver.has_nominalized_attached_auxiliary_path(
+                                        &token[..connective_end + split],
+                                        DEFAULT_LATTICE_NODE_LIMIT,
+                                    )
+                            }))
                 }
                 _ => false,
             };
@@ -351,7 +350,9 @@ impl MorphMatcher {
                             )
                         })))
             || source_attached_auxiliary
-            || source_predicate_continuation;
+            || self.supports_source_predicate_trailing(
+                haystack, candidate, &whole, trailing, branch, resolver,
+            );
         (
             licensed.then_some(candidate.consumed.start..whole.end),
             source_attached_auxiliary,

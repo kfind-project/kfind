@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-const [before, after, data] = process.argv.slice(2);
+const [before, after, data, corpus] = process.argv.slice(2);
 const directory = mkdtempSync(join(tmpdir(), "kfind-predicates-"));
 const file = join(directory, "input.txt");
 const hash = () => createHash("sha256");
@@ -36,20 +36,21 @@ async function run(bin, args, partial, mode) {
   });
   p.stderr.on("data", (s) => (stderr += s));
   const [code] = await once(p, "close");
-  assert.equal(code, partial ? 2 : 0, stderr);
+  assert.equal(code, partial ? 2 : lines ? 0 : 1, stderr);
   if (partial) assert.match(stderr, /input.txt: partial\n/);
-  assert.ok(lines);
   const elapsed = performance.now() - start;
   const output = Buffer.concat(chunks).toString().trimEnd();
-  const hits = mode.includes("--json")
-    ? output
-        .split("\n")
-        .reduce((n, line) => n + JSON.parse(line).spans.length, 0)
-    : mode.includes("--count")
-      ? Number(output.split(":").at(-1))
-      : lines;
+  const hits = !lines
+    ? 0
+    : mode.includes("--json")
+      ? output
+          .split("\n")
+          .reduce((n, line) => n + JSON.parse(line).spans.length, 0)
+      : mode.includes("--count")
+        ? Number(output.split(":").at(-1))
+        : lines;
   return [
-    first,
+    first ?? null,
     elapsed,
     +stderr.match(/(\d+)\s+maximum resident set size/)[1] / 2 ** 20,
     lines,
@@ -88,6 +89,45 @@ try {
       2000,
     ],
     ["미등록", ["v:집다"], "집었다 " + "힣".repeat(1000) + "\n", 500],
+    ...(corpus
+      ? [
+          ["없음", ["v:갈다"], "오늘은 바람이 불고 비가 내렸다.\n", 4000],
+          ["한행", ["v:갈다"], "갈아입었다 ".repeat(2000) + "\n", 1],
+          [
+            "서로다름",
+            ["v:갈다"],
+            Array.from(
+              { length: 2000 },
+              (_, i) => "갈아입었다" + i + "\n",
+            ).join(""),
+            1,
+          ],
+          [
+            "앞",
+            ["v:갈다"],
+            "갈았다 갈아입었다 갈아탔다 갈아엎었다\n",
+            2000,
+            ["--count"],
+          ],
+          [
+            "뒤",
+            ["v:갈다"],
+            "오늘은 비가 왔다 갈아입었다\n",
+            2000,
+            ["--count"],
+          ],
+          [
+            "자연",
+            ["v:가다"],
+            readFileSync(corpus, "utf8")
+              .split("\n")
+              .filter((x) => x.startsWith("# text = "))
+              .map((x) => x.slice(9))
+              .join("\n") + "\n",
+            1,
+          ],
+        ]
+      : []),
     ["부분검증", ["v:집다"], "집었다 집어" + "힣".repeat(1000) + "\n", 500],
     ["복구", ["--fuzzy", "v:걷다"], "걸어봣다 돈을 걸다 길을 걸었다\n", 200],
     [
@@ -105,7 +145,7 @@ try {
       hash().update(input).digest("hex"),
     );
     const all = [[], []];
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 8; i++)
       for (const j of i % 2 ? [1, 0] : [0, 1]) {
         const r = await run(
           [before, after][j],
@@ -113,7 +153,10 @@ try {
           label === "부분검증",
           mode,
         );
-        if (i) all[j].push(r);
+        if (i) {
+          all[j].push(r);
+          if (corpus) console.log(JSON.stringify([label, i, j, ...r]));
+        }
       }
     for (const rows of all) {
       assert.ok(rows.every((r) => r[4] === rows[0][4]));
@@ -122,11 +165,11 @@ try {
         rows[0][5],
         ...[0, 1, 2].map((k) => {
           const v = rows.map((r) => r[k]).sort((a, b) => a - b);
-          return [v[2], v[0], v[4]].map((x) => x.toFixed(2)).join("/");
+          return [v[3], v[0], v[6]].map((x) => x?.toFixed(2) ?? "—").join("/");
         }),
       );
     }
-    if (!["밀집", "신규"].includes(label))
+    if (corpus || !["밀집", "신규"].includes(label))
       assert.equal(all[0][0][4], all[1][0][4]);
   }
 } finally {

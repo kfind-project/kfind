@@ -41,8 +41,7 @@ impl MorphMatcher {
         let mut candidate = self.execute_program_without_decision(
             haystack,
             hit,
-            branch,
-            atom,
+            program,
             metadata,
             structural_cache,
         )?;
@@ -72,8 +71,7 @@ impl MorphMatcher {
         &self,
         haystack: &'a [u8],
         hit: &AnchorHit,
-        branch: &CandidateProgram,
-        atom: &kfind_query::AtomPlan,
+        program: &ProgramRef,
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<ExecutedCandidate> {
@@ -81,6 +79,8 @@ impl MorphMatcher {
             crate::structured_profile::Stage::CandidateVerification,
             hit.span.len(),
         );
+        let atom = &self.plan.atoms[program.atom_index];
+        let branch = &atom.programs[program.program_index];
         let boundary = atom.boundary;
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
         let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
@@ -397,105 +397,117 @@ impl MorphMatcher {
                     return None;
                 }
                 let token = std::str::from_utf8(haystack.get(whole.clone())?).ok()?;
-                let normalized_token = token.nfc().collect::<String>();
-                if *pos == kfind_morph::PredicatePos::Copula
-                    && resolver.has_exact_pronoun_case_surface(&normalized_token)
-                    && !resolver.has_exact_predicate_ending_path(&normalized_token, *pos)
-                {
-                    return None;
-                }
-                let normalized_anchor = anchor.nfc().collect::<String>();
-                let normalized_core_len = std::str::from_utf8(haystack.get(core.clone())?)
-                    .ok()?
-                    .nfc()
-                    .collect::<String>()
-                    .len();
-                let suffix = normalized_token.strip_prefix(&normalized_anchor)?;
-                // This fallback starts at the token boundary. A causal copula needs a host.
-                if *pos == kfind_morph::PredicatePos::Copula && suffix.ends_with("므로") {
-                    return None;
-                }
-                let ending_path = branch.consumption.allows_structural_suffix(suffix)
-                    && (*base_state != kfind_morph::ContinuationState::AOrEo
-                        || verify_predicate_continuation(
-                            *base_state,
-                            *pos,
-                            &normalized_anchor,
-                            suffix,
-                        )
-                        .is_some_and(|matched| matched.token_end == normalized_token.len()))
-                    && stem_accepts_ending(
-                        *pos,
-                        *flags,
-                        *base_state,
-                        *stem_class,
-                        &normalized_anchor,
-                        suffix,
-                    )
-                    && if *validate_anchor {
-                        source_positions.iter().any(|source_pos| {
-                            resolver.supports_predicate_ending_path(
-                                &normalized_token,
-                                normalized_anchor.len(),
-                                source_pos,
-                                DEFAULT_LATTICE_NODE_LIMIT,
-                            )
-                        })
-                    } else {
-                        resolver.supports_ending_suffix_path(
-                            &normalized_token,
-                            normalized_anchor.len(),
-                            DEFAULT_LATTICE_NODE_LIMIT,
-                        )
-                    };
-                let verb_connective = *base_state == ContinuationState::AOrEo
-                    && source_positions.contains(PredicatePos::Verb);
-                let auxiliary_path = normalized_anchor.ends_with(['아', '어', '여'])
-                    && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
-                        split == suffix.len()
-                            || suffix.get(split..).is_some_and(|ending| {
-                                branch.consumption.allows_split_auxiliary_ending(ending)
-                            })
-                    }) || source_positions
-                        .iter()
-                        .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)))
-                    || (verb_connective
-                        && branch.origins.iter().any(|origin| {
-                            ConstraintResolver::has_restricted_vowel_auxiliary(
+                let verify = || {
+                    let normalized_token = context::normalize_token(token);
+                    if *pos == kfind_morph::PredicatePos::Copula
+                        && resolver.has_exact_pronoun_case_surface(&normalized_token)
+                        && !resolver.has_exact_predicate_ending_path(&normalized_token, *pos)
+                    {
+                        return None;
+                    }
+                    let normalized_anchor = context::normalize_token(anchor);
+                    let suffix = normalized_token.strip_prefix(normalized_anchor.as_ref())?;
+                    // This fallback starts at the token boundary. A causal copula needs a host.
+                    if *pos == kfind_morph::PredicatePos::Copula && suffix.ends_with("므로") {
+                        return None;
+                    }
+                    let ending_path = || {
+                        branch.consumption.allows_structural_suffix(suffix)
+                            && (*base_state != kfind_morph::ContinuationState::AOrEo
+                                || verify_predicate_continuation(
+                                    *base_state,
+                                    *pos,
+                                    &normalized_anchor,
+                                    suffix,
+                                )
+                                .is_some_and(|matched| matched.token_end == normalized_token.len()))
+                            && stem_accepts_ending(
+                                *pos,
+                                *flags,
+                                *base_state,
+                                *stem_class,
+                                &normalized_anchor,
                                 suffix,
-                                &atom.analyses[usize::from(origin.analysis_index)].lemma,
                             )
-                        }));
-                // A source auxiliary already consumes this exact span.
-                let compound = !auxiliary_path
-                    && verb_connective
-                    && branch.origins.iter().any(|origin| {
-                        resolver.has_compound_inflection(
-                            &atom.analyses[usize::from(origin.analysis_index)].lemma,
-                            &normalized_anchor,
-                            &normalized_token,
-                        )
-                    });
-                if !compound
-                    && !auxiliary_path
-                    && (!ending_path
-                        || source_positions.iter().any(|source_pos| {
+                            && if *validate_anchor {
+                                source_positions.iter().any(|source_pos| {
+                                    resolver.supports_predicate_ending_path(
+                                        &normalized_token,
+                                        normalized_anchor.len(),
+                                        source_pos,
+                                        DEFAULT_LATTICE_NODE_LIMIT,
+                                    )
+                                })
+                            } else {
+                                resolver.supports_ending_suffix_path(
+                                    &normalized_token,
+                                    normalized_anchor.len(),
+                                    DEFAULT_LATTICE_NODE_LIMIT,
+                                )
+                            }
+                    };
+                    let verb_connective = *base_state == ContinuationState::AOrEo
+                        && source_positions.contains(PredicatePos::Verb);
+                    let auxiliary_path = normalized_anchor.ends_with(['아', '어', '여'])
+                        && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
+                            split == suffix.len()
+                                || suffix.get(split..).is_some_and(|ending| {
+                                    branch.consumption.allows_split_auxiliary_ending(ending)
+                                })
+                        }) || source_positions
+                            .iter()
+                            .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)))
+                        || (verb_connective
+                            && branch.origins.iter().any(|origin| {
+                                ConstraintResolver::has_restricted_vowel_auxiliary(
+                                    suffix,
+                                    &atom.analyses[usize::from(origin.analysis_index)].lemma,
+                                )
+                            }));
+                    // A source auxiliary already consumes this exact span.
+                    let compound = !auxiliary_path
+                        && verb_connective
+                        && branch.origins.iter().any(|origin| {
+                            crate::structured_profile::record(
+                                crate::structured_profile::Stage::CompoundLookup,
+                                normalized_token.len(),
+                            );
+                            resolver.has_compound_inflection(
+                                &atom.analyses[usize::from(origin.analysis_index)].lemma,
+                                &normalized_anchor,
+                                &normalized_token,
+                            )
+                        });
+                    if !compound && !auxiliary_path {
+                        if !ending_path() {
+                            return None;
+                        }
+                        let normalized_core_len =
+                            context::normalized_token(haystack, core.clone())?.len();
+                        if source_positions.iter().any(|source_pos| {
                             resolver.whole_predicate_conflicts(
                                 &normalized_token,
                                 normalized_core_len,
                                 source_pos,
                             )
-                        }))
-                {
-                    return None;
-                }
-                (
-                    whole.end.checked_sub(hit.span.end)?,
-                    vec![RuleId::from(if compound {
+                        }) {
+                            return None;
+                        }
+                    }
+                    Some(if compound {
                         "structural.compound-verb"
                     } else {
                         "structural.ending-path"
-                    })],
+                    })
+                };
+                let rule = if *base_state == ContinuationState::AOrEo {
+                    structural_cache.connective_ending(program, token, anchor.len(), verify)
+                } else {
+                    verify()
+                }?;
+                (
+                    whole.end.checked_sub(hit.span.end)?,
+                    vec![RuleId::from(rule)],
                 )
             }
             CandidateConsumption::NominalParticleChain {
