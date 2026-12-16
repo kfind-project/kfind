@@ -1,4 +1,5 @@
 mod classify;
+mod compound;
 mod model;
 mod output;
 mod surface;
@@ -18,6 +19,12 @@ use crate::surface::collect_surfaces;
 fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = env::args_os().skip(1).map(PathBuf::from);
     let input = required_argument(&mut arguments, "normalized records TSV")?;
+    if input.as_os_str() == "--compound-forms" && arguments.len() == 2 {
+        return compound::write_forms(
+            &required_argument(&mut arguments, "audit directory")?,
+            &required_argument(&mut arguments, "component resource")?,
+        );
+    }
     let data_directory = required_argument(&mut arguments, "kfind data directory")?;
     let output_directory = required_argument(&mut arguments, "output directory")?;
     if arguments.next().is_some() {
@@ -72,5 +79,5 @@ fn required_argument(
 }
 
 fn usage() -> String {
-    "usage: nikl-lexicon-classifier <records.tsv> <data-directory> <output-directory>".to_owned()
+    "usage: nikl-lexicon-classifier <records.tsv> <data-directory> <output-directory> | --compound-forms <audit directory> <component.kfc>".to_owned()
 }

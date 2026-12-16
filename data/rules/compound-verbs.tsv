@@ -1,0 +1,92 @@
+first	link	head	alternation	group	source	reason
+걷다	걷어	붙이다	Regular	1716	MeCab:VV	기존 검토
+걷다	걷어	올리다	Regular	1716	MeCab:VV	기존 검토
+걷다	걷어	잡다	Regular	1716	MeCab:VV	기존 검토
+걷다	걸어	다니다	Regular	1716	MeCab:VV	기존 검토
+깎다	깎아	내리다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	내리다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	넣다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	당기다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	들이다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	안다	Regular	1716	MeCab:VV	기존 검토
+끌다	끌어	올리다	Regular	1716	MeCab:VV	기존 검토
+돌다	돌아	들다	Regular	1716	MeCab:VV	기존 검토
+돌다	돌아	앉다	Regular	1716	MeCab:VV	기존 검토
+들다	들어	앉다	Regular	1716	MeCab:VV	기존 검토
+들다	들어	올리다	Regular	1716	MeCab:VV	기존 검토
+뛰다	뛰어	내리다	Regular	1716	MeCab:VV	기존 검토
+뛰다	뛰어	넘다	Regular	1716	MeCab:VV	기존 검토
+뛰다	뛰어	다니다	Regular	1716	MeCab:VV	기존 검토
+뛰다	뛰어	들다	Regular	1716	MeCab:VV	기존 검토
+뜯다	뜯어	먹다	Regular	1716	MeCab:VV	기존 검토
+몰다	몰아	넣다	Regular	1716	MeCab:VV	기존 검토
+몰다	몰아	치다	Regular	1716	MeCab:VV	기존 검토
+밀다	밀어	넣다	Regular	1716	MeCab:VV	기존 검토
+받다	받아	들다	Regular	1716	MeCab:VV	기존 검토
+받다	받아	들이다	Regular	1716	MeCab:VV	기존 검토
+받다	받아	먹다	Regular	1716	MeCab:VV	기존 검토
+받다	받아	쓰다	Regular	1716	MeCab:VV	기존 검토
+받다	받아	치다	Regular	1716	MeCab:VV	기존 검토
+붙다	붙어	먹다	Regular	1716	MeCab:VV	기존 검토
+붙다	붙어	살다	Regular	1716	MeCab:VV	기존 검토
+뽑다	뽑아	들다	Regular	1716	MeCab:VV	기존 검토
+쓸다	쓸어	내리다	Regular	1716	MeCab:VV	기존 검토
+쓸다	쓸어	안다	Regular	1716	MeCab:VV	기존 검토
+쓸다	쓸어	올리다	Regular	1716	MeCab:VV	기존 검토
+알다	알아	먹다	Regular	1716	MeCab:VV	기존 검토
+잡다	잡아	넣다	Regular	1716	MeCab:VV	기존 검토
+잡다	잡아	당기다	Regular	1716	MeCab:VV	기존 검토
+잡다	잡아	들다	Regular	1716	MeCab:VV	기존 검토
+잡다	잡아	들이다	Regular	1716	MeCab:VV	기존 검토
+잡다	잡아	먹다	Regular	1716	MeCab:VV	기존 검토
+집다	집어	넣다	Regular	1716	MeCab:VV	기존 검토
+집다	집어	던지다	Regular	1716	MeCab:VV	기존 검토
+집다	집어	들다	Regular	1716	MeCab:VV	기존 검토
+집다	집어	먹다	Regular	1716	MeCab:VV	기존 검토
+찾다	찾아	들다	Regular	1716	MeCab:VV	기존 검토
+갈다	갈아	엎다	Regular	B	stdict:387822:387822001	갈아 뒤엎음
+갈다	갈아	입다	Regular	B	stdict:6529:6529001	다른 옷으로 바꿔 입음
+갈다	갈아	타다	Regular	B	stdict:6531:6531001	교통수단을 바꿔 탐
+갉다	갉아	먹다	Regular	B	stdict:6578:6578001	갉아서 먹음
+감다	감아	올리다	Regular	B	stdict:7820:7820001	감아서 올림
+감다	감아	쥐다	Regular	B	stdict:8324:8324001	감아서 쥠
+거두다	거두어	들이다	Regular	B	stdict:12422:12422001	거두어 안으로 들임
+걷다	걷어	차다	Regular	B	stdict:391093:391093001	걷어서 참
+귀담다	귀담아	듣다	DToL	B	stdict:401228:401228001	귀에 담아 들음
+긁다	긁어	모으다	Regular	B	stdict:46634:46634001	긁어서 모음
+기다	기어	들다	Regular	B	stdict:402864:402864001	기어서 들어감
+기다	기어	오르다	ReuDoubleL	B	stdict:50493:50493001	기어서 오름
+꿇다	꿇어	앉다	Regular	B	stdict:406393:406393001	무릎을 꿇고 앉음
+끌다	끌어	매다	Regular	B	stdict:57491:57491001	당겨서 맴
+끌다	끌어	모으다	Regular	B	stdict:515955:515955001	끌어서 모음
+끓다	끓어	넘치다	Regular	B	stdict:56046:56046001	끓으며 넘침
+끓다	끓어	오르다	ReuDoubleL	B	stdict:56663:56663001	끓으며 오름
+끼다	끼어	들다	Regular	B	stdict:405833:405833001	사이에 끼어 듦
+낚다	낚아	채다	Regular	B	stdict:407108:407108001	낚아서 챔
+남다	남아	돌다	Regular	B	stdict:61969:61969001	남아서 돎
+녹다	녹아	내리다	Regular	B	stdict:408420:408420001	녹으면서 내림
+늘다	늘어	서다	Regular	B	stdict:410059:410059001	늘어서 줄을 이룸
+뒤집다	뒤집어	쓰다	Regular	B	stdict:94429:94429001	뒤집어서 씀
+뛰다	뛰어	놀다	Regular	B	stdict:98603:98603001	뛰며 놂
+뛰다	뛰어	오르다	ReuDoubleL	B	stdict:419153:419153001	뛰어서 오름
+뜯다	뜯어	고치다	Regular	B	stdict:98199:98199001	뜯어서 고침
+뜯다	뜯어	말리다	Regular	B	stdict:98284:98284001	뜯어서 말림
+뜯다	뜯어	읽다	Regular	B	stdict:99388:99388001	뜯어서 읽음
+막다	막아	서다	Regular	B	stdict:108600:108600001	막고 섬
+몰다	몰아	세우다	Regular	B	stdict:425811:425811001	몰아서 세움
+몰다	몰아	쉬다	Regular	B	stdict:119760:119760001	몰아서 숨을 쉼
+묶다	묶어	세우다	Regular	B	stdict:125050:125050001	묶어서 세움
+물다	물어	뜯다	Regular	B	stdict:126143:126143001	이로 물어서 뜯음
+벗다	벗어	던지다	Regular	B	stdict:141452:141452001	벗어서 던짐
+빨다	빨아	들이다	Regular	B	stdict:441214:441214001	빨아서 들임
+빨다	빨아	올리다	Regular	B	stdict:166830:166830001	빨아서 올림
+솟다	솟아	오르다	ReuDoubleL	B	stdict:447822:447822001	솟아서 오름
+숨다	숨어	들다	Regular	B	stdict:195209:195209001	숨어서 듦
+쏟다	쏟아	붓다	DropS	B	stdict:516389:516389001	쏟아서 부음
+알다	알아	듣다	DToL	B	stdict:215286:215286001	말을 듣고 앎
+알다	알아	맞히다	Regular	B	stdict:456658:456658001	알아 맞힘
+알다	알아	차리다	Regular	B	stdict:215304:215304001	상황을 알아차리는 인지 동작
+알다	알아	채다	Regular	B	stdict:455395:455395001	알아서 챔
+앓다	앓아	눕다	BToWo	B	stdict:221953:221953001	앓으며 누움
+얽다	얽어	매다	Regular	B	stdict:225532:225532001	얽어서 맴
+웃다	웃어	넘기다	Regular	B	stdict:251405:251405001	웃으며 넘김
