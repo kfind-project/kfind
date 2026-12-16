@@ -43,6 +43,50 @@ pub(super) fn is_inside_unsegmented_nominal(
     })
 }
 
+// A runtime span borrowed from an ending or a noun cannot supply VV/VX after a
+// bare consonant-final verb. Keep any competing prefix split or aligned tail.
+pub(super) fn crosses_bare_verb_stem(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    let start = spans.core.start;
+    if start == spans.token.start
+        || spans.consumed.start != start
+        || spans.consumed.end != spans.token.end
+        || !evidence.has_complete_path
+        || !evidence
+            .leading_predicate_spans
+            .contains(&(0..spans.core.end))
+        || !text[..start]
+            .chars()
+            .next_back()
+            .is_some_and(|ch| crate::drop_final(ch).is_some())
+    {
+        return false;
+    }
+    let initial = evidence.units.starting_at(0);
+    let bare = |end| {
+        initial
+            .iter()
+            .any(|u| u.span.end == end && u.aligned_pos && u.pos == DataFinePos::Vv)
+    };
+    bare(start)
+        && bare(spans.core.end)
+        && !initial.iter().any(|u| {
+            u.span.end < start
+                || (u.span.end == start && (!u.aligned_pos || u.pos != DataFinePos::Vv))
+        })
+        && !evidence
+            .units
+            .starting_at(start)
+            .iter()
+            .any(|u| u.pos == pattern.fine_pos && u.span == spans.core)
+        && !super::runtime::attached_auxiliary_is_supported(pattern, spans, evidence)
+        && !compound_predicate_component_is_supported(pattern, spans, evidence)
+}
+
 pub(in crate::structure) fn compound_predicate_component_is_supported(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
