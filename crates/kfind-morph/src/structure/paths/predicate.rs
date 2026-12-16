@@ -44,11 +44,13 @@ const COMPOUND_TAIL_CONTINUATIONS: [CompoundTailState; 3] = [
 ];
 
 pub(in crate::structure) fn compound_predicate_components(
-    text_len: usize,
+    text: &str,
+    resource: &kfind_data::ComponentResource,
     graph: &EdgeGraph<'_>,
     predicate_boundaries: &[PredicateBoundary],
     terminal_ending_positions: &[usize],
 ) -> Box<[PredicateComponent]> {
+    let text_len = text.len();
     let edges = graph.edges();
     let mut suffix = vec![[false; COMPOUND_TAIL_STATE_COUNT]; text_len + 1];
     suffix[text_len] = [true; COMPOUND_TAIL_STATE_COUNT];
@@ -119,6 +121,24 @@ pub(in crate::structure) fn compound_predicate_components(
         let Some(pos) = first.fine_pos().filter(|pos| pos.is_predicate()) else {
             continue;
         };
+        // A fused VV+EC edge can belong to the inner verb of a compound
+        // before an attached auxiliary. Verify the lexical split and outer ending.
+        if first == StructuralPos::VV
+            && suffix_positions == [StructuralPos::EC]
+            && edge.span.end < text_len
+            && graph
+                .starting_at(edge.span.end)
+                .iter()
+                .any(|next| graph.positions(next).first() == Some(&StructuralPos::VX))
+            && crate::structure::compound::has_attached_head(resource, text, &edge.span)
+        {
+            components.push(PredicateComponent {
+                start: edge.span.start,
+                end: edge.span.end,
+                pos,
+                declared: false,
+            });
+        }
         if requires_declared_verb_tail
             && first == StructuralPos::VV
             && edge.span.end == text_len

@@ -617,7 +617,7 @@ impl MorphMatcher {
                     haystack,
                     &hit,
                     branch,
-                    atom.boundary,
+                    atom,
                     MatchMetadata::SpanOnly,
                     &mut structural_cache,
                 ) else {

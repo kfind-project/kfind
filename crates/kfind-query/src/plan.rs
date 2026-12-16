@@ -245,9 +245,12 @@ impl CandidateConsumption {
                     .binary_search_by_key(&rule.as_str(), |known| known.as_str())
                     .is_ok()
             }),
-            Self::StructuralPredicateEnding { .. } => rules
-                .iter()
-                .all(|rule| rule.as_str() == "structural.ending-path"),
+            Self::StructuralPredicateEnding { .. } => rules.iter().all(|rule| {
+                matches!(
+                    rule.as_str(),
+                    "structural.ending-path" | "structural.compound-verb"
+                )
+            }),
             Self::NominalParticleChain {
                 initial_allowed_rule_ids,
                 allowed_rule_ids,

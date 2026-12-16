@@ -5,6 +5,8 @@
 추출·정규화·선별합니다.
 
 - `data/enriched/predicates.tsv`와 `REPORT.tsv`
+- `data/rules/eu-drop-roots.rs`의 ㅡ 탈락 어근 경계와 `data/rules/compound-verbs.rs`의
+  합성 동사 구성 검토에 사용한 한국어기초사전 활용·용례
 - `data/rules/nikl-modern-endings.tsv`
 - `data/rules/nikl-modern-particles.tsv`
 - `data/rules/nikl-attached-nominal-suffixes.tsv`
