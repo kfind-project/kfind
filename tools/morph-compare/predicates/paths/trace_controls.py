@@ -10,8 +10,7 @@ from restore import HERE, OUT, ROOT
 
 def collect():
     inputs = defaultdict(list)
-    rejected = {r["index"]: r for r in read(OUT / "candidate-evidence.tsv")
-                if r["label"] == "불성립"}
+    candidates = {r["index"]: r for r in read(OUT / "candidate-evidence.tsv")}
     natural = {}
     folders = {"main": ROOT.parent / "grammar", "fresh": ROOT.parent / "grammar/fresh",
                "sealed": ROOT / "sealed", "reserve": ROOT / "reserve"}
@@ -33,9 +32,7 @@ def collect():
     for row in read(OUT / "crosscheck.tsv"):
         name, key, q = row["set"], row["key"], row["query"]
         if name == "candidate":
-            audit = rejected.get(key.split("/")[0])
-            if not audit:
-                continue
+            audit = candidates[key.split("/")[0]]
             text = row["surface"]
             span = 0, len(text.encode())
             reason = audit["rationale"]
