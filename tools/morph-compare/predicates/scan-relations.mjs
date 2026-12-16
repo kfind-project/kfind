@@ -55,6 +55,12 @@ try {
       const honorific =
         stem.replace(/[가-힣]$/, (s) => {
           const final = (s.charCodeAt(0) - 44032) % 28;
+          if (r.classes === "DToL" && final === 7)
+            return String.fromCharCode(s.charCodeAt(0) + 1) + "으";
+          if (r.classes === "BToWo" && final === 17)
+            return String.fromCharCode(s.charCodeAt(0) - 17) + "우";
+          if (r.classes === "DropS" && final === 19)
+            return String.fromCharCode(s.charCodeAt(0) - 19) + "으";
           return final === 8
             ? String.fromCharCode(s.charCodeAt(0) - 8)
             : s + (final ? "으" : "");

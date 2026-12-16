@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-const [before, after, data, corpus] = process.argv.slice(2);
+const [before, after, data, corpus, comparison] = process.argv.slice(2);
 const directory = mkdtempSync(join(tmpdir(), "kfind-predicates-"));
 const file = join(directory, "input.txt");
 const hash = () => createHash("sha256");
@@ -36,7 +36,6 @@ async function run(bin, args, partial, mode) {
   });
   p.stderr.on("data", (s) => (stderr += s));
   const [code] = await once(p, "close");
-  assert.equal(code, partial ? 2 : lines ? 0 : 1, stderr);
   if (partial) assert.match(stderr, /input.txt: partial\n/);
   const elapsed = performance.now() - start;
   const output = Buffer.concat(chunks).toString().trimEnd();
@@ -49,6 +48,7 @@ async function run(bin, args, partial, mode) {
       : mode.includes("--count")
         ? Number(output.split(":").at(-1))
         : lines;
+  assert.equal(code, partial ? 2 : hits ? 0 : 1, stderr);
   return [
     first ?? null,
     elapsed,
@@ -60,6 +60,29 @@ async function run(bin, args, partial, mode) {
 }
 try {
   for (const [label, args, line, n, mode = ["--json"]] of [
+    ...(comparison === "scale"
+      ? [
+          [
+            "집중",
+            ["v:끌다"],
+            "끌어내렸다 끌어올렸다 끌어안았다 끌어모았다\n",
+            2000,
+          ],
+          [
+            "추가",
+            ["v:내리다"],
+            "내려받았다 내려받고 내려받는다 내려받으셨다\n",
+            2000,
+          ],
+          [
+            "추가행",
+            ["v:내리다"],
+            "내려받았다 내려받고 내려받는다 내려받으셨다\n",
+            2000,
+            ["--count"],
+          ],
+        ]
+      : []),
     [
       "일반",
       ["v:걷다"],
@@ -137,6 +160,22 @@ try {
       2500,
     ],
   ]) {
+    if (
+      comparison === "scale" &&
+      ![
+        "집중",
+        "추가",
+        "추가행",
+        "일반",
+        "신규",
+        "신규count",
+        "탈락",
+        "자연",
+        "미등록",
+        "복구",
+      ].includes(label)
+    )
+      continue;
     const input = line.repeat(n);
     writeFileSync(file, input);
     console.log(
@@ -169,8 +208,10 @@ try {
         }),
       );
     }
-    if (corpus || !["밀집", "신규"].includes(label))
+    if (comparison !== "scale" && (corpus || !["밀집", "신규"].includes(label)))
       assert.equal(all[0][0][4], all[1][0][4]);
+    if (comparison === "scale")
+      console.log("동일", all[0][0][4] === all[1][0][4]);
   }
 } finally {
   rmSync(directory, { recursive: true });
