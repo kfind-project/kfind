@@ -820,6 +820,12 @@ fn reference_go_extension(
         _ => return None,
     };
     let ending = tail.split(|ch| !is_reference_token_character(ch)).next()?;
+    let ending = match ending.strip_prefix("고자하") {
+        Some("고" | "되" | "지" | "게" | "던" | "더니" | "더라도" | "도록" | "다가") => {
+            "고자"
+        }
+        _ => ending,
+    };
     let rules: &[&str] = match ending {
         "고는" | "곤" if pos != PredicatePos::Copula => {
             &["ending.connective-go", "particle.topic"]
