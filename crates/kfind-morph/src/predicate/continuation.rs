@@ -932,6 +932,32 @@ pub(super) const HONORIFIC_VOWEL_CONNECTIVES: &[Suffix] = &[
             "ending.necessity-yaman",
         ],
     ),
+    suffix(
+        "시어서는",
+        &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
+    ),
+    suffix(
+        "시어서도",
+        &["ending.honorific", "ending.aoeo-seo", "particle.additive"],
+    ),
+    suffix(
+        "셔서는",
+        &[
+            "ending.honorific",
+            "contraction.i-eo",
+            "ending.aoeo-seo",
+            "particle.topic",
+        ],
+    ),
+    suffix(
+        "셔서도",
+        &[
+            "ending.honorific",
+            "contraction.i-eo",
+            "ending.aoeo-seo",
+            "particle.additive",
+        ],
+    ),
     suffix("시어서", &["ending.honorific", "ending.aoeo-seo"]),
     suffix(
         "셔서",

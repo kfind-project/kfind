@@ -373,9 +373,12 @@ impl MorphMatcher {
             || self.supports_source_predicate_trailing(
                 haystack, candidate, &whole, trailing, branch, resolver,
             );
+        let formal_concessive = licensed
+            && (trailing.nfc().eq("마는".chars()) || trailing.nfc().eq("만".chars()))
+            && (has_rule("ending.polite-declarative") || has_rule("ending.formal-interrogative"));
         (
             licensed.then_some(candidate.consumed.start..whole.end),
-            source_attached_auxiliary,
+            source_attached_auxiliary || formal_concessive,
         )
     }
 

@@ -1221,8 +1221,40 @@ fn declarative_adnominal_uses_a_complete_source_ending_path() {
 }
 
 #[test]
+fn formal_concessive_keeps_the_verified_particle() {
+    let matcher = compile_with_full_pos_and_resource(
+        "먹다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹", "VV"),
+            component_entry("었", "EP"),
+            component_entry("습니다", "EF"),
+            component_entry("만", "JX"),
+            component_entry("마는", "JX"),
+        ]),
+    );
+    for word in ["먹었습니다마는", "먹었습니다만"] {
+        for text in [word.to_owned(), word.nfd().collect()] {
+            let hit = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
+            assert_eq!(hit.span, 0..text.len());
+        }
+    }
+}
+
+#[test]
 fn connective_topic_returns_the_complete_ending_and_particle() {
     for (query, pos, text, surface) in [
+        ("가다", CoarsePos::Verb, "가셔서는 안 됩니다.", "가셔서는"),
+        (
+            "먹다",
+            CoarsePos::Verb,
+            "먹으시어서도 좋습니다.",
+            "먹으시어서도",
+        ),
         (
             "위하다",
             CoarsePos::Verb,
