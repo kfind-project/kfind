@@ -46,8 +46,9 @@ def consumers(tmp):
                 "/std:c++17" if cpp else "/std:c11",
                 f"/I{include}",
                 source,
-                "lib/kfind_abi1.lib",
                 "/Fe:bin/test.exe",
+                "/link",
+                "lib/kfind_abi1.lib",
                 cwd=sdk,
             )
             check([str(sdk / "bin/test.exe")])

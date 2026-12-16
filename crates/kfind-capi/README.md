@@ -9,7 +9,7 @@ cc -std=c11 -Iinclude examples/search.c -Llib -lkfind_abi1 -Wl,-rpath,"$PWD/lib"
 ```
 
 Windows x64 개발자 명령 프롬프트에서는
-`cl /utf-8 /std:c11 /Iinclude examples\search.c lib\kfind_abi1.lib /Fe:bin\search.exe`로 빌드합니다.
+`cl /utf-8 /std:c11 /Iinclude examples\search.c /Fe:bin\search.exe /link lib\kfind_abi1.lib`로 빌드합니다.
 실행 파일과 DLL을 같은 디렉터리에 두고 data_dir에는 슬래시로 구분한 절대 경로를 넣습니다.
 Go 예제는 cgo와 같은 라이브러리 탐색 경로를 사용합니다.
 
