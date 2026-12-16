@@ -6,6 +6,8 @@
 
 - `data/enriched/predicates.tsv`와 `REPORT.tsv`
 - `tools/morph-compare/predicates/audit1335/`의 표제어, 구성 경계, 활용 대조와 사전 식별자
+- `data/rules/compound-reviewed.tsv`의 개별 승인 표제어와 분절
+- `data/lexicon/predicates.tsv`의 잣다 ㅅ 탈락 활용(표준국어대사전 282266·476263)
 - `data/rules/eu-drop-roots.rs`의 ㅡ 탈락 어근 경계와 합성 동사 구성 검토에 사용한 한국어기초사전 활용·용례
 - `data/rules/compound-verbs.tsv`와 생성한 `compound-verbs.rs`, `tools/morph-compare/predicates/compound-gold.tsv`의
   표준국어대사전 표제어·분절·활용과 항목 식별자

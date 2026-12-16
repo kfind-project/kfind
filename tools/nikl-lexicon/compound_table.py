@@ -3,6 +3,7 @@ import argparse
 import csv
 import re
 import unicodedata
+from itertools import chain
 from pathlib import Path
 
 TABLE = Path("data/rules/compound-verbs.tsv")
@@ -11,6 +12,8 @@ SOURCES = {
     "B": r"stdict:\d+:\d+",
     "Inflect": r"stdict:\d+:\d+\+Inflect:\d+",
     "Supplement": r"stdict:\d+:\d+\+krdict:\d+",
+    "Reviewed": r"stdict:\d+:\d+",
+    "ReviewedSupplement": r"stdict:\d+:\d+\+krdict:\d+",
 }
 
 
@@ -24,20 +27,26 @@ def valid_link(first, link, group):
     return stem.endswith("ᅵ") and unicodedata.normalize("NFD", link) == stem[:-1] + "ᅧ"
 
 
-def render(rows):
+def render(rows, *, trial_stems=False):
     entries = {}
     for r in rows:
         first, link, head, alt = (r[k] for k in ("first", "link", "head", "alternation"))
         key = link, first, head
-        if (key in entries or not r["reason"].strip()
+        if r["group"] in {"Reviewed","ReviewedSupplement"}:
+            aligned = re.fullmatch("[가-힣]+",link) and r.get("evidence","").split(",")[0] == link+head
+        else:
+            aligned = valid_link(first, link, r["group"])
+        if (key in entries or not aligned or not r["reason"].strip()
                 or not re.fullmatch("[가-힣]+다", first)
                 or not re.fullmatch("[가-힣]+다", head)
-                or not valid_link(first, link, r["group"])
-                or alt not in {"Regular", "DToL", "ReuDoubleL", "DropS", "BToWo"}
+                or alt not in {"Regular", "DToL", "ReuDoubleL", "DropS", "BToWo", "Ha"}
+                or (alt == "Ha") != head.endswith("하다")
                 or r["group"] not in SOURCES
                 or not re.fullmatch(SOURCES[r["group"]], r["source"])):
             raise ValueError(key)
-        constructor = "supplement" if r["group"] == "Supplement" else "new"
+        supplemental = r["group"] in {"Supplement","ReviewedSupplement"} or (
+            trial_stems and r["group"] == "Reviewed")
+        constructor = "supplement" if supplemental else "new"
         entries[key] = f'    Compound::{constructor}("{first}", "{link}", "{link}{head}", LexicalAlternation::{alt}),'
     return "\n".join(["// tools/nikl-lexicon/compound_table.py",
                       f"static COMPOUNDS: [Compound; {len(entries)}] = [",
@@ -45,11 +54,12 @@ def render(rows):
 
 
 if __name__ == "__main__":
+    from compound_release import approved
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     with TABLE.open(encoding="utf8") as stream:
-        data = render(csv.DictReader(stream, delimiter="\t"))
+        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved()))
     target = TABLE.with_suffix(".rs")
     if args.check:
         if target.read_text() != data:
