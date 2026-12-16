@@ -1,8 +1,8 @@
 use crate::hangul::{
     JONG_BIEUP, JONG_DIGEUT, JONG_HIEUH, JONG_MIEUM, JONG_NIEUN, JONG_NONE, JONG_RIEUL,
     JONG_RIEUL_MIEUM, JONG_SIOT, JUNG_A, JUNG_AE, JUNG_E, JUNG_EO, JUNG_EU, JUNG_I, JUNG_O,
-    JUNG_OE, JUNG_U, JUNG_WA, JUNG_WAE, JUNG_WEO, JUNG_YA, JUNG_YAE, JUNG_YE, JUNG_YEO, add_final,
-    decompose_syllable, drop_last_final, has_final, has_rieul_final, replace_last_final,
+    JUNG_OE, JUNG_U, JUNG_WA, JUNG_WAE, JUNG_WE, JUNG_WEO, JUNG_YA, JUNG_YAE, JUNG_YE, JUNG_YEO,
+    add_final, decompose_syllable, drop_last_final, has_final, has_rieul_final, replace_last_final,
     replace_last_vowel,
 };
 use crate::{LexicalAlternation, PredicateEntry, RuleId};
@@ -260,8 +260,12 @@ fn regular_aeo(
                 with_rule(base_rules, "contraction.eu-drop"),
             ));
         }
-        JUNG_AE | JUNG_E => {
+        JUNG_AE | JUNG_E | JUNG_WE => {
             surfaces.push(derived(format!("{stem}어"), stem.len(), base_rules.clone()));
+            const WE_STEMS: &[&str] = include!("../../../../data/rules/we-contractions.rs");
+            if last.jungseong == JUNG_WE && (!entry.pos.is_action() || !WE_STEMS.contains(&stem)) {
+                return Ok(surfaces);
+            }
             surfaces.push(derived(
                 stem.to_owned(),
                 stem.len(),

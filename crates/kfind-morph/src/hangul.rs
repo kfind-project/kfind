@@ -20,6 +20,7 @@ pub const JUNG_WAE: u8 = 10;
 pub const JUNG_OE: u8 = 11;
 pub const JUNG_U: u8 = 13;
 pub const JUNG_WEO: u8 = 14;
+pub const JUNG_WE: u8 = 15;
 pub const JUNG_EU: u8 = 18;
 pub const JUNG_I: u8 = 20;
 
