@@ -3660,12 +3660,7 @@ fn go_extension(
         if !following.strip_prefix(ending.surface).is_some_and(|rest| {
             !rest.starts_with(|next: char| next.is_alphanumeric() || next == '_')
                 || (ending.rules.last() == Some(&"ending.intentive-goja")
-                    && rest.strip_prefix('하').is_some_and(|tail| {
-                        let word = tail
-                            .split(|c: char| !c.is_alphanumeric() && c != '_')
-                            .next();
-                        STEM_FIXED_ENDINGS.iter().any(|e| Some(e.surface) == word)
-                    }))
+                    && attached_intentive_ha(rest))
         }) {
             return false;
         }
@@ -3678,6 +3673,17 @@ fn go_extension(
             _ => true,
         }
     })
+}
+
+fn attached_intentive_ha(rest: &str) -> bool {
+    let word = rest
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .next()
+        .unwrap_or_default();
+    matches!(word, "하다" | "한다" | "했다" | "하는" | "할")
+        || word
+            .strip_prefix('하')
+            .is_some_and(|tail| STEM_FIXED_ENDINGS.iter().any(|e| e.surface == tail))
 }
 
 fn declarative_suffix(following: &str) -> Option<&'static Suffix> {
@@ -3862,6 +3868,22 @@ mod tests {
             priority_token_endings(Eu, Verb, "가", "사이다")[0].surface,
             "사이다"
         );
+    }
+
+    #[test]
+    fn intentive_ha_requires_a_complete_word() {
+        // 명사 일부가 하-의 활용과 겹쳐도 의도 연결형의 결합 근거가 될 수 없다.
+        for tail in ["고자한글", "고자하늘", "고자할인", "고자했다는말"] {
+            assert!(
+                super::go_extension(
+                    ContinuationState::StemEnding,
+                    PredicatePos::Verb,
+                    "찾",
+                    tail
+                )
+                .is_none()
+            );
+        }
     }
 
     #[test]

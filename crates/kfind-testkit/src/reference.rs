@@ -821,6 +821,8 @@ fn reference_go_extension(
     };
     let ending = tail.split(|ch| !is_reference_token_character(ch)).next()?;
     let ending = match ending.strip_prefix("고자하") {
+        _ if matches!(ending, "고자한다" | "고자했다" | "고자할") => "고자",
+        Some("다" | "는") => "고자",
         Some("고" | "되" | "지" | "게" | "던" | "더니" | "더라도" | "도록" | "다가") => {
             "고자"
         }
