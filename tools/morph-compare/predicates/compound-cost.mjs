@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const [base, candidate] = process.argv.slice(2);
 if (candidate) {
   const results = [[], []];
-  for (let i = 0; i < 6; i++)
+  for (let i = 0; i < 8; i++)
     for (const side of i % 2 ? [1, 0] : [0, 1]) {
       const p = spawnSync(
         process.execPath,
@@ -14,14 +14,17 @@ if (candidate) {
         { encoding: "utf8" },
       );
       assert.equal(p.status, 0, p.stderr);
-      if (i) results[side].push(JSON.parse(p.stdout));
+      if (i) {
+        results[side].push(JSON.parse(p.stdout));
+        console.log(i, side, p.stdout.trim());
+      }
     }
   for (const rows of results)
     console.log(
       rows[0]
         .map((_, i) => {
           const values = rows.map((r) => r[i]).sort((a, b) => a - b);
-          return [values[2], values[0], values[4]]
+          return [values[3], values[0], values[6]]
             .map((x) => x.toFixed(2))
             .join("/");
         })
