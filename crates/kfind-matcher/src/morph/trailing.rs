@@ -529,6 +529,39 @@ impl MorphMatcher {
             source_positions,
             resolver,
         );
+        // The remaining endings require a stem. A generated vowel connective
+        // cannot serve as that stem just because it shares the same span.
+        if source_aligned_compound
+            && !licensed_non_ending_trailing
+            && candidate.suffix_rules.is_empty()
+            && !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                origin
+                    .rule_path
+                    .last()
+                    .is_some_and(|rule| rule.as_str() == "ending.aoeo")
+            })
+        {
+            let Some(host) =
+                context::normalized_token(haystack, whole.start..candidate.consumed.end)
+            else {
+                return false;
+            };
+            let Some(prefix) =
+                context::normalized_token(haystack, whole.start..candidate.verified.core.start)
+            else {
+                return false;
+            };
+            if !resolver.has_exact_non_copula_predicate_surface(&host)
+                && !resolver.has_declared_compound_predicate_component(
+                    &host,
+                    prefix.len()..host.len(),
+                    source_positions,
+                )
+            {
+                return false;
+            }
+        }
         if !licensed_non_ending_trailing
             && !source_ending_trailing
             && source_nominalizer_particle_split.is_none()

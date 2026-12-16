@@ -2037,6 +2037,58 @@ fn forced_main_verb_query_preserves_a_source_backed_auxiliary_path() {
 }
 
 #[test]
+fn inner_vowel_connective_cannot_borrow_a_bare_stems_endings() {
+    let resource = component_resource_from_entries([
+        component_entry("가", "VV+EC"),
+        component_entry("까", "VV"),
+        component_entry("운", "ETM"),
+        component_entry("메", "VV+EC"),
+        component_entry("서", "VV"),
+        component_entry("드", "EF"),
+        component_entry("들어", "VV+EC"),
+        component_entry("들어가", "VV"),
+        component_entry("가", "VV"),
+        component_entry("셔", "EP+EF"),
+    ]);
+    for (lemma, text, expected) in [
+        ("까다", "가까운 시일", None),
+        ("서다", "메서드 접근", None),
+        ("까다", "껍질을 까", Some("까")),
+        ("서다", "줄을 서", Some("서")),
+        ("가다", "들어가셔", Some("가")),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (line, surface) in [
+            (text.to_owned(), expected.map(str::to_owned)),
+            (text.nfd().collect(), expected.map(|s| s.nfd().collect())),
+        ] {
+            let spans = matcher
+                .find_all_with_meta(line.as_bytes())
+                .into_iter()
+                .map(|m| m.span)
+                .collect::<Vec<_>>();
+            let gold = surface.map(|s| {
+                let start = line.find(&s).unwrap();
+                start..start + s.len()
+            });
+            assert_eq!(
+                spans,
+                gold.into_iter().collect::<Vec<_>>(),
+                "{lemma} {line}"
+            );
+        }
+    }
+}
+
+#[test]
 fn forced_verb_query_keeps_source_aligned_compound_tails() {
     let resource = component_resource_from_entries([
         component_entry("올라가", "VV"),
