@@ -62,8 +62,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    with TABLE.open(encoding="utf8") as stream:
-        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved(), reclassified(), reassessed()))
+    with TABLE.open(encoding="utf8") as stream, TABLE.with_name("compound-heads.tsv").open(encoding="utf8") as heads:
+        data = render(chain(csv.DictReader(stream, delimiter="\t"), csv.DictReader(heads, delimiter="\t"),
+                            approved(), reclassified(), reassessed()))
     target = TABLE.with_suffix(".rs")
     if args.check:
         if target.read_text() != data:

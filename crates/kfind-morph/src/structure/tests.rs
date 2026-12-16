@@ -6357,6 +6357,32 @@ fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
 }
 
 #[test]
+fn reviewed_head_requires_a_verb_and_a_complete_inflection() {
+    for (first, link, head, past) in [
+        ("건너다", "건너", "막", "건너막았다"),
+        ("건너다", "건너", "보내", "건너보냈다"),
+        ("나가다", "나가", "곤드라지", "나가곤드라졌다"),
+        ("나가다", "나가", "둥그러지", "나가둥그러졌다"),
+        ("나가다", "나가", "뻐드러지", "나가뻐드러졌다"),
+        ("눕다", "누워", "먹", "누워먹었다"),
+        ("누르다", "눌러", "듣", "눌러들었다"),
+        ("누르다", "눌러", "먹", "눌러먹었다"),
+        ("뜨다", "떠", "놀", "떠놀았다"),
+        ("모르다", "몰라", "뵈", "몰라뵈었다"),
+        ("자르다", "잘라", "매", "잘라맸다"),
+        ("추키다", "추켜", "잡", "추켜잡았다"),
+    ] {
+        let verb = resolver_from_entries([atomic(head, "VV")]);
+        let noun = resolver_from_entries([atomic(head, "NNG")]);
+        assert!(verb.has_compound_inflection(first, link, past), "{past}");
+        assert!(!noun.has_compound_inflection(first, link, past));
+        // 과거 선어말 어미에서 끝난 입력은 완결된 활용으로 인정하지 않는다.
+        let incomplete = past.strip_suffix('다').unwrap();
+        assert!(!verb.has_compound_inflection(first, link, incomplete));
+    }
+}
+
+#[test]
 fn compound_inflection_requires_the_reviewed_split_and_whole_stem() {
     let resolver = resolver_from_entries([
         atomic("뛰어내리", "VV"),

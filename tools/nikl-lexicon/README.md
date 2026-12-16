@@ -92,7 +92,8 @@ python3 "$t/compound_mine.py" "$out"
 `compound_sample.py`는 표준사전 전체어를 표집합니다. 표본은
 [고정 검토 자료](../morph-compare/predicates/generalization/reserve.tsv)와 대조합니다.
 
-직접 기록한 `data/rules/compound-verbs.tsv`와 전수 판정에서 개별 승인한
+직접 기록한 `data/rules/compound-verbs.tsv`, 후행 동사 성분과 완전한 활용을 요구하는
+`data/rules/compound-heads.tsv`, 전수 판정에서 개별 승인한
 `data/rules/compound-reviewed.tsv`를 `python3 tools/nikl-lexicon/compound_table.py`로 합칩니다.
 개별 승인은 관계 키와 검토 행의 SHA-256을 대조합니다. 원천이 바뀌면
 `python3 tools/nikl-lexicon/compound_release.py 기존표 새표 차이.tsv`로
