@@ -1307,6 +1307,30 @@ fn exact_branch_with_decision(
     }
 }
 
+pub(crate) fn prefinal_only_surfaces() -> &'static [&'static str] {
+    static SURFACES: OnceLock<Vec<&str>> = OnceLock::new();
+    SURFACES.get_or_init(|| {
+        let mut surfaces = NIKL_ENDING_CATALOG
+            .lines()
+            .skip(1)
+            .filter_map(|line| {
+                let (surface, rest) = line.split_once('\t')?;
+                let (headwords, _) = rest.split_once('\t')?;
+                // A trailing hyphen precedes the optional homonym number in a prefinal entry.
+                headwords
+                    .split('|')
+                    .all(|head| {
+                        head.trim_end_matches(|c: char| c.is_ascii_digit())
+                            .ends_with('-')
+                    })
+                    .then_some(surface)
+            })
+            .collect::<Vec<_>>();
+        surfaces.sort_unstable();
+        surfaces
+    })
+}
+
 fn modern_ending_surfaces() -> &'static Arc<[Box<str>]> {
     static SURFACES: OnceLock<Arc<[Box<str>]>> = OnceLock::new();
     SURFACES.get_or_init(|| {

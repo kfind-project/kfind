@@ -367,6 +367,14 @@ fn matches_predicate_branch(text: &str, form: &crate::SurfaceBranchSpec) -> bool
     matches_predicate_branch_with_ending(text, form, |_| true)
 }
 
+fn completes_attached_predicate(text: &str, form: &crate::SurfaceBranchSpec) -> bool {
+    !(form.anchor.as_ref() == text
+        && matches!(
+            form.continuation,
+            crate::ContinuationState::Past | crate::ContinuationState::Future
+        ))
+}
+
 fn has_required_terminal_ending(
     endings: &[StructuralPos],
     required: Option<StructuralPos>,
@@ -1725,12 +1733,7 @@ impl ConstraintResolver {
                 .expect("valid auxiliary")
             });
         FORMS.iter().any(|form| {
-            !(form.anchor.as_ref() == text
-                && matches!(
-                    form.continuation,
-                    crate::ContinuationState::Past | crate::ContinuationState::Future
-                ))
-                && matches_predicate_branch(text, form)
+            completes_attached_predicate(text, form) && matches_predicate_branch(text, form)
         })
     }
 
@@ -1796,7 +1799,9 @@ impl ConstraintResolver {
                     })
                     .collect()
             });
-        matches_predicate_inflection(text, &FORMS)
+        FORMS.iter().any(|form| {
+            completes_attached_predicate(text, form) && matches_predicate_branch(text, form)
+        })
     }
 
     /// Verifies the attached result-state auxiliary 있다 (KRDict 62595).
@@ -1988,11 +1993,7 @@ impl ConstraintResolver {
             .any(|VowelAuxiliaryInflection { lemma, host, form }| {
                 accepts_lemma(lemma)
                     && host.accepts(host_pos)
-                    && (form.anchor.as_ref() != text
-                        || !matches!(
-                            form.continuation,
-                            crate::ContinuationState::Past | crate::ContinuationState::Future
-                        ))
+                    && completes_attached_predicate(text, form)
                     && matches_predicate_branch_with_ending(text, form, &accepts_ending)
             })
     }

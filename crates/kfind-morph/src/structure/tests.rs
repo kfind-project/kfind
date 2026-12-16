@@ -5422,6 +5422,17 @@ fn auxiliary_splits_require_an_ending_to_complete_the_path() {
 }
 
 #[test]
+fn compound_head_requires_a_complete_continuation() {
+    for text in ["붙였", "붙이겠", "붙였겠다", "붙였다", "붙이겠고", "붙여"] {
+        assert_eq!(
+            ConstraintResolver::has_vowel_connective_compound_head(text),
+            !matches!(text, "붙였" | "붙이겠"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn vowel_auxiliary_frame_checks_host_pos_and_complete_inflection() {
     use crate::PredicatePos::{Adjective, Verb};
 

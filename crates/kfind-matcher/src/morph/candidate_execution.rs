@@ -454,7 +454,7 @@ impl MorphMatcher {
                     && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
                         split == suffix.len()
                             || suffix.get(split..).is_some_and(|ending| {
-                                branch.consumption.allows_structural_suffix(ending)
+                                branch.consumption.allows_split_auxiliary_ending(ending)
                             })
                     }) || source_positions
                         .iter()

@@ -289,6 +289,14 @@ impl CandidateConsumption {
             .binary_search_by_key(&suffix, |known| known.as_ref())
             .is_ok()
     }
+
+    #[must_use]
+    pub fn allows_split_auxiliary_ending(&self, suffix: &str) -> bool {
+        self.allows_structural_suffix(suffix)
+            && crate::compile::prefinal_only_surfaces()
+                .binary_search(&suffix)
+                .is_err()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
