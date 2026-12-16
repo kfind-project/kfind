@@ -1,3 +1,4 @@
+use crate::hangul::{JONG_NIEUN, JONG_RIEUL, decompose_syllable};
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::paths::nominal::copula_surface_begins_at;
 use crate::structure::selection::runtime::query_nominal_particle_path;
@@ -37,6 +38,13 @@ pub use probes::{
 };
 #[cfg(feature = "syntax-diagnostics")]
 pub use relations::{AdjacentSyntaxEvidence, SyntaxRelation};
+
+fn has_adnominal_final(text: &str) -> bool {
+    text.chars()
+        .next_back()
+        .and_then(decompose_syllable)
+        .is_some_and(|syllable| matches!(syllable.jongseong, JONG_NIEUN | JONG_RIEUL))
+}
 
 /// A hard line boundary in a local syntax window, including Unicode separators.
 #[must_use]

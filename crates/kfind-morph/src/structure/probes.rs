@@ -3732,7 +3732,7 @@ impl ConstraintResolver {
     /// A complete modifier must end at the adnominal marker, including fused ㄴ/ㄹ.
     #[must_use]
     pub fn ends_in_predicate_adnominal(&self, text: &str) -> bool {
-        super::relations::has_adnominal_final(text) && self.has_predicate_adnominal_surface(text)
+        super::has_adnominal_final(text) && self.has_predicate_adnominal_surface(text)
     }
 
     #[must_use]

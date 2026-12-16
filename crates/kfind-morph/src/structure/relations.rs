@@ -2,8 +2,7 @@ use super::lexical::{
     complete_connective_path, derived_inflected_path, has_verified_genitive,
     predicate_inflected_path,
 };
-use super::{ConstraintResolver, is_syntax_line_break};
-use crate::hangul::{JONG_NIEUN, JONG_RIEUL, decompose_syllable};
+use super::{ConstraintResolver, has_adnominal_final, is_syntax_line_break};
 use kfind_data::ComponentPos;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,13 +29,6 @@ pub struct AdjacentSyntaxEvidence {
     pub right_independent_final: bool,
     pub right_auxiliary_final: bool,
     pub relations: Vec<SyntaxRelation>,
-}
-
-pub(super) fn has_adnominal_final(text: &str) -> bool {
-    text.chars()
-        .next_back()
-        .and_then(decompose_syllable)
-        .is_some_and(|syllable| matches!(syllable.jongseong, JONG_NIEUN | JONG_RIEUL))
 }
 
 impl ConstraintResolver {
