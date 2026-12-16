@@ -6204,6 +6204,33 @@ fn reviewed_compounds_require_the_exact_relation_and_complete_inflection() {
 }
 
 #[test]
+fn compound_connective_requires_a_complete_compatible_auxiliary() {
+    let resolver = resolver_from_entries([
+        atomic("꺼지", "VV"),
+        atomic("무너지", "VV"),
+        atomic("가", "VX"),
+        atomic("싶", "VX"),
+        atomic("는", "ETM"),
+        atomic("다", "EF"),
+    ]);
+    assert!(resolver.has_compound_inflection("끄다", "꺼", "꺼져가는"));
+    assert!(resolver.has_compound_inflection("무느다", "무너", "무너져가는"));
+    // Malformed endings, incompatible connectives and unconsumed suffixes cannot finish the path.
+    for text in ["꺼져가았", "꺼져싶다", "꺼져가는힣", "꺼지가는"] {
+        assert!(
+            !resolver.has_compound_inflection("끄다", "꺼", text),
+            "{text}"
+        );
+    }
+    let lexical = resolver_from_entries([
+        atomic("꺼지", "VV"),
+        atomic("가", "VV"),
+        atomic("는", "ETM"),
+    ]);
+    assert!(!lexical.has_compound_inflection("끄다", "꺼", "꺼져가는"));
+}
+
+#[test]
 fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
     let resolver = resolver_from_entries([
         atomic("끌려다니", "VV"),

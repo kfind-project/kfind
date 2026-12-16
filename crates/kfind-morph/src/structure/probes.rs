@@ -1739,7 +1739,7 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_vowel_auxiliary_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
-        self.has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
+        Self::has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
     }
 
     /// Verifies an auxiliary restricted to a fixed connective surface and optional focus particles.
@@ -1776,7 +1776,7 @@ impl ConstraintResolver {
                     self.has_derived_predicate_connective_surface(
                         host,
                         PredicatePosSet::one(host_pos),
-                    ) && self.has_matching_vowel_auxiliary_inflection(
+                    ) && Self::has_matching_vowel_auxiliary_inflection(
                         auxiliary,
                         host_pos,
                         |lemma| lemma.strip_suffix('다') == Some(auxiliary_stem),
@@ -1861,14 +1861,14 @@ impl ConstraintResolver {
 
     fn has_result_state_auxiliary_inflection(&self, text: &str) -> bool {
         let is_result_state = |lemma: &str| lemma == "있다";
-        self.has_matching_vowel_auxiliary_inflection(
+        Self::has_matching_vowel_auxiliary_inflection(
             text,
             PredicatePos::Verb,
             is_result_state,
             |_| true,
         ) || text.char_indices().skip(1).any(|(split, _)| {
             let (inflection, particle) = text.split_at(split);
-            self.has_matching_vowel_auxiliary_inflection(
+            Self::has_matching_vowel_auxiliary_inflection(
                 inflection,
                 PredicatePos::Verb,
                 is_result_state,
@@ -1886,7 +1886,7 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_attached_resultative_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
-        self.has_matching_vowel_auxiliary_inflection(
+        Self::has_matching_vowel_auxiliary_inflection(
             text,
             host_pos,
             |lemma| lemma == ATTACHED_RESULTATIVE_LEMMA,
@@ -1922,7 +1922,7 @@ impl ConstraintResolver {
         connective: &str,
         auxiliary: &str,
     ) -> bool {
-        if !self.has_matching_vowel_auxiliary_inflection(
+        if !Self::has_matching_vowel_auxiliary_inflection(
             connective,
             PredicatePos::Verb,
             |_| true,
@@ -1975,8 +1975,7 @@ impl ConstraintResolver {
                 }))
     }
 
-    fn has_matching_vowel_auxiliary_inflection(
-        &self,
+    pub(super) fn has_matching_vowel_auxiliary_inflection(
         text: &str,
         host_pos: PredicatePos,
         accepts_lemma: impl Fn(&str) -> bool,

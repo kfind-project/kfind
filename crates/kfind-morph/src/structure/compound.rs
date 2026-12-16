@@ -1,4 +1,7 @@
-use super::{ConstraintResolver, lexical::has_exact_sequence};
+use super::{
+    ConstraintResolver,
+    lexical::{has_exact_sequence, predicate_inflected_path},
+};
 use crate::{
     ContinuationState, LexicalAlternation, PredicateEntry, PredicatePos, SurfaceBranchSpec,
     generate_predicate_branches, verify_predicate_continuation,
@@ -119,6 +122,19 @@ impl Compound {
             }
             verify_predicate_continuation(form.continuation, form.pos, &form.anchor, tail)
                 .is_some_and(|m| m.token_end == text.len())
+                || (form.continuation == ContinuationState::AOrEo
+                    && ConstraintResolver::has_matching_vowel_auxiliary_inflection(
+                        tail,
+                        form.pos,
+                        |_| true,
+                        |_| true,
+                    )
+                    && predicate_inflected_path(
+                        resource,
+                        tail,
+                        |pos| pos == ComponentPos::VX,
+                        ComponentPos::is_ending,
+                    ))
         }) && has_exact_sequence(
             resource,
             if self.supplemental_stem {
