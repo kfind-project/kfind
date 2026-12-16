@@ -82,8 +82,8 @@ def build(directory):
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(sdk, arcname="kfind")
     for file in (archive, wheel):
-        (directory / (file.name + ".sha256")).write_text(
-            f"{digest(file)}  {file.name}\n"
+        (directory / (file.name + ".sha256")).write_bytes(
+            f"{digest(file)}  {file.name}\n".encode("ascii")
         )
     print(target, wheel.name, digest(wheel), archive.name, digest(archive))
 

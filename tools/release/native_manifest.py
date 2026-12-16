@@ -60,7 +60,9 @@ def collect(root, revision, version):
         for item in (wheel, sdk):
             checksum = folder / (item.name + ".sha256")
             digest = sha(item)
-            assert checksum.read_text().strip() == f"{digest}  {item.name}"
+            assert checksum.read_bytes() == f"{digest}  {item.name}\n".encode(
+                "ascii"
+            ), checksum
             assert item.name not in files
             files[item.name] = dict(
                 sha256=digest, size=item.stat().st_size, target=target
