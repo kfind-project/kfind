@@ -34,6 +34,10 @@ sample 열은 추출 여부다. 직접 판정은 별도 원장에서 관리한�
 ```
 
 기존 문서 ID와 한글 중복 키를 제외하고 paths-cb5f/와 문서 ID의 해시로 분할한다.
+freeze_inputs.py는 사용한 문서와 남은 문서의 줄 수를 구분한 뒤 길이, 공백·출력 가능 문자,
+마크업, 한글 비율, 인용 종결 표현, 중복 키의 순서로 처음 탈락한 사유를 센다.
+seal_inputs.py는 서술 정밀도 분할에서 종결 조건으로 제외한 수를 기록한다.
+각 출처의 문서 소진과 필터별 감소를 확인하려면 두 명령의 출력을 함께 사용한다.
 위키책의 서술 종결 문장 26개, 위키인용집의 구어체 후보 11개, 사전 38,286개를
 각각 평가한다. 인용은 실제 대화의 대리 표본이며 중복 키로 걸러지지 않는 변형은
 남을 수 있다. 마지막 단계는 비공개 manual.tsv의 doc, part, surface, yes, no 열을
@@ -102,5 +106,9 @@ trace-controls.tsv는 원문 음성과 모든 후보 관계의 활용 입력에�
 reconcile.py는 target/compound-audit/run1의 records.tsv, decisions.tsv, sources.json과
 target/generalization/review.tsv를 사용한다. relations.tsv의 prior는 이전 후보 심사,
 screening은 기계 검사이고 state는 관계 판정에 연결하지 못한 행의 과거 근거까지
-구분한다. paths와 actual은 표제어·연결 어미 고·과거형 순서다. 사전 항목과 원문을
+구분한다. target/boundary/independent의 natural.tsv와 outside.tsv에서 분절을 복원해
+audit1335/independent-results.tsv와 연결한다. generalization/reserve.tsv의 확정 입력도
+independent-check.tsv에 함께 기록한다. linked는 네 성분이 모두 맞는지 나타낸다.
+독립 입력 기대값이 관계 판정과 반대이면 state에 충돌을 표시하고 label은 유지한다.
+paths와 actual은 표제어·연결 어미 고·과거형 순서다. 사전 항목과 원문을
 포함한 산출물은 로컬에 보존한다. sources.sha256에는 입력과 결과의 해시를 기록한다.

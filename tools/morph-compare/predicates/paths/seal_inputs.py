@@ -1,5 +1,5 @@
 """직접 표시한 어절을 원문 좌표와 연결하고 정밀도 분할을 분리한다."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from hashlib import file_digest
 import re
 
@@ -12,10 +12,12 @@ for r in read(OUT / "manual.tsv"):
 queries = {r["lemma"] for r in read(ROOT / "reserve/queries.tsv")}
 hold = defaultdict(list)
 gold = []
+excluded = Counter()
 for row in read(OUT / "inputs.tsv"):
     group, split, doc, part, digest, text = row.values()
     if split == "hold":
         if group == "prose" and not re.search(r"다[.!?]$", text):
+            excluded[group] += 1
             continue
         hold[group].append((doc, part, digest, text))
         continue
@@ -28,6 +30,7 @@ for row in read(OUT / "inputs.tsv"):
             gold.append((group, doc, part, digest, q, a, b, expected))
             queries.add(q)
 assert not manual
+print("종결 부호 제외", dict(excluded))
 write(OUT / "gold.tsv", "group doc part hash query a b expected", gold)
 for group, rows in hold.items():
     folder = OUT / group
