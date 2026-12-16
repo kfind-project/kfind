@@ -23,6 +23,8 @@ def build(directory):
     capi = Path("crates/kfind-capi")
     with zipfile.ZipFile(wheel) as z:
         for item in z.namelist():
+            if item.endswith("/"):
+                continue
             if item.startswith(
                 ("kfind/share/", "kfind/lib/", "kfind/bin/kfind_abi1.dll")
             ):

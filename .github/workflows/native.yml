@@ -1,0 +1,174 @@
+name: Native SDK
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native.yml'
+      - '.github/workflows/release.yml'
+      - 'packages/python/**'
+      - 'crates/kfind-capi/**'
+      - 'include/**'
+      - 'tools/release/*native*'
+      - 'tools/release/sdk.py'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+env:
+  PYTHONUTF8: '1'
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
+
+jobs:
+  resources:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.source.outputs.version }}
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - id: source
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          version=$(python3 tools/release/release.py current-version)
+          test -z "$EXPECTED" || test "$version" = "$EXPECTED"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+          scripts/build-full-pos.sh target/full-pos
+          scripts/build-component-resource.sh target/component
+          scripts/build-predicate-frames.sh --frozen target/frames
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: internal-data
+          path: |
+            target/full-pos
+            target/component
+            target/frames
+
+  package:
+    needs: resources
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.resources.outputs.sha }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: internal-data
+          path: target
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        if: runner.os == 'Windows'
+      - id: build
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+          echo "target=$(rustc -vV | awk '/^host:/ {print $2}')" >> "$GITHUB_OUTPUT"
+          cargo test --release --locked -p kfind-capi
+          cargo build --release --locked -p kfind-cli -p kfind-capi
+          python -m pip install build hatchling uv pipx mypy jsonschema
+          python -m build -n -w -o raw packages/python
+          mkdir -p dist
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+          python -m pip install auditwheel patchelf
+          auditwheel repair -w dist raw/*.whl
+          auditwheel show dist/*.whl
+          for file in target/release/{kfind,libkfind_abi1.so}; do
+            readelf -d "$file"
+            ! ldd "$file" | grep -E 'not found|libpython'
+          done
+      - if: runner.os == 'macOS'
+        run: |
+          python -m pip install delocate
+          delocate-wheel --require-archs "$(uname -m)" -w dist raw/*.whl
+          delocate-listdeps dist/*.whl
+          otool -L target/release/{kfind,libkfind_abi1.dylib}
+      - if: runner.os == 'Windows'
+        run: |
+          python -m pip install delvewheel
+          delvewheel show raw/*.whl
+          dumpbin.exe -dependents target/release/kfind.exe target/release/kfind_abi1.dll
+          dumpbin.exe -exports target/release/kfind_abi1.dll
+          cp raw/*.whl dist/
+      - run: |
+          python tools/release/sdk.py dist
+          python tools/release/check_native.py sdk
+          python -m pip install --no-index --find-links dist kfind
+          python -m mypy --strict -p kfind
+          python packages/python/tests/schema.py
+          python -m pip uninstall -y kfind
+          export UV_TOOL_DIR="$RUNNER_TEMP/uv-tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/uv-bin"
+          export PIPX_HOME="$RUNNER_TEMP/px" PIPX_BIN_DIR="$RUNNER_TEMP/px-bin"
+          pipx install dist/*.whl --pip-args='--no-index'
+          "$PIPX_BIN_DIR/kfind" --version
+          uv tool install --no-index --find-links dist kfind
+          "$UV_TOOL_BIN_DIR/kfind" --version
+          uvx --isolated --no-index --find-links dist kfind --version
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.10'
+      - run: python tools/release/check_native.py
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.15'
+      - run: python tools/release/check_native.py
+      - if: runner.os == 'Linux'
+        run: |
+          for version in 3.11 3.12 3.13 3.14; do
+            uv run --no-project --python "$version" python tools/release/check_native.py
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: stage-${{ steps.build.outputs.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  collect:
+    needs: [resources, package]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.resources.outputs.sha }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: stage-*
+          path: staging
+      - run: |
+          python3 -m pip install twine
+          python3 -m unittest discover -s tools/release -p test_native.py
+          python3 tools/release/native_manifest.py collect staging "${{ needs.resources.outputs.sha }}" "${{ needs.resources.outputs.version }}"
+          twine check --strict verified/*.whl
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: native-release
+          path: assets/*
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: internal-wheels
+          path: verified/*

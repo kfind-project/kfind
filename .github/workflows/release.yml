@@ -37,6 +37,7 @@ jobs:
       prerelease: ${{ steps.version.outputs.prerelease }}
       sha: ${{ steps.commit.outputs.sha }}
       version: ${{ steps.version.outputs.version }}
+      native: ${{ steps.version.outputs.native }}
     steps:
       - name: Require the main branch
         run: test "$GITHUB_REF" = refs/heads/main
@@ -77,6 +78,8 @@ jobs:
             printf 'prerelease=%s\n' "$PRERELEASE"
           } >>"$GITHUB_OUTPUT"
           tools/release/release.py set-version "$version"
+          PYTHONPATH=tools/release python3 -c 'from native_manifest import version_info, workspace_version; print("native=" + str(version_info(workspace_version())[0]).lower())' >> "$GITHUB_OUTPUT"
+          echo 'PyPI kfind 게시 권한과 잔여 용량은 게시 전 관리자가 확인합니다.' >> "$GITHUB_STEP_SUMMARY"
       - name: Refresh the versioned component resource
         run: scripts/build-component-resource.sh --refresh-checksum dist/component
       - name: Validate the release source
@@ -352,9 +355,25 @@ jobs:
       revision: ${{ needs.prepare.outputs.sha }}
       version: ${{ needs.prepare.outputs.version }}
 
+  native:
+    needs: prepare
+    if: needs.prepare.outputs.native == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/native.yml
+    with:
+      revision: ${{ needs.prepare.outputs.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+
   github-release:
     name: GitHub Release
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      needs.release-assets.result == 'success' && needs.windows-package.result == 'success' &&
+      needs.documents.result == 'success' &&
+      (needs.prepare.outputs.native == 'false' || needs.native.result == 'success')
     needs:
+      - native
       - prepare
       - release-assets
       - windows-package
@@ -369,6 +388,7 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           path: dist/release
+          pattern: '@(windows-release|portable-release|documents-*|native-release)'
           merge-multiple: true
       - name: Create the annotated tag
         env:
@@ -419,3 +439,84 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main
+
+  pypi:
+    needs: [prepare, github-release]
+    if: needs.prepare.outputs.native == 'true' && needs.prepare.outputs.prerelease == 'false'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: internal-wheels
+          path: verified
+      - name: Verify the release and select missing wheels
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)" = "$SHA"
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p native-manifest.json
+          cmp native-manifest.json verified/native-manifest.json
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, urllib.error, urllib.request
+          from pathlib import Path
+          m = json.loads(Path("native-manifest.json").read_text())
+          version = os.environ["VERSION"]
+          assert m["source"] == os.environ["SHA"] and m["version"] == m["python_version"] == version
+          expected = {n: f["sha256"] for n, f in m["files"].items() if n.endswith(".whl")}
+          assert len(expected) == 5
+          files = {p.name: p for p in Path("verified").glob("*.whl")}
+          assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()} == expected
+          try:
+              with urllib.request.urlopen(f"https://pypi.org/pypi/kfind/{version}/json") as response:
+                  existing = {f["filename"]: f["digests"]["sha256"] for f in json.load(response)["urls"]}
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+              existing = {}
+          for name, digest in existing.items():
+              if expected.get(name) != digest:
+                  raise ValueError(f"PyPI digest mismatch: {name}")
+          pending = Path("pending")
+          pending.mkdir()
+          for name in files.keys() - existing.keys():
+              shutil.copyfile(files[name], pending / name)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"count={len(files) - len(existing)}", file=output)
+          PY
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        if: steps.plan.outputs.count != '0'
+        with:
+          packages-dir: pending/
+          password: ${{ secrets.PYPI_TOKEN }}
+          attestations: false
+      - if: failure()
+        run: echo 'GitHub Release 성공, PyPI 게시 미완료. 동일 실행의 실패한 작업을 다시 실행하세요.' >> "$GITHUB_STEP_SUMMARY"
+
+  verify-pypi:
+    needs: [prepare, pypi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: internal-wheels
+          path: verified
+      - env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          python3 tools/release/native_manifest.py complete verified "$SHA" "$VERSION"
+          python3 -m venv "$RUNNER_TEMP/smoke"
+          source "$RUNNER_TEMP/smoke/bin/activate"
+          python -m pip install --no-cache-dir --only-binary=:all: --index-url https://pypi.org/simple "kfind==$VERSION"
+          python packages/python/examples/search.py
+          python -m kfind --version
