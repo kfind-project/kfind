@@ -64,8 +64,16 @@ impl<'a> StructuralCache<'a> {
             anchor_bytes,
         };
         if let Some(result) = self.connective_endings.get(&key) {
+            crate::structured_profile::record(
+                crate::structured_profile::Stage::ConnectiveReuse,
+                token.len(),
+            );
             return *result;
         }
+        crate::structured_profile::record(
+            crate::structured_profile::Stage::ConnectiveVerification,
+            token.len(),
+        );
         let result = verify();
         if self.connective_endings.len() < MAX_PREPARED_CONTEXT_CACHE_ENTRIES {
             self.connective_endings.insert(key, result);

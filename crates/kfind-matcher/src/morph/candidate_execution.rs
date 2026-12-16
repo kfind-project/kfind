@@ -468,6 +468,10 @@ impl MorphMatcher {
                     let compound = !auxiliary_path
                         && verb_connective
                         && branch.origins.iter().any(|origin| {
+                            crate::structured_profile::record(
+                                crate::structured_profile::Stage::CompoundLookup,
+                                normalized_token.len(),
+                            );
                             resolver.has_compound_inflection(
                                 &atom.analyses[usize::from(origin.analysis_index)].lemma,
                                 &normalized_anchor,
