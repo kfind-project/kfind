@@ -23,21 +23,53 @@ struct Hit {
 }
 
 fn evidence(a: ProjectedAnalysis) -> Value {
-    let atoms=a.routed.matched.atoms.iter().enumerate().map(|(i,x)|{
- let origins=x.origins.iter().map(|o|json!({"analysis_index":o.analysis_index,"rules":o.rule_path.iter().map(|r|r.as_str()).collect::<Vec<_>>() })).collect::<Vec<_>>();
- json!({"core":x.core,"token":x.token,"origins":origins,"fragments":a.atoms.get(i).map(|p|json!({"core":p.core,"token":p.token}))})
- }).collect::<Vec<_>>();
-    let recoveries=a.recoveries.iter().map(|r|json!({
- "query_atom_index":r.query_atom_index,"rule":r.rule,"supporting_rules":r.supporting_rules,
- "cost":r.cost,"observed":r.observed,"corrected":r.corrected,"source_edits":r.source_edits,
- "verification":r.verification,"contextual_incomplete":r.contextual_incomplete,"contextual_ranges":r.contextual_ranges,
- "construction":r.construction.as_ref().map(|c|json!({"requirement":c.requirement.as_str(),"support":c.support.as_str(),"anchor":c.anchor,"analyzed":c.analyzed}))
- })).collect::<Vec<_>>();
-    let precision=a.precision.iter().map(|p|json!({
- "query_atom_index":p.query_atom_index,"verification":p.verification.as_str(),
- "alternatives":p.alternatives.iter().map(|v|json!({"role":v.role,"predicate":v.predicate,"predicate_pos":v.predicate_pos,"supports_query_origin":v.supports_query_origin,"frame_support":v.frame_support,"subjects":v.subjects,"objects":v.objects})).collect::<Vec<_>>()
- })).collect::<Vec<_>>();
-    json!({"query_atom_indices":a.routed.query_atom_indices,"atoms":atoms,"precision":precision,"recoveries":recoveries,"recovered":a.recovered,"fragments":a.fragments})
+    let atoms = a.routed.matched.atoms.iter().enumerate().map(|(i, atom)| {
+        let origins = atom.origins.iter().map(|origin| {
+            let rules = origin.rule_path.iter().map(|r| r.as_str()).collect::<Vec<_>>();
+            json!({"analysis_index": origin.analysis_index, "rules": rules})
+        }).collect::<Vec<_>>();
+        let fragments = a.atoms.get(i).map(|p| json!({"core": p.core, "token": p.token}));
+        json!({"core": atom.core, "token": atom.token, "origins": origins, "fragments": fragments})
+    }).collect::<Vec<_>>();
+    let recoveries = a
+        .recoveries
+        .iter()
+        .map(|r| {
+            let construction = r.construction.as_ref().map(|c| {
+                json!({
+                    "requirement": c.requirement.as_str(), "support": c.support.as_str(),
+                    "anchor": c.anchor, "analyzed": c.analyzed
+                })
+            });
+            json!({
+                "query_atom_index": r.query_atom_index, "rule": r.rule,
+                "supporting_rules": r.supporting_rules, "cost": r.cost,
+                "observed": r.observed, "corrected": r.corrected, "source_edits": r.source_edits,
+                "verification": r.verification, "contextual_incomplete": r.contextual_incomplete,
+                "contextual_ranges": r.contextual_ranges, "construction": construction
+            })
+        })
+        .collect::<Vec<_>>();
+    let precision = a
+        .precision
+        .iter()
+        .map(|p| {
+            let alternatives = p.alternatives.iter().map(|v| json!({
+            "role": v.role, "predicate": v.predicate, "predicate_pos": v.predicate_pos,
+            "supports_query_origin": v.supports_query_origin, "frame_support": v.frame_support,
+            "subjects": v.subjects, "objects": v.objects
+        })).collect::<Vec<_>>();
+            json!({
+                "query_atom_index": p.query_atom_index, "verification": p.verification.as_str(),
+                "alternatives": alternatives
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "query_atom_indices": a.routed.query_atom_indices, "atoms": atoms,
+        "precision": precision, "recoveries": recoveries,
+        "recovered": a.recovered, "fragments": a.fragments
+    })
 }
 
 pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u8>> {
@@ -85,5 +117,17 @@ pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u
         progress: Value,
         diagnostics: Value,
     }
-    serde_json::to_vec(&Response{schema_version:1,matches:hits.collect(),progress:json!({"enumeration":p.enumeration.as_str(),"precision_profile":p.precision_profile.map(|v|v.as_str())}),diagnostics:json!({"verification":p.verification.as_str(),"presentation_limited":p.presentation_limited})}).map_err(|e|fail(6,e))
+    serde_json::to_vec(&Response {
+        schema_version: 1,
+        matches: hits.collect(),
+        progress: json!({
+            "enumeration": p.enumeration.as_str(),
+            "precision_profile": p.precision_profile.map(|v| v.as_str())
+        }),
+        diagnostics: json!({
+            "verification": p.verification.as_str(),
+            "presentation_limited": p.presentation_limited
+        }),
+    })
+    .map_err(|e| fail(6, e))
 }
