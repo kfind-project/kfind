@@ -196,7 +196,28 @@ pub fn generate_predicate_branches(
             vec![override_form.rule_id.clone()],
         );
     }
+    if entry.pos == PredicatePos::Verb && consonant_endings_only(stem) {
+        branches.retain(|branch| {
+            branch
+                .anchor
+                .strip_prefix(stem)
+                .is_some_and(|tail| !vowel_initial(tail))
+        });
+    }
     Ok(branches)
+}
+
+// 표준국어대사전 429086·484304, 국립국어원 바른 국어 생활의 딛다/디디다.
+// 모음 어미는 뵈다·디디다의 별도 표제어에서 생성한다.
+fn consonant_endings_only(stem: &str) -> bool {
+    stem.ends_with(['뵙', '딛'])
+}
+
+fn vowel_initial(tail: &str) -> bool {
+    tail.chars()
+        .next()
+        .and_then(decompose_syllable)
+        .is_some_and(|s| s.choseong == 11)
 }
 
 /// Checks a vowel connective against the lexical entry's inflection.
@@ -210,6 +231,7 @@ fn vowel_connectives(entry: &PredicateEntry) -> Option<Vec<DerivedSurface>> {
         .lemma
         .strip_suffix('다')
         .filter(|stem| !stem.is_empty())
+        .filter(|stem| entry.pos != PredicatePos::Verb || !consonant_endings_only(stem))
         .and_then(|stem| aeo_surfaces(entry, stem).ok())
 }
 

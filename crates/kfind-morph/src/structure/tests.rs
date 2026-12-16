@@ -6166,6 +6166,35 @@ fn modifier_component_inside_a_derived_nominal_predicate_is_rejected() {
 }
 
 #[test]
+fn reviewed_heads_require_their_own_stem_and_a_complete_whole() {
+    let resolver = resolver_from_entries([
+        atomic("찾아뵙", "VV"),
+        atomic("딛", "VV"),
+        atomic("열", "VV"),
+        atomic("일어앉", "VV"),
+        atomic("보", "VX"),
+        atomic("다", "EF"),
+    ]);
+    for (first, link, head, good, bad) in [
+        ("찾다", "찾아", "뵙", "찾아뵙겠습니다", "찾아뵙었다"),
+        ("내리다", "내려", "딛", "내려딛는", "내려딛으면"),
+        ("열다", "열어", "젖트리", "열어젖트렸다", "열어젖트렸"),
+        ("일다", "일어", "앉", "일어앉았다", "일어앉았"),
+    ] {
+        assert!(
+            resolver.has_compound_inflection(first, link, good),
+            "{good}"
+        );
+        assert!(resolver.has_compound_head(link, good, head), "{good}");
+        assert!(!resolver.has_compound_head(link, good, "보다"));
+        assert!(!resolver.has_compound_head(link, bad, head), "{bad}");
+        assert!(!resolver.has_compound_inflection(first, link, bad), "{bad}");
+    }
+    assert!(!resolver.has_compound_head("열어", "열어젖트렸다", "젖뜨리"));
+    assert!(!resolver.has_compound_head("밀어", "밀어젖트렸다", "젖트리"));
+}
+
+#[test]
 fn reviewed_compounds_require_the_exact_relation_and_complete_inflection() {
     let cases = include_str!("../../../../tools/morph-compare/predicates/compound-gold.tsv")
         .lines()

@@ -63,6 +63,33 @@ def reclassified():
         raise ValueError("재분류 승인 누락")
 
 
+def reassessed():
+    root = TABLE.parent / "precision"
+    old = {r["id"]: r for r in read(TABLE.parent / "reclass/reclassification.tsv")}
+    approvals = {r["id"]:r for r in read(Path("data/rules/compound-reassessed.tsv"))}
+    for n,(b,v) in enumerate(zip(read(root/"B.tsv"), read(root/"reading.tsv"), strict=True),1):
+        row = old.pop(b["id"])
+        if key(b) != key(row) or int(v["n"]) != n or not v["reason"].strip():
+            raise ValueError(b)
+        item = approvals.pop(b["id"],None)
+        if item is None:
+            continue
+        w,f,l,h = key(row)
+        if (item["sha256"] != signature(row) or item["whole"] != w or v["label"] != "성립"
+                or "-" in (row["first_ids"],row["head_ids"],row["source_ids"])):
+            raise ValueError(w)
+        group = item["evidence"]
+        if group not in {"Reviewed","Scoped","Pair"}:
+            raise ValueError(group)
+        source = row["source_ids"].split(",")[0]
+        if group == "Pair":
+            source += "+" + row["head_ids"]
+        yield dict(first=f, link=l, head=h, alternation=row["alternation"],
+                   group=group, source=source, evidence=row["forms"], reason=v["reason"])
+    if approvals:
+        raise ValueError(approvals)
+
+
 def entry(row):
     w,f,l,h = key(row)
     alt = row["classes"]

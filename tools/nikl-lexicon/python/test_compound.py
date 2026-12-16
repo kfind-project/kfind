@@ -18,6 +18,14 @@ from nikl_import import stdict_record
 
 
 class CompoundTest(unittest.TestCase):
+    def test_dictionary_pair_requires_two_sources(self):
+        row = dict(group="Pair", first="열다", link="열어", head="젖트리다",
+                   source="stdict:234889:234889001+stdict:478264", reason="병행 표기",
+                   evidence="열어젖트리다,열어젖트려", alternation="Regular")
+        self.assertIn("Compound::pair(", render([row]))
+        with self.assertRaises(ValueError):
+            render([dict(row, source="stdict:234889:234889001")])
+
     def test_scoped_relation(self):
         row = dict(first="날다",link="날아",head="돌다",group="Scoped",reason="동작 연결",
                    alternation="Regular",source="stdict:60290:60290001",evidence="날아돌다")
