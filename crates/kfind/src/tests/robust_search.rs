@@ -65,6 +65,8 @@ fn canonical_recovery_keeps_both_encodings_of_predicate_branches() {
         ..CompileOptions::default()
     };
     for (query, text, nfd) in [
+        ("v:보다", "봣으나", "봣으나"),
+        ("v:오다", "왓습니다", "왓습니다"),
         ("v:들다", "들엇다", "들엇다"),
         ("들다", "들엇다", "들엇다"),
         ("v:만들다", "만들엇다", "만들엇다"),

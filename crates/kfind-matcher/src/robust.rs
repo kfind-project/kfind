@@ -833,6 +833,20 @@ impl RobustMatcher {
                                 }
                             }
                         }
+                        RecoveryBranch::ShortPast(syllable) => {
+                            if anchor.start == 0
+                                && anchor.end < window.normalized().len()
+                                && !has_source_competitor()
+                            {
+                                verify(
+                                    anchor.clone(),
+                                    syllable.encode_utf8(&mut [0; 4]),
+                                    RecoveryRule::ReplaceJamo,
+                                    None,
+                                    EditTarget::Match,
+                                );
+                            }
+                        }
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
                             if matches!(
