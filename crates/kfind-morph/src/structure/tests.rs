@@ -5944,6 +5944,39 @@ fn a_different_whole_predicate_blocks_a_prefix_fallback() {
 }
 
 #[test]
+fn ending_position_inside_a_stem_cannot_license_a_second_verb() {
+    for (base, stem, tail) in [
+        ("뚫", "뚫리", "리"),
+        ("눌", "눌리", "리"),
+        ("꺾", "꺾이", "이"),
+    ] {
+        let text = format!("{stem}냐");
+        let decide = |prefix_pos, tail_pos| {
+            let resolver = resolver_from_entries([
+                atomic(base, prefix_pos),
+                atomic(stem, "VV"),
+                atomic(tail, tail_pos),
+                atomic("냐", "EF"),
+            ]);
+            resolver
+                .resolve_candidate(
+                    BoundedTokenContext::current(&text),
+                    spans(base.len()..stem.len(), base.len()..text.len()),
+                    &[
+                        predicate_pattern(DataFinePos::Vv, tail),
+                        predicate_pattern(DataFinePos::Vx, tail),
+                    ],
+                    128,
+                )
+                .outcome
+        };
+        assert_eq!(decide("VV", "EP"), ConstraintOutcome::Contradicted);
+        assert_eq!(decide("VV", "VV"), ConstraintOutcome::Supported);
+        assert_eq!(decide("VV", "VX"), ConstraintOutcome::Supported);
+    }
+}
+
+#[test]
 fn predicate_ending_does_not_become_a_terminal_nominal_component() {
     let resolver = resolver();
     let start = "입니".len();

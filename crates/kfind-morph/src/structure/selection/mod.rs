@@ -80,6 +80,12 @@ impl StructureSelection {
             return false;
         };
         if support.evidence == StructuralEvidence::RuntimeComponent
+            && matches!(pattern.fine_pos, DataFinePos::Vv | DataFinePos::Vx)
+            && components::crosses_bare_verb_stem(pattern, spans, text, evidence)
+        {
+            return false;
+        }
+        if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
             && evidence.crosses_declared_nominal_boundary(&spans.token, &spans.core)
         {
