@@ -42,7 +42,7 @@ impl MorphMatcher {
             haystack,
             hit,
             branch,
-            atom.boundary,
+            atom,
             metadata,
             structural_cache,
         )?;
@@ -73,7 +73,7 @@ impl MorphMatcher {
         haystack: &'a [u8],
         hit: &AnchorHit,
         branch: &CandidateProgram,
-        boundary: BoundaryPolicy,
+        atom: &kfind_query::AtomPlan,
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<ExecutedCandidate> {
@@ -81,6 +81,7 @@ impl MorphMatcher {
             crate::structured_profile::Stage::CandidateVerification,
             hit.span.len(),
         );
+        let boundary = atom.boundary;
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
         let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
         let (consumed_bytes, suffix_rules) = match &branch.consumption {
@@ -447,6 +448,8 @@ impl MorphMatcher {
                             DEFAULT_LATTICE_NODE_LIMIT,
                         )
                     };
+                let verb_connective = *base_state == ContinuationState::AOrEo
+                    && source_positions.contains(PredicatePos::Verb);
                 let auxiliary_path = normalized_anchor.ends_with(['아', '어', '여'])
                     && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
                         split == suffix.len()
@@ -455,10 +458,28 @@ impl MorphMatcher {
                             })
                     }) || source_positions
                         .iter()
-                        .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)));
-                if (!ending_path && !auxiliary_path)
-                    || (!auxiliary_path
-                        && source_positions.iter().any(|source_pos| {
+                        .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)))
+                    || (verb_connective
+                        && branch.origins.iter().any(|origin| {
+                            ConstraintResolver::has_restricted_vowel_auxiliary(
+                                suffix,
+                                &atom.analyses[usize::from(origin.analysis_index)].lemma,
+                            )
+                        }));
+                // A source auxiliary already consumes this exact span.
+                let compound = !auxiliary_path
+                    && verb_connective
+                    && branch.origins.iter().any(|origin| {
+                        resolver.has_compound_inflection(
+                            &atom.analyses[usize::from(origin.analysis_index)].lemma,
+                            &normalized_anchor,
+                            &normalized_token,
+                        )
+                    });
+                if !compound
+                    && !auxiliary_path
+                    && (!ending_path
+                        || source_positions.iter().any(|source_pos| {
                             resolver.whole_predicate_conflicts(
                                 &normalized_token,
                                 normalized_core_len,
@@ -470,7 +491,11 @@ impl MorphMatcher {
                 }
                 (
                     whole.end.checked_sub(hit.span.end)?,
-                    vec![RuleId::from("structural.ending-path")],
+                    vec![RuleId::from(if compound {
+                        "structural.compound-verb"
+                    } else {
+                        "structural.ending-path"
+                    })],
                 )
             }
             CandidateConsumption::NominalParticleChain {

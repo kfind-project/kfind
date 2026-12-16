@@ -42,6 +42,7 @@ const INTERNAL_PROVENANCE_IDS: &[&str] = &[
     DICTIONARY_VOICE_DERIVATION_RULE_ID,
     DICTIONARY_RELATED_ADVERB_RULE_ID,
     "structural.ending-path",
+    "structural.compound-verb",
     "structural.fused-copula-ending",
 ];
 const PREDICATE_CONSUMPTION_RULE_IDS: &[&str] = &[

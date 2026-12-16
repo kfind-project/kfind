@@ -8,6 +8,7 @@ use kfind_data::{ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::Arc;
 
+mod compound;
 mod evidence;
 mod graph;
 mod lexical;

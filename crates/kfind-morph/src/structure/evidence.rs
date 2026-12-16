@@ -177,7 +177,8 @@ impl TokenEvidence {
             attached_head.filter(|_| has_modifier_prefix),
         );
         let compound_predicate_components = compound_predicate_components(
-            text.len(),
+            text,
+            resource,
             &graph,
             &path_facts.predicate_boundaries,
             &path_facts.terminal_ending_positions,

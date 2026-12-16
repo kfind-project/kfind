@@ -34,7 +34,7 @@ impl MorphMatcher {
                     haystack,
                     &hit,
                     branch,
-                    atom.boundary,
+                    atom,
                     super::MatchMetadata::Provenance,
                     &mut structural_cache,
                 ) else {

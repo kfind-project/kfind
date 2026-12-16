@@ -1711,6 +1711,30 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_restricted_vowel_auxiliary(text: &str, host: &str) -> bool {
+        if !text.starts_with('먹') || !EMPHATIC_EAT_HOSTS.contains(&host) {
+            return false;
+        }
+        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
+            std::sync::LazyLock::new(|| {
+                crate::generate_predicate_branches(&crate::PredicateEntry::new(
+                    "먹다",
+                    PredicatePos::AuxiliaryVerb,
+                    LexicalAlternation::Regular,
+                ))
+                .expect("valid auxiliary")
+            });
+        FORMS.iter().any(|form| {
+            !(form.anchor.as_ref() == text
+                && matches!(
+                    form.continuation,
+                    crate::ContinuationState::Past | crate::ContinuationState::Future
+                ))
+                && matches_predicate_branch(text, form)
+        })
+    }
+
+    #[must_use]
     pub fn has_vowel_auxiliary_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
         self.has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
     }
@@ -2171,7 +2195,8 @@ impl ConstraintResolver {
         let graph = EdgeGraph::collect(&self.resource, text, node_limit)?;
         let facts = CommonPathFacts::collect(text, &graph);
         let components = compound_predicate_components(
-            text.len(),
+            text,
+            &self.resource,
             &graph,
             &facts.predicate_boundaries,
             &facts.terminal_ending_positions,

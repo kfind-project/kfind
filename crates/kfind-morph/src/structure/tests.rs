@@ -5445,6 +5445,19 @@ fn vowel_auxiliary_frame_checks_host_pos_and_complete_inflection() {
         );
     }
     assert!(resolver.has_vowel_auxiliary_inflection("죽겠어", Adjective));
+    for host in ["듣다", "부리다", "쓰다"] {
+        assert!(ConstraintResolver::has_restricted_vowel_auxiliary(
+            "먹었다",
+            host
+        ));
+        assert!(!ConstraintResolver::has_restricted_vowel_auxiliary(
+            "먹었", host
+        ));
+    }
+    assert!(!ConstraintResolver::has_restricted_vowel_auxiliary(
+        "먹었다",
+        "들다"
+    ));
     assert!(!resolver.has_vowel_auxiliary_inflection("죽겠어", Verb));
     for text in ["싶다", "않고", "냈", "버렸", "버렸나무"] {
         assert!(
@@ -6130,6 +6143,42 @@ fn modifier_component_inside_a_derived_nominal_predicate_is_rejected() {
 
     assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
     assert!(!ProductPolicy::RecallFirst.accepts(&decision));
+}
+
+#[test]
+fn compound_inflection_requires_the_reviewed_split_and_whole_stem() {
+    let resolver = resolver_from_entries([
+        atomic("뛰어내리", "VV"),
+        atomic("끌어내리", "VV"),
+        atomic("쓸어내리", "VV"),
+        atomic("깎아내리", "VV"),
+        atomic("들어올리", "VV"),
+        atomic("걸어다니", "VV"),
+        atomic("집어내리", "VV"),
+        atomic("내리", "VV"),
+    ]);
+    for (first, connective) in [
+        ("뛰다", "뛰어"),
+        ("끌다", "끌어"),
+        ("쓸다", "쓸어"),
+        ("깎다", "깎아"),
+    ] {
+        for tail in ["내리다", "내리고", "내렸다"] {
+            let text = format!("{connective}{tail}");
+            assert!(
+                resolver.has_compound_inflection(first, connective, &text),
+                "{first} {text}"
+            );
+        }
+    }
+    assert!(resolver.has_compound_inflection("걷다", "걸어", "걸어다녔다"));
+    assert!(!resolver.has_compound_inflection("걸다", "걸어", "걸어다녔다"));
+    assert!(!resolver.has_compound_inflection("듣다", "들어", "들어올렸다"));
+    assert!(!resolver.has_compound_inflection("집다", "집어", "집어내렸다"));
+    assert!(!resolver.has_compound_inflection("뛰다", "뛰어", "뛰어내렸"));
+    assert!(!resolver.has_compound_inflection("뛰다", "뛰어", "뛰어내렸다가나다"));
+    let missing = resolver_from_entries([atomic("뛰", "VV"), atomic("내리", "VV")]);
+    assert!(!missing.has_compound_inflection("뛰다", "뛰어", "뛰어내렸다"));
 }
 
 fn resolver() -> ConstraintResolver {

@@ -122,6 +122,10 @@ const VOWEL_CONNECTIVE_COMPOUND_HEADS: &[(&str, LexicalAlternation)] =
     &[("붙이다", LexicalAlternation::Regular)];
 // 한국어기초사전 61191·73401의 '-어 가지고', '-어 갖고' 구성.
 const FIXED_VOWEL_AUXILIARY_CONNECTIVES: &[&str] = &["가지고", "갖고"];
+// 한국어기초사전 77243의 '일부 동사' 용례와 온라인가나다 334593.
+// 연결형이 같은 다른 동사에 문형을 전파하지 않는다.
+const EMPHATIC_EAT_HOSTS: &[&str] = &["잊다", "부리다", "쓰다", "하다", "듣다"];
+
 const VOWEL_AUXILIARIES: &[(&str, LexicalAlternation, VowelAuxiliaryHost)] = &[
     ("가다", LexicalAlternation::Regular, VowelAuxiliaryHost::Verb),
     ("계시다", LexicalAlternation::Regular, VowelAuxiliaryHost::Verb),
