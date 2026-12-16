@@ -240,6 +240,45 @@ fn fuzzy_count_commits_window_limits_for_rejected_anchors_in_identity_prefixes()
 }
 
 #[test]
+fn a_directive_does_not_complete_an_object_and_its_adnominal_modifier() {
+    let matcher = compile_embedded_with_resource(
+        "v:사다",
+        CompileOptions::default(),
+        component_resource_from_entries([
+            component_entry("사과", "NNG"),
+            component_entry("를", "JKO"),
+            component_entry("사", "VV"),
+            component_entry("는", "ETM"),
+            component_entry("사는", "VV+ETM"),
+            component_entry("람", "EF"),
+            component_entry("사람", "NNG"),
+            component_entry("나", "NP"),
+            component_entry("는", "JX"),
+            component_entry("나는", "VV+ETM"),
+            component_entry("사고", "VV+EC"),
+        ]),
+    );
+    for (text, expected) in [
+        ("사과를 사는 사람", vec![(10, 16)]),
+        ("사과를 사는, 사람", vec![(10, 16), (18, 24)]),
+        ("사과를 나는 사람?", vec![(17, 23)]),
+        // The connective 사고 leaves both its own verb and the final directive available.
+        ("사과를 사고 사람?", vec![(10, 16), (17, 23)]),
+        ("사과를 사는\n사람", vec![(10, 16), (17, 23)]),
+    ] {
+        assert_eq!(
+            matcher
+                .find_all_with_meta(text.as_bytes())
+                .iter()
+                .map(|hit| (hit.span.start, hit.span.end))
+                .collect::<Vec<_>>(),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn smart_verb_keeps_an_adnominal_at_a_supported_word_boundary() {
     let matcher = compile_embedded_with_resource(
         "v:울다",

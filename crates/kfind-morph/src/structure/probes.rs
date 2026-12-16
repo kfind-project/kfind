@@ -2177,6 +2177,36 @@ impl ConstraintResolver {
             .unwrap_or(false)
     }
 
+    /// An isolated dictionary entry for the tail cannot join two bare stems.
+    #[must_use]
+    pub fn crosses_bound_stem(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let Some(prefix) = word.get(..core.start) else {
+            return false;
+        };
+        let mut chars = prefix.chars();
+        chars.next().is_some_and(crate::hangul::has_final)
+            && chars.next().is_none()
+            && word
+                .get(..core.end)
+                .is_some_and(crate::predicate::is_single_syllable_voice_derivative)
+            && self.has_only_bound_predicate_stem(prefix)
+            && has_exact_sequence(&self.resource, prefix, &[StructuralPos::VV])
+            && word
+                .get(..core.end)
+                .is_some_and(|stem| has_exact_sequence(&self.resource, stem, &[StructuralPos::VV]))
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
     fn source_aligned_compound_predicate_component(
         &self,
         text: &str,
@@ -3697,6 +3727,12 @@ impl ConstraintResolver {
             |pos| pos == StructuralPos::XSV,
             accepts_ending,
         )
+    }
+
+    /// A complete modifier must end at the adnominal marker, including fused ㄴ/ㄹ.
+    #[must_use]
+    pub fn ends_in_predicate_adnominal(&self, text: &str) -> bool {
+        super::relations::has_adnominal_final(text) && self.has_predicate_adnominal_surface(text)
     }
 
     #[must_use]

@@ -5944,6 +5944,24 @@ fn a_different_whole_predicate_blocks_a_prefix_fallback() {
 }
 
 #[test]
+fn bare_stem_junction_requires_a_dictionary_derivation_and_a_complete_graph() {
+    let resolver = resolver_from_entries([
+        atomic("옮", "VV"),
+        atomic("옮기", "VV"),
+        atomic("기", "VV"),
+        atomic("는", "ETM"),
+        atomic("붙", "VV"),
+        atomic("붙잡", "VV"),
+        atomic("잡", "VV"),
+    ]);
+    let verbs = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    assert!(resolver.crosses_bound_stem("옮기는", 3..6, verbs, 128));
+    assert!(!resolver.crosses_bound_stem("붙잡는", 3..6, verbs, 128));
+    // A deliberately exhausted graph cannot establish a conflict.
+    assert!(!resolver.crosses_bound_stem("옮기는", 3..6, verbs, 1));
+}
+
+#[test]
 fn ending_position_inside_a_stem_cannot_license_a_second_verb() {
     for (base, stem, tail) in [
         ("뚫", "뚫리", "리"),

@@ -930,35 +930,63 @@ fn compile_productive(
 // State predicates with a plain -다 quotative even in a verbal analysis.
 const STATE_PREDICATES_WITH_DA_QUOTATIVE: &[&str] = &["있다", "없다", "계시다"];
 
+#[derive(Default)]
+struct DictionaryForms {
+    present_adnominals: BTreeSet<String>,
+    voice_stems: BTreeSet<String>,
+}
+
+fn dictionary_forms() -> &'static DictionaryForms {
+    static FORMS: OnceLock<DictionaryForms> = OnceLock::new();
+    FORMS.get_or_init(|| {
+        let (records, _) = kfind_data::parse_predicates_tsv(
+            "data/enriched/predicates.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .expect("valid embedded dictionary conjugations");
+        let mut forms = DictionaryForms::default();
+        for record in records {
+            if record.pos == kfind_data::DataFinePos::Va
+                && record.overrides.iter().any(|form| {
+                    form.rule_id == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
+                        && form.surface.strip_suffix('는') == record.lemma.strip_suffix('다')
+                })
+            {
+                forms.present_adnominals.insert(record.lemma);
+            } else if record.pos == kfind_data::DataFinePos::Vv
+                && let Some(base) = record.lemma.strip_suffix('다')
+                && base.chars().count() == 1
+            {
+                for form in record.derivations {
+                    if form.rule_id == kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID
+                        && let Some(target) = form.target_lemma.strip_suffix('다')
+                        && target.starts_with(base)
+                    {
+                        forms.voice_stems.insert(target.to_owned());
+                    }
+                }
+            }
+        }
+        forms
+    })
+}
+
+pub(crate) fn is_single_syllable_voice_derivative(stem: &str) -> bool {
+    dictionary_forms().voice_stems.contains(stem)
+}
+
 /// Checks whether a bare predicate stem licenses the present adnominal ending `-는`.
 #[must_use]
 pub fn allows_present_adnominal_neun(entry: &PredicateEntry, stem: &str) -> bool {
-    static DICTIONARY_FORMS: OnceLock<BTreeSet<String>> = OnceLock::new();
     if entry.pos.is_action() || stem.ends_with(['있', '없']) {
         return true;
     }
     if entry.pos != PredicatePos::Adjective {
         return false;
     }
-    let forms = DICTIONARY_FORMS.get_or_init(|| {
-        let (records, _) = kfind_data::parse_predicates_tsv(
-            "data/enriched/predicates.tsv",
-            include_str!("../../../data/enriched/predicates.tsv"),
-        )
-        .expect("valid embedded dictionary conjugations");
-        records
-            .into_iter()
-            .filter(|record| {
-                record.pos == kfind_data::DataFinePos::Va
-                    && record.overrides.iter().any(|form| {
-                        form.rule_id == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
-                            && form.surface.strip_suffix('는') == record.lemma.strip_suffix('다')
-                    })
-            })
-            .map(|record| record.lemma)
-            .collect()
-    });
-    forms.contains(entry.lemma.as_ref())
+    dictionary_forms()
+        .present_adnominals
+        .contains(entry.lemma.as_ref())
         || entry.overrides.iter().any(|form| {
             form.rule_id.as_str() == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
                 && form.surface.strip_suffix('는') == Some(stem)
