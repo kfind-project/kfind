@@ -2563,14 +2563,33 @@ impl ConstraintResolver {
         if core_end >= ending_end
             || !has_exact_sequence(&self.resource, host, &[StructuralPos::NNG])
                 && !has_exact_sequence(&self.resource, host, &[StructuralPos::XR])
-            || !self.has_inflected_derivational_suffix(tail, ['하', '해'])
         {
             return false;
         }
+        let mut derived = self.has_inflected_derivational_suffix(tail, ['하', '해']);
         let mut compound = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
-                if length <= ending_end || compound_predicate_pos(analysis.positions()).is_none() {
+                if length <= ending_end {
+                    return;
+                }
+                // The apparent ending may stop at the first constituent of a
+                // nominal compound. Require an aligned, complete nominal host.
+                if !derived && length < text.len() && analysis.positions() == [StructuralPos::NNG] {
+                    let mut parts = analysis.components();
+                    if parts
+                        .next()
+                        .is_some_and(|p| p.span == (0..ending_end) && p.pos == "NNG")
+                        && parts
+                            .next()
+                            .is_some_and(|p| p.span == (ending_end..length) && p.pos == "NNG")
+                        && parts.next().is_none()
+                    {
+                        derived =
+                            self.has_inflected_derivational_suffix(&text[length..], ['하', '해']);
+                    }
+                }
+                if compound_predicate_pos(analysis.positions()).is_none() {
                     return;
                 }
                 compound |= analysis.components().any(|part| {
@@ -2580,7 +2599,7 @@ impl ConstraintResolver {
                             .any(|pos| predicate_pos_matches(part.pos, pos))
                 });
             });
-        !compound
+        derived && !compound
     }
 
     #[must_use]

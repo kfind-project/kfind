@@ -3373,12 +3373,21 @@ fn nominal_derivation_across_a_connective_preserves_declared_compounds() {
 
     // This synthetic component row exercises preservation of a simultaneous
     // source-declared predicate path at the same boundary.
-    let with_compound = resolver_from_entries(entries.into_iter().chain([expression(
+    let with_compound = resolver_from_entries(entries.clone().into_iter().chain([expression(
         "신고한",
         "VV+EC+VV",
         "신/VV/*+고/EC/*+한/VV/*",
     )]));
     assert!(!check(&with_compound, "신고한"));
+    let extended = resolver_from_entries(entries.into_iter().chain([expression(
+        "신고접수",
+        "NNG",
+        "신고/NNG/*+접수/NNG/*",
+    )]));
+    assert!(check(&extended, "신고접수한"));
+    assert!(!check(&extended, "신고접수 한"));
+    assert!(!check(&extended, "신고접수하"));
+    assert!(!check(&derived, "신고접수한"));
 }
 
 #[test]
@@ -6207,6 +6216,8 @@ fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
         atomic("붙이", "VV"),
         atomic("살피", "VV"),
         atomic("기르", "VV"),
+        atomic("누르", "VV"),
+        atomic("듣", "VV"),
     ]);
     let nominal = resolver_from_entries([atomic("살피", "NNG"), atomic("기르", "NNG")]);
     for (first, link, past, malformed) in [
@@ -6220,6 +6231,8 @@ fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
         ("쏘다", "쏴", "쏴붙였다", "쏴붙였다힣"),
         ("굽다", "굽어", "굽어살폈다", "굽어살폈다힣"),
         ("놓다", "놓아", "놓아길렀다", "놓아기렀다"),
+        ("엎다", "엎어", "엎어눌렀다", "엎어누렀다"),
+        ("여기다", "여겨", "여겨들었다", "여겨듣었다"),
     ] {
         assert!(resolver.has_compound_inflection(first, link, past));
         assert!(!nominal.has_compound_inflection(first, link, past));
