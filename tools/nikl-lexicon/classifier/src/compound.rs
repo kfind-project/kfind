@@ -8,7 +8,7 @@ use crate::{collect_candidates, parse_source_records};
 use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentPos, decode_component_resource};
 use kfind_morph::{
     ContinuationState, LexicalAlternation, PredicateEntry, PredicatePos,
-    generate_predicate_branches,
+    generate_predicate_branches, verify_predicate_continuation,
 };
 
 pub fn write_forms(dir: &Path, resource: &Path) -> Result<(), Box<dyn Error>> {
@@ -35,6 +35,8 @@ pub fn write_forms(dir: &Path, resource: &Path) -> Result<(), Box<dyn Error>> {
         .filter(|lemma| lemma.len() > 3 && lemma.chars().all(|c| ('가'..='힣').contains(&c)))
         .collect();
     let mut out = BufWriter::new(fs::File::create(dir.join("forms.tsv"))?);
+    let mut complete = BufWriter::new(fs::File::create(dir.join("complete.tsv"))?);
+    writeln!(complete, "lemma\tclass\tstate\tsurface")?;
     writeln!(out, "lemma\tclass\tstate\tsurface\trules")?;
     for lemma in lemmas {
         let stem = lemma.strip_suffix('다').ok_or("missing predicate suffix")?;
@@ -66,7 +68,43 @@ pub fn write_forms(dir: &Path, resource: &Path) -> Result<(), Box<dyn Error>> {
         }
         let mut rows = BTreeSet::new();
         for (class, entry) in entries {
+            let mut verified = BTreeSet::new();
             for form in generate_predicate_branches(&entry)? {
+                if !form
+                    .rule_path
+                    .iter()
+                    .any(|rule| rule.as_str() == "ending.honorific")
+                {
+                    let surface = form.anchor.as_ref();
+                    match form.continuation {
+                        ContinuationState::Past => {
+                            if verify_predicate_continuation(
+                                form.continuation,
+                                form.pos,
+                                surface,
+                                "다",
+                            )
+                            .is_some_and(|m| m.token_end == surface.len() + "다".len())
+                            {
+                                verified.insert(("past", format!("{surface}다")));
+                            }
+                        }
+                        ContinuationState::AOrEo => {
+                            verified.insert(("link", surface.to_owned()));
+                        }
+                        _ if surface == lemma => {
+                            verified.insert(("base", surface.to_owned()));
+                        }
+                        _ if form
+                            .rule_path
+                            .iter()
+                            .any(|rule| rule.as_str() == "ending.present-adnominal") =>
+                        {
+                            verified.insert(("modifier", surface.to_owned()));
+                        }
+                        _ => {}
+                    }
+                }
                 if matches!(
                     form.continuation,
                     ContinuationState::AOrEo | ContinuationState::Past
@@ -83,12 +121,16 @@ pub fn write_forms(dir: &Path, resource: &Path) -> Result<(), Box<dyn Error>> {
                     ));
                 }
             }
+            for (state, surface) in verified {
+                writeln!(complete, "{lemma}\t{class}\t{state}\t{surface}")?;
+            }
         }
         for row in rows {
             writeln!(out, "{row}")?;
         }
     }
     out.flush()?;
+    complete.flush()?;
     supported.flush()?;
     Ok(())
 }
