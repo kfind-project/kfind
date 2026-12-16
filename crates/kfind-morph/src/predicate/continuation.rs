@@ -3410,6 +3410,19 @@ fn verify_simple_continuation(
         _ => hao::additional_endings(state, pos, anchor, following),
     };
 
+    // The unmarked sequence also occurs across nouns followed by 라는.
+    // Generate the attributive extension from a verified stem boundary.
+    if matches!(
+        state,
+        ContinuationState::Eu | ContinuationState::Prospective
+    ) && following
+        .strip_prefix("리라는")
+        .is_some_and(|tail| !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        && (anchor.ends_with('으') || super::is_single_syllable_voice_derivative(anchor))
+    {
+        const RULES: &[&str] = &["ending.prospective-quotative", "ending.quotative-adnominal"];
+        return Some(matched(anchor.len(), Some(&suffix("리라는", RULES))));
+    }
     let suffix = candidates
         .iter()
         .chain(additional_endings)
@@ -4249,6 +4262,18 @@ mod tests {
         )
         .expect("prospective quotative");
         assert_eq!(prospective.token_end, "얻으리라고".len());
+        let modifier = verify_predicate_continuation(
+            ContinuationState::Eu,
+            PredicatePos::Verb,
+            "얻으",
+            "리라는 기대",
+        )
+        .expect("prospective clause modifying a noun");
+        assert_eq!(modifier.token_end, "얻으리라는".len());
+        assert_eq!(
+            modifier.rule_path.last().unwrap().as_str(),
+            "ending.quotative-adnominal"
+        );
 
         let prospective_final = verify_predicate_continuation(
             ContinuationState::Eu,

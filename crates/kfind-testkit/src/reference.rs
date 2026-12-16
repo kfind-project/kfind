@@ -1064,6 +1064,37 @@ fn reference_report_contraction(
     Some((prefix.len() + form.len() + continuation_len, path))
 }
 
+fn reference_voice_stem(stem: &str) -> bool {
+    static STEMS: std::sync::OnceLock<std::collections::BTreeSet<String>> =
+        std::sync::OnceLock::new();
+    STEMS
+        .get_or_init(|| {
+            let (rows, _) = kfind_data::parse_predicates_tsv(
+                "data/enriched/predicates.tsv",
+                include_str!("../../../data/enriched/predicates.tsv"),
+            )
+            .expect("valid predicate resource");
+            let mut stems = std::collections::BTreeSet::new();
+            for row in rows {
+                if row.pos == kfind_data::DataFinePos::Vv
+                    && let Some(base) = row.lemma.strip_suffix('다')
+                    && base.chars().count() == 1
+                {
+                    for form in row.derivations {
+                        if form.rule_id == kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID
+                            && let Some(target) = form.target_lemma.strip_suffix('다')
+                            && target.starts_with(base)
+                        {
+                            stems.insert(target.to_owned());
+                        }
+                    }
+                }
+            }
+            stems
+        })
+        .contains(stem)
+}
+
 fn reference_simple_continuation(
     state: ContinuationState,
     pos: PredicatePos,
@@ -3688,6 +3719,22 @@ fn reference_simple_continuation(
         }
         _ => &[],
     };
+    // The unmarked sequence also occurs across nouns followed by 라는.
+    // Generate the attributive extension from a verified stem boundary.
+    if matches!(
+        state,
+        ContinuationState::Eu | ContinuationState::Prospective
+    ) && following
+        .strip_prefix("리라는")
+        .is_some_and(|tail| !tail.starts_with(is_reference_token_character))
+        && (anchor.ends_with('으') || reference_voice_stem(anchor))
+    {
+        let rules = ["ending.prospective-quotative", "ending.quotative-adnominal"];
+        return Some((
+            "리라는".len(),
+            rules.into_iter().map(RuleId::from).collect(),
+        ));
+    }
     let matched = candidates
         .iter()
         .chain(additional_endings)
