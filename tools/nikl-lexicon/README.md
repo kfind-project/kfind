@@ -239,6 +239,13 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 합칩니다. Component 빌드는 이 자료에 정렬된 명사의 마지막 성분을 `XSN`으로
 기록합니다.
 
+`compound_release.py`는 [재검토표](../morph-compare/predicates/reclass/reclassification.tsv)와
+추가 원형의 키, 성립 판정, 근거 행의 SHA-256을 `data/rules/compound-reclassified.tsv`와
+대조합니다. `compound_table.py --check`로 생성 결과를 확인합니다.
+`Scoped`는 승인한 연결형과 전체어에 한해 활용 근거를 제공합니다.
+`compound_scenarios.py`로 사전과 관계 표를 분리해 비교하고
+`compound_results.py`로 성분과 전체어의 반환 범위를 검산합니다.
+
 `audit_hanja_nominalizer_hosts.py`는 MeCab의 합성 명사 분절을 표준국어대사전의
 첫 성분 원어와 대조합니다. `--mecab`에 원본 CSV 디렉터리, `--stdict`에 고정
 ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식별자를 TSV로 출력합니다.
