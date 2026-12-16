@@ -6181,6 +6181,32 @@ fn reviewed_compounds_require_the_exact_relation_and_complete_inflection() {
 }
 
 #[test]
+fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
+    let resolver = resolver_from_entries([
+        atomic("끌려다니", "VV"),
+        atomic("올려세우", "VV"),
+        atomic("치켜세우", "VV"),
+        atomic("살피", "VV"),
+        atomic("기르", "VV"),
+    ]);
+    let nominal = resolver_from_entries([atomic("살피", "NNG"), atomic("기르", "NNG")]);
+    for (first, link, past, malformed) in [
+        ("끌리다", "끌려", "끌려다녔다", "끌려다낫다"),
+        ("올리다", "올려", "올려세웠다", "올려세웠다힣"),
+        ("치키다", "치켜", "치켜세웠다", "치켜세웠다힣"),
+        ("굽다", "굽어", "굽어살폈다", "굽어살폈다힣"),
+        ("놓다", "놓아", "놓아길렀다", "놓아기렀다"),
+    ] {
+        assert!(resolver.has_compound_inflection(first, link, past));
+        assert!(!nominal.has_compound_inflection(first, link, past));
+        assert!(!resolver.has_compound_inflection(first, link, past.strip_suffix('다').unwrap()));
+        assert!(!resolver.has_compound_inflection(first, link, malformed));
+        assert!(!resolver.has_compound_inflection("하다", link, past));
+    }
+    assert!(!resolver.has_compound_inflection("굽다", "굽어", "굽어길렀다"));
+}
+
+#[test]
 fn compound_inflection_requires_the_reviewed_split_and_whole_stem() {
     let resolver = resolver_from_entries([
         atomic("뛰어내리", "VV"),

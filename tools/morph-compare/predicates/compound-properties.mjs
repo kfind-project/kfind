@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const [pkg, bin, data] = process.argv.slice(2);
+const { createKfind } = await import(resolve(pkg, "node.js"));
+const engine = await createKfind({ resourceProfile: "standard" });
+const dir = mkdtempSync(join(tmpdir(), "kfind-compound-"));
+const file = join(dir, "input.txt");
+const run = (args, input) => {
+  const p = spawnSync(bin, args, { input, encoding: "utf8" });
+  assert.equal(p.status, 0, p.stderr);
+  return p.stdout.trim();
+};
+const ranges = (output) =>
+  output
+    .trim()
+    .split("\n")
+    .flatMap((line) => {
+      const { absolute_byte_offset: offset, spans } = JSON.parse(line);
+      return spans.map(({ token }) => [
+        offset + token.start,
+        offset + token.end,
+      ]);
+    });
+let seed = 1719;
+async function streamed(args, input) {
+  const p = spawn(bin, args);
+  const exit = once(p, "close");
+  let output = "",
+    err = "";
+  p.stdout.setEncoding("utf8").on("data", (c) => (output += c));
+  p.stderr.on("data", (c) => (err += c));
+  const bytes = Buffer.from(input);
+  for (let i = 0; i < bytes.length;) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const end = i + 1 + (seed % 23);
+    if (!p.stdin.write(bytes.subarray(i, end))) await once(p.stdin, "drain");
+    i = end;
+  }
+  p.stdin.end();
+  assert.deepEqual(await exit, [0, null], err);
+  return ranges(output);
+}
+try {
+  for (const [lemma, good, bad, span = good] of [
+    ["걷다", "걷어붙이고", "돈을 걸다"],
+    ["걷다", "걷어붙여봤다", "돈을 걸다"],
+    ["걷다", "돈을 걸었다", "돈을 걸다", "걸었다"],
+    ["붙이다", "걷어붙여봤다", "사하라", "붙여봤다"],
+    ["집다", "집어넣었다", "사하라"],
+    ["갈다", "갈아입었다", "사하라"],
+    ["기다", "기어올랐다", "사하라"],
+    ["알다", "알아들었다", "사하라"],
+    ["받아쓰다", "받아썼다", "받아쌌다"],
+    ["듣다", "들었다", "들어맞았다"],
+    ["사다", "샀다", "사하라"],
+    ["굽다", "굽어살폈다", "굽어살피었다힣"],
+    ["놓다", "놓아길렀다", "놓아기렀다"],
+    ["끌리다", "끌려다녔다", "끌려다녔다힣"],
+    ["올리다", "올려세웠다", "올려세웠다힣"],
+    ["치키다", "치켜세웠다", "치켜세웠다힣"],
+  ]) {
+    const query = "v:" + lemma;
+    const matcher = await engine.compile(query);
+    try {
+      const row = "😀 " + bad + " " + good + " " + good + " " + bad + "\n";
+      const text =
+        row.repeat(8) +
+        row.normalize("NFD").repeat(8) +
+        "힣".repeat(1000) +
+        "\n";
+      const expected = [];
+      let offset = 0;
+      for (const mode of ["NFC", "NFD"]) {
+        for (let n = 0; n < 8; n++) {
+          for (const prefix of [
+            "😀 " + bad + " ",
+            "😀 " + bad + " " + good + " ",
+          ]) {
+            const start =
+              offset +
+              prefix.normalize(mode).length +
+              good.normalize(mode).indexOf(span.normalize(mode));
+            expected.push([start, start + span.normalize(mode).length]);
+          }
+          offset += row.normalize(mode).length;
+        }
+      }
+      assert.equal(expected.length, 32, query);
+      for (const details of [true, false]) {
+        const result = await matcher.search(text, { scope: "raw", details });
+        assert.equal(result.progress.verification, "complete");
+        assert.deepEqual(
+          result.matches.map((m) => [m.start, m.end]),
+          expected,
+          query,
+        );
+      }
+      const bytes = expected.map((pair) =>
+        pair.map((i) => Buffer.byteLength(text.slice(0, i))),
+      );
+      const args = ["--data-dir", data, "--raw", "--threads", "1", query];
+      writeFileSync(file, text);
+      assert.deepEqual(ranges(run([...args, "--json", file])), bytes, query);
+      assert.deepEqual(await streamed([...args, "--json"], text), bytes, query);
+      assert.equal(Number(run([...args, "--count"], text)), 16, query);
+      console.log(query, good, bytes.length);
+    } finally {
+      matcher.free();
+    }
+  }
+} finally {
+  engine.free();
+  rmSync(dir, { recursive: true, force: true });
+}
