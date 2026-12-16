@@ -29,6 +29,7 @@ pub(super) enum RecoveryBranch {
     BoundaryEdit,
     ParticleTail,
     Edit(ExactEdit),
+    ShortPast(char),
     ShortJamo { canonical: char, rule: RecoveryRule },
     WholeTransposition(Box<str>),
     RieulFormal { formal: char, vowel_edit: bool },
@@ -233,6 +234,22 @@ impl RobustPlan {
                 {
                     limited = true;
                     break;
+                }
+                if matches!(
+                    program.consumption,
+                    CandidateConsumption::PredicateContinuation {
+                        continuation: ContinuationState::Past,
+                        ..
+                    }
+                ) && anchor.len() == '가'.len_utf8()
+                    && let Some(syllable) = anchor.chars().next()
+                    && let [onset, vowel, 'ᆻ'] = hangul_components(syllable)
+                {
+                    let observed = [onset, vowel, 'ᆺ'].into_iter().nfc().collect::<String>();
+                    if !registry.add_surface(&observed, RecoveryBranch::ShortPast(syllable)) {
+                        limited = true;
+                        break;
+                    }
                 }
                 if matches!(
                     program.consumption,
