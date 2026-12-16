@@ -106,6 +106,8 @@ def corpus():
             for key in ("title","premise","hypothesis"):
                 seen.update(marks(r.get(key,"")))
     for path in [*HERE.parent.rglob("*.tsv"),*HERE.parent.rglob("*.mjs")]:
+        if HERE in path.parents and path.name not in {"A.tsv", "B.tsv", "queries.tsv"}:
+            continue
         for line in path.read_text().splitlines():
             for field in re.split('[\t"]',line):
                 seen.update(marks(field))

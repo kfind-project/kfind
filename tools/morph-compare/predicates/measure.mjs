@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 const [before, after, data, corpus, comparison] = process.argv.slice(2);
+const cumulative = comparison === "cumulative";
+const scaling = comparison === "scale" || cumulative;
 const directory = mkdtempSync(join(tmpdir(), "kfind-predicates-"));
 const file = join(directory, "input.txt");
 const hash = () => createHash("sha256");
@@ -60,7 +62,18 @@ async function run(bin, args, partial, mode) {
 }
 try {
   for (const [label, args, line, n, mode = ["--json"]] of [
-    ...(comparison === "scale"
+    ...(cumulative
+      ? [
+          ["후행", ["v:앉다"], "일어앉아봤다 걸어앉았다 앉았다\n", 2000],
+          [
+            "과거복구",
+            ["--fuzzy", "v:보다"],
+            "봣으나 봤으나 봣는데 보다\n",
+            200,
+          ],
+        ]
+      : []),
+    ...(scaling
       ? [
           [
             "집중",
@@ -174,7 +187,8 @@ try {
     ],
   ]) {
     if (
-      comparison === "scale" &&
+      scaling &&
+      !(cumulative && ["후행", "과거복구", "밀집동일범위"].includes(label)) &&
       ![
         "집중",
         "재분류",
@@ -223,10 +237,9 @@ try {
         }),
       );
     }
-    if (comparison !== "scale" && (corpus || !["밀집", "신규"].includes(label)))
+    if (!scaling && (corpus || !["밀집", "신규"].includes(label)))
       assert.equal(all[0][0][4], all[1][0][4]);
-    if (comparison === "scale")
-      console.log("동일", all[0][0][4] === all[1][0][4]);
+    if (scaling) console.log("동일", all[0][0][4] === all[1][0][4]);
   }
 } finally {
   rmSync(directory, { recursive: true });

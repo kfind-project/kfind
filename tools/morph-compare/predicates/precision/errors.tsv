@@ -1,0 +1,16 @@
+sample	reason	count	queries	docs
+end	N	150	43	146
+start	N	150	43	146
+start	X	101	28	101
+end	X	99	28	99
+end	P	54	15	54
+start	P	54	15	54
+start	R	52	24	52
+end	R	51	24	51
+end	U	36	20	36
+start	U	36	20	36
+removed	X	14	2	14
+removed	P	2	1	2
+added	U	1	1	1
+removed	R	1	1	1
+removed	N	1	1	1
