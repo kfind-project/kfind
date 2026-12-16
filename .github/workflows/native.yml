@@ -83,11 +83,15 @@ jobs:
         if: runner.os == 'Windows'
       - id: build
         run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export PATH="$(dirname "$(command -v cl.exe)"):$PATH"
+          fi
           rustup toolchain install 1.97.0 --profile minimal
           rustup default 1.97.0
           echo "target=$(rustc -vV | awk '/^host:/ {print $2}')" >> "$GITHUB_OUTPUT"
           cargo test --release --locked -p kfind-capi
-          cargo build --release --locked -p kfind-cli -p kfind-capi
+          cargo build --release --locked -p kfind-cli --bin kfind
+          cargo build --release --locked -p kfind-capi
           python -m pip install build hatchling uv pipx mypy jsonschema
           python -m build -n -w -o raw packages/python
           mkdir -p dist
@@ -100,7 +104,7 @@ jobs:
           auditwheel show dist/*.whl
           for file in target/release/{kfind,libkfind_abi1.so}; do
             readelf -d "$file"
-            ! ldd "$file" | grep -E 'not found|libpython'
+            if ldd "$file" | grep -E 'not found|libpython'; then exit 1; fi
           done
       - if: runner.os == 'macOS'
         run: |
@@ -116,6 +120,9 @@ jobs:
           dumpbin.exe -exports target/release/kfind_abi1.dll
           cp raw/*.whl dist/
       - run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export PATH="$(dirname "$(command -v cl.exe)"):$PATH"
+          fi
           python tools/release/sdk.py dist
           python tools/release/check_native.py sdk
           python -m pip install --no-index --find-links dist kfind

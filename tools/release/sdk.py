@@ -38,6 +38,7 @@ def build(directory):
         (sdk / "lib").mkdir()
         shutil.copyfile("target/release/kfind_abi1.dll.lib", sdk / "lib/kfind_abi1.lib")
         lib = sdk / "bin/kfind_abi1.dll"
+        symbols = subprocess.check_output(["dumpbin", "/exports", lib], text=True)
     else:
         (lib,) = (sdk / "lib").glob("libkfind_abi1.*")
         lib.chmod(0o755)
@@ -47,10 +48,13 @@ def build(directory):
             symbols = subprocess.check_output(
                 ["nm", "-D", "--defined-only", lib], text=True
             )
-        expected = set(
-            re.findall(r"KFIND_CALL (kfind_\w+)\(", Path("include/kfind.h").read_text())
+    expected = set(
+        re.findall(
+            r"KFIND_CALL (kfind_\w+)\(",
+            Path("include/kfind.h").read_text(encoding="utf-8"),
         )
-        assert set(re.findall(r"\b_?(kfind_\w+)\b", symbols)) == expected
+    )
+    assert set(re.findall(r"\b_?(kfind_\w+)\b", symbols)) - {"kfind_abi1"} == expected
     for folder in ("schema", "examples"):
         shutil.copytree(
             capi / folder, sdk / folder, ignore=shutil.ignore_patterns("*.rs")

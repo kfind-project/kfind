@@ -37,7 +37,8 @@ start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 
 scripts/build-full-pos.sh target/full-pos
 scripts/build-component-resource.sh target/component
 scripts/build-predicate-frames.sh --frozen target/frames
-cargo build --release --locked -p kfind-cli -p kfind-capi
+cargo build --release --locked -p kfind-cli --bin kfind
+cargo build --release --locked -p kfind-capi
 python -m pip install build
 python -m build --wheel -o dist packages/python
 python tools/release/sdk.py dist
