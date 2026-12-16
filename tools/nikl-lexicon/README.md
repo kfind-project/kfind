@@ -61,6 +61,14 @@ python3 "$t/compound_mine.py" "$out"
 겹친 경계는 전체어로, 중첩 분절은 앞뒤 표제어를 다시 전체어로 조회합니다.
 관계가 특정되지 않은 표지는 `observations.tsv`에서 확인합니다.
 
+`complete.tsv`에는 활용 부류별 기본형·연결형·과거 종결형·현재 관형형이 있습니다.
+`compound_review.py`는 같은 부류 안에서 네 형태가 후행 동사와 정렬되는지 검사합니다.
+표준사전 동형어별 경계와 MeCab 분절, 경쟁 관계, 보조 용언 여부를 `review.tsv`에
+기록합니다. `proposal`은 원천을 대조할 검토 후보입니다. 검색 결과와 판정은
+`paths.tsv`와 `causes.tsv`, 절단 진단은 `cuts.tsv`에서 확인합니다.
+`compound_sample.py`는 표준사전 전체어를 표집합니다. 표본은
+[고정 검토 자료](../morph-compare/predicates/generalization/reserve.tsv)와 대조합니다.
+
 검토한 관계의 근거와 전체어 활용을 `data/rules/compound-verbs.tsv`에 기록한 뒤
 `python3 tools/nikl-lexicon/compound_table.py`로 배포 표를 생성합니다.
 `--check`로 검토 자료와의 일치를 확인합니다. 원본이 없는 환경에서는

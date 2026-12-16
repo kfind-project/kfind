@@ -2,17 +2,46 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from compound_mine import mine, read, split
+from compound_review import classify, matrix
 from compound_sources import evidence, roots, write_table
 from compound_table import render
 from nikl_import import stdict_record
 
 
 class CompoundTest(unittest.TestCase):
+    def test_one_complete_class_and_independent_support(self):
+        candidate = dict(whole="걸어가다", first="걷다", link="걸어", head="가다",
+                         offset="2", rules="DToL", alternatives="1", runtime="True")
+        records = {"걷다": [{}], "가다": [{}],
+                   "걸어가다": [dict(source="stdict", raw="걸어-가다01", forms="걸어가니")]}
+        forms = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
+        forms["걷다"]["DToL"]["link"].add("걸어")
+        for state, surface in (("base", "가다"), ("link", "가"), ("past", "갔다"), ("modifier", "가는")):
+            forms["가다"]["regular"][state].add(surface)
+            forms["걸어가다"]["regular"][state].add("걸어"+surface)
+        segments = defaultdict(set)
+
+        def reasons():
+            return classify(candidate, records, forms, segments, set())[0]
+
+        # 같은 연결형의 다른 어간에 대한 분절만 주면 구성 미확인이다.
+        segments["걸다", "가다"].add(("1", "걸어갔다"))
+        self.assertEqual(reasons(), ["composition"])
+        segments["걷다", "가다"].add(("2", "걸어갔다"))
+        self.assertEqual(reasons(), [])
+        # 관형형을 다른 활용 부류로 옮겨 잘못된 교차 결합을 검출한다.
+        forms["걸어가다"]["other"]["modifier"] = forms["걸어가다"]["regular"].pop("modifier")
+        self.assertEqual(reasons(), ["inflection"])
+        records["걸어가다"].append(dict(source="stdict", raw="걸-어가다02", forms=""))
+        self.assertIn("conflict", reasons())
+        self.assertEqual(matrix([("0-15", "9-15")]), (0, 1, 1, 0))
+
     def test_origin_and_raw_boundary(self):
         item = ET.fromstring("""<item><target_code>1</target_code><word_info>
             <word>갈아-입다01</word><origin>←갈-+-아+입-</origin>
@@ -52,6 +81,8 @@ class CompoundTest(unittest.TestCase):
                    group="B", source="stdict:1:3", reason="교체")
         self.assertIn("갈아입다", render([row]))
         # 중복 관계와 출처 누락은 배포 자료 생성 단계에서 거절한다.
-        for rows in ([row, row], [dict(row, source="")]):
+        for rows in ([row, row], [row, dict(row, alternation="DToL")], [dict(row, source="")]):
             with self.assertRaisesRegex(ValueError, "갈아"):
                 render(rows)
+        other = dict(row, head="타다", source="stdict:3:5")
+        self.assertEqual(render([other, row]), render([row, other]))
