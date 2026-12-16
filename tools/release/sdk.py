@@ -28,11 +28,13 @@ def build(directory):
             if item.startswith(("kfind/bin/", "kfind/lib/")):
                 binary = z.read(item)
                 for path in (Path.cwd(), Path.home()):
-                    if (
-                        str(path).encode() in binary
-                        or path.as_posix().encode() in binary
-                    ):
-                        raise ValueError(f"build path in {item}")
+                    # crates/.../src 같은 상대 경로의 중간 성분과 절대 빌드 루트를 구별한다.
+                    for prefix in {str(path), path.as_posix()}:
+                        pattern = (
+                            rb"(?<![\w./-])" + re.escape(prefix.encode()) + rb"[/\\]"
+                        )
+                        if re.search(pattern, binary):
+                            raise ValueError(f"build path in {item}: {prefix}")
             if item.startswith(
                 ("kfind/share/", "kfind/lib/", "kfind/bin/kfind_abi1.dll")
             ):
