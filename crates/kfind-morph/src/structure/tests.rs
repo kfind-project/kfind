@@ -6146,6 +6146,41 @@ fn modifier_component_inside_a_derived_nominal_predicate_is_rejected() {
 }
 
 #[test]
+fn reviewed_compounds_require_the_exact_relation_and_complete_inflection() {
+    let cases = include_str!("../../../../tools/morph-compare/predicates/compound-gold.tsv")
+        .lines()
+        .skip(1)
+        .map(|line| line.split('\t').collect::<Vec<_>>())
+        .filter(|row| row[0] == "dev" && super::compound::reviewed(row[2], row[3], row[1]))
+        .collect::<Vec<_>>();
+    assert_eq!(cases.len(), 46);
+    for row in cases {
+        let (first, link, text) = (row[2], row[3], row[5]);
+        let stem = row[1].strip_suffix('다').unwrap();
+        let similar = format!("{stem}히");
+        let resolver = resolver_from_entries([atomic(stem, "VV"), atomic(&similar, "VV")]);
+        assert!(
+            resolver.has_compound_inflection(first, link, text),
+            "{text}"
+        );
+        // 같은 경계의 다른 표제어, 미완성 과거형과 미검토 사동형은 관계 근거가 없다.
+        assert!(!resolver.has_compound_inflection("하다", link, text));
+        assert!(!resolver.has_compound_inflection(first, link, text.strip_suffix('다').unwrap()));
+        assert!(!resolver.has_compound_inflection(first, link, &format!("{similar}다")));
+        let missing = resolver_from_entries([atomic(&similar, "VV")]);
+        assert!(!missing.has_compound_inflection(first, link, text));
+    }
+    let resolver = resolver_from_entries([
+        atomic("물어뜯", "VV"),
+        atomic("알아듣", "VV"),
+        atomic("기어오르", "VV"),
+    ]);
+    assert!(!resolver.has_compound_inflection("묻다", "물어", "물어뜯었다"));
+    assert!(!resolver.has_compound_inflection("알다", "알아", "알아듣었다"));
+    assert!(!resolver.has_compound_inflection("기다", "기어", "기어오렀다"));
+}
+
+#[test]
 fn compound_inflection_requires_the_reviewed_split_and_whole_stem() {
     let resolver = resolver_from_entries([
         atomic("뛰어내리", "VV"),

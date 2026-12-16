@@ -38,6 +38,35 @@ scripts/install-enriched-predicates.sh target/kfind-enriched-candidate.XXXXXX
 `${KFIND_NIKL_CACHE:-${XDG_CACHE_HOME:-~/.cache}/kfind/nikl}`에 한 번 풀고 SHA-256이
 같은 동안 재사용합니다. Raw snapshot과 사전 용례는 저장소에 복사하지 않습니다.
 
+## 합성 동사 후보 조사
+
+Python 3.11 이상에서 고정 ZIP 세 개를 직접 읽습니다. MeCab 압축 파일과
+배포용 성분 사전을 준비하고 저장소 루트에서 실행합니다.
+
+```sh
+t=tools/nikl-lexicon
+out=target/compound-audit/run1
+python3 "$t/compound_sources.py" "$out" target/mecab-ko-dic-2.1.1-20180720.tar.gz
+cargo run --manifest-path "$t/classifier/Cargo.toml" --release --locked -- \
+  --compound-forms "$out" target/pred-data/morphology-component-compact.kfc
+python3 "$t/compound_mine.py" "$out"
+```
+
+`sources.json`의 판본과 `evidence.tsv`의 사전·원천 ID로 원표제어와 뜻 번호를 조회합니다.
+`forms.tsv`는 생성한 연결형과 과거형, `whole-vv.tsv`는 성분 사전의 단일 VV,
+`segments.tsv`는 MeCab의 분절 대조 자료입니다. `candidates.tsv`의 키는 전체어,
+선행 표제어, 연결형, 후행 표제어, 한글 음절 경계와 품사입니다. `direct`는 어원에
+두 어간과 연결 어미가 명시된 사전, `rules`는 연결형을 복원한 경로입니다.
+`inferred`에는 활용 진단으로 분류할 수 없어 기본 생성기를 적용한 표제어가 포함됩니다.
+겹친 경계는 전체어로, 중첩 분절은 앞뒤 표제어를 다시 전체어로 조회합니다.
+관계가 특정되지 않은 표지는 `observations.tsv`에서 확인합니다.
+
+검토한 관계의 근거와 전체어 활용을 `data/rules/compound-verbs.tsv`에 기록한 뒤
+`python3 tools/nikl-lexicon/compound_table.py`로 배포 표를 생성합니다.
+`--check`로 검토 자료와의 일치를 확인합니다. 원본이 없는 환경에서는
+`python3 -m unittest discover --start-directory tools/nikl-lexicon/python --pattern 'test_*.py'`로
+소형 입력의 정규화와 대안 분절, 활용 교차 검증을 실행합니다.
+
 ## 어미 catalog
 
 `scripts/audit-nikl-endings.sh`는 같은 snapshot에서
