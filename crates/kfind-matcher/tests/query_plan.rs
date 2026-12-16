@@ -795,6 +795,41 @@ fn contracted_aoeo_program_consumes_a_proven_auxiliary_sequence() {
 }
 
 #[test]
+fn past_contracted_negative_requires_a_complete_inflection() {
+    for (lemma, stem, tail) in [
+        ("드리다", "드렸", "잖아요"),
+        ("걷다", "걸었", "잖소"),
+        ("걸다", "걸었", "잖소"),
+        ("먹다", "먹었", "잖아"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            component_resource_from_entries([
+                component_entry(stem, "VV+EP"),
+                component_entry(tail, "EF"),
+            ]),
+        );
+        for (ending, valid) in [(tail, true), ("잖가방", false), ("잖", false)] {
+            let word = format!("{stem}{ending}");
+            for text in [word.clone(), word.nfd().collect()] {
+                let hit = matcher.find_at_with_meta(text.as_bytes(), 0);
+                assert_eq!(
+                    hit.map(|m| m.span),
+                    valid.then_some(0..text.len()),
+                    "{lemma} {text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn attached_auxiliary_span_survives_an_independent_nominal_analysis() {
     let mut differences = Vec::new();
     for (lemma, host, tail, tail_pos, token) in [
