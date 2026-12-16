@@ -1,0 +1,86 @@
+{
+  "aligned": [
+    1335,
+    1050,
+    83,
+    86,
+    102,
+    89,
+    142
+  ],
+  "base": "7ceb5a8dcd7224823d291da2b667e27d6072a62e",
+  "competition": [
+    146,
+    146,
+    45,
+    48,
+    29,
+    11,
+    41
+  ],
+  "confirmed": [
+    3,
+    3,
+    0,
+    3,
+    0,
+    0,
+    0
+  ],
+  "dev": [
+    598,
+    "8f89f1351adec2090fdfc9e4d65b38e0a99fb373f729e76e67a237aaeecc06d6"
+  ],
+  "extended": [
+    244,
+    244,
+    45,
+    50,
+    29,
+    49,
+    41
+  ],
+  "family": 26,
+  "fresh": 614,
+  "hashes": {
+    "candidates.tsv": "8b1cde3454652c740c5bfdfaedf65252639760d1035e2d9894b08ce83583c784",
+    "complete.tsv": "06d97a6524cdd1404512b4ac49ff980819bfe7ebb595945c101108db2fcac71b",
+    "decisions.tsv": "58b7c695a2fdce555c55e5e79686735e363d8c1d78aa98369cb9a8a2b2373ccd",
+    "evaluation.tsv": "0809266c49f69701a532b068abe0f93a6eb50cca2f0df147a64117d6a61bd6c8",
+    "evidence.tsv": "afef131df4a2ea612ea93282fecaeeeb9787780d9b505e1a45d3cdaaee567707",
+    "forms.tsv": "35ca6e38cdbf903414456f042e2450954fa39b64debf8cad6f8b01c4cad4a7a8",
+    "observations.tsv": "bbe7980664e5ceffebce712f136f1de668932c219866d9d69f81a260077d5cc8",
+    "records.tsv": "13cf2e60661e3823a7e1ceb3a53e1c97bbab87ce83a60c2e8daf58141305afb6",
+    "returns.tsv": "74344908553c4db6cbb543f2be8ad430e0499af46d117760eb492e5c3d50c313",
+    "review.tsv": "16b86567f2dd132a78b3ddc9d6e659489e0c37719bb0990939eb051097379864",
+    "segments.tsv": "2de7654a6ccc3b1a4048e27505f17d7bd4ab8d11a8d70e2a64ddfb428f0afe1e",
+    "sources.json": "489406af04cde17164f74ed80d1e22e9ce6aae47d45ef019f6ac1cb26e0644da",
+    "summary.md": "88281d1e434a3c50a977cc7a007daf1d87bc9b26cc133194d65e10226597c2a4",
+    "whole-vv.tsv": "2804a530273ed86dc61c54382eb7dced56ab30aea5e09d4775e5a9a0763d393e"
+  },
+  "missing": [
+    98,
+    98,
+    0,
+    2,
+    0,
+    38,
+    0
+  ],
+  "population": "61ff6c9a6275598f8a6e7ef66ceedba09e00845f304b66719b1ee0c80abfd42e",
+  "sealed": [
+    203,
+    "f29a67508f68d43cf53e3e86506467b6f63b6cb9e8fd9999031efd7c3648996e"
+  ],
+  "seed": "kfind-1335-v1/",
+  "seen": [
+    534,
+    "03e8ab2d6b4c19ef8daa182503e41a88b4983bd35c12a8ed430d56e0533046b0"
+  ],
+  "sources": {
+    "krdict": "a8ab7d044d4f6341e0f217db63f38f4d18beed3e1f153130f6cb4e9494fea1d6",
+    "mecab": "fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330",
+    "opendict": "9e8807e5fade8c7b59431d1ab527fe93aafd15395001bcdde88511e8c9293b42",
+    "stdict": "880b31447146df5879c076012b21d4cc3c0c24e70fd91be7fc73f7ff7da34d52"
+  }
+}

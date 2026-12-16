@@ -1,5 +1,28 @@
 # 국립국어원 용언 사전 importer
 
+## 합성 동사 관계 전수 검토
+
+[판정 기준](../morph-compare/predicates/audit1335/policy.md)에 따라 표준사전 경계와 네 활용을 만족한 관계를 검토한다.
+아래 명령의 R은 compound-audit/run1, G는 generalization의 기존 실행 디렉터리다.
+OUT은 별도 작업 경로, CORPUS는 ko_gsd-ud-train.conllu다. 동결 시점의 사전 해시를 대조한다.
+
+```sh
+t=tools/nikl-lexicon
+mkdir -p "$OUT/independent"
+python3 "$t/compound_population.py" "$R" "$G" "$OUT"
+python3 "$t/compound_cards.py" fresh "$R" "$CORPUS" "$OUT/independent"
+for group in dev sealed missing; do python3 "$t/compound_cards.py" "$group" "$R" "$G" "$OUT"; done
+python3 "$t/compound_policy.py" "$G" "$OUT"
+python3 "$t/compound_recheck.py" "$OUT"
+python3 "$t/compound_ledger.py" "$OUT" "$OUT"
+python3 "$t/compound_score.py" "$OUT" "$OUT"
+```
+
+고정 표본의 재현에는 저장소의 population.tsv 및 자체 검토표를 사용한다.
+새 자료는 split.json과 review.tsv의 출처·키·판정 변화를 확인한 뒤 분리해서 검토한다.
+카드는 검색 결과와 예측을 제외하며 각 파일은 최대 50행이다.
+원표제어·동형 ID와 활용은 evidence.tsv, 완성형은 forms/complete.tsv에서 추적한다.
+
 고정한 국립국어원 사전 snapshot에서 검토된 `DToL`, `DropS`, `BToWa`, `BToWo`,
 `DropH`, `ReuDoubleL`, `Reo`, `UToEo` 용언 계층을 생성합니다. 같은 모양의 규칙
 활용과 규칙 `EU_DROP`은 control로 보존합니다. 동일 표제어·세부 품사에서 독립된
