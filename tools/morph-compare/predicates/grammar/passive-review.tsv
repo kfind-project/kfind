@@ -1,0 +1,75 @@
+line	doc	part	hash	query	start	end	expected	historical	baseline	candidate	reason	rulesBefore	rulesAfter
+1467	kowikisource/1810	295	5c1aa718a38cd87f51725eeea04f9f51a35ebf21d8709c317bd5cd7fd6f711cc	뚫리다	27	36	27-36	27-36	27-36	27-36	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+85164	kowikisource/29749	3402	86de5069e70d041e5cfa976d2f824cf0392e40396e907f3d20aadd44a54513fa	뚫리다	41	50	41-50	41-50	41-50	41-50	피동 어간	ending.connective-ji|structural.ending-path	ending.connective-ji|structural.ending-path
+96606	kowikisource/30186	78	466c3f480a8f37bef06622d89877c2f0cfaf492f1d7af715ac4632113020dff3	뚫리다	68	77	68-77	68-77	68-77	68-77	피동 어간	ending.connective-ji|structural.ending-path	ending.connective-ji|structural.ending-path
+1467	kowikisource/1810	295	5c1aa718a38cd87f51725eeea04f9f51a35ebf21d8709c317bd5cd7fd6f711cc	리다	27	36	-	-	-	-	원래 내부 반환 없음	-	-
+85164	kowikisource/29749	3402	86de5069e70d041e5cfa976d2f824cf0392e40396e907f3d20aadd44a54513fa	리다	41	50	-	44-50	-	-	원래 내부 반환 없음	-	-
+96606	kowikisource/30186	78	466c3f480a8f37bef06622d89877c2f0cfaf492f1d7af715ac4632113020dff3	리다	68	77	-	71-77	-	-	원래 내부 반환 없음	-	-
+1534	kowikisource/1810	382	ad0f459553abb7565ea7772252e6582318f6e4c705aa1a5b33430ff53bd1e524	끌리다	100	109	100-109	100-109	100-109	100-109	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+13157	kowikisource/9553	49	c2f3fdb819a7fab0f93f97a5b61815dd43cf830ac59e74a489be18500b7c727d	끌리다	57	69	57-69	57-69	57-69	57-69	피동 어간	ending.connective-geona|structural.ending-path	ending.connective-geona|structural.ending-path
+27615	kowikisource/14020	141	85ebe949b7828c27b53e10ee45f013ddc0f98660966f9e1b0ee6ecbbfcbc3f65	끌리다	32	41	32-41	32-41	32-41	32-41	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+1534	kowikisource/1810	382	ad0f459553abb7565ea7772252e6582318f6e4c705aa1a5b33430ff53bd1e524	리다	100	109	-	103-109	103-109	103-109	접사와 동형인 독립 성분의 경계 유보	ending.present-adnominal,ending.coordinate-myeo	ending.present-adnominal,ending.coordinate-myeo
+13157	kowikisource/9553	49	c2f3fdb819a7fab0f93f97a5b61815dd43cf830ac59e74a489be18500b7c727d	리다	57	69	-	60-69	60-69	60-69	접사와 동형인 독립 성분의 경계 유보	ending.connective-geona	ending.connective-geona
+27615	kowikisource/14020	141	85ebe949b7828c27b53e10ee45f013ddc0f98660966f9e1b0ee6ecbbfcbc3f65	리다	32	41	-	35-41	35-41	35-41	접사와 동형인 독립 성분의 경계 유보	ending.present-adnominal	ending.present-adnominal
+1631	kowikisource/2036	99	6a1f6e2edf5d38c9ed02e0b9c7d1ea816d4b1b39ef4ba61aec096b3db7f74526	풀리다	61	70	61-70	61-70	61-70	61-70	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+4877	kowikisource/4002	335	49a006f27629789d269b660a16f0b7ac7a685c2aa2408b814a4f7e930c46928a	풀리다	37	52	37-52	37-52	37-52	37-52	피동 어간	ending.past+ending.conditional	ending.past+ending.conditional
+1631	kowikisource/2036	99	6a1f6e2edf5d38c9ed02e0b9c7d1ea816d4b1b39ef4ba61aec096b3db7f74526	리다	61	70	-	-	-	-	원래 내부 반환 없음	-	-
+4877	kowikisource/4002	335	49a006f27629789d269b660a16f0b7ac7a685c2aa2408b814a4f7e930c46928a	리다	37	52	-	40-52	40-52	40-52	접사와 동형인 독립 성분의 경계 유보	ending.past+ending.conditional	ending.past+ending.conditional
+1797	kowikisource/2036	295	d0151f27e46f62d41c1455806ba75f1ea121b33e894553e4e7c72bf8c2740fb6	꺾이다	31	40	31-40	31-40	31-40	31-40	피동 어간	ending.aoeo	ending.aoeo
+23786	kowikisource/13422	31	c08ef8bf7529b7cd3dc6b883c626d24ee2a1408b3016377c02fdf3d21c13a6c7	꺾이다	36	45	36-45	36-45	36-45	36-45	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+25209	kowikisource/13831	150	612c0606e650f5d030c27fa658492564e37bcd84ad3ec7dc735fcfac33c2890d	꺾이다	183	192	183-192	183-192	183-192	183-192	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+1797	kowikisource/2036	295	d0151f27e46f62d41c1455806ba75f1ea121b33e894553e4e7c72bf8c2740fb6	이다	31	40	-	34-40	34-40	-	파생 접사 앞 독립 불가	ending.aoeo	-
+23786	kowikisource/13422	31	c08ef8bf7529b7cd3dc6b883c626d24ee2a1408b3016377c02fdf3d21c13a6c7	이다	36	45	-	39-45	39-45	-	파생 접사 앞 독립 불가	ending.connective-go	-
+25209	kowikisource/13831	150	612c0606e650f5d030c27fa658492564e37bcd84ad3ec7dc735fcfac33c2890d	이다	183	192	-	186-192	186-192	-	파생 접사 앞 독립 불가	ending.connective-go	-
+4191	kowikisource/2567	563	430c24ce1aa2d4cf2b651a07f6bd1383a932a8bfea590243999557a1fdbeb081	밀리다	28	40	28-40	28-40	28-40	28-40	피동 어간	ending.past+ending.final-da|ending.past+structural.ending-path	ending.past+ending.final-da|ending.past+structural.ending-path
+4191	kowikisource/2567	563	430c24ce1aa2d4cf2b651a07f6bd1383a932a8bfea590243999557a1fdbeb081	리다	28	40	-	31-40	31-40	31-40	접사와 동형인 독립 성분의 경계 유보	ending.past+ending.final-da	ending.past+ending.final-da
+4683	kowikisource/4002	111	bbb957287dfe675107e7b9ad7f8f66789a6ab43b063ca55cffc17903754d232c	찔리다	20	29	20-29	20-29	20-29	20-29	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+30535	kowikisource/14497	706	cfd7c0db69f0326d57b74cb4354b5d36a06fec4c7fc6b5388ce7ad2da660f40f	찔리다	11	20	11-20	11-20	11-20	11-20	피동 어간	ending.conditional|structural.ending-path	ending.conditional|structural.ending-path
+62240	kowikisource/24336	3170	5e0b7406365288a644e2f171ef420b2d57a0db69a4b68eae789fc159e94bbbe1	찔리다	10	19	10-19	10-19	10-19	10-19	피동 어간	ending.connective-ji|structural.ending-path	ending.connective-ji|structural.ending-path
+4683	kowikisource/4002	111	bbb957287dfe675107e7b9ad7f8f66789a6ab43b063ca55cffc17903754d232c	리다	20	29	-	23-29	23-29	23-29	접사와 동형인 독립 성분의 경계 유보	ending.connective-go	ending.connective-go
+30535	kowikisource/14497	706	cfd7c0db69f0326d57b74cb4354b5d36a06fec4c7fc6b5388ce7ad2da660f40f	리다	11	20	-	14-20	14-20	14-20	접사와 동형인 독립 성분의 경계 유보	ending.conditional	ending.conditional
+62240	kowikisource/24336	3170	5e0b7406365288a644e2f171ef420b2d57a0db69a4b68eae789fc159e94bbbe1	리다	10	19	-	13-19	13-19	13-19	접사와 동형인 독립 성분의 경계 유보	ending.connective-ji	ending.connective-ji
+26745	kowikisource/13962	843	e19359048322875139b4d9f6aad2a2a6e9edd844b0dc699dcba1183b7d31096d	뽑히다	111	120	111-120	111-120	111-120	111-120	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+46630	kowikisource/21354	229	7d6106581da53d27412254e32f7ee45048d2bc4257e7e6065d09d32be70f67b6	뽑히다	42	51	42-51	42-51	42-51	42-51	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+26745	kowikisource/13962	843	e19359048322875139b4d9f6aad2a2a6e9edd844b0dc699dcba1183b7d31096d	히다	111	120	-	114-120	114-120	-	파생 접사 앞 독립 불가	ending.present-adnominal	-
+46630	kowikisource/21354	229	7d6106581da53d27412254e32f7ee45048d2bc4257e7e6065d09d32be70f67b6	히다	42	51	-	45-51	45-51	-	파생 접사 앞 독립 불가	ending.present-adnominal	-
+36591	kowikisource/15782	61	574d6aecc7be1f714295cddb1ae7725d7c834669fdb6843c248778a60e93ce79	눌리다	118	127	118-127	118-127	118-127	118-127	피동 어간	ending.aoeo	ending.aoeo
+42219	kowikisource/17318	983	4af22dc7132f4a2a670c203e468cef4c60aabd7a272db2073acd3af6af171e84	눌리다	55	64	55-64	55-64	55-64	55-64	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+60697	kowikisource/24336	1215	d0cd868fe1b586bef8a0a3c8d2bd7bff384fb59a001024ecb31b5e9cd63c942d	눌리다	47	56	47-56	47-56	47-56	47-56	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+36591	kowikisource/15782	61	574d6aecc7be1f714295cddb1ae7725d7c834669fdb6843c248778a60e93ce79	리다	118	127	-	121-127	121-127	121-127	접사와 동형인 독립 성분의 경계 유보	ending.aoeo	ending.aoeo
+42219	kowikisource/17318	983	4af22dc7132f4a2a670c203e468cef4c60aabd7a272db2073acd3af6af171e84	리다	55	64	-	58-64	58-64	58-64	접사와 동형인 독립 성분의 경계 유보	ending.present-adnominal	ending.present-adnominal
+60697	kowikisource/24336	1215	d0cd868fe1b586bef8a0a3c8d2bd7bff384fb59a001024ecb31b5e9cd63c942d	리다	47	56	-	50-56	50-56	50-56	접사와 동형인 독립 성분의 경계 유보	ending.present-adnominal	ending.present-adnominal
+37599	kowikisource/17192	207	514fda2a159a4c5ddacfd9b2531e16a37ed2e7dcb887152b2554fcec0248ecbd	꽂히다	64	73	64-73	64-73	64-73	64-73	피동 어간	ending.aoeo	ending.aoeo
+65161	kowikisource/24336	6911	598f30fe60afe5ab584fd926218be53871320aad8779d5e78a8a44acac0017e5	꽂히다	39	51	39-51	39-51	39-51	39-51	피동 어간	ending.past+ending.final-da|ending.past+structural.ending-path	ending.past+ending.final-da|ending.past+structural.ending-path
+97096	kowikisource/30191	172	4e846823c12a916c477f7f18aad8d356ea1c0023d965af4b39a9eb5b83fd1a0c	꽂히다	59	68	59-68	59-68	59-68	59-68	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+37599	kowikisource/17192	207	514fda2a159a4c5ddacfd9b2531e16a37ed2e7dcb887152b2554fcec0248ecbd	히다	64	73	-	67-73	67-73	-	파생 접사 앞 독립 불가	ending.aoeo	-
+65161	kowikisource/24336	6911	598f30fe60afe5ab584fd926218be53871320aad8779d5e78a8a44acac0017e5	히다	39	51	-	42-51	42-51	-	파생 접사 앞 독립 불가	ending.past+ending.final-da	-
+97096	kowikisource/30191	172	4e846823c12a916c477f7f18aad8d356ea1c0023d965af4b39a9eb5b83fd1a0c	히다	59	68	-	62-68	62-68	-	파생 접사 앞 독립 불가	ending.present-adnominal	-
+38024	kowikisource/17229	184	963abc0e56cbfec335a5c2c20e1641ec8e5c2d9cfb78d8102f84b37edd9c8578	찢기다	33	42	33-42	33-42	33-42	33-42	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+39672	kowikisource/17295	336	05cbc12bd7fc9090e14abda8488e73894cc2f912baab0ee12c9a928b721c1622	찢기다	7	16	7-16	7-16	7-16	7-16	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+40355	kowikisource/17302	149	831968bb608612bbb2d536c0cd02a8ca56a7409756205259b849cf11a7239ae3	찢기다	153	165	153-165	153-165	153-165	153-165	피동 어간	ending.simultaneous-myeonseo|structural.ending-path	ending.simultaneous-myeonseo|structural.ending-path
+38024	kowikisource/17229	184	963abc0e56cbfec335a5c2c20e1641ec8e5c2d9cfb78d8102f84b37edd9c8578	기다	33	42	-	-	-	-	원래 내부 반환 없음	-	-
+39672	kowikisource/17295	336	05cbc12bd7fc9090e14abda8488e73894cc2f912baab0ee12c9a928b721c1622	기다	7	16	-	-	-	-	원래 내부 반환 없음	-	-
+40355	kowikisource/17302	149	831968bb608612bbb2d536c0cd02a8ca56a7409756205259b849cf11a7239ae3	기다	153	165	-	-	-	-	원래 내부 반환 없음	-	-
+40713	kowikisource/17313	245	2c73628a9808025057827992209648be77282ad8b29fe57672e054453060474e	쫓기다	10	19	10-19	10-19	10-19	10-19	피동 어간	ending.aoeo	ending.aoeo
+40729	kowikisource/17313	266	cd298c10e4bd2ee90c55d89f27dda203edaa7a4463fbf8027b9bb7f3bc92979b	쫓기다	79	88	79-88	79-88	79-88	79-88	피동 어간	ending.aoeo	ending.aoeo
+42951	kowikisource/17471	149	2697738f5694a8c006cc371147e9cc20f36892cdf861eceef596c45d53d08230	쫓기다	149	158	149-158	149-158	149-158	149-158	피동 어간	ending.aoeo	ending.aoeo
+40713	kowikisource/17313	245	2c73628a9808025057827992209648be77282ad8b29fe57672e054453060474e	기다	10	19	-	13-19	13-19	-	파생 접사 앞 독립 불가	ending.aoeo	-
+40729	kowikisource/17313	266	cd298c10e4bd2ee90c55d89f27dda203edaa7a4463fbf8027b9bb7f3bc92979b	기다	79	88	-	82-88	82-88	-	파생 접사 앞 독립 불가	ending.aoeo	-
+42951	kowikisource/17471	149	2697738f5694a8c006cc371147e9cc20f36892cdf861eceef596c45d53d08230	기다	149	158	-	152-158	152-158	-	파생 접사 앞 독립 불가	ending.aoeo	-
+43131	kowikisource/17471	384	9697de575eefedec0ed363f96e88cc8d5049cc45096e0d0917846e7d9afe1e45	팔리다	34	43	34-43	34-43	34-43	34-43	피동 어간	ending.conditional|structural.ending-path	ending.conditional|structural.ending-path
+66369	kowikisource/24336	8448	fec27937c6a03655992cf4e75baa761b9dd013f02db767d9b7becd8228a21e08	팔리다	0	9	0-9	0-9	0-9	0-9	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+82966	kowikisource/29749	570	f980adae42d05d4f67f937d6adfd077dd57298d4f7af1e73c8d4dcf06d100ad1	팔리다	56	71	56-71	-	-	-	피동 어간	-	-
+43131	kowikisource/17471	384	9697de575eefedec0ed363f96e88cc8d5049cc45096e0d0917846e7d9afe1e45	리다	34	43	-	-	-	-	원래 내부 반환 없음	-	-
+66369	kowikisource/24336	8448	fec27937c6a03655992cf4e75baa761b9dd013f02db767d9b7becd8228a21e08	리다	0	9	-	-	-	-	원래 내부 반환 없음	ending.present-adnominal	ending.present-adnominal
+82966	kowikisource/29749	570	f980adae42d05d4f67f937d6adfd077dd57298d4f7af1e73c8d4dcf06d100ad1	리다	56	71	-	-	-	-	원래 내부 반환 없음	-	-
+63854	kowikisource/24336	5250	c2b96e592fb382fe2bde54f721218d69ec72f77c94d75698acafc49fda02bde3	뜯기다	0	9	0-9	0-9	0-9	0-9	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+211175	petition/79422	13	a3b4f6ea3c07df2ac80e3c158dbed4ca6d622f02a486cac63f808f07fff7755c	뜯기다	31	40	31-40	31-40	31-40	31-40	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+63854	kowikisource/24336	5250	c2b96e592fb382fe2bde54f721218d69ec72f77c94d75698acafc49fda02bde3	기다	0	9	-	-	-	-	원래 내부 반환 없음	-	-
+211175	petition/79422	13	a3b4f6ea3c07df2ac80e3c158dbed4ca6d622f02a486cac63f808f07fff7755c	기다	31	40	-	34-40	34-40	-	파생 접사 앞 독립 불가	ending.connective-go	-
+109673	kowikisource/35646	24	104c32a0d2b1f89d5358402da07d548a8cfb0274425cd1d189463b4145b576bf	털리다	16	28	16-28	16-28	16-28	16-28	피동 어간	ending.aoeo+ending.aoeo-seo	ending.aoeo+ending.aoeo-seo
+132234	kowikisource/47739	1662	72b4cdc623a2b2469ef09ecb34b608b091d9fbde7728d5969c7f46e7585e7e28	털리다	149	158	149-158	149-158	149-158	149-158	피동 어간	ending.present-adnominal|structural.ending-path	ending.present-adnominal|structural.ending-path
+230667	petition/111569	4	9bdcd8f77cb9e601c7ccb42a5ce7db99415f041f206ca6504fda4c3f0b78a136	털리다	85	94	85-94	85-94	85-94	85-94	피동 어간	ending.connective-go|structural.ending-path	ending.connective-go|structural.ending-path
+109673	kowikisource/35646	24	104c32a0d2b1f89d5358402da07d548a8cfb0274425cd1d189463b4145b576bf	리다	16	28	-	19-28	19-28	19-28	접사와 동형인 독립 성분의 경계 유보	ending.aoeo+ending.aoeo-seo	ending.aoeo+ending.aoeo-seo
+132234	kowikisource/47739	1662	72b4cdc623a2b2469ef09ecb34b608b091d9fbde7728d5969c7f46e7585e7e28	리다	149	158	-	-	-	-	원래 내부 반환 없음	-	-
+230667	petition/111569	4	9bdcd8f77cb9e601c7ccb42a5ce7db99415f041f206ca6504fda4c3f0b78a136	리다	85	94	-	-	-	-	원래 내부 반환 없음	-	-

@@ -1,5 +1,6 @@
 """예비 문서의 완전한 어절에 한정해 활용과 혼동 원형을 먼저 주석한다."""
 from collections import defaultdict
+import os
 import re
 from freeze import OUT, HERE, SEED, read, write, sha
 
@@ -110,6 +111,6 @@ if __name__=="__main__":
                         yield n,doc,digest,a,b,word,q,f"{a}-{b}"
                 yield n,doc,digest,a,b,word,no,"-"
                 k+=1
-                if k==12:
+                if k==int(os.environ.get("GRAMMAR_EXAMPLES",12)):
                     break
     write(OUT/"gold.tsv","line doc hash start end surface query expected",sample())

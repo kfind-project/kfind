@@ -2,13 +2,14 @@
 import csv
 import hashlib
 import sys
+import os
 from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OLD = HERE.parent / "precision"
 SRC = Path("target/precision")
-OUT = Path("target/grammar")
+OUT = Path(os.environ.get("GRAMMAR_OUT", "target/grammar"))
 SEED = "grammar-1302644/"
 EXTRA = "울다 꼬다 닮다 젓다 끊다 빚다 갚다 밟다 잃다 다듬다 가르치다 미루다 도망치다".split()
 
