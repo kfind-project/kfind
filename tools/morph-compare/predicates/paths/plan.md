@@ -79,15 +79,28 @@ MeCab 자료는 target/mecab-ko-dic-2.1.1-20180720의 VV·VA·VX CSV를 사용�
 ```sh
 python3 $d/paths/crosscheck.py
 python3 $d/paths/trace_controls.py "$END" target/pred-data
+python3 $d/paths/reconcile.py "$END"
+python3 -m unittest discover -s $d/paths
 ```
 
 crosscheck.tsv는 원문 음성 및 수기 대조, 사전 활용 후보와 고정 검사의 원장별 키를
 보존한다. candidate-evidence.tsv의 번호는 candidate 키에서 첫 슬래시 앞의 수다.
-전체어·선행 원형·연결형·후행 원형을 모두 일치시켜 review-1335.tsv의 관계 판정을
-연결한다. mecabStem은 단일 어간 표기와 일치하는 사전 품사다. 문장 분석과 다르며
+전체어·선행 원형·연결형·후행 원형을 모두 일치시켜 population.tsv와 같은 방식으로
+id를 계산한다. original은 초기 판정, reclassified는 재분류와 추가 판정이다.
+reading은 가림 판정, verdict와 rationale은 precision/ledger.tsv에 기록한 최종 판정과
+근거다. 판정이 바뀐 행은 report에 보고서 경로도 기록한다. 대안의 부모와 판정은
+같은 순서로 나열한다. label은 관계 판정이며 승인 출처와 활성 여부는 approval,
+active_explicit에 기록한다. fixedInputs는 개별 입력의 기대 범위다. 미연결 중 이 세
+열에 근거가 있는 관계는 별도로 집계한다. mecabStem은 단일 어간 표기와 일치하는 사전 품사다. 문장 분석과 다르며
 빈칸만으로 파생·활용이나 결합 가능성을 판단할 수 없다.
 
-trace-controls.tsv는 원문 음성과 불성립 관계의 모든 활용 입력에서 반환한 범위와
+trace-controls.tsv는 원문 음성과 모든 후보 관계의 활용 입력에서 반환한 범위와
 경로를 기록한다. 원문은 위치와 겹치는 결과를 검사하며 기존 합성어 카드는 원래
 채점 단위인 문장 전체를 사용한다. 관계 불성립은 특정 합성 분석에 대한 판정이므로
 같은 범위에 있는 피동·활용·보조 용언 경로는 따로 검토한다.
+
+reconcile.py는 target/compound-audit/run1의 records.tsv, decisions.tsv, sources.json과
+target/generalization/review.tsv를 사용한다. relations.tsv의 prior는 이전 후보 심사,
+screening은 기계 검사이고 state는 관계 판정에 연결하지 못한 행의 과거 근거까지
+구분한다. paths와 actual은 표제어·연결 어미 고·과거형 순서다. 사전 항목과 원문을
+포함한 산출물은 로컬에 보존한다. sources.sha256에는 입력과 결과의 해시를 기록한다.
