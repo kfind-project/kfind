@@ -1317,7 +1317,6 @@ macro_rules! prospective_suffixes {
             suffix(concat!($prefix, "리라"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리라오"), &[$($rule,)* "ending.prospective-final", "ending.hao-reporting-dao"]),
             suffix(concat!($prefix, "리라고"), &[$($rule,)* "ending.prospective-quotative"]),
-            suffix(concat!($prefix, "리라는"), &[$($rule,)* "ending.prospective-quotative", "ending.quotative-adnominal"]),
             suffix(concat!($prefix, "리다"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리오"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리까"), &[$($rule,)* "ending.prospective-final"]),
@@ -3411,6 +3410,19 @@ fn verify_simple_continuation(
         _ => hao::additional_endings(state, pos, anchor, following),
     };
 
+    // The unmarked sequence also occurs across nouns followed by 라는.
+    // Generate the attributive extension from a verified stem boundary.
+    if matches!(
+        state,
+        ContinuationState::Eu | ContinuationState::Prospective
+    ) && following
+        .strip_prefix("리라는")
+        .is_some_and(|tail| !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        && (anchor.ends_with('으') || super::is_single_syllable_voice_derivative(anchor))
+    {
+        const RULES: &[&str] = &["ending.prospective-quotative", "ending.quotative-adnominal"];
+        return Some(matched(anchor.len(), Some(&suffix("리라는", RULES))));
+    }
     let suffix = candidates
         .iter()
         .chain(additional_endings)
