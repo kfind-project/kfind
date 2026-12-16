@@ -1,0 +1,87 @@
+diff --git a/crates/kfind-matcher/src/morph.rs b/crates/kfind-matcher/src/morph.rs
+index c0a056845..085f896a4 100644
+--- a/crates/kfind-matcher/src/morph.rs
++++ b/crates/kfind-matcher/src/morph.rs
+@@ -1604,6 +1604,10 @@ impl MorphMatcher {
+                 prepared_exact_tokens: &self.prepared_exact_tokens,
+             },
+         ) else {
++            eprintln!(
++                "missing {} {} {} {}",
++                whole.start, whole.end, core.start, core.end
++            );
+             structural_cache.record_unavailable();
+             return false;
+         };
+@@ -1651,6 +1655,10 @@ impl MorphMatcher {
+                 )
+             )
+         }) {
++            eprintln!(
++                "unresolved {} {} {} {}",
++                whole.start, whole.end, core.start, core.end
++            );
+             structural_cache.record_unavailable();
+         }
+         if accepted && trim_particle {
+diff --git a/crates/kfind-matcher/src/morph/context.rs b/crates/kfind-matcher/src/morph/context.rs
+index eb84e8c8a..04259aac0 100644
+--- a/crates/kfind-matcher/src/morph/context.rs
++++ b/crates/kfind-matcher/src/morph/context.rs
+@@ -222,26 +222,22 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
+             include_nominal_derivation_predicate,
+             prepared_exact_tokens,
+         } = preparation;
++        // Retry only the reach to a neighbouring word. The current word must
++        // fit in its entirety and the context graph always sees both neighbours.
+         let current_span = AnalysisWindowRef::extract_raw_span(
+             haystack,
+             candidate,
+             DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
+         )
+         .ok()?;
+-        let previous_span = adjacent_token_span(
+-            haystack,
+-            current_span.start,
+-            Direction::Previous,
+-            DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
+-        )
+-        .ok()?;
+-        let next_span = adjacent_token_span(
+-            haystack,
+-            current_span.end,
+-            Direction::Next,
+-            DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
+-        )
+-        .ok()?;
++        let adjacent = |at, direction| {
++            let base = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes;
++            [base, 2 * base, 4 * base]
++                .into_iter()
++                .find_map(|limit| checked_adjacent_token_span(haystack, at, direction, limit).ok())
++        };
++        let previous_span = adjacent(current_span.start, Direction::Previous)?;
++        let next_span = adjacent(current_span.end, Direction::Next)?;
+         let context_span = previous_span
+             .as_ref()
+             .map_or(current_span.start, |span| span.start)
+@@ -301,14 +297,11 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
+         };
+         let scalar_limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars;
+         if scalar_count > scalar_limit
+-            && [
+-                Some(current.normalized()),
+-                previous.as_deref(),
+-                next.as_deref(),
+-            ]
+-            .into_iter()
+-            .flatten()
+-            .any(|token| token.chars().count() > scalar_limit)
++            && (current.normalized().chars().count() > scalar_limit
++                || [previous.as_deref(), next.as_deref()]
++                    .into_iter()
++                    .flatten()
++                    .any(|token| token.chars().count() > 4 * scalar_limit))
+         {
+             return None;
+         }
