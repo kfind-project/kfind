@@ -14,6 +14,7 @@ SOURCES = {
     "Supplement": r"stdict:\d+:\d+\+krdict:\d+",
     "Reviewed": r"stdict:\d+:\d+",
     "Scoped": r"stdict:\d+:\d+",
+    "Pair": r"stdict:\d+:\d+\+stdict:\d+",
     "ReviewedSupplement": r"stdict:\d+:\d+\+krdict:\d+",
 }
 
@@ -33,7 +34,7 @@ def render(rows, *, trial_stems=False):
     for r in rows:
         first, link, head, alt = (r[k] for k in ("first", "link", "head", "alternation"))
         key = link, first, head
-        if r["group"] in {"Reviewed","ReviewedSupplement","Scoped"}:
+        if r["group"] in {"Reviewed","ReviewedSupplement","Scoped","Pair"}:
             aligned = re.fullmatch("[가-힣]+",link) and r.get("evidence","").split(",")[0] == link+head
         else:
             aligned = valid_link(first, link, r["group"])
@@ -48,6 +49,8 @@ def render(rows, *, trial_stems=False):
         supplemental = r["group"] in {"Supplement","ReviewedSupplement","Scoped"} or (
             trial_stems and r["group"] == "Reviewed")
         constructor = "supplement" if supplemental else "new"
+        if r["group"] == "Pair":
+            constructor = "pair"
         entries[key] = f'    Compound::{constructor}("{first}", "{link}", "{link}{head}", LexicalAlternation::{alt}),'
     return "\n".join(["// tools/nikl-lexicon/compound_table.py",
                       f"static COMPOUNDS: [Compound; {len(entries)}] = [",
@@ -55,12 +58,12 @@ def render(rows, *, trial_stems=False):
 
 
 if __name__ == "__main__":
-    from compound_release import approved, reclassified
+    from compound_release import approved, reclassified, reassessed
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     with TABLE.open(encoding="utf8") as stream:
-        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved(), reclassified()))
+        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved(), reclassified(), reassessed()))
     target = TABLE.with_suffix(".rs")
     if args.check:
         if target.read_text() != data:

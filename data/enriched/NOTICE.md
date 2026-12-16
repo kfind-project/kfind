@@ -11,6 +11,8 @@
   표제어, 문형과 활용 정보, 관계 경계 및 원천 식별자
 - `data/lexicon/predicates.tsv`와 `data/rules/eu-drop-roots.rs`의 표준국어대사전
   합성 용언 활용 유형과 어근 경계
+- `data/rules/compound-reassessed.tsv`의 표준국어대사전 분절·활용 근거와
+  자음 어미 결합 제약(429086, 484304), 관계 안에서만 쓰는 전체어·후행어 쌍(234889, 478264)
 - `data/lexicon/predicates.tsv`의 잣다 ㅅ 탈락 활용(표준국어대사전 282266·476263)
 - `data/rules/eu-drop-roots.rs`의 ㅡ 탈락 어근 경계와 합성 동사 구성 검토에 사용한 한국어기초사전 활용·용례
 - `data/rules/compound-verbs.tsv`와 생성한 `compound-verbs.rs`, `tools/morph-compare/predicates/compound-gold.tsv`의

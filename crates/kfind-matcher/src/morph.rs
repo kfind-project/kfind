@@ -1045,7 +1045,24 @@ impl MorphMatcher {
         if whole.start < core.start
             && candidate.consumed.start == core.start
             && candidate.consumed.end == whole.end
-            && self.accepts_attached_derived_auxiliary(haystack, &whole, core, branch, resolver)
+            && (self.accepts_attached_derived_auxiliary(haystack, &whole, core, branch, resolver)
+                || patterns.iter().any(|pattern| {
+                    pattern.fine_pos == DataFinePos::Vv
+                        && pattern.component_capability.allows_runtime()
+                        && context::normalized_token(haystack, whole.start..core.start).is_some_and(
+                            |prefix| {
+                                context::normalized_token(haystack, whole.clone()).is_some_and(
+                                    |text| {
+                                        resolver.has_compound_head(
+                                            &prefix,
+                                            &text,
+                                            &pattern.lexical_form,
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                }))
         {
             return true;
         }

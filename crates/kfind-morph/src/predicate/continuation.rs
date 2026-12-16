@@ -1548,6 +1548,13 @@ pub fn verify_predicate_continuation_with_prefinal_context(
     following: &str,
     allows_prefinal_chain: impl FnOnce() -> bool,
 ) -> Option<PredicateContinuationMatch> {
+    if state == ContinuationState::StemEnding
+        && pos == PredicatePos::Verb
+        && super::consonant_endings_only(anchor)
+        && super::vowel_initial(following)
+    {
+        return None;
+    }
     if state == ContinuationState::AOrEo
         && pos != PredicatePos::Copula
         && let Some(copula_tail) = following

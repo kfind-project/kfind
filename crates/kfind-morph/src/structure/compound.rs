@@ -14,8 +14,15 @@ struct Compound {
     connective: &'static str,
     lemma: &'static str,
     alternation: LexicalAlternation,
-    supplemental_stem: bool,
+    evidence: StemEvidence,
     forms: OnceLock<Vec<SurfaceBranchSpec>>,
+}
+
+#[derive(Clone, Copy)]
+enum StemEvidence {
+    Whole,
+    Head,
+    DictionaryPair,
 }
 
 include!("../../../../data/rules/compound-verbs.rs");
@@ -43,6 +50,16 @@ pub(super) fn has_attached_head(
 }
 
 impl ConstraintResolver {
+    /// A complete independent head analysis must align with the reviewed lexical split.
+    #[must_use]
+    pub fn has_compound_head(&self, prefix: &str, text: &str, stem: &str) -> bool {
+        text.starts_with(prefix)
+            && relations(prefix).any(|entry| {
+                entry.lemma[prefix.len()..].strip_suffix('다') == Some(stem)
+                    && entry.matches(&self.resource, text, None)
+            })
+    }
+
     /// The query has already generated this connective. Verify the lexical boundary
     /// and the remaining inflection independently of any auxiliary analysis.
     #[must_use]
@@ -61,7 +78,18 @@ impl Compound {
         alternation: LexicalAlternation,
     ) -> Self {
         let mut entry = Self::new(first, connective, lemma, alternation);
-        entry.supplemental_stem = true;
+        entry.evidence = StemEvidence::Head;
+        entry
+    }
+
+    const fn pair(
+        first: &'static str,
+        connective: &'static str,
+        lemma: &'static str,
+        alternation: LexicalAlternation,
+    ) -> Self {
+        let mut entry = Self::new(first, connective, lemma, alternation);
+        entry.evidence = StemEvidence::DictionaryPair;
         entry
     }
 
@@ -76,7 +104,7 @@ impl Compound {
             connective,
             lemma,
             alternation,
-            supplemental_stem: false,
+            evidence: StemEvidence::Whole,
             forms: OnceLock::new(),
         }
     }
@@ -137,10 +165,10 @@ impl Compound {
                     ))
         }) && has_exact_sequence(
             resource,
-            if self.supplemental_stem {
-                &stem[self.connective.len()..]
-            } else {
-                stem
+            match self.evidence {
+                StemEvidence::Head => &stem[self.connective.len()..],
+                StemEvidence::Whole => stem,
+                StemEvidence::DictionaryPair => self.first.strip_suffix('다').expect("verb"),
             },
             &[ComponentPos::VV],
         )
