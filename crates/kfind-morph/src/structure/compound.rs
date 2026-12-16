@@ -4,38 +4,28 @@ use crate::{
     generate_predicate_branches, verify_predicate_continuation,
 };
 use kfind_data::ComponentPos;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::OnceLock;
 
 struct Compound {
     first: &'static str,
     connective: &'static str,
-    lemma: String,
+    lemma: &'static str,
+    alternation: LexicalAlternation,
     forms: OnceLock<Vec<SurfaceBranchSpec>>,
 }
 
-static COMPOUNDS: LazyLock<Vec<Compound>> = LazyLock::new(|| {
-    const RELATIONS: &[(&str, &str, &[&str])] =
-        include!("../../../../data/rules/compound-verbs.rs");
-    let mut entries: Vec<_> = RELATIONS
-        .iter()
-        .flat_map(|&(first, connective, heads)| {
-            heads.iter().map(move |head| Compound {
-                first,
-                connective,
-                lemma: format!("{connective}{head}"),
-                forms: OnceLock::new(),
-            })
-        })
-        .collect();
-    entries.sort_unstable_by_key(|entry| entry.connective);
-    entries
-});
+include!("../../../../data/rules/compound-verbs.rs");
 
 fn relations(connective: &str) -> impl Iterator<Item = &'static Compound> + '_ {
     let start = COMPOUNDS.partition_point(|entry| entry.connective < connective);
     COMPOUNDS[start..]
         .iter()
         .take_while(move |entry| entry.connective == connective)
+}
+
+#[cfg(test)]
+pub(super) fn reviewed(first: &str, link: &str, whole: &str) -> bool {
+    relations(link).any(|entry| entry.first == first && entry.lemma == whole)
 }
 
 pub(super) fn has_attached_head(
@@ -60,6 +50,21 @@ impl ConstraintResolver {
 }
 
 impl Compound {
+    const fn new(
+        first: &'static str,
+        connective: &'static str,
+        lemma: &'static str,
+        alternation: LexicalAlternation,
+    ) -> Self {
+        Self {
+            first,
+            connective,
+            lemma,
+            alternation,
+            forms: OnceLock::new(),
+        }
+    }
+
     fn matches(
         &self,
         resource: &kfind_data::ComponentResource,
@@ -69,14 +74,17 @@ impl Compound {
         let stem = self.lemma.strip_suffix('다').expect("predicate lemma");
         let mut prefix = stem.chars();
         prefix.next_back();
+        if self.alternation == LexicalAlternation::ReuDoubleL {
+            prefix.next_back();
+        }
         if !text.starts_with(prefix.as_str()) {
             return false;
         }
         let forms = self.forms.get_or_init(|| {
             generate_predicate_branches(&PredicateEntry::new(
-                self.lemma.as_str(),
+                self.lemma,
                 PredicatePos::Verb,
-                LexicalAlternation::Regular,
+                self.alternation,
             ))
             .expect("valid compound verb")
         });

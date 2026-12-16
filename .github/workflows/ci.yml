@@ -155,6 +155,8 @@ jobs:
             --all-targets --locked -- -D warnings
           cargo +stable clippy --manifest-path tools/morph-index-benchmark/Cargo.toml \
             --all-targets --locked -- -D warnings
+      - name: Check reviewed compound verbs
+        run: python3 tools/nikl-lexicon/compound_table.py --check
       - name: Test the NIKL importer
         if: env.FULL_CI == 'true'
         run: >-
