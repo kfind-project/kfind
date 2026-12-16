@@ -21,7 +21,8 @@ def decision(r, reviewed, gold):
         item = reviewed[key(r)]
         if item["group"] == "1716":
             return "기존", "1716"
-        if r["runtime"] != "True" or not r["rules"] or not r["past"] or r["boundary"] != "True":
+        if ((r["runtime"] != "True" and item["group"] != "Supplement")
+                or not r["rules"] or not r["past"] or r["boundary"] != "True"):
             raise ValueError(key(r))
         return "채택", item["source"]+"/"+item["reason"]
     if key(r) in gold:

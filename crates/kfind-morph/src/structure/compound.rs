@@ -11,6 +11,7 @@ struct Compound {
     connective: &'static str,
     lemma: &'static str,
     alternation: LexicalAlternation,
+    supplemental_stem: bool,
     forms: OnceLock<Vec<SurfaceBranchSpec>>,
 }
 
@@ -50,6 +51,17 @@ impl ConstraintResolver {
 }
 
 impl Compound {
+    const fn supplement(
+        first: &'static str,
+        connective: &'static str,
+        lemma: &'static str,
+        alternation: LexicalAlternation,
+    ) -> Self {
+        let mut entry = Self::new(first, connective, lemma, alternation);
+        entry.supplemental_stem = true;
+        entry
+    }
+
     const fn new(
         first: &'static str,
         connective: &'static str,
@@ -61,6 +73,7 @@ impl Compound {
             connective,
             lemma,
             alternation,
+            supplemental_stem: false,
             forms: OnceLock::new(),
         }
     }
@@ -106,6 +119,14 @@ impl Compound {
             }
             verify_predicate_continuation(form.continuation, form.pos, &form.anchor, tail)
                 .is_some_and(|m| m.token_end == text.len())
-        }) && has_exact_sequence(resource, stem, &[ComponentPos::VV])
+        }) && has_exact_sequence(
+            resource,
+            if self.supplemental_stem {
+                &stem[self.connective.len()..]
+            } else {
+                stem
+            },
+            &[ComponentPos::VV],
+        )
     }
 }

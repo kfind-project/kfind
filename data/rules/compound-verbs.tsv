@@ -90,3 +90,8 @@ first	link	head	alternation	group	source	reason
 앓다	앓아	눕다	BToWo	B	stdict:221953:221953001	앓으며 누움
 얽다	얽어	매다	Regular	B	stdict:225532:225532001	얽어서 맴
 웃다	웃어	넘기다	Regular	B	stdict:251405:251405001	웃으며 넘김
+끌리다	끌려	다니다	Regular	Inflect	stdict:515986:515986001+Inflect:5938	끌리어 다님
+올리다	올려	세우다	Regular	Inflect	stdict:244754:244754001+Inflect:31304	올리어 세움
+치키다	치켜	세우다	Regular	Inflect	stdict:334809:334809001+Inflect:39197	치키어 세움
+굽다	굽어	살피다	Regular	Supplement	stdict:517145:517145001+krdict:36170	굽어서 살핌
+놓다	놓아	기르다	ReuDoubleL	Supplement	stdict:409228:409228001+krdict:90455	놓아서 기름

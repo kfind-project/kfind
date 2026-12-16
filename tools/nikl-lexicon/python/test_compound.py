@@ -76,6 +76,15 @@ class CompoundTest(unittest.TestCase):
             self.assertEqual(split("기어가다", set()), "family")
             self.assertEqual(split("기어가다", {"기어가다"}), "dev")
 
+    def test_contraction_and_stem_sources(self):
+        row = dict(first="돌리다", link="돌려", head="주다", alternation="Regular",
+                   group="Inflect", source="stdict:1:3+Inflect:7", reason="축약")
+        self.assertIn("돌려주다", render([row]))
+        # 다른 초성의 축약과 기초사전 ID가 빠진 보강 행을 거절한다.
+        for bad in [dict(row, link="돌켜"), dict(row, group="Supplement", link="돌리어")]:
+            with self.assertRaisesRegex(ValueError, "돌리다"):
+                render([bad])
+
     def test_generated_table_requires_unique_reviewed_rows(self):
         row = dict(first="갈다", link="갈아", head="입다", alternation="Regular",
                    group="B", source="stdict:1:3", reason="교체")

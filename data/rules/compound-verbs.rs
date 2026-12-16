@@ -1,5 +1,5 @@
 // tools/nikl-lexicon/compound_table.py
-static COMPOUNDS: [Compound; 91] = [
+static COMPOUNDS: [Compound; 96] = [
     Compound::new("갈다", "갈아", "갈아엎다", LexicalAlternation::Regular),
     Compound::new("갈다", "갈아", "갈아입다", LexicalAlternation::Regular),
     Compound::new("갈다", "갈아", "갈아타다", LexicalAlternation::Regular),
@@ -12,12 +12,14 @@ static COMPOUNDS: [Compound; 91] = [
     Compound::new("걷다", "걷어", "걷어잡다", LexicalAlternation::Regular),
     Compound::new("걷다", "걷어", "걷어차다", LexicalAlternation::Regular),
     Compound::new("걷다", "걸어", "걸어다니다", LexicalAlternation::Regular),
+    Compound::supplement("굽다", "굽어", "굽어살피다", LexicalAlternation::Regular),
     Compound::new("귀담다", "귀담아", "귀담아듣다", LexicalAlternation::DToL),
     Compound::new("긁다", "긁어", "긁어모으다", LexicalAlternation::Regular),
     Compound::new("기다", "기어", "기어들다", LexicalAlternation::Regular),
     Compound::new("기다", "기어", "기어오르다", LexicalAlternation::ReuDoubleL),
     Compound::new("깎다", "깎아", "깎아내리다", LexicalAlternation::Regular),
     Compound::new("꿇다", "꿇어", "꿇어앉다", LexicalAlternation::Regular),
+    Compound::new("끌리다", "끌려", "끌려다니다", LexicalAlternation::Regular),
     Compound::new("끌다", "끌어", "끌어내리다", LexicalAlternation::Regular),
     Compound::new("끌다", "끌어", "끌어넣다", LexicalAlternation::Regular),
     Compound::new("끌다", "끌어", "끌어당기다", LexicalAlternation::Regular),
@@ -32,6 +34,7 @@ static COMPOUNDS: [Compound; 91] = [
     Compound::new("낚다", "낚아", "낚아채다", LexicalAlternation::Regular),
     Compound::new("남다", "남아", "남아돌다", LexicalAlternation::Regular),
     Compound::new("녹다", "녹아", "녹아내리다", LexicalAlternation::Regular),
+    Compound::supplement("놓다", "놓아", "놓아기르다", LexicalAlternation::ReuDoubleL),
     Compound::new("늘다", "늘어", "늘어서다", LexicalAlternation::Regular),
     Compound::new("돌다", "돌아", "돌아들다", LexicalAlternation::Regular),
     Compound::new("돌다", "돌아", "돌아앉다", LexicalAlternation::Regular),
@@ -80,6 +83,7 @@ static COMPOUNDS: [Compound; 91] = [
     Compound::new("알다", "알아", "알아채다", LexicalAlternation::Regular),
     Compound::new("앓다", "앓아", "앓아눕다", LexicalAlternation::BToWo),
     Compound::new("얽다", "얽어", "얽어매다", LexicalAlternation::Regular),
+    Compound::new("올리다", "올려", "올려세우다", LexicalAlternation::Regular),
     Compound::new("웃다", "웃어", "웃어넘기다", LexicalAlternation::Regular),
     Compound::new("잡다", "잡아", "잡아넣다", LexicalAlternation::Regular),
     Compound::new("잡다", "잡아", "잡아당기다", LexicalAlternation::Regular),
@@ -91,4 +95,5 @@ static COMPOUNDS: [Compound; 91] = [
     Compound::new("집다", "집어", "집어들다", LexicalAlternation::Regular),
     Compound::new("집다", "집어", "집어먹다", LexicalAlternation::Regular),
     Compound::new("찾다", "찾아", "찾아들다", LexicalAlternation::Regular),
+    Compound::new("치키다", "치켜", "치켜세우다", LexicalAlternation::Regular),
 ];
