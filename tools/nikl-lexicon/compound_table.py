@@ -13,6 +13,7 @@ SOURCES = {
     "Inflect": r"stdict:\d+:\d+\+Inflect:\d+",
     "Supplement": r"stdict:\d+:\d+\+krdict:\d+",
     "Reviewed": r"stdict:\d+:\d+",
+    "Scoped": r"stdict:\d+:\d+",
     "ReviewedSupplement": r"stdict:\d+:\d+\+krdict:\d+",
 }
 
@@ -32,7 +33,7 @@ def render(rows, *, trial_stems=False):
     for r in rows:
         first, link, head, alt = (r[k] for k in ("first", "link", "head", "alternation"))
         key = link, first, head
-        if r["group"] in {"Reviewed","ReviewedSupplement"}:
+        if r["group"] in {"Reviewed","ReviewedSupplement","Scoped"}:
             aligned = re.fullmatch("[가-힣]+",link) and r.get("evidence","").split(",")[0] == link+head
         else:
             aligned = valid_link(first, link, r["group"])
@@ -44,7 +45,7 @@ def render(rows, *, trial_stems=False):
                 or r["group"] not in SOURCES
                 or not re.fullmatch(SOURCES[r["group"]], r["source"])):
             raise ValueError(key)
-        supplemental = r["group"] in {"Supplement","ReviewedSupplement"} or (
+        supplemental = r["group"] in {"Supplement","ReviewedSupplement","Scoped"} or (
             trial_stems and r["group"] == "Reviewed")
         constructor = "supplement" if supplemental else "new"
         entries[key] = f'    Compound::{constructor}("{first}", "{link}", "{link}{head}", LexicalAlternation::{alt}),'
@@ -54,12 +55,12 @@ def render(rows, *, trial_stems=False):
 
 
 if __name__ == "__main__":
-    from compound_release import approved
+    from compound_release import approved, reclassified
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     with TABLE.open(encoding="utf8") as stream:
-        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved()))
+        data = render(chain(csv.DictReader(stream, delimiter="\t"), approved(), reclassified()))
     target = TABLE.with_suffix(".rs")
     if args.check:
         if target.read_text() != data:

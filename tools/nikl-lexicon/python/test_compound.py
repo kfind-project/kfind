@@ -18,6 +18,15 @@ from nikl_import import stdict_record
 
 
 class CompoundTest(unittest.TestCase):
+    def test_scoped_relation(self):
+        row = dict(first="날다",link="날아",head="돌다",group="Scoped",reason="동작 연결",
+                   alternation="Regular",source="stdict:60290:60290001",evidence="날아돌다")
+        self.assertIn('Compound::supplement("날다", "날아", "날아돌다"',render([row]))
+        # 다른 전체어의 근거나 일반 경로와 겹치는 키를 거절한다.
+        for invalid in [[dict(row,evidence="날아예다")],[row,dict(row,group="Reviewed")]]:
+            with self.assertRaisesRegex(ValueError,"날아"):
+                render(invalid)
+
     def test_compound_inherits_ha_inflection(self):
         row = dict(whole="둘러말하다",first="두르다",link="둘러",head="말하다",
                    classes="inferred",split="dev",rationale="활용 대조",

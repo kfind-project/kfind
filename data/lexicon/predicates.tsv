@@ -2,20 +2,30 @@ lemma	pos	alternation	flags	overrides
 가다	VV	Regular		
 가려듣다	VV	DToL		
 가볍다	VA	BToWo		
+가새지르다	VV	ReuDoubleL		
 걷다	VV	DToL		
 걷다	VV	Regular		
+걷어지르다	VV	ReuDoubleL		
 검증하다	VV	Ha		
 고러다	VV	Regular		contraction.deictic-short-aoeo=고래
 그러다	VV	Regular		contraction.deictic-short-aoeo=그래
 그리하다	VV	Ha		contraction.deictic-aoeo=그래
 그렇다	VA	DropH		
+까지르다	VV	ReuDoubleL		
 깨끗하다	VA	Ha		
 낫다	VA	DropS		
+넘겨듣다	VV	DToL		
 눕다	VV	BToWo		
 누르다	VA	Reo		
 누르다	VV	ReuDoubleL		
+닫다	VV	DToL		
+닫다	VV	Regular		
+대지르다	VV	ReuDoubleL		
+덮쳐누르다	VV	ReuDoubleL		
+도르다	VV	ReuDoubleL		
 되다	VV	Regular		
 돕다	VV	BToWa		
+되잡아묻다	VV	DToL		
 듣다	VV	DToL		
 듯하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	
 듯싶다	VX	Regular	AUXILIARY_ADJECTIVE|CURATED_POS	
@@ -39,6 +49,8 @@ lemma	pos	alternation	flags	overrides
 묻다	VV	DToL		
 묻다	VV	Regular		
 믿다	VV	Regular		
+번갈아듣다	VV	DToL		
+벋쳐오르다	VV	ReuDoubleL		
 법하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	
 보다	VV	Regular		
 부르다	VV	ReuDoubleL		
@@ -62,6 +74,9 @@ lemma	pos	alternation	flags	overrides
 않다	VX	Regular		
 않다	VX	Regular	AUXILIARY_ADJECTIVE	
 앞다투다	VV	Regular		
+엎어누르다	VV	ReuDoubleL		
+에두르다	VV	ReuDoubleL		
+여겨듣다	VV	DToL		
 예쁘다	VA	Regular	EU_DROP	
 이다	VCP	Copula		
 이르다	VA	ReuDoubleL		
@@ -77,17 +92,25 @@ lemma	pos	alternation	flags	overrides
 잣다	VV	DropS		
 저러다	VV	Regular		contraction.deictic-short-aoeo=저래
 저리하다	VV	Ha		contraction.deictic-aoeo=저래
+젖어오르다	VV	ReuDoubleL		
 조러다	VV	Regular		contraction.deictic-short-aoeo=조래
 좋다	VA	Regular		
 주무시다	VV	Regular		ending.polite-imperative=주무세요
+쥐어바르다	VV	ReuDoubleL		
+지어붓다	VV	DropS		
 짓다	VV	DropS		
 쉽다	VA	BToWo		
 싶다	VX	Regular	AUXILIARY_ADJECTIVE|CURATED_POS	
+짜깁다	VV	BToWo		
+처지르다	VV	ReuDoubleL		
 충실하다	VA	Ha		
 춥다	VA	BToWo		
+칩떠오르다	VV	ReuDoubleL		
 커다랗다	VA	DropH		
 크다	VA	Regular	EU_DROP	
 파랗다	VA	DropH		
+파묻다	VV	DToL		
+파묻다	VV	Regular		
 푸다	VV	UToEo		
 푸르다	VA	Reo		
 하다	VV	Ha		
