@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "resource_profile",
+    "full_pos",
+    "enriched_predicates",
+    "component",
+    "predicate_frames"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "resource_profile": {
+      "enum": [
+        "minimal",
+        "standard",
+        "full"
+      ]
+    },
+    "full_pos": {
+      "type": "boolean"
+    },
+    "enriched_predicates": {
+      "type": "boolean"
+    },
+    "component": {
+      "type": "boolean"
+    },
+    "predicate_frames": {
+      "type": "boolean"
+    }
+  }
+}

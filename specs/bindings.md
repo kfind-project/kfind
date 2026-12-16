@@ -1,4 +1,9 @@
-# Rust와 JavaScript API
+# Rust, JavaScript, Python과 C API
+
+Python은 같은 배포본의 C ABI v1을 사용한다. 엔진은 프로필에 따라 질의에 필요한 자료를
+검증해 적재한다. 매처와 UTF-8 JSON 버퍼는 각각 독립적으로 소유한다. 일치의 바이트 좌표는
+원문 반개구간이며 Python은 문자열 인덱스도 제공한다. 열거와 검증 상태는 독립적으로 반환한다.
+상태 번호와 포인터 계약은 [공개 헤더](../include/kfind.h)를 따른다.
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 

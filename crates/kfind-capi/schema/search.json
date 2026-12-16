@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "matches",
+    "progress",
+    "diagnostics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "start_byte",
+          "end_byte",
+          "fragments",
+          "recovered"
+        ],
+        "properties": {
+          "start_byte": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_byte": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fragments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end"
+              ],
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "recovered": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "object",
+            "required": [
+              "primary",
+              "alternatives"
+            ]
+          }
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "required": [
+        "enumeration",
+        "precision_profile"
+      ],
+      "properties": {
+        "enumeration": {
+          "enum": [
+            "complete",
+            "limited",
+            "stopped"
+          ]
+        },
+        "precision_profile": {
+          "enum": [
+            null,
+            "syntax",
+            "syntax-and-frames"
+          ]
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "verification",
+        "presentation_limited"
+      ],
+      "properties": {
+        "verification": {
+          "enum": [
+            "complete",
+            "partial",
+            "missing-resource",
+            "verification-limit",
+            "unsupported",
+            "failed"
+          ]
+        },
+        "presentation_limited": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

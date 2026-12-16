@@ -12,7 +12,7 @@
 - [형태 규칙과 검색 실행](matching.md)
 - [규칙 데이터와 사전](resources.md)
 - [사용법과 CLI 계약](cli.md)
-- [Rust와 JavaScript API](bindings.md)
+- [Rust, JavaScript, Python과 C API](bindings.md)
 - [웹과 패키지 배포](distribution.md)
 - [검증과 성능](verification.md)
 
