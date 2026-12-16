@@ -16,6 +16,10 @@ Hangul onset, nucleus, and coda are decomposed for deletion and vowel combinatio
 
 `v:걷다` matches `걸어`, where ㄷ changes to ㄹ before a vowel-initial ending. Before consonant-initial `-고`, it matches `걷고`, which retains ㄷ.
 
+When ㅡ drops, vowel harmony applies within the final root. The past tense of `바쁘다` is `바빴다`, while `받아쓰다` follows `쓰다` and becomes `받아썼다`.
+
+Smart checks the components and inflection of a compound verb. The query `v:집다` matches all of `집어넣었다`, and `v:붙이다` matches `붙여봤다` in `걷어붙여봤다`.
+
 ## Rule provenance [#provenance]
 
 Origins preserve lexical and ending steps in order, such as `lexical.d-to-l` followed by `ending.aoeo`.

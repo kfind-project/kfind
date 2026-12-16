@@ -1100,6 +1100,88 @@ mod tests {
         assert!(without_component.component_resource_loaded());
     }
 
+    #[test]
+    fn eu_drop_uses_the_final_root_before_past_endings() {
+        let engine = test_engine();
+        for mode in [SearchMode::Smart, SearchMode::Exact] {
+            for prefix in ["받아", "손", "악", "못", "힘", "애", ""] {
+                let matcher = engine
+                    .compile(
+                        &format!("v:{prefix}쓰다"),
+                        SearchQueryOptions {
+                            mode,
+                            ..Default::default()
+                        },
+                    )
+                    .unwrap();
+                for suffix in ["써", "썼다", "썼고", "썼습니다", "썼던"] {
+                    let text = format!("{prefix}{suffix}");
+                    let result = matcher.search(&text, SourceOptions::default());
+                    assert_eq!(result.matches.len(), 1, "{text}");
+                    assert_eq!(result.matches[0].routed.matched.span, 0..text.len());
+                }
+                for suffix in ["쌌다", "쓰었다"] {
+                    let text = format!("{prefix}{suffix}");
+                    assert!(
+                        matcher
+                            .search(&text, SourceOptions::default())
+                            .matches
+                            .is_empty(),
+                        "{text}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn predicate_inflections_preserve_byte_ranges_across_chunks() {
+        let full = encode_pos_lexicon(&collect_pos_entries(&LexiconData::default())).unwrap();
+        let resource = encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[component_entry("집어넣", "VV"), component_entry("집", "VV")],
+        )
+        .unwrap();
+        let engine = Engine::with_full_pos_and_component(&full, resource).unwrap();
+        for (query, word) in [("v:집다", "집어넣었다"), ("v:받아쓰다", "받아썼다")] {
+            let text = format!("🌿 {word}.\n{word}");
+            let matcher = engine
+                .compile(query, SearchQueryOptions::default())
+                .unwrap();
+            let expected = vec![5..5 + word.len(), text.len() - word.len()..text.len()];
+            for details in [false, true] {
+                let options = SourceOptions {
+                    scope: InputScope::Raw,
+                    details,
+                    ..Default::default()
+                };
+                let batch = matcher.search(&text, options);
+                assert_eq!(
+                    batch
+                        .matches
+                        .into_iter()
+                        .map(|hit| hit.routed.matched.span)
+                        .collect::<Vec<_>>(),
+                    expected
+                );
+                let mut session = matcher.session(options, 1 << 20);
+                let mut spans = Vec::new();
+                for (i, ch) in text.char_indices() {
+                    let end = i + ch.len_utf8();
+                    session
+                        .push(&text[i..end], end == text.len(), |base, _, hit| {
+                            let span = hit.routed.matched.span;
+                            let offset = usize::try_from(base).unwrap();
+                            spans.push(offset + span.start..offset + span.end);
+                            true
+                        })
+                        .unwrap();
+                }
+                assert_eq!(spans, expected);
+            }
+        }
+    }
+
     fn test_engine() -> Engine {
         Engine::new().unwrap()
     }
