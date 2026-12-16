@@ -162,24 +162,18 @@ class Match:
 class Result:
     """검색 순서대로 반환한 일치와 열거 및 검증 상태."""
 
-    def __init__(self, text: str, value: dict[str, Any]):
+    def __init__(self, text: str, value: dict[str, Any], encoded: bytes):
         self.schema_version: int = value["schema_version"]
         self.progress: dict[str, Any] = value["progress"]
         self.diagnostics: dict[str, Any] = value["diagnostics"]
         hits = value["matches"]
         offsets = {h[key] for h in hits for key in ("start_byte", "end_byte")}
         positions: dict[int, int] = {}
-        offset = 0
-        for i, ch in enumerate(text):
-            if not offsets:
-                break
-            if offset in offsets:
-                positions[offset] = i
-                offsets.remove(offset)
-            n = ord(ch)
-            offset += 1 + (n >= 128) + (n >= 2048) + (n >= 65536)
-        if offsets:
-            positions[offset] = len(text)
+        previous = index = 0
+        for offset in sorted(offsets):
+            index += len(encoded[previous:offset].decode())
+            positions[offset] = index
+            previous = offset
         self.matches: list[Match] = []
         for h in hits:
             start, end = positions[h["start_byte"]], positions[h["end_byte"]]
@@ -222,7 +216,9 @@ class Matcher(_Handle):
     ) -> Result:
         """원문을 정규화하지 않고 원래 문자열의 좌표를 반환한다."""
         opts = _json(scope=scope, extension=extension, limit=limit, details=details)
-        return Result(text, _read(self._invoke(_search, *_encode(text), *opts)))
+        encoded, size = _encode(text)
+        value = _read(self._invoke(_search, encoded, size, *opts))
+        return Result(text, value, encoded)
 
 
 class Engine(_Handle):

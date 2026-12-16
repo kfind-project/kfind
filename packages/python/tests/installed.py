@@ -55,11 +55,26 @@ def run():
             assert fuzzy.search("걸었다").matches
         with e.compile("길을 걸었다", mode="exact") as phrase:
             assert phrase.search("길을 걸었다.").matches
-        with e.compile("v:걷다") as md:
+        decomposed = unicodedata.normalize("NFD", "걸었다")
+        assert matcher.search(decomposed).matches[0].text == decomposed
+        with e.compile("n:매") as noun:
+            assert not noun.search("매일 매일 보고 싶어").matches
+        with e.compile("검증하다") as md:
+            (hit,) = md.search("검증**했다**", extension="md", details=True).matches
+            assert hit.fragments == [{"start": 0, "end": 6}, {"start": 8, "end": 14}]
+            assert hit.details["primary"]["fragments"] == hit.fragments
+        with e.compile("n:답 adj:아니다", fuzzy=True, precise=True) as m:
+            source = "/// 🙂 답이 아니**다면** " + "x" * 70 + ".\n"
+            result = m.search(source, scope="comments", extension="rs", details=True)
+            assert result.diagnostics["verification"] == "verification-limit"
+            (hit,) = result.matches
+            assert hit.recovered and hit.details["primary"]["recoveries"]
             assert (
-                md.search("길을 **걸었다**.", extension="md", details=True)
-                .matches[0]
-                .details
+                "".join(
+                    source.encode()[p["start"] : p["end"]].decode()
+                    for p in hit.fragments
+                )
+                == "답이 아니다면"
             )
     assert api._read(
         matcher._invoke(api._search, *api._encode("길을 걸었다."), None, 0)

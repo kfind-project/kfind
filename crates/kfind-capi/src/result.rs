@@ -22,7 +22,7 @@ struct Hit {
     details: Option<Value>,
 }
 
-fn evidence(a: ProjectedAnalysis) -> Value {
+fn evidence(a: &ProjectedAnalysis) -> Value {
     let atoms = a.routed.matched.atoms.iter().enumerate().map(|(i, atom)| {
         let origins = atom.origins.iter().map(|origin| {
             let rules = origin.rule_path.iter().map(|r| r.as_str()).collect::<Vec<_>>();
@@ -93,15 +93,18 @@ pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u
     let p = result.progress;
     let hits = result.matches.into_iter().map(|mut x| {
         let span = x.routed.matched.span.clone();
-        let fragments = std::mem::take(&mut x.fragments);
         let recovered = x.recovered;
-        let details = s.details.then(|| {
-            let alternatives = std::mem::take(&mut x.alternatives)
-                .into_iter()
-                .map(evidence)
-                .collect::<Vec<_>>();
-            json!({"primary":evidence(x.into()),"alternatives":alternatives})
-        });
+        let (fragments, details) = if s.details {
+            let alternatives = std::mem::take(&mut x.alternatives);
+            let primary = ProjectedAnalysis::from(x);
+            let details = json!({
+                "primary": evidence(&primary),
+                "alternatives": alternatives.iter().map(evidence).collect::<Vec<_>>()
+            });
+            (primary.fragments, Some(details))
+        } else {
+            (x.fragments, None)
+        };
         Hit {
             start_byte: span.start,
             end_byte: span.end,

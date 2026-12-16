@@ -32,7 +32,7 @@ if len(sys.argv) > 1:
                 u = clock()
                 value = api._read(buf)
                 v = clock()
-                hits = api.Result(s, value)
+                hits = api.Result(s, value, dense)
                 w = clock()
                 assert len(hits.matches) == 4096
                 timings.update(
