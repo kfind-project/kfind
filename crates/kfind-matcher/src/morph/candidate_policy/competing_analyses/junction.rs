@@ -3,6 +3,10 @@ use super::{
     MAX_CONSUMPTION_BYTES, Range, bounded_surrounding_token_span, context,
 };
 
+// A noun tag alone cannot separate an intentional -려 followed by 하다
+// from an independently attested derivative when a space is missing.
+const RYEO_HADA: &[&str] = include!("../../../../../../data/rules/krdict-ryeo-hada.rs");
+
 pub(super) fn attached_particle(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
@@ -218,8 +222,9 @@ pub(super) fn truncated(
                 || tail
                     .strip_prefix('인')
                     .is_some_and(|noun| resolver.has_exact_dependent_noun_surface(noun)));
-        let derived =
-            tail.starts_with(['하', '한']) && resolver.has_attested_predicate_ending_path(&word);
+        let derived = tail.starts_with(['하', '한'])
+            && resolver.has_attested_predicate_ending_path(&word)
+            && (!form.ends_with('려') || RYEO_HADA.binary_search(&form.as_ref()).is_ok());
         return (copula || derived).then_some(token);
     }
     let prefix = context::normalized_token(haystack, token.start..span.start)?;
@@ -253,6 +258,7 @@ pub(super) fn truncated(
     if form.chars().count() == 1
         && candidate.uses_ending(branch, |r| r.as_str() == "ending.aoeo")
         && tail.chars().count() == 1
+        && !prefix.ends_with(['아', '어', '여', '해'])
         && resolver.has_exact_common_noun_surface(&prefix)
         && resolver.has_exact_common_noun_surface(&word[prefix.len()..])
         && (!resolver.has_exact_non_copula_predicate_surface(&prefix) || prefix.chars().count() > 1)
