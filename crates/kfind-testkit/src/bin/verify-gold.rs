@@ -703,12 +703,19 @@ fn verify_span_cases(
 }
 
 fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> {
+    let raw_past = 847..853;
+    let complete_past = 847..859;
+    if WALK_HANG_STRESS.get(raw_past.clone()) != Some("걸었")
+        || WALK_HANG_STRESS.get(complete_past.clone()) != Some("걸었잖소")
+    {
+        return Err("invalid walk/hang past contraction fixture".into());
+    }
     let hang_raw_spans = [
         280..292,
         293..302,
         616..634,
         649..658,
-        847..853,
+        raw_past.clone(),
         1325..1334,
         1350..1359,
         1669..1684,
@@ -762,9 +769,20 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
 
     for (query, raw_count, required) in expectations {
         let ranges = harness.find_all(query, WALK_HANG_STRESS)?;
+        if !ranges.contains(&complete_past) || ranges.contains(&raw_past) {
+            return Err(format!(
+                "walk/hang stress {query}: expected {complete_past:?} for 걸었잖소"
+            )
+            .into());
+        }
         let reviewed = if query == "v:걸다" {
             let reviewed = &hang_contract_additions[..];
             let mut expected = hang_raw_spans.to_vec();
+            let past = expected
+                .iter_mut()
+                .find(|span| **span == raw_past)
+                .expect("raw 걸었 span");
+            *past = complete_past.clone();
             for (span, surface) in reviewed {
                 if WALK_HANG_STRESS.get(span.clone()) != Some(*surface) {
                     return Err(format!("invalid walk/hang contract span {span:?}").into());
