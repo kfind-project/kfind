@@ -795,6 +795,41 @@ fn contracted_aoeo_program_consumes_a_proven_auxiliary_sequence() {
 }
 
 #[test]
+fn past_contracted_negative_requires_a_complete_inflection() {
+    for (lemma, stem, tail) in [
+        ("드리다", "드렸", "잖아요"),
+        ("걷다", "걸었", "잖소"),
+        ("걸다", "걸었", "잖소"),
+        ("먹다", "먹었", "잖아"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            component_resource_from_entries([
+                component_entry(stem, "VV+EP"),
+                component_entry(tail, "EF"),
+            ]),
+        );
+        for (ending, valid) in [(tail, true), ("잖가방", false), ("잖", false)] {
+            let word = format!("{stem}{ending}");
+            for text in [word.clone(), word.nfd().collect()] {
+                let hit = matcher.find_at_with_meta(text.as_bytes(), 0);
+                assert_eq!(
+                    hit.map(|m| m.span),
+                    valid.then_some(0..text.len()),
+                    "{lemma} {text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn attached_auxiliary_span_survives_an_independent_nominal_analysis() {
     let mut differences = Vec::new();
     for (lemma, host, tail, tail_pos, token) in [
@@ -1186,8 +1221,40 @@ fn declarative_adnominal_uses_a_complete_source_ending_path() {
 }
 
 #[test]
+fn formal_concessive_keeps_the_verified_particle() {
+    let matcher = compile_with_full_pos_and_resource(
+        "먹다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹", "VV"),
+            component_entry("었", "EP"),
+            component_entry("습니다", "EF"),
+            component_entry("만", "JX"),
+            component_entry("마는", "JX"),
+        ]),
+    );
+    for word in ["먹었습니다마는", "먹었습니다만"] {
+        for text in [word.to_owned(), word.nfd().collect()] {
+            let hit = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
+            assert_eq!(hit.span, 0..text.len());
+        }
+    }
+}
+
+#[test]
 fn connective_topic_returns_the_complete_ending_and_particle() {
     for (query, pos, text, surface) in [
+        ("가다", CoarsePos::Verb, "가셔서는 안 됩니다.", "가셔서는"),
+        (
+            "먹다",
+            CoarsePos::Verb,
+            "먹으시어서도 좋습니다.",
+            "먹으시어서도",
+        ),
         (
             "위하다",
             CoarsePos::Verb,
@@ -1967,6 +2034,58 @@ fn forced_main_verb_query_preserves_a_source_backed_auxiliary_path() {
 
     assert!(matcher.find_at_with_meta("먹어가".as_bytes(), 0).is_some());
     assert!(matcher.find_at_with_meta("사과".as_bytes(), 0).is_none());
+}
+
+#[test]
+fn inner_vowel_connective_cannot_borrow_a_bare_stems_endings() {
+    let resource = component_resource_from_entries([
+        component_entry("가", "VV+EC"),
+        component_entry("까", "VV"),
+        component_entry("운", "ETM"),
+        component_entry("메", "VV+EC"),
+        component_entry("서", "VV"),
+        component_entry("드", "EF"),
+        component_entry("들어", "VV+EC"),
+        component_entry("들어가", "VV"),
+        component_entry("가", "VV"),
+        component_entry("셔", "EP+EF"),
+    ]);
+    for (lemma, text, expected) in [
+        ("까다", "가까운 시일", None),
+        ("서다", "메서드 접근", None),
+        ("까다", "껍질을 까", Some("까")),
+        ("서다", "줄을 서", Some("서")),
+        ("가다", "들어가셔", Some("가")),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (line, surface) in [
+            (text.to_owned(), expected.map(str::to_owned)),
+            (text.nfd().collect(), expected.map(|s| s.nfd().collect())),
+        ] {
+            let spans = matcher
+                .find_all_with_meta(line.as_bytes())
+                .into_iter()
+                .map(|m| m.span)
+                .collect::<Vec<_>>();
+            let gold = surface.map(|s| {
+                let start = line.find(&s).unwrap();
+                start..start + s.len()
+            });
+            assert_eq!(
+                spans,
+                gold.into_iter().collect::<Vec<_>>(),
+                "{lemma} {line}"
+            );
+        }
+    }
 }
 
 #[test]

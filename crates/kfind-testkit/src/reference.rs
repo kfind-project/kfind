@@ -1496,6 +1496,32 @@ fn reference_simple_continuation(
         reference_suffix("시는", &["ending.honorific", "ending.present-adnominal"]),
         reference_suffix("시고", &["ending.honorific", "ending.connective-go"]),
         reference_suffix("시면", &["ending.honorific", "ending.conditional"]),
+        reference_suffix(
+            "시어서는",
+            &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
+        ),
+        reference_suffix(
+            "시어서도",
+            &["ending.honorific", "ending.aoeo-seo", "particle.additive"],
+        ),
+        reference_suffix(
+            "셔서는",
+            &[
+                "ending.honorific",
+                "contraction.i-eo",
+                "ending.aoeo-seo",
+                "particle.topic",
+            ],
+        ),
+        reference_suffix(
+            "셔서도",
+            &[
+                "ending.honorific",
+                "contraction.i-eo",
+                "ending.aoeo-seo",
+                "particle.additive",
+            ],
+        ),
         reference_suffix("시어서", &["ending.honorific", "ending.aoeo-seo"]),
         reference_suffix(
             "시어야만",

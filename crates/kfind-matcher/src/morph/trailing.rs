@@ -327,6 +327,27 @@ impl MorphMatcher {
                 }
                 _ => false,
             };
+        if trailing.starts_with(['잖', 'ᄌ']) && has_rule("ending.past") {
+            let normalized = trailing.nfc().collect::<String>();
+            if let Some(ending) = normalized.strip_prefix('잖') {
+                let CandidateConsumption::PredicateContinuation { pos, .. } = branch.consumption
+                else {
+                    return (None, false);
+                };
+                let auxiliary = match pos {
+                    PredicatePos::Verb | PredicatePos::AuxiliaryVerb => PredicatePos::AuxiliaryVerb,
+                    PredicatePos::Adjective
+                    | PredicatePos::AuxiliaryAdjective
+                    | PredicatePos::Copula => PredicatePos::AuxiliaryAdjective,
+                };
+                if kfind_morph::matches_negative_auxiliary_inflection(
+                    &format!("않{ending}"),
+                    auxiliary,
+                ) {
+                    return (Some(candidate.consumed.start..whole.end), true);
+                }
+            }
+        }
         let licensed = (matches!(trailing, "까" | "까요") && has_rule("ending.future-adnominal"))
             || (trailing == "서도" && has_rule("ending.connective-go"))
             || (matches!(trailing, "가" | "가")
@@ -334,7 +355,6 @@ impl MorphMatcher {
                 && context::next_word(haystack, whole.end)
                     .is_some_and(|next| resolver.has_negative_copula_after_focus(&next)))
             || (trailing == "도" && has_rule("ending.connective-neunde"))
-            || (trailing.starts_with("잖") && has_rule("ending.past"))
             || (trailing.starts_with(['아', '어', '여'])
                 && has_rule("ending.past")
                 && resolver.supports_ending_suffix_path(trailing, 0, DEFAULT_LATTICE_NODE_LIMIT))
@@ -353,9 +373,12 @@ impl MorphMatcher {
             || self.supports_source_predicate_trailing(
                 haystack, candidate, &whole, trailing, branch, resolver,
             );
+        let formal_concessive = licensed
+            && (trailing.nfc().eq("마는".chars()) || trailing.nfc().eq("만".chars()))
+            && (has_rule("ending.polite-declarative") || has_rule("ending.formal-interrogative"));
         (
             licensed.then_some(candidate.consumed.start..whole.end),
-            source_attached_auxiliary,
+            source_attached_auxiliary || formal_concessive,
         )
     }
 
@@ -506,6 +529,39 @@ impl MorphMatcher {
             source_positions,
             resolver,
         );
+        // The remaining endings require a stem. A generated vowel connective
+        // cannot serve as that stem just because it shares the same span.
+        if source_aligned_compound
+            && !licensed_non_ending_trailing
+            && candidate.suffix_rules.is_empty()
+            && !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                origin
+                    .rule_path
+                    .last()
+                    .is_some_and(|rule| rule.as_str() == "ending.aoeo")
+            })
+        {
+            let Some(host) =
+                context::normalized_token(haystack, whole.start..candidate.consumed.end)
+            else {
+                return false;
+            };
+            let Some(prefix) =
+                context::normalized_token(haystack, whole.start..candidate.verified.core.start)
+            else {
+                return false;
+            };
+            if !resolver.has_exact_non_copula_predicate_surface(&host)
+                && !resolver.has_declared_compound_predicate_component(
+                    &host,
+                    prefix.len()..host.len(),
+                    source_positions,
+                )
+            {
+                return false;
+            }
+        }
         if !licensed_non_ending_trailing
             && !source_ending_trailing
             && source_nominalizer_particle_split.is_none()

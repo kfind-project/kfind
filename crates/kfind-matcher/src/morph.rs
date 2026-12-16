@@ -1457,7 +1457,7 @@ impl MorphMatcher {
                 return false;
             }
         }
-        let (licensed_trailing, attached_auxiliary) =
+        let (licensed_trailing, include_trailing) =
             self.licensed_structural_trailing(haystack, candidate, branch, resolver);
         if licensed_trailing.is_some()
             && matches!(
@@ -1655,7 +1655,7 @@ impl MorphMatcher {
         }
         if accepted && trim_particle {
             candidate.retain_nominal_core(branch);
-        } else if accepted && attached_auxiliary {
+        } else if accepted && include_trailing {
             candidate.verified.token.end = consumed_end;
         }
         accepted
