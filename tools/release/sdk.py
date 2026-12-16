@@ -1,6 +1,6 @@
 """최종 wheel에서 공유 라이브러리와 사전을 추출해 독립 SDK를 구성한다."""
 
-import hashlib, json, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
+import hashlib, json, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
 from pathlib import Path
 
 
@@ -25,6 +25,14 @@ def build(directory):
         for item in z.namelist():
             if item.endswith("/"):
                 continue
+            if item.startswith(("kfind/bin/", "kfind/lib/")):
+                binary = z.read(item)
+                for path in (Path.cwd(), Path.home()):
+                    if (
+                        str(path).encode() in binary
+                        or path.as_posix().encode() in binary
+                    ):
+                        raise ValueError(f"build path in {item}")
             if item.startswith(
                 ("kfind/share/", "kfind/lib/", "kfind/bin/kfind_abi1.dll")
             ):
@@ -54,7 +62,8 @@ def build(directory):
             Path("include/kfind.h").read_text(encoding="utf-8"),
         )
     )
-    assert set(re.findall(r"\b_?(kfind_\w+)\b", symbols)) - {"kfind_abi1"} == expected
+    exported = {s for s in re.findall(r"\b_?(kfind_\w+)\b", symbols) if s != lib.stem}
+    assert exported == expected, (exported - expected, expected - exported)
     for folder in ("schema", "examples"):
         shutil.copytree(
             capi / folder, sdk / folder, ignore=shutil.ignore_patterns("*.rs")

@@ -24,15 +24,28 @@ def consumers(tmp):
             == expected
         )
 
-    for cpp in (False, True):
+    builds = [
+        (False, Path("include"), Path("examples/search.c")),
+        (True, Path("include"), Path("examples/search.c")),
+    ]
+    previous = root / "target/previous"
+    if previous.exists():
+        builds.append(
+            (
+                False,
+                previous / "include",
+                previous / "crates/kfind-capi/examples/search.c",
+            )
+        )
+    for cpp, include, source in builds:
         if os.name == "nt":
             call(
                 "cl",
                 "/utf-8",
                 "/TP" if cpp else "/TC",
                 "/std:c++17" if cpp else "/std:c11",
-                "/Iinclude",
-                "examples/search.c",
+                f"/I{include}",
+                source,
                 "lib/kfind_abi1.lib",
                 "/Fe:bin/test.exe",
                 cwd=sdk,
@@ -41,8 +54,8 @@ def consumers(tmp):
         else:
             call(
                 *(["c++", "-x", "c++", "-std=c++17"] if cpp else ["cc", "-std=c11"]),
-                "-Iinclude",
-                "examples/search.c",
+                f"-I{include}",
+                source,
                 "-Llib",
                 "-lkfind_abi1",
                 f"-Wl,-rpath,{sdk}/lib",

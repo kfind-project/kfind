@@ -10,7 +10,8 @@ import kfind
 assert "kfind.api" not in sys.modules
 from kfind import api
 
-root = Path(kfind.__file__).parent
+# macOS의 /var 심볼릭 링크를 포함해 래퍼와 동일한 실행 파일 경로로 비교한다.
+root = Path(kfind.__file__).resolve().parent
 fixtures = Path(__file__).resolve().parents[3] / "crates/kfind-capi/fixtures"
 
 
@@ -126,6 +127,11 @@ def run():
     api._free(None)
     cli = root / "bin" / ("kfind.exe" if os.name == "nt" else "kfind")
     assert os.access(cli, os.X_OK)
+    assert (
+        subprocess.check_output([cli, "--version"], text=True).strip()
+        == "kfind " + api.product_version
+    )
+    assert kfind.__version__ == api.product_version.replace("-rc.", "rc")
 
     def invoke(prefix, args):
         p = subprocess.run(

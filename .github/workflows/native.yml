@@ -47,6 +47,17 @@ jobs:
           test -z "$EXPECTED" || test "$version" = "$EXPECTED"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Select the previous stable SDK header
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          has_sdk=$(PYTHONPATH=tools/release python3 -c 'from native_manifest import version_info; import sys; print(version_info(sys.argv[1])[0])' "${tag#v}")
+          if [[ "$has_sdk" == True ]]; then
+            git fetch --depth=1 origin "refs/tags/$tag"
+            mkdir -p target/previous
+            git archive FETCH_HEAD include/kfind.h crates/kfind-capi/examples/search.c | tar -x -C target/previous
+          fi
       - run: |
           rustup toolchain install 1.97.0 --profile minimal
           rustup default 1.97.0
@@ -60,6 +71,7 @@ jobs:
             target/full-pos
             target/component
             target/frames
+            target/previous
 
   package:
     needs: resources
@@ -90,8 +102,7 @@ jobs:
           rustup default 1.97.0
           echo "target=$(rustc -vV | awk '/^host:/ {print $2}')" >> "$GITHUB_OUTPUT"
           cargo test --release --locked -p kfind-capi
-          cargo build --release --locked -p kfind-cli --bin kfind
-          cargo build --release --locked -p kfind-capi
+          python tools/release/build_native.py
           python -m pip install build hatchling uv pipx mypy jsonschema
           python -m build -n -w -o raw packages/python
           mkdir -p dist
