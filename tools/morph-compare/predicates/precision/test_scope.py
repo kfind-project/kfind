@@ -5,6 +5,18 @@ from score import compare
 
 
 class ScopeTests(unittest.TestCase):
+    def test_endings_after_consonants(self):
+        mapping = inventory([dict(lemma=w, state="AOrEo", surface=s)
+                             for w, s in (("알아듣다", "알아들어"), ("돌려받다", "돌려받아"),
+                                          ("살아남다", "살아남아"), ("내놓다", "내놓아"))])
+        for form in ("알아들으려고", "알아듣니", "알아듣는데", "돌려받으며", "살아남으려면",
+                     "내놓으며", "뛰어드는데", "뛰어드니", "뛰어들면", "나가려고"):
+            self.assertIn(form, mapping)
+        # 받침 뒤의 매개 모음 누락과 ㄹ 탈락 누락을 검출한다.
+        for form in ("알아듣면", "알아듣려고", "돌려받며", "살아남려면",
+                     "내놓며", "뛰어들는데", "뛰어들니"):
+            self.assertNotIn(form, mapping)
+
     def test_candidates(self):
         mapping = inventory([dict(lemma=w, state="Past", surface=s)
                              for w, s in (("나가다", "나갔"), ("해결하다", "해결했"))])

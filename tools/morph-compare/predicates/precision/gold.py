@@ -56,22 +56,27 @@ def splits(rows):
 def forms(word, evidence):
     stem = word[:-1]
     yield from (stem + suffix for suffix in
-                "다 고 지 기 는데 며 면 게 지만 고자 니 던 다는 겠어요 죠 려고 고요 겠습니다 자 거나 더니".split())
+                "다 고 지 기 게 지만 고자 던 다는 겠어요 죠 고요 겠습니다 자 거나 더니".split())
     final = (ord(stem[-1]) - 0xAC00) % 28
+    before_n = stem[:-1] + chr(ord(stem[-1]) - 8) if final == 8 else stem
+    yield from (before_n + suffix for suffix in ("는", "는데", "니"))
+    paired = ("며", "면", "려고", "려면")
     # 받침 ㄹ은 ㄴ·ㅂ·ㅅ 앞에서 탈락한다.
     if final in (0, 8):
-        base = stem[:-1] + chr(ord(stem[-1]) - final)
-        yield from (base + suffix for suffix in ("는", "세요", "십시오"))
+        yield from (stem + suffix for suffix in paired)
+        base = before_n
+        yield from (base + suffix for suffix in ("세요", "십시오"))
         for consonant, endings in ((4, ("", "다", "다는")), (8, ("", "까")), (17, ("니다", "니까"))):
             for ending in endings:
                 yield base[:-1] + chr(ord(base[-1]) + consonant) + ending
     else:
-        yield from (stem + suffix for suffix in ("는", "습니다", "습니까"))
+        yield from (stem + suffix for suffix in ("습니다", "습니까"))
         # ㄷ 불규칙의 모음 앞 어간을 사전 활용 자료에서 확인한다.
         vowel_stems = {s[:-1] for s in evidence["AOrEo"] if s.endswith(("아", "어"))
                        and len(s) == len(stem) + 1}
         for base in vowel_stems:
-            yield from (base + suffix for suffix in ("은", "을", "으면", "으니", "으세요"))
+            yield from (base + suffix for suffix in ("은", "을", "으니", "으세요", "으십시오"))
+            yield from (base + "으" + suffix for suffix in paired)
     for form in evidence["AOrEo"]:
         yield from (form + suffix for suffix in ("", "요", "서", "도", "라"))
     for form in evidence["Past"]:

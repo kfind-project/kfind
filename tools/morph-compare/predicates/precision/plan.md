@@ -7,7 +7,9 @@
 ## 후보와 문맥 검수
 
 저장소 루트에서 아래 명령을 실행한다. gold.py는 target/compound-audit/run1/forms.tsv의
-활용 단서와 어미 조합을 사용한다. 출력의 분할은 검토용이며 모든 원형을 보존한다.
+활용 단서와 어미 조합을 사용한다. 모음과 ㄹ 뒤의 -며·-면·-려고·-려면은 어간에 바로 붙인다.
+나머지 받침 뒤에서는 -아/-어 활용으로 확인한 어간에 으를 붙인다. -는데 앞에서는
+ㄹ이 탈락한다. 출력의 분할은 검토용이며 모든 원형을 보존한다.
 grammar/gold.py가 만드는 candidates.tsv도 질의 후보만 담는다. 기존 gold.tsv는
 원점수 복원용으로 보존한다. paths/contexts.py는 paths/plan.md의 자료와 각 출처 덤프를
 읽어 target/path-review/review.jsonl에 문서 위치, 질의, 목표 구간, 앞뒤 원문을 기록한다.
