@@ -1875,6 +1875,43 @@ fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
 }
 
 #[test]
+fn split_auxiliary_needs_a_terminal_ending() {
+    let resource = component_resource_from_entries([
+        component_entry("먹", "VX"),
+        component_entry("붙", "VX"),
+        component_entry("먹었다", "VX+EP+EF"),
+        component_entry("붙였다", "VX+EP+EF"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "갈다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for text in [
+        "갈아먹었",
+        "갈아붙였",
+        "갈아먹겠",
+        "갈아먹었었",
+        "갈아먹었다",
+        "갈아붙였다",
+        "갈아먹고",
+    ] {
+        for input in [text.to_owned(), text.nfd().collect()] {
+            let matched = matcher.find_at_with_meta(input.as_bytes(), 0);
+            assert_eq!(
+                matched.is_some_and(|m| m.span == (0..input.len())),
+                text.ends_with(['다', '고']),
+                "{input}"
+            );
+        }
+    }
+}
+
+#[test]
 fn forced_main_verb_query_preserves_a_source_backed_auxiliary_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("먹어가", "VV+EC+VX", "먹/VV/*+어/EC/*+가/VX/*"),

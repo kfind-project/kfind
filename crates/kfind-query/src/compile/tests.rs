@@ -146,8 +146,13 @@ fn nikl_ending_catalog_is_sorted_unique_and_pinned() {
     let surfaces = modern_ending_surfaces();
 
     assert_eq!(surfaces.len(), 764);
+    assert_eq!(prefinal_only_surfaces().len(), 19);
+    assert!(!prefinal_only_surfaces().contains(&"시"));
+    for prefinal in ["았", "었", "였", "겠", "었었", "사오"] {
+        assert!(prefinal_only_surfaces().contains(&prefinal));
+    }
     assert!(surfaces.windows(2).all(|pair| pair[0] < pair[1]));
-    for required in ["더니", "도록", "려고", "으세요", "읍시다", "자고"] {
+    for required in ["더니", "도록", "려고", "시", "으세요", "읍시다", "자고"] {
         assert!(
             surfaces
                 .binary_search_by_key(&required, |surface| surface.as_ref())
