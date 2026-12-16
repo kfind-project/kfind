@@ -35,8 +35,8 @@ pub(super) fn has_attached_head(
     span: &std::ops::Range<usize>,
 ) -> bool {
     let prefix = &text[..span.start];
-    prefix.ends_with(['아', '어', '여'])
-        && relations(prefix).any(|entry| entry.matches(resource, text, Some(span.end)))
+    // The reviewed boundary also covers contractions such as 덮치어 → 덮쳐.
+    relations(prefix).any(|entry| entry.matches(resource, text, Some(span.end)))
 }
 
 impl ConstraintResolver {

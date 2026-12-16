@@ -3,6 +3,7 @@ from pathlib import Path
 from compound_population import TABLE, key, read, digest, write_table
 
 APPROVALS = Path("data/rules/compound-reviewed.tsv")
+RECLASSIFIED = Path("data/rules/compound-reclassified.tsv")
 
 
 def review_rows():
@@ -25,7 +26,8 @@ def changes(old, new):
     left, right = ({key(r):r for r in read(path)} for path in (old,new))
     for k in sorted(left.keys() | right.keys()):
         a, b = left.get(k,{}), right.get(k,{})
-        for field in ("source_ids","first_id","head_id","support","alternative_analysis","classes","form_evidence","label"):
+        for field in ("source_ids","first_id","head_id","support","alternative_analysis","classes","form_evidence","label",
+                      "first_ids","head_ids","alternation","forms","main","pattern","rationale","deployment"):
             if a.get(field) != b.get(field):
                 yield (*k, field, a.get(field,"-"), b.get(field,"-"))
 
@@ -37,6 +39,28 @@ def approved():
         if not row or signature(row) != item["sha256"] or key(row) != key(item):
             raise ValueError("검토 근거가 바뀌었습니다. " + item["whole"])
         yield entry(row)
+
+
+def reclassified():
+    rows = {}
+    for name in ("reclassification", "additional"):
+        for row in read(TABLE.parent / "reclass" / (name + ".tsv")):
+            if row["id"] in rows:
+                raise ValueError(row["id"])
+            rows[row["id"]] = row
+    for item in read(RECLASSIFIED):
+        row = rows.pop(item["id"])
+        if (signature(row) != item["sha256"] or key(item) != key(row)
+                or row["label"] != "성립" or row["deployment"] != "반영"
+                or "-" in (row["first_ids"],row["head_ids"],row["source_ids"])):
+            raise ValueError("재분류 근거를 확인하세요. " + item["whole"])
+        _, first, link, head = key(row)
+        yield dict(first=first, link=link, head=head, alternation=row["alternation"],
+                   group="Scoped" if row["group"] != "A" else "Reviewed",
+                   source=row["source_ids"].split(",")[0], evidence=row["forms"],
+                   reason=row["rationale"])
+    if any(row["deployment"] == "반영" for row in rows.values()):
+        raise ValueError("재분류 승인 누락")
 
 
 def entry(row):

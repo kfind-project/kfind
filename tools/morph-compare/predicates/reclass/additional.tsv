@@ -1,0 +1,3 @@
+group	id	whole	first	link	head	vv_fn42	structure	main	syntax	pattern	alternative	source_ids	first_ids	head_ids	alternation	forms	rationale	initial	label	deployment	query
+추가	4cb842ba04087ac6	모아쓰다	모으다	모아	쓰다	0	모으-→모아+쓰다	동작결합	전체어의 목적격 논항	…을	단일 어간·접두	stdict:118631:118631001	425632	stdict:211088,stdict:211089,stdict:211332,stdict:215568,stdict:451789,stdict:453352	Regular	모아쓰다,모아써,모아썼다,모아쓰는,모아쓰고	425632 자모를 모아 씀. ‘모아서’로 풀 때 쓰다와의 논항 관계 대조	성립	성립	반영	v:모으다
+추가	8db2e3b4a26b50c7	쥐여살다	쥐이다	쥐여	살다	0	쥐이-→쥐여+살다	동작결합	주체 이동·상태	…에/에게	단일 어간·접두	stdict:308005:308005001	309190	stdict:174756,stdict:442277	Regular	쥐여살다,쥐여살아,쥐여살았다,쥐여사는,쥐여살고	309190의 지배 피동과 생활 주체 공유. ‘쥐여서’로 풀 때 살다와의 논항 관계 대조	성립	성립	반영	v:쥐이다
