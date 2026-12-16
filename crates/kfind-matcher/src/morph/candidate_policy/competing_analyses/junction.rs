@@ -190,7 +190,11 @@ pub(super) fn truncated(
     let word = context::normalized_token(haystack, token.clone())?;
     if candidate.uses_ending(branch, |r| r.as_str() == "ending.aoeo")
         && tail.strip_prefix('우').is_some_and(|remaining| {
-            !remaining.is_empty() && resolver.has_exact_ending_surface(remaining)
+            !remaining.is_empty()
+                && (resolver.has_exact_ending_surface(remaining)
+                    || remaining.strip_prefix('었').is_some_and(|tail| {
+                        !tail.is_empty() && resolver.has_exact_ending_surface(tail)
+                    }))
         })
         && form.chars().count() == 1
     {
