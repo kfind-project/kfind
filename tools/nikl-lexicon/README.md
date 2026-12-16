@@ -18,7 +18,7 @@ python3 "$t/compound_ledger.py" "$OUT" "$OUT"
 python3 "$t/compound_score.py" "$OUT" "$OUT"
 ```
 
-고정 표본의 재현에는 저장소의 population.tsv 및 자체 검토표를 사용한다.
+카드 폴더에는 다른 판정 결과를 섞지 않는다. 고정 표본의 재현에는 저장소의 population.tsv 및 자체 검토표를 사용한다.
 새 자료는 split.json과 review.tsv의 출처·키·판정 변화를 확인한 뒤 분리해서 검토한다.
 카드는 검색 결과와 예측을 제외하며 각 파일은 최대 50행이다.
 원표제어·동형 ID와 활용은 evidence.tsv, 완성형은 forms/complete.tsv에서 추적한다.
@@ -92,8 +92,11 @@ python3 "$t/compound_mine.py" "$out"
 `compound_sample.py`는 표준사전 전체어를 표집합니다. 표본은
 [고정 검토 자료](../morph-compare/predicates/generalization/reserve.tsv)와 대조합니다.
 
-검토한 관계의 근거와 전체어 활용을 `data/rules/compound-verbs.tsv`에 기록한 뒤
-`python3 tools/nikl-lexicon/compound_table.py`로 배포 표를 생성합니다.
+직접 기록한 `data/rules/compound-verbs.tsv`와 전수 판정에서 개별 승인한
+`data/rules/compound-reviewed.tsv`를 `python3 tools/nikl-lexicon/compound_table.py`로 합칩니다.
+개별 승인은 관계 키와 검토 행의 SHA-256을 대조합니다. 원천이 바뀌면
+`python3 tools/nikl-lexicon/compound_release.py 기존표 새표 차이.tsv`로
+검토표의 추가·삭제와 출처·경쟁·활용 변화를 확인하고 해당 관계를 재검토합니다.
 `--check`로 검토 자료와의 일치를 확인합니다. 원본이 없는 환경에서는
 `python3 -m unittest discover --start-directory tools/nikl-lexicon/python --pattern 'test_*.py'`로
 소형 입력의 정규화와 대안 분절, 활용 교차 검증을 실행합니다.

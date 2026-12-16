@@ -11,10 +11,43 @@ from compound_mine import mine, read, split
 from compound_review import classify, matrix
 from compound_sources import evidence, roots, write_table
 from compound_table import render
+from compound_policy import predict
+from compound_ledger import unique
+from compound_release import changes, entry
 from nikl_import import stdict_record
 
 
 class CompoundTest(unittest.TestCase):
+    def test_compound_inherits_ha_inflection(self):
+        row = dict(whole="둘러말하다",first="두르다",link="둘러",head="말하다",
+                   classes="inferred",split="dev",rationale="활용 대조",
+                   source_ids="stdict:1:2",form_evidence="둘러말하다,둘러말해")
+        self.assertIn("LexicalAlternation::Ha",render([entry(row)]))
+        # 활용 유형을 일반형으로 바꾸거나 원천의 전체어를 잃은 행은 거절한다.
+        for invalid in [dict(entry(row),alternation="Regular"),dict(entry(row),evidence="")]:
+            with self.assertRaisesRegex(ValueError,"둘러"):
+                render([invalid])
+
+    def test_independent_link_and_competitor(self):
+        row = dict(first="잡다",link="잡아",flags="composition")
+        card = dict(first_ids="stdict:1",head_ids="stdict:2",classes="inferred",alternative="단일")
+        self.assertEqual(predict(row,card),[False,True,True,True,True])
+        self.assertFalse(predict(row,dict(card,alternative="동형:잡으다"))[-1])
+        self.assertFalse(predict(row,dict(card,first_ids="-"))[-1])
+        self.assertFalse(predict(dict(row,flags="missing-vv"),card)[-1])
+        # 같은 키를 두 번 판정한 입력은 덮어쓰기 전에 거절한다.
+        with self.assertRaisesRegex(ValueError,"sample"):
+            unique([dict(id="sample"),dict(id="sample")])
+
+    def test_changed_source_requires_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            a,b = (Path(directory)/s for s in ("a","b"))
+            for path, source in ((a,"stdict:1"),(b,"stdict:2")):
+                write_table(path,"whole first link head source_ids",
+                            [("잡아먹다","잡다","잡아","먹다",source)])
+            self.assertEqual(list(changes(a,b)),[
+                ("잡아먹다","잡다","잡아","먹다","source_ids","stdict:1","stdict:2")])
+
     def test_one_complete_class_and_independent_support(self):
         candidate = dict(whole="걸어가다", first="걷다", link="걸어", head="가다",
                          offset="2", rules="DToL", alternatives="1", runtime="True")

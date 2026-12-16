@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 const paths = process.argv.slice(2);
+const rounds = paths.at(-1) === "--seven" ? 7 : 5;
+if (rounds === 7) paths.pop();
 if (paths.length === 1) {
   const rows = readFileSync(new URL("observed.tsv", import.meta.url), "utf8")
     .trimEnd()
@@ -47,7 +49,7 @@ if (paths.length === 1) {
 } else {
   assert.equal(paths.length, 2);
   const all = [[], []];
-  for (let i = 0; i < 6; i++)
+  for (let i = 0; i <= rounds; i++)
     for (const j of i % 2 ? [1, 0] : [0, 1]) {
       const p = spawnSync(
         process.execPath,
@@ -55,13 +57,18 @@ if (paths.length === 1) {
         { encoding: "utf8" },
       );
       assert.equal(p.status, 0, p.stderr);
-      if (i) all[j].push(JSON.parse(p.stdout));
+      if (i) {
+        all[j].push(JSON.parse(p.stdout));
+        if (rounds === 7) console.log(i, j, p.stdout.trim());
+      }
     }
   for (const rows of all)
     console.log(
       ...rows[0].map((_, k) => {
         const v = rows.map((r) => r[k]).sort((a, b) => a - b);
-        return [v[2], v[0], v[4]].map((x) => x.toFixed(3)).join("/");
+        return [v[Math.floor(rounds / 2)], v[0], v.at(-1)]
+          .map((x) => x.toFixed(3))
+          .join("/");
       }),
     );
 }

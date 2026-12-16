@@ -6164,7 +6164,10 @@ fn reviewed_compounds_require_the_exact_relation_and_complete_inflection() {
         .map(|line| line.split('\t').collect::<Vec<_>>())
         .filter(|row| row[0] == "dev" && super::compound::reviewed(row[2], row[3], row[1]))
         .collect::<Vec<_>>();
-    assert_eq!(cases.len(), 46);
+    assert_eq!(cases.len(), 48);
+    for lemma in ["몰아붙이다", "밀어붙이다"] {
+        assert!(cases.iter().any(|row| row[1] == lemma));
+    }
     for row in cases {
         let (first, link, text) = (row[2], row[3], row[5]);
         let stem = row[1].strip_suffix('다').unwrap();
@@ -6197,6 +6200,11 @@ fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
         atomic("끌려다니", "VV"),
         atomic("올려세우", "VV"),
         atomic("치켜세우", "VV"),
+        atomic("내어보내", "VV"),
+        atomic("사들이", "VV"),
+        atomic("받", "VV"),
+        atomic("쓰", "VV"),
+        atomic("붙이", "VV"),
         atomic("살피", "VV"),
         atomic("기르", "VV"),
     ]);
@@ -6205,6 +6213,11 @@ fn reviewed_contractions_and_supplements_require_their_own_verb_evidence() {
         ("끌리다", "끌려", "끌려다녔다", "끌려다낫다"),
         ("올리다", "올려", "올려세웠다", "올려세웠다힣"),
         ("치키다", "치켜", "치켜세웠다", "치켜세웠다힣"),
+        ("내다", "내어", "내어보냈다", "내어보냈다힣"),
+        ("사다", "사", "사들였다", "사들였다힣"),
+        ("내리다", "내려", "내려받았다", "내려받았다힣"),
+        ("갈기다", "갈겨", "갈겨썼다", "갈겨쌌다"),
+        ("쏘다", "쏴", "쏴붙였다", "쏴붙였다힣"),
         ("굽다", "굽어", "굽어살폈다", "굽어살폈다힣"),
         ("놓다", "놓아", "놓아길렀다", "놓아기렀다"),
     ] {
