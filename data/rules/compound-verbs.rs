@@ -1,5 +1,5 @@
 // tools/nikl-lexicon/compound_table.py
-static COMPOUNDS: [Compound; 689] = [
+static COMPOUNDS: [Compound; 695] = [
     Compound::new("가다", "가", "가닿다", LexicalAlternation::Regular),
     Compound::new("가리다", "가려", "가려내다", LexicalAlternation::Regular),
     Compound::supplement("가리다", "가려", "가려듣다", LexicalAlternation::DToL),
@@ -99,6 +99,12 @@ static COMPOUNDS: [Compound; 689] = [
     Compound::supplement("꾀다", "꾀어", "꾀어넘기다", LexicalAlternation::Regular),
     Compound::new("꾀다", "꾀어", "꾀어들다", LexicalAlternation::Regular),
     Compound::new("꿇다", "꿇어", "꿇어앉다", LexicalAlternation::Regular),
+    Compound::supplement("꿰다", "꿰", "꿰뚫다", LexicalAlternation::Regular),
+    Compound::supplement("꿰다", "꿰", "꿰매다", LexicalAlternation::Regular),
+    Compound::supplement("꿰다", "꿰", "꿰신다", LexicalAlternation::Regular),
+    Compound::supplement("꿰다", "꿰", "꿰입다", LexicalAlternation::Regular),
+    Compound::supplement("꿰다", "꿰", "꿰지르다", LexicalAlternation::ReuDoubleL),
+    Compound::supplement("꿰다", "꿰", "꿰찌르다", LexicalAlternation::ReuDoubleL),
     Compound::new("끄르다", "끌러", "끌러지다", LexicalAlternation::Regular),
     Compound::new("끌리다", "끌려", "끌려다니다", LexicalAlternation::Regular),
     Compound::new("끌리다", "끌려", "끌려들다", LexicalAlternation::Regular),

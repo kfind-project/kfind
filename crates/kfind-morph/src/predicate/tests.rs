@@ -23,6 +23,30 @@ fn surfaces(entry: &PredicateEntry) -> BTreeSet<String> {
 }
 
 #[test]
+fn attested_we_contractions_keep_both_stems() {
+    for (stem, past) in [("꿰", "뀄다"), ("내리꿰", "내리뀄다")] {
+        let forms = surfaces(&entry(
+            &format!("{stem}다"),
+            PredicatePos::Verb,
+            LexicalAlternation::Regular,
+        ));
+        for suffix in ["어", "", "었다"] {
+            let expected = format!("{stem}{suffix}");
+            assert!(forms.contains(&expected), "{expected}");
+        }
+        assert!(forms.contains(past));
+    }
+    // 방언 동사에 표준어 준말을 일괄 적용하지 않는다.
+    let other = surfaces(&entry(
+        "쉐다",
+        PredicatePos::Verb,
+        LexicalAlternation::Regular,
+    ));
+    assert!(other.contains("쉐어"));
+    assert!(!other.contains("쉐"));
+}
+
+#[test]
 fn honorific_suffixes_preserve_their_paths_after_rieul_drop() {
     for (lemma, base, pos, eu) in [
         ("살다", "사", PredicatePos::Verb, "먹으"),
