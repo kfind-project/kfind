@@ -72,8 +72,9 @@ def approvals(second, final):
         check(k[0], r["whole"])
         check(final[k]["verdict"], "성립")
         approved[k].append("reassessed")
-    for r in read(RULES / "compound-verbs.tsv"):
-        approved[r["link"] + r["head"], r["first"], r["link"], r["head"]].append(r["group"])
+    for name in ("compound-verbs.tsv", "compound-heads.tsv"):
+        for r in read(RULES / name):
+            approved[r["link"] + r["head"], r["first"], r["link"], r["head"]].append(r["group"])
     return approved
 
 
