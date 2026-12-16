@@ -1,7 +1,7 @@
 import unittest
 from collections import Counter
 
-from history import BASE, active_keys, check, read, resolve, reviews, unique
+from history import BASE, active_keys, check, compare_inputs, read, resolve, reviews, unique
 
 
 class HistoryTests(unittest.TestCase):
@@ -36,3 +36,6 @@ class HistoryTests(unittest.TestCase):
     def test_conflict(self):
         self.assertEqual(resolve("불성립", [{"label": "성립"}]), "충돌")
         self.assertEqual(resolve(None, []), "미연결")
+        self.assertEqual(compare_inputs("불성립", {"성립"}), "충돌")
+        self.assertEqual(compare_inputs("미연결", {"불성립"}), "독립입력불성립")
+        self.assertEqual(compare_inputs("근거부족", {"성립"}), "근거부족")

@@ -85,6 +85,17 @@ def active_keys():
     return result.keys()
 
 
+def compare_inputs(label, signs):
+    # 특정 입력의 기대값과 관계 판정이 갈리면 양쪽을 보존하고 검토 대상으로 표시한다.
+    if label in ("성립", "불성립"):
+        signs = signs | {label}
+    if len(signs) > 1:
+        return "충돌"
+    if label == "미연결" and signs:
+        return "독립입력" + next(iter(signs))
+    return label
+
+
 def resolve(label, alternatives):
     labels = {r["label"] for r in alternatives}
     if label:

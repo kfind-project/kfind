@@ -102,5 +102,9 @@ trace-controls.tsv는 원문 음성과 모든 후보 관계의 활용 입력에�
 reconcile.py는 target/compound-audit/run1의 records.tsv, decisions.tsv, sources.json과
 target/generalization/review.tsv를 사용한다. relations.tsv의 prior는 이전 후보 심사,
 screening은 기계 검사이고 state는 관계 판정에 연결하지 못한 행의 과거 근거까지
-구분한다. paths와 actual은 표제어·연결 어미 고·과거형 순서다. 사전 항목과 원문을
+구분한다. target/boundary/independent의 natural.tsv와 outside.tsv에서 분절을 복원해
+audit1335/independent-results.tsv와 연결한다. generalization/reserve.tsv의 확정 입력도
+independent-check.tsv에 함께 기록한다. linked는 네 성분이 모두 맞는지 나타낸다.
+독립 입력 기대값이 관계 판정과 반대이면 state에 충돌을 표시하고 label은 유지한다.
+paths와 actual은 표제어·연결 어미 고·과거형 순서다. 사전 항목과 원문을
 포함한 산출물은 로컬에 보존한다. sources.sha256에는 입력과 결과의 해시를 기록한다.
