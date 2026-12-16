@@ -1,15 +1,5 @@
 # 합성 동사 자연 원문 감사
 
-PYTHONPATH="$t" python3 - "$END" "$data" "$h/scenarios.tsv" <<'PY'
-import csv, sys
-from compound_missing import search
-binary, data, file = sys.argv[1:]
-with open(file) as rows:
-    nouns = [r for r in csv.DictReader(rows, delimiter="\t") if r["role"] == "noun"]
-assert len(nouns) == 103
-for r in nouns:
-    assert search(binary, data, r["query"], r["forms"].split(",")) == r["scoped"], r
-PY
 [이전 재분류](2026-12-16-compound-reclassification.md) · [평가 자료](../../tools/morph-compare/predicates/precision/) · [재현](#재현)
 
 ## 대상과 동결 시점
@@ -375,6 +365,16 @@ python3 "$m/appendix.py"
 python3 "$m/paradigms.py" "$START" "$data" "$z/stem0.tsv"
 python3 "$m/paradigms.py" "$END" "$data" "$z/stem2.tsv"
 python3 "$m/ledger.py"
+PYTHONPATH="$t" python3 - "$END" "$data" "$h/scenarios.tsv" <<'PY'
+import csv, sys
+from compound_missing import search
+binary, data, file = sys.argv[1:]
+with open(file) as rows:
+    nouns = [r for r in csv.DictReader(rows, delimiter="\t") if r["role"] == "noun"]
+assert len(nouns) == 103
+for r in nouns:
+    assert search(binary, data, r["query"], r["forms"].split(",")) == r["scoped"], r
+PY
 python3 "$m/scan.py" "$START" "$data" "$z/test.txt" "$z/before"
 python3 "$m/scan.py" "$CAND" "$data" "$z/test.txt" "$z/final"
 python3 "$m/scan.py" "$END" "$data" "$z/test.txt" "$z/join"
