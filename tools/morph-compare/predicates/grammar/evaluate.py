@@ -5,8 +5,8 @@ from collections import defaultdict
 from freeze import OUT,read,write,sha
 from limits import run
 
-binary,data,name=sys.argv[1:]
-lines=(OUT/"hold.txt").read_text().splitlines()
+binary,data,name,*source=sys.argv[1:]
+lines=(OUT/(source[0] if source else "hold.txt")).read_text().splitlines()
 groups=defaultdict(list)
 for r in read(OUT/"gold.tsv"):
     groups[r["query"]].append(r)

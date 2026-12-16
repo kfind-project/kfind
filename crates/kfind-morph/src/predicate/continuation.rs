@@ -3659,6 +3659,13 @@ fn go_extension(
     endings.iter().find(|ending| {
         if !following.strip_prefix(ending.surface).is_some_and(|rest| {
             !rest.starts_with(|next: char| next.is_alphanumeric() || next == '_')
+                || (ending.rules.last() == Some(&"ending.intentive-goja")
+                    && rest.strip_prefix('하').is_some_and(|tail| {
+                        let word = tail
+                            .split(|c: char| !c.is_alphanumeric() && c != '_')
+                            .next();
+                        STEM_FIXED_ENDINGS.iter().any(|e| Some(e.surface) == word)
+                    }))
         }) {
             return false;
         }

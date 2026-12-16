@@ -13,6 +13,7 @@ use crate::boundary::{
 
 use super::super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
+mod junction;
 mod modifier;
 mod nominal;
 
@@ -140,6 +141,41 @@ pub(super) fn ending_boundary_violation(
             None
         };
     let rejects = |rule: &kfind_morph::RuleId| match rule.as_str() {
+        "ending.hao-final-u" | "ending.connective-doe"
+            if bounded_surrounding_token_span(
+                haystack,
+                candidate.consumed.clone(),
+                MAX_CONSUMPTION_BYTES,
+            )
+            .ok()
+            .and_then(|token| context::normalized_token(haystack, end..token.end))
+            .is_some_and(|tail| {
+                let core = context::normalized_token(haystack, candidate.verified.core.clone());
+                let suffix = context::normalized_token(haystack, candidate.verified.core.end..end);
+                if core.is_some() && core == suffix {
+                    // Repeated stem and suffix permit a different start at the overlap.
+                    return false;
+                }
+                matches!(
+                    tail.as_ref(),
+                    "지" | "고"
+                        | "는"
+                        | "니"
+                        | "죠"
+                        | "며"
+                        | "므로"
+                        | "면"
+                        | "지만"
+                        | "니까"
+                        | "어"
+                        | "어서"
+                        | "었다"
+                        | "다"
+                )
+            }) =>
+        {
+            Some((LocalConstraint::TerminalEndingBoundary, next_end))
+        }
         "ending.prospective-final"
         | "ending.humble-wa"
         | "ending.archaic-honorific-sa"
@@ -295,6 +331,27 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    if core.start == candidate.consumed.start
+        && !ends_token
+        && let Some(evidence) = junction::truncated(haystack, candidate, branch, resolver)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::DerivationalSuffixBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if core.start == candidate.consumed.start
+        && ends_token
+        && !is_boundary_before(haystack, core.start)
+        && let Some(evidence) = junction::attached_particle(haystack, candidate, branch, resolver)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::BoundCaseParticleBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
     if ends_token
         && has_separate_ending
         && core.start == candidate.consumed.start

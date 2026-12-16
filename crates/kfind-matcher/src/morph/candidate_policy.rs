@@ -410,6 +410,18 @@ impl MorphMatcher {
         {
             return true;
         }
+        // The continuation verifier has checked the following inflected 하-.
+        // Its separate token is outside the preceding verb's match.
+        if boundary == BoundaryPolicy::Smart
+            && is_boundary_before(haystack, candidate.consumed.start)
+            && !is_boundary_after(haystack, candidate.consumed.end)
+            && candidate
+                .suffix_rules
+                .last()
+                .is_some_and(|rule| rule.as_str() == "ending.intentive-goja")
+        {
+            return true;
+        }
         let accepted = match &branch.decision {
             CandidateDecision::Boundary(_) => {
                 self.accepts_token_boundary(haystack, &candidate.verified, branch)
