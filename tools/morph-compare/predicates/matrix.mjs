@@ -17,6 +17,8 @@ const probes = [
   ["v:집다", "집어넣었다"],
   ["v:걷다", "돈을 걸었다"],
   ["v:붙이다", "걷어붙여봤다"],
+  ["v:기다", "기어올랐다"],
+  ["v:알다", "알아들었다"],
 ];
 for (const resourceProfile of ["minimal", "standard", "full"]) {
   const e = await createKfind({ resourceProfile });
@@ -101,6 +103,11 @@ const temp = mkdtempSync(resolve(tmpdir(), "kfind-span-"));
 try {
   for (const [query, text, mode, expected] of [
     ["v:집다", "집어넣었다", "exact", []],
+    ["v:갈다", "갈아입었다", "exact", []],
+    ["v:갈다", "갈아입었다", "broad", ["갈아"]],
+    ["v:갈다", "갈아입었다", "fuzzy", ["갈아입었다"]],
+    ["v:갈다", "갈아입었다", "precise", ["갈아입었다"]],
+    ["v:갈다", "갈아입었다", "smart", ["갈아입었다"]],
     ["v:집다", "집어넣었다", "broad", ["집어"]],
     ["v:붙이다", "걷어붙여봤다", "broad", ["붙여봤다"]],
     ["v:걷다", "길을 걷 다", "fuzzy", ["걷 다"]],
@@ -109,7 +116,12 @@ try {
     ["v:집다", "🌿 집어넣었다", "smart", ["집어넣었다"]],
     ["v:붙이다", "🌿 걷어붙여봤다", "smart", ["붙여봤다"]],
   ]) {
-    const settings = mode === "fuzzy" ? { fuzzy: true } : { mode };
+    const settings =
+      mode === "fuzzy"
+        ? { fuzzy: true }
+        : mode === "precise"
+          ? { precise: true }
+          : { mode };
     const result = await e.search(text, query, { ...source, ...settings });
     assert.deepEqual(
       result.matches.map((m) => text.slice(m.start, m.end)),
@@ -179,6 +191,11 @@ try {
     ["치르다", "치", "러 렀다 렀습니다 르고 르기 러봤다"],
     ["들르다", "들", "러 렀다 렀습니다 르고 르기 러봤다"],
     ["걷다", "걷어붙", "이고 였으며 여봤다 여 였다 이겠다 이기"],
+    ["갈다", "갈아입", "다 고 었다 었던 으셨다 은 어봤다 었었겠지만 어"],
+    ["알다", "알아", "듣고 들었다 들으셨다 들은 들어봤다"],
+    ["기다", "기어", "오르고 올랐다 오르셨다 오른 올라봤다"],
+    ["쏟다", "쏟아", "붓고 부었다 부으셨다 부은 부어봤다"],
+    ["앓다", "앓아", "눕고 누웠다 누우셨다 누운 누워봤다"],
   ]) {
     const matcher = await e.compile("v:" + q);
     try {
