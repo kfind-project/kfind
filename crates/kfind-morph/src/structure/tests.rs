@@ -5953,9 +5953,15 @@ fn bare_stem_junction_requires_a_dictionary_derivation_and_a_complete_graph() {
         atomic("붙", "VV"),
         atomic("붙잡", "VV"),
         atomic("잡", "VV"),
+        atomic("끌", "NNG"),
+        atomic("끌", "VV"),
+        atomic("끌리", "VV"),
+        atomic("리", "VV"),
     ]);
     let verbs = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
     assert!(resolver.crosses_bound_stem("옮기는", 3..6, verbs, 128));
+    assert!(resolver.crosses_bound_stem("끌리는", 3..6, verbs, 128));
+    assert!(!resolver.crosses_bound_stem("끌리는", 3..6, verbs, 1));
     assert!(!resolver.crosses_bound_stem("붙잡는", 3..6, verbs, 128));
     // A deliberately exhausted graph cannot establish a conflict.
     assert!(!resolver.crosses_bound_stem("옮기는", 3..6, verbs, 1));

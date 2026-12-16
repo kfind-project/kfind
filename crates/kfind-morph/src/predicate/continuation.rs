@@ -1317,6 +1317,7 @@ macro_rules! prospective_suffixes {
             suffix(concat!($prefix, "리라"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리라오"), &[$($rule,)* "ending.prospective-final", "ending.hao-reporting-dao"]),
             suffix(concat!($prefix, "리라고"), &[$($rule,)* "ending.prospective-quotative"]),
+            suffix(concat!($prefix, "리라는"), &[$($rule,)* "ending.prospective-quotative", "ending.quotative-adnominal"]),
             suffix(concat!($prefix, "리다"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리오"), &[$($rule,)* "ending.prospective-final"]),
             suffix(concat!($prefix, "리까"), &[$($rule,)* "ending.prospective-final"]),
@@ -4249,6 +4250,18 @@ mod tests {
         )
         .expect("prospective quotative");
         assert_eq!(prospective.token_end, "얻으리라고".len());
+        let modifier = verify_predicate_continuation(
+            ContinuationState::Eu,
+            PredicatePos::Verb,
+            "얻으",
+            "리라는 기대",
+        )
+        .expect("prospective clause modifying a noun");
+        assert_eq!(modifier.token_end, "얻으리라는".len());
+        assert_eq!(
+            modifier.rule_path.last().unwrap().as_str(),
+            "ending.quotative-adnominal"
+        );
 
         let prospective_final = verify_predicate_continuation(
             ContinuationState::Eu,

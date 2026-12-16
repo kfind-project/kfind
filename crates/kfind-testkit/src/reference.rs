@@ -1729,6 +1729,7 @@ fn reference_simple_continuation(
                 reference_suffix(concat!($prefix, "리라"), &[$($rule,)* "ending.prospective-final"]),
                 reference_suffix(concat!($prefix, "리라오"), &[$($rule,)* "ending.prospective-final", "ending.hao-reporting-dao"]),
                 reference_suffix(concat!($prefix, "리라고"), &[$($rule,)* "ending.prospective-quotative"]),
+                reference_suffix(concat!($prefix, "리라는"), &[$($rule,)* "ending.prospective-quotative", "ending.quotative-adnominal"]),
                 reference_suffix(concat!($prefix, "리다"), &[$($rule,)* "ending.prospective-final"]),
                 reference_suffix(concat!($prefix, "리오"), &[$($rule,)* "ending.prospective-final"]),
                 reference_suffix(concat!($prefix, "리까"), &[$($rule,)* "ending.prospective-final"]),

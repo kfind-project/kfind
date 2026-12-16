@@ -2190,13 +2190,23 @@ impl ConstraintResolver {
             return false;
         };
         let mut chars = prefix.chars();
-        chars.next().is_some_and(crate::hangul::has_final)
-            && chars.next().is_none()
-            && word
+        let Some(first) = chars.next() else {
+            return false;
+        };
+        if !crate::hangul::has_final(first) || chars.next().is_some() {
+            return false;
+        }
+        // ㄹ + 리 also occurs after a changed 르 stem. A homographic noun
+        // cannot serve as the missing connective of a second verb.
+        let liquid = crate::hangul::has_rieul_final(first)
+            && word.get(core.clone()) == Some("리")
+            && !self.has_complete_connective_path(prefix);
+        (liquid
+            || (word
                 .get(..core.end)
                 .is_some_and(crate::predicate::is_single_syllable_voice_derivative)
-            && self.has_only_bound_predicate_stem(prefix)
-            && has_exact_sequence(&self.resource, prefix, &[StructuralPos::VV])
+                && self.has_only_bound_predicate_stem(prefix)
+                && has_exact_sequence(&self.resource, prefix, &[StructuralPos::VV])))
             && word
                 .get(..core.end)
                 .is_some_and(|stem| has_exact_sequence(&self.resource, stem, &[StructuralPos::VV]))
