@@ -5340,6 +5340,52 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 }
 
 #[test]
+fn a_finite_verb_cannot_head_an_object_and_adnominal_phrase() {
+    let matcher = compile_with_full_pos_and_resource(
+        "걸다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("제한", "NNG"),
+            component_entry("글", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("없앨", "VV+ETM"),
+            component_entry("쓴", "VV+ETM"),
+            component_entry("나", "NP"),
+            component_entry("는", "JX"),
+            component_entry("나는", "VV+ETM"),
+            component_entry("겁니다", "NNB+VCP+EF"),
+            component_entry("겁니까", "NNB+VCP+EF"),
+            component_entry("겁니다", "VV+EF"),
+            component_entry("겁니까", "VV+EF"),
+        ]),
+    );
+    for (prefix, word, valid) in [
+        ("제한을 없앨 ", "겁니다", false),
+        ("글을 쓴 ", "겁니까", false),
+        ("글을 나는 ", "겁니다", true),
+        ("글을 ", "겁니까", true),
+        ("글을 쓴, ", "겁니다", true),
+        ("글을 쓴\n", "겁니다", true),
+    ] {
+        for (left, right) in [
+            (prefix.to_owned(), word.to_owned()),
+            (prefix.nfd().collect(), word.nfd().collect()),
+        ] {
+            let text = format!("{left}{right}");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(matches.len(), usize::from(valid), "{text}");
+            if valid {
+                assert_eq!(matches[0].span, left.len()..text.len(), "{text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn retrospective_bieup_fusion_checks_nominal_hosts_and_competing_predicates() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
