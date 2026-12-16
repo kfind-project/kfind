@@ -1,5 +1,6 @@
 """제품 검색 전 고정한 위키낱말사전의 문서 분할과 검증용 어절."""
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 from freeze import OUT, SRC, sha, read, write
@@ -45,8 +46,13 @@ def main():
                     a = len(s[:m.start()].encode())
                     annotated[m[0]].append((key, doc, part, s, a))
     samples.sort()
-    # 문서 순서의 앞 12,000개에서 반환을 균등 표집한다.
-    folder = ROOT / "sealed"
+    # 후속 봉인에서는 같은 해시 순서로 앞서 사용한 문서를 건너뛴다.
+    reserve = "--reserve" in sys.argv
+    folder = ROOT / ("reserve" if reserve else "sealed")
+    if reserve:
+        old = ROOT / "sealed"
+        docs_used = {r["doc"] for path in ["positions.tsv","gold.tsv"] for r in read(old/path)}
+        samples = [r for r in samples if "kowiktionary/"+r[1] not in docs_used]
     folder.mkdir(exist_ok=True)
     with (folder / "hold.txt").open("w") as lines:
         for _, doc, part, s in samples[:12000]:
@@ -61,7 +67,7 @@ def main():
         for token, (yes, no) in mapping.items():
             count = 0
             for _, doc, part, s, a in sorted(annotated[token]):
-                if doc in docs:
+                if doc in docs or (reserve and "kowiktionary/"+doc in docs_used):
                     continue
                 docs.add(doc)
                 print(s, file=lines)
