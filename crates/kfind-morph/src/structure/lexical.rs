@@ -441,6 +441,22 @@ pub(super) fn copular_frame(
         return None;
     }
     let split = unique_copular_split(resource, context.current)?;
+    // An overt -아/-어 connective can introduce an adnominal clause. A competing
+    // copula must inflect after this host to displace that analysis.
+    let verb = |pos| matches!(pos, StructuralPos::VV | StructuralPos::VX);
+    if let Some(stem) = previous.strip_suffix(['아', '어', '여'])
+        && has_exact_sequence(resource, stem, &[StructuralPos::VV])
+        && has_exact_sequence(resource, &previous[stem.len()..], &[StructuralPos::EC])
+        && !crate::verify_copula_surface_after_nominal(
+            context.current[..split].chars().next_back()?,
+            &context.current[split..],
+        )
+        && predicate_inflected_path(resource, context.current, verb, |pos| {
+            pos == StructuralPos::ETM
+        })
+    {
+        return None;
+    }
     Some((0..split, split..context.current.len()))
 }
 
