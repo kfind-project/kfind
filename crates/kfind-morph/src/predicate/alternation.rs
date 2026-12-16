@@ -234,7 +234,19 @@ fn regular_aeo(
             }
         }
         JUNG_EU => {
-            let harmony_vowel = preceding_harmony_vowel(stem).unwrap_or(JUNG_EO);
+            // ㅡ 탈락의 모음 조화는 마지막 어근 경계에서 멈춘다.
+            let root = if entry.pos.is_action() && stem.ends_with('쓰') {
+                "쓰"
+            } else {
+                const ROOTS: &[(&str, &str)] = include!("../../../../data/rules/eu-drop-roots.rs");
+                ROOTS
+                    .iter()
+                    .find_map(|&(prefix, root)| {
+                        (stem.strip_prefix(prefix) == Some(root)).then_some(root)
+                    })
+                    .unwrap_or(stem)
+            };
+            let harmony_vowel = preceding_harmony_vowel(root).unwrap_or(JUNG_EO);
             let target = if is_light_vowel(harmony_vowel) {
                 JUNG_A
             } else {
