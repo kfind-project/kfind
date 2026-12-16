@@ -616,8 +616,7 @@ impl MorphMatcher {
                 let Some(mut candidate) = self.execute_program_without_decision(
                     haystack,
                     &hit,
-                    branch,
-                    atom,
+                    branch_ref,
                     MatchMetadata::SpanOnly,
                     &mut structural_cache,
                 ) else {

@@ -33,8 +33,7 @@ impl MorphMatcher {
                 let Some(candidate) = self.execute_program_without_decision(
                     haystack,
                     &hit,
-                    branch,
-                    atom,
+                    branch_ref,
                     super::MatchMetadata::Provenance,
                     &mut structural_cache,
                 ) else {

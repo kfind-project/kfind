@@ -24,6 +24,15 @@ pub(super) struct StructuralCache<'a> {
     structural: Option<StructuralWindows<'a>>,
     vowel_topic: Option<VowelTopic>,
     consumption_prefix: Option<(&'a [u8], &'a str)>,
+    connective_endings: HashMap<ConnectiveKey<'a>, Option<&'static str>>,
+}
+
+#[derive(Hash, Eq, PartialEq)]
+struct ConnectiveKey<'a> {
+    atom: usize,
+    program: usize,
+    token: &'a str,
+    anchor_bytes: usize,
 }
 
 #[derive(Default)]
@@ -40,6 +49,30 @@ pub(super) struct VowelTopic {
 }
 
 impl<'a> StructuralCache<'a> {
+    // One search owns this cache. Context, diagnostics and offsets are resolved at each hit.
+    pub(super) fn connective_ending(
+        &mut self,
+        program: &super::ProgramRef,
+        token: &'a str,
+        anchor_bytes: usize,
+        verify: impl FnOnce() -> Option<&'static str>,
+    ) -> Option<&'static str> {
+        let key = ConnectiveKey {
+            atom: program.atom_index,
+            program: program.program_index,
+            token,
+            anchor_bytes,
+        };
+        if let Some(result) = self.connective_endings.get(&key) {
+            return *result;
+        }
+        let result = verify();
+        if self.connective_endings.len() < MAX_PREPARED_CONTEXT_CACHE_ENTRIES {
+            self.connective_endings.insert(key, result);
+        }
+        result
+    }
+
     pub(super) fn new(diagnostics: Option<&'a SearchDiagnostics>) -> Self {
         Self {
             diagnostics,
@@ -756,6 +789,58 @@ fn is_utf8_continuation(byte: u8) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Direction, adjacent_token_span};
+
+    #[test]
+    fn connective_cache_scopes_misses_to_one_program_and_anchor() {
+        let mut cache = super::StructuralCache::default();
+        let mut program = super::super::ProgramRef {
+            atom_index: 0,
+            program_index: 0,
+            policy: Default::default(),
+        };
+        let text = "걸어다녔다";
+        let anchor = "걸어".len();
+        assert_eq!(
+            cache.connective_ending(&program, text, anchor, || None),
+            None
+        );
+        assert_eq!(
+            cache.connective_ending(&program, text, anchor, || panic!("repeated miss")),
+            None
+        );
+        program.program_index += 1;
+        let rule = Some("structural.compound-verb");
+        assert_eq!(
+            cache.connective_ending(&program, text, anchor, || rule),
+            rule
+        );
+        assert_eq!(
+            cache.connective_ending(&program, text, anchor, || panic!("repeated hit")),
+            rule
+        );
+        assert_eq!(
+            cache.connective_ending(&program, text, "걸".len(), || None),
+            None
+        );
+        program.atom_index += 1;
+        assert_eq!(
+            cache.connective_ending(&program, text, anchor, || None),
+            None
+        );
+        let unique = (0..=super::MAX_PREPARED_CONTEXT_CACHE_ENTRIES)
+            .map(|i| format!("{text}{i}"))
+            .collect::<Vec<_>>();
+        for token in &unique {
+            assert_eq!(
+                cache.connective_ending(&program, token, anchor, || rule),
+                rule
+            );
+        }
+        assert_eq!(
+            cache.connective_endings.len(),
+            super::MAX_PREPARED_CONTEXT_CACHE_ENTRIES
+        );
+    }
 
     #[test]
     fn only_same_sentence_tokens_enter_structural_context() {
