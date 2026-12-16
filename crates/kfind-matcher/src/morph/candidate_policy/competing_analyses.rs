@@ -34,6 +34,8 @@ enum LocalConstraint {
     NominalSuffixRole,
     AnnotatedNominalSegmentation,
     BoundPredicateSuffix,
+    BareStemJunction,
+    DirectiveInNominalPhrase,
     NominalInsideNegativeConnective,
     NominalWithoutSpeculativeAuxiliaryHost,
 }
@@ -293,6 +295,39 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    if ends_token
+        && has_separate_ending
+        && core.start == candidate.consumed.start
+        && haystack
+            .get(core.end..end)
+            .is_some_and(|tail| tail.ends_with("람".as_bytes()) || tail.ends_with("ᆷ".as_bytes()))
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.directive-ram" | "structural.ending-path"
+            )
+        })
+        && is_boundary_before(haystack, core.start)
+        && let Some(ending) = context::normalized_token(haystack, core.end..end)
+        && matches!(ending.as_ref(), "람" | "으람" | "시람" | "으시람")
+        && let Some(word) = context::normalized_token(haystack, candidate.consumed.clone())
+        && resolver.has_exact_nominal_surface(&word)
+        && let Some((start, modifier)) = context::previous_word_on_line(haystack, core.start)
+        && resolver.ends_in_predicate_adnominal(&modifier)
+        && !modifier.strip_suffix(['은', '는']).is_some_and(|host| {
+            resolver.has_exact_pronoun_surface(host) && resolver.has_topic_marked_nominal(&modifier)
+        })
+        && let Some((object, host)) = context::previous_word_on_line(haystack, start)
+        && resolver.has_object_marked_nominal(&host)
+        && std::str::from_utf8(&haystack[object..core.start])
+            .is_ok_and(|phrase| !phrase.contains(kfind_morph::is_syntax_line_break))
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::DirectiveInNominalPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence: object..core.start,
+        });
+    }
     if !ends_token
         && core.start == candidate.consumed.start
         && !is_boundary_before(haystack, core.start)
@@ -351,7 +386,7 @@ pub(super) fn assess(
     } = branch.consumption
         && candidate.consumed.start == candidate.verified.core.start
         && !is_boundary_before(haystack, candidate.verified.core.start)
-        && (has_separate_ending && ends_token || is_independent_doeda(branch, atom))
+        && (has_separate_ending || is_independent_doeda(branch, atom))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
             candidate.consumed.clone(),
@@ -364,6 +399,21 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if has_separate_ending
+            && source_positions.iter().any(|pos| pos == PredicatePos::Verb)
+            && resolver.crosses_bound_stem(
+                &word,
+                core.clone(),
+                source_positions,
+                DEFAULT_LATTICE_NODE_LIMIT,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BareStemJunction,
+                analysis: candidate.consumed.clone(),
+                evidence: token.start..candidate.verified.core.end,
+            });
+        }
         if has_separate_ending
             && ends_token
             && resolver.predicate_follows_present_declarative(&word, core.clone(), source_positions)

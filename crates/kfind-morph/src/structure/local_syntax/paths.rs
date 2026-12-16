@@ -91,7 +91,7 @@ impl LocalSyntaxPath<'_> {
                 .records
                 .last()
                 .is_some_and(|(_, record)| record.positions().last() == Some(&Pos::ETM))
-            && crate::structure::relations::has_adnominal_final(word)
+            && crate::structure::has_adnominal_final(word)
         {
             LocalSyntaxRole::Adnominal
         } else {
@@ -430,7 +430,7 @@ impl ConstraintResolver {
         };
         let subject = OnceCell::new();
         let object = OnceCell::new();
-        let adnominal = crate::structure::relations::has_adnominal_final(word);
+        let adnominal = crate::structure::has_adnominal_final(word);
         let predicate_role = |first: Pos, last: Pos| match (first, last) {
             (Pos::VX, Pos::EF | Pos::EC | Pos::ETM) => Some(Role::Auxiliary),
             (_, Pos::ETN)
