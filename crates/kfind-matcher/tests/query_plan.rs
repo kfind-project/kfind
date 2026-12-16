@@ -5350,7 +5350,7 @@ fn counted_unit_requires_a_modifier_and_a_following_nominal() {
         component_entry("지", "EC"),
         component_entry("방법", "NNG"),
         component_entry("자료", "NNG"),
-            component_entry("를", "JKO"),
+        component_entry("를", "JKO"),
         component_entry("자료를", "NNG+JKO"),
         component_entry("않다", "VX+EF"),
     ]);
