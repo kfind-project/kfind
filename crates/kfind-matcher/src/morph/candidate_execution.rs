@@ -972,6 +972,17 @@ fn stem_accepts_ending(
     if rejects_unfused_report_connective(pos, base_state, suffix) {
         return false;
     }
+    // 표준국어대사전 402166·405401·38175·72305. 사전 어간 뒤 현재
+    // 동작의 감탄·평서 인용에는 -는- 또는 -ㄴ-이 필요하다.
+    if pos.is_action()
+        && matches!(
+            base_state,
+            kfind_morph::ContinuationState::Terminal | kfind_morph::ContinuationState::Eu
+        )
+        && matches!(suffix, "구나" | "군" | "군요" | "구먼" | "다고" | "다고요")
+    {
+        return false;
+    }
     let declarative_continuation = ["다면", "다며", "다면서", "다니", "다는데", "다지"]
         .iter()
         .any(|prefix| suffix.starts_with(prefix));
