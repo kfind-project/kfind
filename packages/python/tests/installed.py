@@ -38,6 +38,29 @@ def run():
                 len(text) - 1,
             ]
             assert not lit.search("").matches
+            for limit in (None, 0, 1, 2, 3):
+                result = lit.search(text, limit=limit)
+                with (
+                    patch.object(api.json, "loads", side_effect=AssertionError),
+                    patch.object(api.json, "dumps", side_effect=AssertionError),
+                    patch.object(api, "_search", side_effect=AssertionError),
+                ):
+                    summary = lit.count(text, limit=limit)
+                assert summary == kfind.Summary(
+                    len(result.matches),
+                    result.progress["enumeration"],
+                    result.diagnostics["verification"],
+                    result.progress["precision_profile"],
+                    bool(result.matches),
+                    result.diagnostics["presentation_limited"],
+                )
+            assert lit.is_match(text) == lit.count(text, limit=1)
+            assert not lit.is_match("").matched
+            assert not hasattr(kfind.Summary, "__bool__")
+            assert not hasattr(kfind.Summary, "__int__")
+            rejected(kfind.ArgumentError, lambda: lit.count(text, limit=-1))
+            rejected(kfind.ArgumentError, lambda: lit.count(text, limit=1 << 80))
+            rejected(kfind.ArgumentError, lambda: lit.count(text, scope="invalid"))
             assert lit.search(text, limit=1).progress["enumeration"] == "limited"
             rejected(kfind.ArgumentError, lambda: lit.search(text, scope="invalid"))
             with (
@@ -46,10 +69,24 @@ def run():
             ):
                 rejected(ValueError, lambda: lit.search(text))
                 free.assert_called_once()
+        lit.close()
+        rejected(RuntimeError, lambda: lit.count(text))
         rejected(
             kfind.PolicyError, lambda: e.compile("x", mode="literal", derived=True)
         )
         rejected(kfind.QueryError, lambda: e.compile(""))
+        with e.compile("n:것") as noun:
+            # 앞 행의 긴 간격은 검증 미완료이고 뒤 행의 한 건은 유효하다.
+            gap = "읽은" + " " * 300 + "건 맞다.\n읽은 건 맞다."
+            assert noun.count(gap, scope="raw") == kfind.Summary(
+                1, "complete", "partial", None, True, False
+            )
+            assert noun.is_match(gap, scope="raw") == kfind.Summary(
+                1, "limited", "partial", None, True, False
+            )
+            assert noun.count(gap.splitlines()[0], scope="raw") == kfind.Summary(
+                0, "complete", "partial", None, False, False
+            )
         matcher = e.compile("v:걷다")
         with e.compile("(v:걷다|v:걸다)") as grouped:
             (hit,) = grouped.search("걸었다", details=True).matches
@@ -77,6 +114,10 @@ def run():
             source = "/// 🙂 답이 아니**다면** " + "x" * 70 + ".\n"
             result = m.search(source, scope="comments", extension="rs", details=True)
             assert result.diagnostics["verification"] == "verification-limit"
+            summary = m.count(source, scope="comments", extension="rs")
+            assert summary.count == 1 and summary.verification == "verification-limit"
+            assert summary.precision_profile == result.progress["precision_profile"]
+            assert summary.enumeration == result.progress["enumeration"]
             (hit,) = result.matches
             assert hit.recovered and hit.details["primary"]["recoveries"]
             assert (
@@ -86,6 +127,7 @@ def run():
                 )
                 == "답이 아니다면"
             )
+    assert matcher.count("길을 걸었다.").count == 1
     assert api._read(
         matcher._invoke(api._search, *api._encode("길을 걸었다."), None, 0)
     ) == fixture("search")

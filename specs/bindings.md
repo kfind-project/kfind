@@ -5,6 +5,14 @@ Python은 같은 배포본의 C ABI v1을 사용한다. 엔진은 프로필에 �
 원문 반개구간이며 Python은 문자열 인덱스도 제공한다. 열거와 검증 상태는 독립적으로 반환한다.
 상태 번호와 포인터 계약은 [공개 헤더](../include/kfind.h)를 따른다.
 
+C `kfind_count`와 Python `Matcher.count`는 일치를 하나씩 세고 결과 목록과 JSON을
+만들지 않는다. `count`는 방문한 수, `matched`는 그 수가 양수인지 나타낸다.
+`enumeration`, `verification`, `precision_profile`, `presentation_limited`는
+일반 검색과 같은 상태다. C의 상태 문자열은 정적이며 프로필이 없으면 NULL이다.
+Python은 같은 문자열과 None을 사용한다. `Matcher.is_match`는 limit 1로 집계한다.
+첫 적중의 limited는 열거 중단이다. 검증 미완료는 정상 반환의 verification에
+표시하고 실행 오류는 C 상태 코드와 Python 예외로 전달한다.
+
 C와 Python의 상세 결과는 primary와 alternatives 각각의 atoms[].origins에
 analysis_index, rules, lemma, pos, fine_pos, source를 담는다. JavaScript는
 analysisIndex, rulePath, lemma, pos, finePos, source를 사용한다. 세부 품사는

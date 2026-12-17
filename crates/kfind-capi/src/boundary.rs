@@ -6,6 +6,8 @@ use std::{
     ptr::null_mut,
 };
 
+mod summary;
+
 type Buffer = Vec<u8>;
 type Slot<T> = *mut *mut T;
 

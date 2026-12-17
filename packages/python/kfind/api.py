@@ -67,6 +67,25 @@ if _bind("abi_version", [], c.c_uint32)() != 1 or _bind(
     "version", [], c.c_char_p
 )() != product_version.encode("ascii"):
     raise NativeError(6, "kfind version mismatch")
+
+
+class _Summary(c.Structure):
+    _fields_ = [
+        ("count", c.c_size_t),
+        ("enumeration", c.c_char_p),
+        ("verification", c.c_char_p),
+        ("precision_profile", c.c_char_p),
+        ("matched", c.c_uint8),
+        ("presentation_limited", c.c_uint8),
+    ]
+
+
+_count = _bind(
+    "count",
+    [_P, *_pair, c.c_int32, *_pair, c.POINTER(c.c_size_t), c.POINTER(_Summary)],
+    c.c_int32,
+)
+_scopes = {"auto": 0, "raw": 1, "text": 2, "comments": 3}
 _new = _bind("engine_new", [*_pair, _slot, _slot], c.c_int32)
 _status = _bind("engine_resources", [_P, _slot, _slot], c.c_int32)
 _compile = _bind("compile", [_P, *_pair, *_pair, _slot, _slot], c.c_int32)
@@ -184,6 +203,18 @@ class Result:
         return {**vars(self), "matches": [vars(hit).copy() for hit in self.matches]}
 
 
+@dataclass(frozen=True)
+class Summary:
+    """방문한 일치 수와 열거 및 검증 상태."""
+
+    count: int
+    enumeration: str
+    verification: str
+    precision_profile: str | None
+    matched: bool
+    presentation_limited: bool
+
+
 class Matcher(_Handle):
     """엔진과 독립적으로 재사용할 수 있는 컴파일된 질의."""
 
@@ -204,6 +235,50 @@ class Matcher(_Handle):
         super().__init__(
             engine._invoke(_compile, *_encode(query), *opts), _matcher_free
         )
+
+    def count(
+        self,
+        text: str,
+        *,
+        scope: str = "auto",
+        extension: str = "",
+        limit: int | None = None,
+    ) -> Summary:
+        """한도까지 방문한 일치 수와 상태를 반환한다."""
+        if scope not in _scopes:
+            raise ArgumentError(1, "unknown scope")
+        if limit is not None and (
+            type(limit) is not int or not 0 <= limit <= c.c_size_t(-1).value
+        ):
+            raise ArgumentError(1, "invalid match limit")
+        bound = None if limit is None else c.c_size_t(limit)
+        source = _encode(text)
+        suffix = _encode(extension)
+        out = _Summary()
+        with self._lock:
+            if not self._cleanup.alive:
+                raise RuntimeError("closed kfind handle")
+            code = _count(
+                self._ptr, *source, _scopes[scope], *suffix, bound, c.byref(out)
+            )
+        if code:
+            if code in (1, 2):
+                raise ArgumentError(code, "invalid count input")
+            raise NativeError(code, "native count failed")
+        return Summary(
+            out.count,
+            out.enumeration.decode("ascii"),
+            out.verification.decode("ascii"),
+            out.precision_profile.decode("ascii") if out.precision_profile else None,
+            bool(out.matched),
+            bool(out.presentation_limited),
+        )
+
+    def is_match(
+        self, text: str, *, scope: str = "auto", extension: str = ""
+    ) -> Summary:
+        """첫 일치에서 중단한다. 적중 여부는 결과의 matched로 읽는다."""
+        return self.count(text, scope=scope, extension=extension, limit=1)
 
     def search(
         self,

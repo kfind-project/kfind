@@ -19,7 +19,15 @@ data_dir가 필요합니다. minimal은 내장 자료를 사용하며 full은 pr
 검색 옵션은 scope(auto 기본, raw, text, comments), extension(기본 빈 문자열), limit, details, morphology입니다.
 불리언 기본값은 false이고 숫자는 생략할 수 있습니다. literal과 형태 옵션, broad와 fuzzy는 함께 쓸 수 없습니다.
 
-결과는 원문별 JSON 객체입니다. start_byte와 end_byte는 UTF-8 반개구간이고 fragments의
+`kfind_count`는 호출자 소유의 `kfind_summary`에 count, matched, enumeration,
+verification, precision_profile, presentation_limited를 씁니다. limit에 NULL을
+넘기면 전체를 세고 1을 가리키는 포인터를 넘기면 첫 적중에서 멈춥니다.
+KFIND_OK일 때만 구조체를 읽습니다. 상태 문자열은 정적이고 프로필이 없으면
+precision_profile은 NULL입니다. 전체 개수를 확정하려면 enumeration과
+verification이 모두 complete인지 확인합니다. 집계에는 해제할 버퍼가 없습니다.
+[C 집계 예제](examples/count.c)는 첫 적중, UTF-8 오류, 매처 재사용을 보여 줍니다.
+
+`kfind_search` 결과는 원문별 JSON 객체입니다. start_byte와 end_byte는 UTF-8 반개구간이고 fragments의
 start와 end는 분리된 실제 원문 조각입니다. 빈 배열이면 연속 구간입니다. 일치가 없어도
 progress.enumeration과 diagnostics.verification이 complete인지, presentation_limited가
 false인지 확인합니다. 메모리는 include/kfind.h의 수명 계약을 따릅니다. 패닉 복구는
