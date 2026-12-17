@@ -35,6 +35,26 @@ fn hwpx(section: &str) -> Vec<u8> {
 }
 
 #[test]
+fn invalid_dictionary_header_reports_schema_without_echoing_input() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("kfind-header-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("predicates.enriched.tsv"), "private-header\x00").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_kfind-documents"))
+        .args(["--plain", "--data-dir"])
+        .arg(&dir)
+        .arg("v:걷다")
+        .arg(&dir)
+        .output()
+        .unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("enriched predicate resource:1") && message.contains("lemma"));
+    assert!(!message.contains("private-header"));
+}
+
+#[test]
 fn plain_records_escape_external_text() {
     use std::{fs, process::Command};
     let dir = std::env::temp_dir().join(format!("kfind-records-{}", std::process::id()));
