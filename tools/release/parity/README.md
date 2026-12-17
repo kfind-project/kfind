@@ -24,3 +24,29 @@ UTF-8로 인코딩해 바이트로 환산합니다. Python은 같은 wheel에서
 
 표의 마지막 행은 호출 방식 안내입니다. 공통 검사는 네 경로 모두 같은 limit을
 지정합니다. Worker 전송, 개별 언어의 자원 수명과 관계 분석은 별도 검사 대상입니다.
+
+## 버전별 검색 대조
+
+비교할 두 체크아웃을 A와 B, 각 빌드의 검증된 Full 자료 디렉터리를 DA와 DB로
+지정합니다. `samples.py`에서 해시를 확인하는
+UD 2.18 두 원본을 CORPUS에 두고, 물레방아와 세계인권선언의 HTML을
+각각 WATER와 RIGHTS로 지정합니다. 저장소 루트에서 실행합니다.
+
+```sh
+set -eo pipefail
+python3 tools/release/parity/build.py upgrade "$A"
+python3 tools/release/parity/build.py upgrade "$B"
+PYTHONPATH=tools/morph-compare/python python3 tools/release/parity/samples.py \
+  "$CORPUS" "$WATER" "$RIGHTS" | tee target/input.jsonl | wc -l
+"$A/target/upgrade" "$DA" < target/input.jsonl | tee target/a.jsonl | wc -l
+"$B/target/upgrade" "$DB" < target/input.jsonl | tee target/b.jsonl | wc -l
+python3 tools/release/parity/compare.py target/input.jsonl target/a.jsonl target/b.jsonl target/review
+```
+
+입력은 그룹별 SHA-256이 일치할 때만 출력합니다. 각 실행기는 네 자료의 적재를
+확인하고 raw 범위에서 Smart와 Precise를 실행합니다. 두 번째 인수로 smart 또는
+precise를 주면 한 모드만 측정합니다. 마지막 값은 준비된 매처의 검색 시간(ns)입니다.
+차이 원장 ledger.jsonl은 두 버전의 상태·순서·근거와 정답 대비 추가 및 누락을
+보존합니다. 양방향 차이가 하나씩이고 구간이 겹칠 때만 이동으로 연결합니다.
+blind.jsonl은 차이·미완료 쌍과 그룹·품사·양성 여부별 일치 대조군을 포함합니다.
+검수자에게는 원문 이용 권한을 확인한 뒤 이 파일만 전달하고 key.jsonl은 분리합니다.

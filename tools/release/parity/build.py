@@ -1,0 +1,48 @@
+"""각 체크아웃의 공개 API와 동일한 대조 프로그램을 연결한다."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+root = Path(__file__).resolve().parents[3]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("probe", choices=("upgrade", "resume"))
+parser.add_argument("checkout", type=Path, nargs="?", default=root)
+args = parser.parse_args()
+source = {
+    "upgrade": Path(__file__).with_name("upgrade.rs"),
+    "resume": root / "tools/database/resume.rs",
+}[args.probe]
+# 기존 workspace의 serde_json을 사용해 각 버전의 잠금 파일을 보존한다.
+build = subprocess.run(
+    [
+        "cargo", "build", "--release", "--locked", "--message-format=json",
+        "-p", "kfind", "-p", "kfind-sqlite",
+        "--features", "kfind/contextual-evidence,kfind/robust",
+    ],
+    cwd=args.checkout, stdout=subprocess.PIPE, check=True,
+)
+libs = {}
+for line in build.stdout.splitlines():
+    message = json.loads(line)
+    if message["reason"] == "compiler-message":
+        print(message["message"]["rendered"])
+    if message["reason"] != "compiler-artifact":
+        continue
+    name = message["target"]["name"]
+    if name in ("kfind", "serde_json"):
+        path, = [Path(p) for p in message["filenames"] if p.endswith(".rlib")]
+        libs[name] = path
+output = args.checkout.resolve() / "target" / args.probe
+output.parent.mkdir(exist_ok=True)
+subprocess.run(
+    [
+        "rustc", "--edition", "2024", "-O", source.resolve(),
+        "-L", f"dependency={libs['serde_json'].parent}",
+        "--extern", f"kfind={libs['kfind']}",
+        "--extern", f"serde_json={libs['serde_json']}",
+        "-o", output,
+    ],
+    check=True,
+)

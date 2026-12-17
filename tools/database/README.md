@@ -8,6 +8,23 @@ Docker에 PostgreSQL 17, MySQL 8.4, MongoDB 8.0 전용 인스턴스를 만들고
 별도 연결에서 현재 시험 요청을 식별한 뒤에만 취소합니다. 서버 취소 권한이 필요한
 시험입니다. 임의의 운영 연결에서 실행하지 마세요.
 
+### 동일 스냅샷에서 중단 후 재개
+
+아래 드라이버와 npm 빌드를 준비하고 저장소 루트에서 실행합니다.
+
+```sh
+python3 tools/release/parity/build.py resume
+KFIND_RESUME_NATIVE="$PWD/target/resume" bash tools/database/cancel.sh --resume
+```
+
+전용 컨테이너에서 PostgreSQL과 MySQL은 반복 읽기, MongoDB는 단일 노드
+replica set의 snapshot 세션을 사용합니다. 별도 연결로 본문을 바꾼 뒤 같은
+읽기 결과를 확인합니다. JS 드라이버로 가져온 행을 Rust 검사기에도 전달해
+후보 조건, 인자 순서, 완료 키와 재조회 범위를 비교합니다.
+환경 변수를 생략하면 JS 동기와 Worker 검사만 실행합니다.
+중단 행의 출력은 폐기하고 마지막 완료 키 다음부터 다시 조회합니다.
+후보 한도에 도달한 검사는 새 정책에서 나머지 전체를 허용합니다.
+
 | Node 드라이버 | 요청 소유자와 취소 | 시간 제한 | 후속 작업 |
 |---|---|---|---|
 | pg | 전용 연결의 PID에 pg_cancel_backend | statement_timeout | 실패한 트랜잭션 rollback 후 재사용 |
