@@ -2887,8 +2887,22 @@ impl ConstraintResolver {
                         &tail[..end + split],
                         end,
                         endings,
-                        |pos| pos == StructuralPos::ETN,
-                    ) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
+                        |pos| match pos {
+                            StructuralPos::ETN => complete_suffix(
+                                &self.resource,
+                                particles,
+                                StructuralPos::is_particle,
+                            ),
+                            StructuralPos::EC => {
+                                self.has_nominal_focus_particle_tail(particles)
+                                    && super::lexical::has_auxiliary_particle_chain(
+                                        &tail[..end + split],
+                                        particles,
+                                    )
+                            }
+                            _ => false,
+                        },
+                    )
                 }) || (*derivation == StructuralPos::XSV
                     && remaining.char_indices().any(|(split, _)| {
                         let auxiliary = &remaining[split..];

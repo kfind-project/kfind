@@ -5289,6 +5289,12 @@ fn structural_ending_paths_do_not_join_independent_word_final_endings() {
 #[test]
 fn derived_action_predicate_can_continue_through_attached_progressive() {
     let resolver = resolver_from_entries([
+        atomic("해서", "XSV+EC"),
+        atomic("해", "XSV+EC"),
+        atomic("지", "JX"),
+        atomic("면", "JX"),
+        atomic("도", "JX"),
+        atomic("를", "JKO"),
         atomic("일", "NNG"),
         atomic("연구", "NNG"),
         atomic("하", "XSV"),
@@ -5298,6 +5304,11 @@ fn derived_action_predicate_can_continue_through_attached_progressive() {
     for (host, tail, supported) in [
         ("일", "하고있는", true),
         ("연구", "하고있었다", true),
+        ("연구", "해서도", true),
+        ("일", "하고도", true),
+        ("연구", "해서를", false),
+        // 지 and 면 have separate JX entries but do not form an auxiliary particle chain.
+        ("연구", "해지면", false),
         ("일", "하고있", false),
         ("일", "하며있는", false),
     ] {
