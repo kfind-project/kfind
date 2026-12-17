@@ -76,6 +76,23 @@ pub(super) fn counted_phrase(
     Some(start..end)
 }
 
+pub(super) fn directive_modifier_start(
+    haystack: &[u8],
+    start: usize,
+    modifier: &str,
+    resolver: &ConstraintResolver,
+) -> Option<usize> {
+    if resolver.requires_adnominal_head(modifier) {
+        return Some(start);
+    }
+    let (argument, host) = context::previous_word_on_line(haystack, start)?;
+    (resolver.has_object_marked_nominal(&host)
+        || (resolver.has_subject_marked_nominal(&host)
+            && !resolver.has_nominal_with_optional_particles(modifier))
+        || resolver.has_adnominal_auxiliary_pair(&host, modifier))
+    .then_some(argument)
+}
+
 pub(super) fn dependent_noun_phrase(
     haystack: &[u8],
     span: &Range<usize>,
@@ -86,6 +103,13 @@ pub(super) fn dependent_noun_phrase(
         return None;
     }
     let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
+    if resolver.requires_adnominal_head(&modifier)
+        && !std::str::from_utf8(&haystack[start..span.start])
+            .ok()?
+            .contains(is_syntax_line_break)
+    {
+        return Some(start..span.end);
+    }
     let (argument, host) = context::previous_word_on_line(haystack, start)?;
     let phrase = std::str::from_utf8(&haystack[argument..span.start]).ok()?;
     if phrase.contains(is_syntax_line_break) {
