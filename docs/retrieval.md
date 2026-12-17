@@ -40,6 +40,11 @@ const page = await visit(rows, 100, row => row.id, (row, name, hit) => {
 WASM 호출 중에는 드라이버 제한 또는 Worker 취소를 사용합니다.
 `exhausted`가 거짓이면 반환 사유와 검증 상태를 확인합니다. 소비자가 행 중간에
 중지하면 해당 행은 재개할 때 다시 나오므로 행 단위로 출력을 확정합니다.
+Worker가 열거를 마친 뒤 마지막 배치에서 중지해도 `consumer-stop`으로
+반환합니다. 현재 행의 임시 출력을 버리고 `lastVerified`가 없으면 처음부터
+재개합니다. 이미 외부에 기록한 출력은 호출자가 관리합니다.
+`withPolicy` 콜백에서 신호를 취소하면 취소 사유로 실패합니다. Promise를
+반환하면 동기 콜백 계약 위반으로 TypeError가 발생합니다.
 
 ## 검색창의 기본 설정
 

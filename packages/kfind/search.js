@@ -122,21 +122,21 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
             const receive = (hit) => {
               matched = true;
               const result = emit(row, name, hit);
-              if (typeof result?.then === "function")
+              if (typeof result?.then === "function") {
+                // The synchronous contract reports one TypeError even for a later rejection.
+                Promise.resolve(result).catch(() => {});
                 throw new TypeError("synchronous callback required");
+              }
+              signal?.throwIfAborted();
               return result;
             };
-            const progress = worker
-              ? (
-                  await matcher.visitMatchesAsync(text, receive, source, {
-                    signal,
-                  })
-                ).progress
-              : matcher.visitMatches(text, receive, source);
+            const { progress, stopped } = worker
+              ? await matcher.visitMatchesAsync(text, receive, source, { signal })
+              : { progress: matcher.visitMatches(text, receive, source) };
             signal?.throwIfAborted();
             verification.add(progress.verification);
             presentationLimited ||= progress.presentationLimited;
-            if (progress.enumeration !== "complete")
+            if (stopped || progress.enumeration !== "complete")
               return finish("consumer-stop");
           }
           lastVerified = id;
