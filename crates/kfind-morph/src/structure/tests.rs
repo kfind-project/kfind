@@ -2436,6 +2436,44 @@ fn dictionary_ha_roots_preserve_connectives_and_aligned_components() {
 }
 
 #[test]
+fn nominal_suffix_overlap_needs_an_unlicensed_left_boundary() {
+    let resolver = resolver_from_entries([
+        atomic("우르", "NNG"),
+        atomic("우르", "VV"),
+        atomic("우르두", "NNG"),
+        atomic("발루", "NNG"),
+        atomic("발루치", "NNP"),
+        atomic("나와", "NNG"),
+        atomic("나와", "VV+EC"),
+        atomic("나와틀", "NNG"),
+        atomic("어", "XSN"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (prefix, tail, expected) in [
+        ("우르", "두어", true),
+        ("발루", "치어", true),
+        ("우르", "두고", false),
+        ("나와", "틀어", false),
+        ("새말", "두어", false),
+    ] {
+        let word = format!("{prefix}{tail}");
+        let anchor = prefix.len()..prefix.len() + 3;
+        assert_eq!(
+            resolver.splits_nominal_base_before_suffix(
+                &word,
+                anchor.clone(),
+                verb,
+                crate::DEFAULT_LATTICE_NODE_LIMIT
+            ),
+            expected,
+            "{word}",
+        );
+        // Exhausting the source graph cannot disprove an aligned alternative.
+        assert!(!resolver.splits_nominal_base_before_suffix(&word, anchor, verb, 0));
+    }
+}
+
+#[test]
 fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
     let entries = [
         atomic("제", "XPN"),
