@@ -28,7 +28,7 @@ UTF-8로 인코딩해 바이트로 환산합니다. Python은 같은 wheel에서
 ## 버전별 검색 대조
 
 비교할 두 체크아웃을 A와 B, 각 빌드의 검증된 Full 자료 디렉터리를 DA와 DB로
-지정합니다. [표본 원장](../../../docs/benchmarks/2026-12-17-search-samples.md)의
+지정합니다. `samples.py`에서 해시를 확인하는
 UD 2.18 두 원본을 CORPUS에 두고, 물레방아와 세계인권선언의 HTML을
 각각 WATER와 RIGHTS로 지정합니다. 저장소 루트에서 실행합니다.
 
