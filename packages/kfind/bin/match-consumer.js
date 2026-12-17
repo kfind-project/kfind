@@ -13,6 +13,8 @@ export async function prepareWorker(
   );
 }
 
+const releaseMatcher = Symbol("releaseMatcher");
+
 function connection(worker, pool, legacyDecoder, transport) {
   // Each replacement has a new Worker and connection, including its own sequence.
   let sequence = 0;
@@ -76,7 +78,17 @@ function connection(worker, pool, legacyDecoder, transport) {
   return slot;
 
   async function compile(query, options, signal) {
-    let released = false;
+    let released;
+    function release() {
+      return (released ??=
+        closed ||
+        (!pool || current
+          ? close()
+          : send({ kind: "release" }).then(() => {
+              if (closed) return closed;
+              pool.release(slot);
+            }, close)));
+    }
     async function run(...args) {
       if (released) throw new Error("search matcher has been freed");
       return send(...args);
@@ -247,14 +259,9 @@ function connection(worker, pool, legacyDecoder, transport) {
           flow,
         );
       },
+      [releaseMatcher]: release,
       free() {
-        if (released || closed) return;
-        released = true;
-        if (!pool || current) close();
-        else
-          send({ kind: "release" }).then(() => {
-            if (!closed) pool.release(slot);
-          }, close);
+        release();
       },
     };
     return matcher;
@@ -309,7 +316,10 @@ export function workerPool(
         }
         slot
           .compile(job.query, job.options, job.signal)
-          .then(job.resolve, job.reject);
+          .then(job.resolve, async (error) => {
+            await slot.close(error);
+            job.reject(error);
+          });
       } catch (e) {
         job.reject(e);
       }
@@ -325,7 +335,7 @@ export function workerPool(
         signal?.throwIfAborted();
         return await use(matcher);
       } finally {
-        matcher.free();
+        await matcher[releaseMatcher]();
       }
     },
     async compile(query, options = {}, signal) {

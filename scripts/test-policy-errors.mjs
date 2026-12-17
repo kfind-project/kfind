@@ -2,6 +2,69 @@ import assert from "node:assert/strict";
 import * as k from "@kfind/kfind";
 
 const engine = await k.createKfind();
+const sync = await engine.compile("a", { mode: "literal" });
+try {
+  for (const search of [k.postgresSearch, k.mysqlSearch, k.mongoSearch]) {
+    const adapter = search(sync, ["body"]);
+    for (const visit of [
+      (rows, emit) => adapter.visitMatches(rows, 2, emit),
+      (rows, emit) => adapter.withPolicy({})(rows, 2, () => 1, emit),
+    ]) {
+      const error = new Error("late rejection");
+      let reject;
+      const pending = new Promise((_, fail) => {
+        reject = fail;
+      });
+      for (const result of [
+        () => pending,
+        () => Promise.resolve(true),
+        () => Promise.reject(error),
+        () => ({
+          then(resolve, fail) {
+            fail(error);
+          },
+        }),
+      ]) {
+        let calls = 0,
+          closed = 0;
+        function* rows() {
+          try {
+            yield { body: "aa" };
+            yield { body: "a" };
+          } finally {
+            closed++;
+          }
+        }
+        const check = assert.rejects(
+          visit(rows(), () => {
+            calls++;
+            return result();
+          }),
+          { name: "TypeError", message: /synchronous callback/ },
+        );
+        let timer;
+        try {
+          await Promise.race([
+            check,
+            new Promise((_, fail) => {
+              timer = setTimeout(
+                () => fail(new Error("visitor stalled")),
+                5000,
+              );
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+        assert.deepEqual([calls, closed], [1, 1]);
+      }
+      reject(error);
+      await new Promise(setImmediate);
+    }
+  }
+} finally {
+  sync.free();
+}
 for (const worker of [false, true]) {
   const key = (r) => r.id;
   const error = new Error("stop");

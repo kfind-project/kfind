@@ -41,6 +41,15 @@ export async function mongoSearchAsync(matcher, fields, options = {}) {
     asyncRows(matcher, names, source, condition, paths(names)),
   );
 }
+function synchronousResult(value) {
+  if (typeof value?.then === "function") {
+    // Report only the contract error even if the callback rejects later.
+    Promise.resolve(value).catch(() => {});
+    throw new TypeError("synchronous callback required");
+  }
+  return value;
+}
+
 function candidatePolicy(matcher, source, condition, extract, worker) {
   return function withPolicy({
     allowFullScan = true,
@@ -67,9 +76,11 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
       busy = false;
     const encoder = new TextEncoder();
     const scratch = new Uint8Array(4096);
-    function size(text) {
+    function size(text, remaining) {
       let length = 0;
       for (let offset = 0; offset < text.length;) {
+        // Each remaining UTF-16 code unit needs at least one UTF-8 byte.
+        if (text.length - offset > remaining - length) return Infinity;
         const { read, written } = encoder.encodeInto(
           text.slice(offset),
           scratch,
@@ -108,7 +119,7 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
           const fields = [];
           let next = bytes;
           for (const field of extract(row)) {
-            next += size(field.text);
+            next += size(field.text, (maxCandidateBytes ?? Infinity) - next);
             if (!Number.isSafeInteger(next) || next > maxCandidateBytes)
               return finish("candidate-bytes");
             fields.push(field);
@@ -121,12 +132,7 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
           for (const { name, text } of fields) {
             const receive = (hit) => {
               matched = true;
-              const result = emit(row, name, hit);
-              if (typeof result?.then === "function") {
-                // The synchronous contract reports one TypeError even for a later rejection.
-                Promise.resolve(result).catch(() => {});
-                throw new TypeError("synchronous callback required");
-              }
+              const result = synchronousResult(emit(row, name, hit));
               signal?.throwIfAborted();
               return result;
             };
@@ -246,7 +252,6 @@ function syncRows(matcher, source, condition, extract) {
         signal?.throwIfAborted();
         let matched = false;
         for (const { name, text } of extract(row)) {
-          let pending;
           const progress = matcher.visitMatches(
             text,
             (hit) => {
@@ -254,20 +259,12 @@ function syncRows(matcher, source, condition, extract) {
                 page.documents++;
                 matched = true;
               }
-              const next = emit(row, name, hit);
-              if (typeof next?.then === "function") {
-                pending = next;
-                return false;
-              }
+              const next = synchronousResult(emit(row, name, hit));
               signal?.throwIfAborted();
               return next;
             },
             source,
           );
-          if (pending) {
-            await pending;
-            throw new TypeError("visitMatches requires a synchronous callback");
-          }
           page.verification.add(progress.verification);
           page.presentationLimited ||= progress.presentationLimited;
           if (progress.enumeration !== "complete") {
@@ -339,10 +336,7 @@ function withMatchLimit(adapter) {
     }
     const receive = async
       ? async (...args) => accept(await emit(...args))
-      : (...args) => {
-          const next = emit(...args);
-          return typeof next?.then === "function" ? next : accept(next);
-        };
+      : (...args) => accept(synchronousResult(emit(...args)));
     const result = await visit(rows, limit, receive, control);
     return {
       ...result,

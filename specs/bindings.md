@@ -118,7 +118,9 @@ JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질�
 필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
 Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.
 `engine.withMatcher(query, options, use, signal)`은 콜백 결과를 기다리고 성공·오류 시
-매처를 해제한다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
+매처를 해제하고 슬롯 반환 또는 종료가 끝난 뒤 결과나 오류를 전달한다. 콜백에서
+먼저 동기 `free()`를 호출해도 같은 반환을 기다린다. 준비 실패 시에도 슬롯 종료를
+기다린다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
 대기 중인 컴파일은 FIFO로 처리하며 요청 수와 질의 UTF-8 바이트 합계 중 한도를 넘으면
 RangeError로 거절한다. 두 대기 한도는 0부터 지정할 수 있다.
 매처의 `free()`가 유휴 Worker를 반환한다. 대기 중 취소하면 대기열에서 제거하고 실행 중
@@ -310,6 +312,10 @@ UTF8의 text·varchar 열에 적용할 괄호 안 조건과 순서 있는 text �
 행·필드·일치 순으로 동기 방문자에게 한 건씩 전달한다. 방문자가 false를 반환하면
 현재 문서를 포함해 문서 수를 세고 페이지 전체를 멈춘다. 이때 열거 상태는 stopped,
 후보 소진은 false이며 검증 상태는 방문한 범위에만 적용된다.
+
+세 DB의 JS `visitMatches`와 동기·Worker `withPolicy`는 콜백이 Promise나
+thenable을 반환하면 즉시 방문을 멈추고 정착을 기다리지 않고 TypeError를 전달한다.
+`visitMatchesAsync`와 비동기 콜백을 받는 `page`는 콜백 완료를 기다린다.
 
 ### Rust 비동기 실행 예제
 

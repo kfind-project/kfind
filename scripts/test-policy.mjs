@@ -2,6 +2,39 @@ import assert from "node:assert/strict";
 import * as k from "@kfind/kfind";
 
 const key = (row) => row.id;
+{
+  let calls = 0;
+  const encode = TextEncoder.prototype.encodeInto;
+  const adapter = k.postgresSearch(
+    {
+      postgresPredicate: () => ({ candidates: {} }),
+      visitMatches: () => assert.fail("over-budget field reached matcher"),
+    },
+    ["body"],
+  );
+  try {
+    TextEncoder.prototype.encodeInto = function (...args) {
+      calls++;
+      return encode.apply(this, args);
+    };
+    for (const [body, maxCandidateBytes, expected] of [
+      ["a".repeat(64 * 1024 * 1024), 1024, 0],
+      ["가".repeat(8192), 8192, 1],
+    ]) {
+      calls = 0;
+      const page = await adapter.withPolicy({ maxCandidateBytes })(
+        [{ body }],
+        2,
+        key,
+        assert.fail,
+      );
+      assert.equal(page.reason, "candidate-bytes");
+      assert.equal(calls, expected);
+    }
+  } finally {
+    TextEncoder.prototype.encodeInto = encode;
+  }
+}
 const engine = await k.createKfind();
 for (const transport of ["sync", "shared", "message"]) {
   const sync = transport === "sync";
@@ -22,6 +55,55 @@ for (const transport of ["sync", "shared", "message"]) {
     }
     for (const db of ["postgres", "mysql", "mongo"]) {
       const search = k[db + "Search" + (sync ? "" : "Async")];
+      if (sync) {
+        const array = db === "mongo";
+        const adapter = search(matcher, [
+          "title",
+          array ? "parts.body" : "body",
+        ]);
+        const row = (id, body) =>
+          array
+            ? { id, title: "가", parts: [{ body: null }, { body }] }
+            : { id, title: "가", body };
+        for (const text of [
+          "",
+          "abc",
+          "한글",
+          "한".normalize("NFD"),
+          "😀",
+          "x".repeat(4095) + "😀가",
+        ]) {
+          const bytes = 6 + Buffer.byteLength(text);
+          for (const delta of [-1, 0, 1, Infinity]) {
+            const visit = adapter.withPolicy(
+              delta === Infinity ? {} : { maxCandidateBytes: bytes + delta },
+            );
+            const result = await visit(
+              [row(1, null), row(2, text)],
+              3,
+              key,
+              () => true,
+            );
+            const accepted = delta >= 0;
+            assert.deepEqual(
+              [
+                result.reason,
+                result.bytes,
+                result.candidates,
+                result.lastVerified,
+              ],
+              accepted
+                ? ["exhausted", bytes, 2, 2]
+                : ["candidate-bytes", 3, 1, 1],
+            );
+            if (delta === 0)
+              assert.equal(
+                (await visit([row(3, "")], 3, key, assert.fail)).reason,
+                "candidate-bytes",
+              );
+          }
+        }
+      }
       const visit = (await search(matcher, ["title", "body"])).withPolicy({});
       const rows = [1, 2, 3].map((id) => ({ id, title: "a", body: "aa" }));
       const seen = [];
