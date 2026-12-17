@@ -99,7 +99,6 @@ def main():
         with tarfile.open(path) as archive:
             archive.extractall(tmp, filter="data")
         installed = Path(tmp) / "bin" / binary
-        verify_records(installed)
         if output(installed, "--version") != f"kfind-documents {version}":
             raise ValueError("설치한 문서 CLI의 버전이 다릅니다")
         sample = Path(tmp) / "sample.hwpx"
@@ -109,6 +108,7 @@ def main():
                          '<package><manifest><item id="s" href="Contents/section0.xml"/>'
                          '</manifest><spine><itemref idref="s"/></spine></package>')
             doc.writestr("Contents/section0.xml", "<sec><p><run><t>평가</t></run></p></sec>")
+        verify_records(installed)
         match, end = map(json.loads, output(installed, "--literal", "평가", sample).splitlines())
         if match["matchedText"] != "평가" or not end["complete"]:
             raise ValueError("설치한 문서 CLI의 검색 결과가 다릅니다")
