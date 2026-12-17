@@ -736,7 +736,8 @@ Cargo manifest의 버전 변경은 `[workspace.package].version`과 독립 bench
 `main`의 version bump는 실행별 release branch에 commit한다. Release PR 생성에는
 저장소의 Actions 시크릿 `RELEASE_PR_TOKEN`에 등록한 fine-grained PAT를 사용한다.
 이 토큰에는 이 저장소의 `Pull requests` 읽기·쓰기 권한이 필요하다.
-해당 branch와 commit의 `pull_request` CI가 통과하면 기본 토큰으로 PR을 머지 큐에 등록한다.
+해당 branch와 commit의 `pull_request` CI가 통과하면 같은 사용자 토큰으로 검증한
+head SHA를 머지 큐에 등록해 `merge_group` 검사를 실행한다. 토큰 소유자는 머지 권한이 필요하다.
 머지 상태와 검증한 tree를 확인한 뒤 asset과 tag는
 merge commit을 참조한다. 릴리스 노트가 `docs/releases/VERSION.md`에 있으면 GitHub Release
 본문에 사용한다.
@@ -745,8 +746,11 @@ merge commit을 참조한다. 릴리스 노트가 `docs/releases/VERSION.md`에 
 `NOTICE.md`가 들어간다. 고정 artifact의 SHA-256과 KFPF decoder 검증을 통과한
 파일을 사용한다. Manifest는 형식, 검증한 엔진 버전, 사전 snapshot과 원천 해시,
 산출물 크기와 해시를 제공한다.
-이 workflow는 npm, Homebrew와 Chocolatey registry에는 게시하지 않는다. 동일 workflow의 동시
-실행을 직렬화하고, tag나 GitHub Release 생성 전 실패한 같은 version은 다음 실행에서 이어서
+정식 Release에서 `publish_all=true`를 선택하면 GitHub Release 성공 후 확정 버전으로
+Publish를 실행해 npm, crates.io, Homebrew, Chocolatey와 버전별 문서를 게시한다.
+기본값은 꺼져 있으며 RC에서는 전체 게시를 선택할 수 없다. 현재 사이트 배포와
+정식 버전의 PyPI 게시는 이 선택과 독립적이다. 각 후속 실행의 성공 여부를 Release에 반영한다.
+동일 workflow의 동시 실행을 직렬화하고, tag나 GitHub Release 생성 전 실패한 같은 version은 다음 실행에서 이어서
 검증할 수 있어야 한다.
 
 Publish workflow는 `v` prefix 유무와 관계없이 특정 version을 입력받고, 해당 annotated tag와
@@ -756,9 +760,9 @@ draft가 아닌 GitHub Release가 존재하며 prerelease 표시가 version suff
 artifact가 같으면 재사용하고, 내용이 다르면 덮어쓰지 않고 실패한다.
 
 Stable npm package는 `latest`, RC package는 `next` dist-tag로 게시한다. RC 게시 시 기존
-`latest`는 변경하지 않으며, 게시한 RC version이 `latest`를 가리키지 않는지 확인한다. 게시한
-  package와 대상 dist-tag가 public registry에 나타날 때까지 제한된 횟수로 재조회하고
-  tarball의 SHA-1과 SHA-512를 확인한다. 이후 격리된 임시 directory에서 `npx`, `pnpm dlx`와 고정 Yarn
+`latest`는 변경하지 않으며, 게시한 RC version이 `latest`를 가리키지 않는지 확인한다.
+패키지 업로드를 마친 뒤 대상 버전과 dist-tag가 public registry에 나타날 때까지 제한된 횟수로 재조회하고
+tarball의 SHA-1과 SHA-512를 확인한다. 이후 격리된 임시 directory에서 `npx`, `pnpm dlx`와 고정 Yarn
 version의 `dlx`로 실행해 각 command의 성공 종료와 마지막 version output을 검증한다. Homebrew는
 formula PR의 전체 test-bot과 bottle artifact를 확인한 뒤 `pr-pull`을 실행하고 tap 반영까지 기다린다.
 Chocolatey는 공개 push까지 성공해야 한다.

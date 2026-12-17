@@ -16,6 +16,10 @@ on:
         required: true
         default: true
         type: boolean
+      publish_all:
+        description: Publish stable npm, crates.io, Homebrew, Chocolatey and versioned docs
+        default: false
+        type: boolean
 
 permissions:
   actions: write
@@ -40,7 +44,12 @@ jobs:
       native: ${{ steps.version.outputs.native }}
     steps:
       - name: Require the main branch
-        run: test "$GITHUB_REF" = refs/heads/main
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          if [[ "${{ inputs.prerelease && inputs.publish_all }}" == true ]]; then
+            echo "::error::전체 패키지 게시는 정식 버전에서만 선택할 수 있습니다."
+            exit 1
+          fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
@@ -166,10 +175,11 @@ jobs:
 
             git fetch origin main
             test "$(git rev-parse origin/main)" = "$base_sha"
-            gh pr merge "$pr_number" \
-              --repo "$GITHUB_REPOSITORY" \
-              --auto \
-              --match-head-commit "$head_sha"
+            # Use the PR author's token so queue events trigger merge_group CI.
+            pr_id=$(gh pr view "$pr_number" --repo "$GITHUB_REPOSITORY" --json id --jq .id)
+            GH_TOKEN="$RELEASE_PR_TOKEN" gh api graphql \
+              -f query='mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){mergeQueueEntry{position}}}' \
+              -f id="$pr_id" -f head="$head_sha"
             while :; do
               pr=$(gh pr view "$pr_number" --repo "$GITHUB_REPOSITORY" \
                 --json state,headRefOid,mergeCommit,mergeStateStatus)
@@ -435,10 +445,43 @@ jobs:
           for asset in dist/release/*; do
             scripts/upload-release-asset.sh "$tag" "$asset"
           done
-      - name: Deploy the current documentation site
+
+  distribution:
+    needs: [prepare, github-release]
+    if: >-
+      !cancelled() && needs.github-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: ${{ fromJSON(inputs.publish_all && !inputs.prerelease && '["pages","publish"]' || '["pages"]') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+      checks: read
+    steps:
+      - name: Dispatch and verify distribution
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
+          WORKFLOW: ${{ matrix.workflow }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          args=(-f ref=main)
+          if [[ "$WORKFLOW" == publish ]]; then
+            args+=(-f "inputs[version]=$VERSION" -F 'inputs[dry_run]=false')
+            for channel in npm chocolatey crates_io documentation homebrew; do
+              args+=(-F "inputs[$channel]=true")
+            done
+          fi
+          run_id=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW.yml/dispatches" \
+            "${args[@]}" --jq .workflow_run_id)
+          if [[ ! "$run_id" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::$WORKFLOW 실행 번호를 확인하지 못했습니다."
+            exit 1
+          fi
+          echo "[$WORKFLOW $VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
+          gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --interval 30 --exit-status
 
   pypi:
     needs: [prepare, github-release]
