@@ -1067,7 +1067,7 @@ dependencies = [
 
 [[package]]
 name = "kfind"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "kfind-data",
  "kfind-matcher",
@@ -1077,7 +1077,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-capi"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "kfind",
  "serde",
@@ -1086,7 +1086,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-cli"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "base64",
  "clap",
@@ -1108,7 +1108,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-data"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "serde",
  "sha2 0.10.9",
@@ -1119,7 +1119,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-documents"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "clap",
  "kfind",
@@ -1134,7 +1134,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-matcher"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "aho-corasick",
  "grep-matcher",
@@ -1151,7 +1151,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-morph"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "kfind-data",
  "proptest",
@@ -1159,7 +1159,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-query"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "kfind-data",
  "kfind-morph",
@@ -1168,7 +1168,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-search"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "crossbeam-channel",
  "encoding_rs",
@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-sqlite"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "kfind",
  "kfind-data",
@@ -1195,7 +1195,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-testkit"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "criterion",
  "kfind-data",
@@ -1209,7 +1209,7 @@ dependencies = [
 
 [[package]]
 name = "kfind-wasm"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "js-sys",
  "kfind",
