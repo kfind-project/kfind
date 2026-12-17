@@ -258,6 +258,12 @@ ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식�
 개보수의 결합 용례는 인천연구원 자료에서 확인합니다.
 [인천연구원 인천의 근대 체육사](https://www.ii.re.kr/base/board/read?boardManagementNo=18&boardNo=1329)
 
+`audit_ha_roots.py`는 표준국어대사전에서 어근 정의가 가리키는 표제어와
+일반어 용언의 `-하다` 분절이 일치하는 어근을 추출합니다. `--stdict`에 고정 ZIP,
+`--cache-dir`에 사전 캐시, `--mecab`에 원본 CSV 디렉터리를 지정합니다.
+`NNG.csv`와 `XR.csv`에 이미 있는 어기는 제외하고
+[`stdict-ha-roots.rs`](../../data/rules/stdict-ha-roots.rs)에 대응하는 목록을 출력합니다.
+
 `audit_prefix_ha_hosts.py`는 표준국어대사전과 우리말샘에서 `-하다` 분절이
 명시된 일반어 용언의 어기를 접두사 component CSV와 대조합니다.
 고정 ZIP 두 개, `--cache-dir`와 `--components`에 해당 CSV를 지정하면

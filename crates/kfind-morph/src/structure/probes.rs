@@ -30,6 +30,7 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
+static HA_ROOTS: &[&str] = include!("../../../../data/rules/stdict-ha-roots.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
@@ -2705,9 +2706,17 @@ impl ConstraintResolver {
                             })
                     });
             });
-        derived_root
-            && !aligned_compound_predicate
-            && !(host.ends_with("하여") && complete_connective_path(&self.resource, host))
+        if aligned_compound_predicate {
+            return false;
+        }
+        if derived_root {
+            return !(host.ends_with("하여") && complete_connective_path(&self.resource, host));
+        }
+        // The attached auxiliary -어하다 needs a vowel connective (stdict 363685).
+        // An arbitrary EC, such as conditional -면, does not license this join.
+        HA_ROOTS.binary_search(&host).is_ok()
+            && !(ends_in_vowel_connective_surface(host)
+                && complete_connective_path(&self.resource, host))
     }
 
     /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).

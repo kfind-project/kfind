@@ -2402,6 +2402,40 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 }
 
 #[test]
+fn dictionary_ha_roots_preserve_connectives_and_aligned_components() {
+    let resolver = resolver_from_entries([
+        atomic("하", "XSA"),
+        atomic("다", "EF"),
+        atomic("고", "EC"),
+        atomic("물려", "VV+EC"),
+        atomic("놀", "VV"),
+        atomic("면", "EC"),
+        // A synthetic source aligns the second predicate only in the whole analysis.
+        expression("담아하다", "VV+EC+VV+EF", "담/VV/*+아/EC/*+하/VV/*+다/EF/*"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, tail, expected) in [
+        ("수삽", "하다", true),
+        ("굼튼튼", "하고", true),
+        ("물려", "하다", false),
+        ("놀면", "하다", true),
+        ("담아", "하다", false),
+        ("수삽", "하", false),
+        ("새이름", "하다", false),
+    ] {
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &format!("{host}{tail}"),
+                host.len()..host.len() + "하".len(),
+                verb,
+            ),
+            expected,
+            "{host}{tail}",
+        );
+    }
+}
+
+#[test]
 fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
     let entries = [
         atomic("제", "XPN"),
