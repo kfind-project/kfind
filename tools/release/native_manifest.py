@@ -1,6 +1,7 @@
 """다섯 쌍의 최종 산출물을 수집하고 기존 게시 파일과 대조한다."""
 
 import hashlib, json, re, shutil, sys, tarfile, zipfile
+from time import sleep
 from pathlib import Path
 from urllib.request import urlopen
 from urllib.error import HTTPError
@@ -96,6 +97,32 @@ def missing(expected, actual):
     return sorted(expected.keys() - actual.keys())
 
 
+def published_wheels(version):
+    try:
+        with urlopen(f"https://pypi.org/pypi/kfind/{version}/json", timeout=30) as response:
+            return {
+                x["filename"]: x["digests"]["sha256"]
+                for x in json.load(response)["urls"]
+            }
+    except HTTPError as e:
+        if e.code != 404:
+            raise
+        e.close()
+        return {}
+
+
+def pending_wheels(version, expected, complete):
+    # Only the post-upload check waits for the index. Never repeat an upload.
+    for attempt in range(31):
+        todo = missing(expected, published_wheels(version))
+        if not complete or not todo:
+            return todo
+        if attempt < 30:
+            print(f"PyPI {version} 반영 대기 중 (남은 파일 {len(todo)}개)", flush=True)
+            sleep(30)
+    raise ValueError(f"PyPI {version} missing wheels: {todo}")
+
+
 def verify(folder, revision, version, complete):
     m = json.loads((folder / "native-manifest.json").read_text())
     assert m["source"] == revision and m["version"] == version and m["abi"] == 1
@@ -104,23 +131,8 @@ def verify(folder, revision, version, complete):
     }
     assert len(expected) == len(targets)
     assert {p.name: sha(p) for p in folder.glob("*.whl")} == expected
-    try:
-        with urlopen(
-            f"https://pypi.org/pypi/kfind/{m['python_version']}/json"
-        ) as response:
-            actual = {
-                x["filename"]: x["digests"]["sha256"]
-                for x in json.load(response)["urls"]
-            }
-    except HTTPError as e:
-        if e.code != 404:
-            raise
-        actual = {}
-    todo = missing(expected, actual)
-    if complete:
-        if todo:
-            raise ValueError(todo)
-    else:
+    todo = pending_wheels(m["python_version"], expected, complete)
+    if not complete:
         Path("pending").mkdir()
         for name in todo:
             shutil.copy(folder / name, "pending")

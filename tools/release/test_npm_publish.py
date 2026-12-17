@@ -69,8 +69,8 @@ npm() {
             echo '{"error":{"code":"E404"}}'
             return 1
           fi
-          if [[ "$name" == "$DELAYS" && ! -e delayed ]]; then
-            touch delayed
+          if [[ "$name" == "$DELAYS" ]] && [[ $(wc -l < "$name.published") -lt "$DELAY_COUNT" ]]; then
+            echo waiting >> "$name.published"
             echo '{"error":{"code":"E404"}}'
             return 1
           fi
@@ -118,7 +118,7 @@ class NpmPublishTest(unittest.TestCase):
             "VERSION": version, "PRERELEASE": str(prerelease).lower(),
             "NEW_PACKAGE": "true", "ERROR_CODE": "", "ERROR_PACKAGE": "",
             "DIFFERENT": "", "DELAYS": "", "FAIL_PUBLISH": "", "WRONG_TAG": "",
-            "NPM_PUBLISH_TOKEN": "",
+            "NPM_PUBLISH_TOKEN": "", "DELAY_COUNT": "1",
         } | scenario
         return subprocess.run(
             ["bash", "-e", "-o", "pipefail", "-c", MOCK_REGISTRY + self.script],
@@ -139,6 +139,25 @@ class NpmPublishTest(unittest.TestCase):
         result = self.run_publish(NPM_PUBLISH_TOKEN="release-npm-test")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
+
+    def test_delayed_core_does_not_repeat_or_block_contextual_upload(self):
+        result = self.run_publish(DELAYS="kfind", DELAY_COUNT="20")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
+        self.assertEqual(result.stdout.count("Waiting for @kfind/kfind"), 20)
+
+    def test_unavailable_core_reports_failure_after_both_uploads(self):
+        result = self.run_publish(DELAYS="kfind", DELAY_COUNT="40")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("::error::npm", result.stdout)
+        self.assertEqual(self.calls(), ["@kfind/kfind latest", "@kfind/contextual latest"])
+
+    def test_contextual_hash_mismatch_stops_before_core_upload(self):
+        (self.directory / "contextual.published").touch()
+        result = self.run_publish(DIFFERENT="contextual")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("different tarball bytes", result.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_registered_placeholder_can_publish_stable_and_rerun(self):
         # A staged bootstrap has a packument with an empty dist-tag map and no 2.0.0.
