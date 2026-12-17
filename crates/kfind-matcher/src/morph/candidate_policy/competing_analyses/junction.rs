@@ -46,7 +46,18 @@ pub(super) fn attached_particle(
     if !irregular
         && !matches!(
             &*form,
-            "만" | "질" | "기를" | "지라" | "서도" | "세요" | "가" | "까지" | "보다"
+            "만" | "질"
+                | "기를"
+                | "지라"
+                | "서도"
+                | "세요"
+                | "가"
+                | "까지"
+                | "보다"
+                | "나"
+                | "나요"
+                | "든"
+                | "차도"
         )
         && !form.ends_with('는')
     {
@@ -62,9 +73,41 @@ pub(super) fn attached_particle(
             resolver.has_only_bound_predicate_stem(&prefix)
                 && resolver.has_attested_predicate_ending_path(&word)
         }
+        "까지" | "보다" | "만" | "든" | "차도"
+            if resolver.has_bound_particle_tail(&prefix, &form)
+                && !resolver.has_exact_non_copula_predicate_surface(&word) =>
+        {
+            true
+        }
+        "가" | "만" if prefix.ends_with('기') && resolver.has_verb_nominalized_subject(&prefix) => {
+            !resolver.has_vowel_connective_host(&prefix)
+                && !resolver.has_exact_non_copula_predicate_surface(&word)
+        }
         "가" => {
             (prefix.ends_with("까") && resolver.has_attested_predicate_ending_path(&prefix))
                 || resolver.has_interrogative_ji_ending(&prefix)
+                || (prefix
+                    .strip_suffix('서')
+                    .is_some_and(|host| host.ends_with(['아', '어', '여', '해']))
+                    && resolver.has_complete_connective_path(&prefix)
+                    && context::next_word_on_line(haystack, token.end)
+                        .is_some_and(|(_, next)| resolver.has_negative_copula_after_focus(&next)))
+        }
+        "나" | "나요" => {
+            prefix.ends_with(['시', '셨', '겠'])
+                && resolver.has_attested_predicate_ending_path(&word)
+                && !resolver.has_vowel_connective_host(&prefix)
+                && !resolver.has_exact_non_copula_predicate_surface(&prefix)
+        }
+        "다는"
+            if prefix.ends_with(|c| {
+                kfind_morph::decompose_syllable(c)
+                    .is_some_and(|s| s.jongseong == kfind_morph::hangul::JONG_NIEUN)
+            }) =>
+        {
+            resolver.ends_in_predicate_adnominal(&prefix)
+                && resolver.has_attested_predicate_ending_path(&word)
+                && !resolver.has_vowel_connective_host(&prefix)
         }
         "까지" | "보다" => {
             // 조사 앞의 복합 체언이나 수량 표현은 뒤 용언이 요구하는 연결형을 만들지 못한다.
@@ -97,20 +140,32 @@ pub(super) fn attached_particle(
                         && resolver.has_exact_ending_surface(&form)))
         }),
         "만" => {
-            (prefix.ends_with('고')
-                || prefix.ends_with("어야")
-                || prefix.ends_with("아야")
-                || prefix.ends_with("해야"))
-                && (resolver.has_complete_connective_path(&prefix)
-                    || resolver.has_attested_predicate_ending_path(&prefix)
-                    || prefix
-                        .strip_suffix('고')
-                        .is_some_and(|host| resolver.has_exact_non_copula_predicate_surface(host)))
+            (prefix.ends_with("니다") && resolver.has_attested_predicate_ending_path(&prefix))
+                || resolver.has_interrogative_ji_ending(&prefix)
+                || (prefix.ends_with('고')
+                    || prefix.ends_with("여야")
+                    || prefix.ends_with("어야")
+                    || prefix.ends_with("아야")
+                    || prefix.ends_with("해야"))
+                    && (resolver.has_complete_connective_path(&prefix)
+                        || resolver.has_attested_predicate_ending_path(&prefix)
+                        || prefix.strip_suffix('고').is_some_and(|host| {
+                            resolver.has_exact_non_copula_predicate_surface(host)
+                        }))
         }
         "는" => {
-            prefix.ends_with("는지")
-                && (resolver.has_interrogative_ji_ending(&prefix)
-                    || resolver.has_attested_predicate_ending_path(&prefix))
+            (prefix.ends_with('지')
+                && resolver.has_negative_connective_host(&prefix)
+                && context::next_word_on_line(haystack, token.end).is_some_and(|(_, next)| {
+                    super::super::super::candidate_execution::has_negative_auxiliary(
+                        &next,
+                        kfind_morph::PredicatePos::Verb,
+                        Some(resolver),
+                    )
+                }))
+                || prefix.ends_with("는지")
+                    && (resolver.has_interrogative_ji_ending(&prefix)
+                        || resolver.has_attested_predicate_ending_path(&prefix))
         }
         "기를" => word.strip_suffix('를').is_some_and(|host| {
             resolver.has_exact_pronoun_surface(host)
