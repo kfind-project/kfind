@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod relations;
+#[cfg(test)]
+mod resume;
 
 use futures_util::TryStreamExt;
 use kfind::{

@@ -97,5 +97,8 @@ async fn subject_evidence_in_both_databases() -> Result<(), Failure> {
             .filter_map(|row| evidence(row.get_i32("_id").unwrap(), row.get_str("body").unwrap()))
             .collect::<Vec<_>>()
     );
+    drop(conn);
+    pool.disconnect().await?;
+    client.shutdown().await;
     Ok(())
 }
