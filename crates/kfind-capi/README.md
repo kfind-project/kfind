@@ -16,7 +16,7 @@ Go 예제는 cgo와 같은 라이브러리 탐색 경로를 사용합니다.
 버전은 kfind_version으로 확인합니다. 빈 설정은 standard이며 외부 자료가 필요한 질의에
 data_dir가 필요합니다. minimal은 내장 자료를 사용하며 full은 precise에서 프레임도 읽습니다.
 컴파일 옵션은 mode(smart 기본, exact, broad, literal), derived, max_gap, fuzzy, precise입니다.
-검색 옵션은 scope(auto 기본, raw, text, comments), extension(기본 빈 문자열), limit, details입니다.
+검색 옵션은 scope(auto 기본, raw, text, comments), extension(기본 빈 문자열), limit, details, morphology입니다.
 불리언 기본값은 false이고 숫자는 생략할 수 있습니다. literal과 형태 옵션, broad와 fuzzy는 함께 쓸 수 없습니다.
 
 결과는 원문별 JSON 객체입니다. start_byte와 end_byte는 UTF-8 반개구간이고 fragments의
@@ -29,3 +29,12 @@ details를 켜면 primary와 alternatives의 각 atom은 origins 배열을 제�
 각 항목의 lemma, pos, fine_pos, source는 analysis_index가 가리키는 질의 분석입니다.
 예를 들어 v:걷다로 걸었다를 찾으면 걷다, verb, verb, forced를 얻습니다.
 literal의 lemma는 null입니다. 결과를 읽을 때 추가 필드를 허용하세요.
+
+활용 근거를 요청하면 상세 결과도 포함합니다. 예제의 검색 호출을 다음처럼 작성하면
+걸었다의 `details.primary.atoms[0].origins[0].morphology.prefinals`에 `-었-`이 담깁니다.
+
+```c
+const char options[] = "{\"morphology\":true}";
+check(kfind_search(matcher, (const uint8_t *)text, strlen(text),
+                   (const uint8_t *)options, sizeof(options) - 1, &result, &error), &error);
+```

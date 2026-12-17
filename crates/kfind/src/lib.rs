@@ -5,6 +5,7 @@
 
 pub mod expert;
 mod occurrences;
+pub use kfind_data::evidence::Auxiliary;
 pub use occurrences::{MatchOccurrence, match_occurrences};
 pub mod database;
 pub mod mongodb;
@@ -52,7 +53,7 @@ pub use kfind_matcher::{
     ContextualConstructionSupport, ContextualDisposition, ContextualMatch,
     ContextualPredicateEnding, ContextualQueryError, ContextualSummary,
 };
-pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
+pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, MorphologyEvidence, RuleId};
 use kfind_query::Lexicons;
 pub use kfind_query::{
     Analysis, AnalysisSource, AnalyzeError, BoundaryPolicy, CompileError, CompileErrorKind,

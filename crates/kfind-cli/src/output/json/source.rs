@@ -11,6 +11,41 @@ use serde::{Serialize, Serializer};
 
 use crate::output::source::visit_utf8;
 
+pub(super) fn auxiliary_links(
+    source: &RecordSource,
+    program: &kfind_search::SearchProgram,
+    span: &kfind_query::VerifiedSpan,
+) -> io::Result<Vec<kfind_data::evidence::Auxiliary>> {
+    let radius = program.auxiliary_context_bytes();
+    let start = span.token.start.saturating_sub(radius);
+    let end = span.token.end.saturating_add(radius).min(source.len());
+    let bytes = source.read(start..end)?;
+    let skip = bytes.iter().take_while(|b| **b & 0xc0 == 0x80).count();
+    let base = start + skip;
+    let text = match std::str::from_utf8(&bytes[skip..]) {
+        Ok(text) => text,
+        Err(error) if error.error_len().is_none() => {
+            std::str::from_utf8(&bytes[skip..skip + error.valid_up_to()])
+                .expect("validated UTF-8 prefix")
+        }
+        Err(_) => return Ok(Vec::new()),
+    };
+    if base > span.token.start || base > span.core.start {
+        return Ok(Vec::new());
+    }
+    let mut local = span.clone();
+    local.token = span.token.start - base..span.token.end - base;
+    local.core = span.core.start - base..span.core.end - base;
+    let mut links = program.auxiliary_links(text, &local);
+    for link in &mut links {
+        for range in [&mut link.host, &mut link.auxiliary] {
+            range.start += base;
+            range.end += base;
+        }
+    }
+    Ok(links)
+}
+
 pub(super) struct JsonSource<'a> {
     source: &'a RecordSource,
     range: Range<usize>,

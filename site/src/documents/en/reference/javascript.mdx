@@ -258,4 +258,6 @@ When `reason` is `consumer-stop`, restart with the interrupted document.
 
 Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An emoji outside the Basic Multilingual Plane takes two code units.
 Each atom has core and token ranges. Detailed origins include `analysisIndex`, `pos`, `finePos`, `source`, `rulePath`, and `lemma` when available. `finePos` describes the query analysis.
+
+`await engine.search("걸으셨다", "v:걷다", { morphology: true })` includes details. Each resolved origin has a `morphology` object. For this match, `appliedChanges` includes `d-to-l` and `prefinals` contains `-시-` followed by `-었-`. Check `basis` for original or corrected text. An empty list establishes absence only when the corresponding `coverage` field (`inflection`, `compound`, or `auxiliaries`) is `complete`. Only Precise can supply verified auxiliary links. Ranges use UTF-16 code units.
 Matches from grouped or phrase alternatives include `queryAtomIndices`, identifying the original query atom chosen for each matched atom.

@@ -21,12 +21,16 @@ impl MatchBatches {
         &mut self,
         line: &SearchLine,
         plan: &QueryPlan,
+        morphology: Option<&kfind_search::SearchProgram>,
     ) -> Result<(), OutputError> {
         if self.first_start.is_none() {
             self.first_start = line.matches.first().map(|matched| matched.span.start);
         }
-        append_items(&mut self.spans, json_spans(line, plan))?;
-        append_items(&mut self.alternatives, json_alternatives(line, plan))
+        append_items(&mut self.spans, json_spans(line, plan, morphology))?;
+        append_items(
+            &mut self.alternatives,
+            json_alternatives(line, plan, morphology),
+        )
     }
 
     pub(crate) fn finish(
@@ -36,9 +40,11 @@ impl MatchBatches {
         line: &SearchLine,
         plan: &QueryPlan,
         include_column: bool,
+        morphology: Option<&kfind_search::SearchProgram>,
     ) -> Result<(), OutputError> {
-        self.append(line, plan)?;
-        let mut value = JsonLine::new(path, line, plan, false).map_err(OutputError::Io)?;
+        self.append(line, plan, morphology)?;
+        let mut value =
+            JsonLine::new(path, line, plan, false, morphology).map_err(OutputError::Io)?;
         if include_column && let Some(start) = self.first_start {
             value.header.column = scalar_column(line, start).map_err(OutputError::Io)?;
         }

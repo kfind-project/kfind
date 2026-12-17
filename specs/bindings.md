@@ -12,6 +12,31 @@ analysisIndex, rulePath, lemma, pos, finePos, source를 사용한다. 세부 품
 질의 단위에서 분석 번호를 조회한다. literal의 원형은 null이며 JavaScript에서는 생략한다.
 C ABI v1 결과를 읽을 때 추가 속성을 허용한다.
 
+검색 옵션 morphology는 details를 포함한다. 각 origin의 morphology에는 질의 활용 부류
+alternation, 경로에서 확인된 appliedChanges와 순서가 있는 prefinals, ending, compound,
+분석 대상 basis와 coverage를 제공한다. basis는 original 또는 corrected다.
+coverage의 complete만 빈 목록을 부재로 확정한다. partial은 경로 일부만 확인한 상태,
+not-collected는 수집하지 않은 상태, not-applicable은 해당하지 않는 상태다.
+검색 모드와 자원 선택, 검색 완료 상태는 이 옵션과 독립적이다.
+
+ending의 canonical은 규칙의 대표형이고 category는 문법 범주다. 선어말 어미와
+관형형을 구별한다. compound의 position이 first이면 선행 성분 경로이며 whole이면
+전체어에 대응하는 사전 후보다. 여러 후보가 있으면 모두 유지한다. Precise에서
+연속된 원문을 직접 검증한 경우 auxiliaries에 본용언(host)과 보조 용언(auxiliary)의
+범위와 결합 근거를 담는다. 보조 원형을 확정할 수 없으면 partial이다.
+reasons는 미확정 사유를 담는다. 범위는 JS에서 UTF-16, 네이티브 상세에서 UTF-8이다.
+
+Rust에서 복구가 없는 연속 일치의 질의 단위 번호를 query_atom_indices로 구한 뒤
+다음과 같이 각 origin을 조회한다. 복구된 단위에는 corrected 문자열과 true를 전달한다.
+
+```rust
+let links = matcher.auxiliary_links(text, atom);
+if let Some(analysis) = matcher.analysis(index, origin.analysis_index) {
+    let view = analysis.evidence(&origin.rule_path, &text[atom.token.clone()], false, &links);
+    println!("{:?}", view.prefinals);
+}
+```
+
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
 ## 0. 제품 계약

@@ -77,6 +77,57 @@ pub struct Analysis {
 }
 
 impl Analysis {
+    /// Reads evidence from this query analysis and one matching origin.
+    #[must_use]
+    pub fn evidence(
+        &self,
+        path: &[RuleId],
+        surface: &str,
+        corrected: bool,
+        links: &[kfind_data::evidence::Auxiliary],
+    ) -> kfind_morph::MorphologyEvidence {
+        let entry = match &self.morphology {
+            Morphology::Predicate(entry) => Some(entry),
+            _ => None,
+        };
+        use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+        let normalized;
+        let surface = if entry.is_some() && is_nfc_quick(surface.chars()) != IsNormalized::Yes {
+            normalized = surface.nfc().collect::<String>();
+            normalized.as_str()
+        } else {
+            surface
+        };
+        let mut view = kfind_morph::inflection_evidence(entry, path, surface, corrected);
+        if !corrected
+            && self.fine_pos == FinePos::Verb
+            && let Some(ending) = &view.ending
+        {
+            view.auxiliaries.extend(
+                links
+                    .iter()
+                    .filter(|link| {
+                        link.host_lemma == self.lemma
+                            && matches!(
+                                (link.relation, ending.canonical.as_str()),
+                                ("go", "-고")
+                                    | ("negative", "-지")
+                                    | ("vowel" | "result-state", "-아")
+                            )
+                    })
+                    .cloned(),
+            );
+            if !view.auxiliaries.is_empty() {
+                view.coverage.auxiliaries = "partial";
+                view.coverage
+                    .reasons
+                    .retain(|r| *r != "no-auxiliary-observation");
+                view.coverage.reasons.push("auxiliary-lemma-unresolved");
+            }
+        }
+        view
+    }
+
     pub(crate) fn structural_pattern_defaults(&self) -> Vec<QueryMorphPattern> {
         let lexical_form = match &self.morphology {
             Morphology::Predicate(predicate) => predicate

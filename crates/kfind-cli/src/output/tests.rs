@@ -518,6 +518,7 @@ fn spilled_source_keeps_utf8_base64_columns_and_highlights_across_reads() {
                 column: true,
                 ..OutputOptions::default()
             },
+            None,
         )
         .unwrap();
         let value: Value = serde_json::from_slice(&json).unwrap();

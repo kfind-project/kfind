@@ -213,9 +213,10 @@ class Matcher(_Handle):
         extension: str = "",
         limit: int | None = None,
         details: bool = False,
+        morphology: bool = False,
     ) -> Result:
         """원문을 정규화하지 않고 원래 문자열의 좌표를 반환한다."""
-        opts = _json(scope=scope, extension=extension, limit=limit, details=details)
+        opts = _json(scope=scope, extension=extension, limit=limit, details=details, morphology=morphology)
         encoded, size = _encode(text)
         value = _read(self._invoke(_search, encoded, size, *opts))
         return Result(text, value, encoded)
@@ -274,6 +275,7 @@ def search(
     extension: str = "",
     limit: int | None = None,
     details: bool = False,
+    morphology: bool = False,
 ) -> Result:
     """한 문자열을 검색한다. 반복 검색에서는 매처를 재사용한다."""
     with Engine(resource_profile=resource_profile, data_dir=data_dir) as engine:
@@ -286,5 +288,5 @@ def search(
             precise=precise,
         ) as matcher:
             return matcher.search(
-                text, scope=scope, extension=extension, limit=limit, details=details
+                text, scope=scope, extension=extension, limit=limit, details=details, morphology=morphology
             )

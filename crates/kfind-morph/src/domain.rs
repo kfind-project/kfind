@@ -220,6 +220,27 @@ pub enum LexicalAlternation {
     SurfaceOnly,
 }
 
+impl LexicalAlternation {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Regular => "regular",
+            Self::DToL => "d-to-l",
+            Self::DropS => "drop-s",
+            Self::BToWa => "b-to-wa",
+            Self::BToWo => "b-to-wo",
+            Self::DropH => "drop-h",
+            Self::ReuDoubleL => "reu-double-l",
+            Self::Reo => "reo",
+            Self::Ha => "ha",
+            Self::UToEo => "u-to-eo",
+            Self::Copula => "copula",
+            Self::Suppletive => "suppletive",
+            Self::SurfaceOnly => "surface-only",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct PredicateFlags(u16);
 
@@ -474,7 +495,7 @@ impl PredicateEntry {
     }
 }
 
-fn data_alternation(value: DataAlternation) -> LexicalAlternation {
+pub(crate) fn data_alternation(value: DataAlternation) -> LexicalAlternation {
     match value {
         DataAlternation::Regular => LexicalAlternation::Regular,
         DataAlternation::DToL => LexicalAlternation::DToL,

@@ -50,6 +50,7 @@ export type NormalizationMode = "nfc" | "canonical" | "none";
 export type InputFormat = "raw" | "prose" | "markdown" | "c-comments" | "rust-comments"
   | "hash-comments" | "sql-comments" | "semicolon-comments" | "html-comments" | "generic-comments";
 export interface SourceOptions {
+  morphology?: boolean;
   details?: boolean;
   scope?: "auto" | "raw" | "text" | "comments";
   extension?: string;
@@ -103,6 +104,16 @@ export interface Span {
 }
 
 export interface MatchOrigin {
+  readonly morphology?: {
+    readonly basis: "original" | "corrected";
+    readonly alternation?: string;
+    readonly appliedChanges: readonly string[];
+    readonly prefinals: readonly string[];
+    readonly auxiliaries: readonly { readonly hostLemma: string; readonly host: { start: number; end: number }; readonly auxiliary: { start: number; end: number }; readonly relation: string; readonly evidence: string; readonly ending?: string }[];
+    readonly ending?: { readonly canonical: string; readonly category: string };
+    readonly compound: readonly { readonly lemma: string; readonly first: string; readonly connective: string; readonly position: "first" | "whole" }[];
+    readonly coverage: { readonly inflection: string; readonly compound: string; readonly auxiliaries: string; readonly reasons: readonly string[] };
+  };
   readonly analysisIndex: number;
   readonly finePos?: string;
   readonly lemma?: string;
@@ -573,12 +584,21 @@ impl SearchMatcher {
     pub fn search_first(&self, text: &str, options: JsValue) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse_first(options)?;
         if let Some(query) = &self.relations {
+            if options.morphology {
+                return Err(JsError::new("morphology conflicts with relations").into());
+            }
             let mut source = options.source_options();
             source.limit = Some(1);
             return output::relations(&self.inner, text, query, source, None);
         }
         let result = self.inner.search_first(text, options.source_options());
-        serialize_scoped_result(text, &result, self.inner.plan()).map_err(Into::into)
+        serialize_scoped_result(
+            text,
+            &result,
+            self.inner.plan(),
+            options.morphology.then_some(&self.inner),
+        )
+        .map_err(Into::into)
     }
 
     // JSPI wraps this export in a Promise. Return a single externref so the
@@ -601,6 +621,9 @@ impl SearchMatcher {
     ) -> Result<JsValue, JsValue> {
         let options = JsSourceOptions::parse(options)?;
         if let Some(query) = &self.relations {
+            if options.morphology {
+                return Err(JsError::new("morphology conflicts with relations").into());
+            }
             return output::relations(
                 &self.inner,
                 text,
@@ -615,9 +638,16 @@ impl SearchMatcher {
         let progress = self
             .inner
             .visit_matches(text, options.source_options(), |matched| {
-                let result = serialize_visited_match(text, &matched, plan, &mut cursor, None)
-                    .map_err(JsValue::from)
-                    .and_then(|matched| emit.call1(&JsValue::UNDEFINED, &matched));
+                let result = serialize_visited_match(
+                    text,
+                    &matched,
+                    plan,
+                    &mut cursor,
+                    None,
+                    options.morphology.then_some(&self.inner),
+                )
+                .map_err(JsValue::from)
+                .and_then(|matched| emit.call1(&JsValue::UNDEFINED, &matched));
                 match result {
                     Ok(response) => response.as_bool() != Some(false),
                     Err(failure) => {
@@ -645,10 +675,19 @@ impl SearchMatcher {
     }
     fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsValue> {
         if let Some(query) = &self.relations {
+            if options.morphology {
+                return Err(JsError::new("morphology conflicts with relations").into());
+            }
             return output::relations(&self.inner, text, query, options.source_options(), None);
         }
         let result = self.inner.search(text, options.source_options());
-        serialize_scoped_result(text, &result, self.inner.plan()).map_err(Into::into)
+        serialize_scoped_result(
+            text,
+            &result,
+            self.inner.plan(),
+            options.morphology.then_some(&self.inner),
+        )
+        .map_err(Into::into)
     }
 }
 

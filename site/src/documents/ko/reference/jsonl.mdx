@@ -29,6 +29,8 @@ Core는 질의 표제어에 대응하는 범위입니다. Token은 조사·어�
 
 한 질의 단위에 여러 분석 근거가 있을 수 있습니다. 네이티브 근거는 `analysis_index`, `lemma`, `pos`, `fine_pos`, `source`, `rules`를 담습니다. npm은 `analysisIndex`, `finePos`, `rulePath`를 사용합니다. 세부 품사는 질의 원형의 분석에 속합니다.
 
+`printf '걸으셨다\n' | kfind --json --morphology v:걷다`로 상세 결과를 요청하면 각 분석의 `origins[].morphology`에서 `appliedChanges`의 `d-to-l`과 `prefinals`의 `-시-`, `-었-`을 확인할 수 있습니다. `basis`는 원문 또는 교정문을 구분합니다. `coverage`의 `inflection`, `compound`, `auxiliaries`가 각각 `complete`일 때만 해당 빈 목록이 부재를 뜻합니다. 보조 결합은 Precise에서 확인한 범위만 제공합니다. `--morphology`에는 `--json`이 필요합니다.
+
 네이티브 `spans[].precision`과 npm `precision`은 Precise의 해석과 상세 관찰 상태를 반환합니다. 네이티브 주어·목적어와 복구 편집의 절대 위치는 디코딩한 원문의 UTF-8 바이트, npm의 위치는 원문 문자열의 UTF-16 코드 단위입니다.
 
 원문을 자를 때는 레코드를 생성한 CLI의 좌표 단위를 사용합니다.

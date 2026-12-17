@@ -2,6 +2,9 @@
 
 mod constraint;
 mod domain;
+mod inflection;
+pub use inflection::inflection_evidence;
+pub use kfind_data::evidence::MorphologyEvidence;
 mod lattice;
 mod structure;
 

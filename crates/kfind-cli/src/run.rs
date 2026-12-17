@@ -223,6 +223,7 @@ where
     } else {
         OutputWriter::new(stdout, output_options)
     };
+    output.morphology = args.morphology.then(|| matcher.clone());
 
     if args.explain == Some(ExplainArg::Query)
         && let Err(error) = output.write_query_plan_with_full_pos(&plan, &full_pos_status)

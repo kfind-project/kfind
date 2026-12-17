@@ -207,6 +207,37 @@ impl SearchProgram {
         None
     }
 
+    /// Maximum original context on either side of an auxiliary observation.
+    #[must_use]
+    pub fn auxiliary_context_bytes(&self) -> usize {
+        #[cfg(feature = "contextual-evidence")]
+        if self.precision_profile().is_some() {
+            return crate::window::EXTENDED_PRECISION_WINDOW_LIMITS.raw_sentence_bytes();
+        }
+        0
+    }
+
+    /// Observes a contiguous original predicate in the existing Precise profile.
+    #[must_use]
+    pub fn auxiliary_links(
+        &self,
+        text: &str,
+        span: &kfind_query::VerifiedSpan,
+    ) -> Vec<kfind_data::evidence::Auxiliary> {
+        #[cfg(feature = "contextual-evidence")]
+        if self.precision_profile().is_some()
+            && text.get(span.token.clone()).is_some()
+            && span.token.start <= span.core.start
+            && span.core.end <= span.token.end
+            && text.get(span.core.clone()).is_some()
+        {
+            return self.standard.auxiliary_links(text, span);
+        }
+        #[cfg(not(feature = "contextual-evidence"))]
+        let _ = (text, span);
+        Vec::new()
+    }
+
     /// Confirms a match whose verification cannot depend on unseen bytes.
     #[must_use]
     pub fn confirmed_match_in_prefix(&self, source: &str, view: InputView, at: usize) -> bool {

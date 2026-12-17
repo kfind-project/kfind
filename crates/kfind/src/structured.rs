@@ -219,6 +219,16 @@ pub struct SearchMatcher {
 }
 
 impl SearchMatcher {
+    /// Returns local auxiliary links in UTF-8 byte coordinates for a Precise match.
+    #[must_use]
+    pub fn auxiliary_links(
+        &self,
+        source: &str,
+        span: &crate::VerifiedSpan,
+    ) -> Vec<crate::Auxiliary> {
+        self.program.auxiliary_links(source, span)
+    }
+
     /// Checks link positions and compatibility with this query's search mode.
     pub fn validate_relations(&self, query: &crate::RelationQuery) -> Result<(), &'static str> {
         query.validate(&self.program)

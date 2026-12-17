@@ -151,6 +151,7 @@ impl OutputOptions {
 }
 
 pub struct OutputWriter<W> {
+    pub(crate) morphology: Option<kfind_search::SearchProgram>,
     writer: W,
     options: OutputOptions,
     terminal_pager: bool,
@@ -166,6 +167,7 @@ impl<W: Write> OutputWriter<W> {
             writer,
             options,
             terminal_pager: false,
+            morphology: None,
             json_batches: None,
             text_batches: None,
             pager_batches: None,
@@ -177,6 +179,7 @@ impl<W: Write> OutputWriter<W> {
             writer,
             options,
             terminal_pager: true,
+            morphology: None,
             json_batches: None,
             text_batches: None,
             pager_batches: None,
@@ -222,7 +225,13 @@ impl<W: Write> OutputWriter<W> {
             OutputMode::FilesWithMatches => {
                 text::write_filename_if_matched(&mut self.writer, result).map_err(OutputError::Io)
             }
-            OutputMode::JsonLines => json::write_file(&mut self.writer, result, plan, self.options),
+            OutputMode::JsonLines => json::write_file(
+                &mut self.writer,
+                result,
+                plan,
+                self.options,
+                self.morphology.as_ref(),
+            ),
             OutputMode::Quiet => Ok(()),
         }
     }
@@ -263,15 +272,29 @@ impl<W: Write> OutputWriter<W> {
                     return self
                         .json_batches
                         .get_or_insert_with(Default::default)
-                        .append(line, plan);
+                        .append(line, plan, self.morphology.as_ref());
                 }
                 if let SearchRecord::Line(line) = record
                     && line.kind == SearchLineKind::Match
                     && let Some(batches) = self.json_batches.take()
                 {
-                    return batches.finish(&mut self.writer, path, line, plan, self.options.column);
+                    return batches.finish(
+                        &mut self.writer,
+                        path,
+                        line,
+                        plan,
+                        self.options.column,
+                        self.morphology.as_ref(),
+                    );
                 }
-                json::write_record(&mut self.writer, path, record, plan, self.options)
+                json::write_record(
+                    &mut self.writer,
+                    path,
+                    record,
+                    plan,
+                    self.options,
+                    self.morphology.as_ref(),
+                )
             }
             OutputMode::Count | OutputMode::FilesWithMatches | OutputMode::Quiet => Ok(()),
         }
