@@ -27,17 +27,9 @@ gold 또는 negative 선택을 바꾸지 않는다.
 `FPᶜ 0 / FNᶜ 0 / recallᶜ 100%`다. 상세 결과는
 [명사 결합 접미사 recall](2026-07-18-attached-nominal-suffix.md)에 둔다.
 
-현재 제품 기준선:
-
-| fixture/profile | TP / FP / FN | precision | recall | F1 |
-| --- | ---: | ---: | ---: | ---: |
-| dev embedded smart | 455 / 2 / 45 | 99.56% | 91.0% | 95.09% |
-| dev full-POS smart | 485 / 2 / 15 | 99.59% | 97.0% | 98.28% |
-| test embedded smart | 461 / 1 / 39 | 99.78% | 92.2% | 95.84% |
-| test full-POS smart | 498 / 2 / 2 | 99.60% | 99.6% | 99.60% |
-
-세부 품사, strict/contract-adjusted hard-negative와 성능 결과는
-[명사 결합 접미사 recall](2026-07-18-attached-nominal-suffix.md)에 둔다.
+[명시 품사 Smart 기준선](2026-12-18-grammar-wasm.md)은 full-POS의 dev·test와
+hard-negative에 대해 원점수와 계약 지표, 사전 해시와 실행 방법을 함께 기록한다.
+내장 사전의 과거 측정은 [명사 결합 접미사 recall](2026-07-18-attached-nominal-suffix.md)에 둔다.
 
 비표준 활용, 오타와 불안정한 띄어쓰기는 이 canonical 기준선에 합치지 않는다. 별도 fixture와
 robust-only precision, over-acceptance, canonical retention, raw-span 지표는
@@ -101,8 +93,8 @@ embedded와 full-POS 원인을 분리하고, 분류용 추가 compile·검색은
 
 ## 남은 검증
 
-1. 명시적 품사 full-POS `smart`의 development FN 44건을 기준으로 다음 후보를 조사한다.
-2. 남은 `boundary-rejected` 32건은 품사·token 위치별 같은 표면형 대조군과 component 경로를 먼저
+1. 같은 사전과 평가 입력으로 기준선과 후보의 development FN을 대조한다.
+2. `boundary-rejected`는 품사·token 위치별 같은 표면형 대조군과 component 경로를 먼저
    고정한다. `서사극이라`와 `인쇄업자가`처럼 구분되지 않는 유형은 제품에 열지 않는다.
 3. dev FN 감소, precision 99.00% 이상과 hard-negative 신규 FP 0을 확인한 뒤 고정 test와 무품사
    결과를 한 번만 회귀 측정한다.
