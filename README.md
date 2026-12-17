@@ -16,6 +16,10 @@ printf '%s\n' '길을 걸었다.' '매일 걷고 있다.' | kfind 걷다
 각 분석의 `origins[].morphology`에서 ㄷ 교체와 선어말 어미 `-시-`, `-었-`을 확인할 수 있습니다.
 두 어미의 `coordinates.prefinals`는 같은 음절 ‘셨’을 가리킵니다. [형태 근거와 좌표](specs/bindings.md)에서 합성 관계와 후행 용언의 활용도 확인할 수 있습니다.
 
+Smart 검색에서 `v:`는 동사 분석을 지정합니다. 문맥상 여러 해석이 가능하면
+`v:걷다`로 ‘돈을 걸었다’의 ‘걸었다’도 찾을 수 있습니다. JSON의
+`alternate_analyses`에서 같은 위치에 반환된 대안 분석을 확인할 수 있습니다.
+
 [플레이그라운드](https://kfind.pages.dev/playground)에서 직접 검색할 수 있습니다.
 
 Python에서 여러 문자열에 같은 질의를 실행하려면 [로컬 wheel](packages/python/README.md)의

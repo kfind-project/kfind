@@ -35,6 +35,89 @@ fn hwpx(section: &str) -> Vec<u8> {
 }
 
 #[test]
+fn invalid_dictionary_header_reports_schema_without_echoing_input() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("kfind-header-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("predicates.enriched.tsv"), "private-header\x00").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_kfind-documents"))
+        .args(["--plain", "--data-dir"])
+        .arg(&dir)
+        .arg("v:걷다")
+        .arg(&dir)
+        .output()
+        .unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("enriched predicate resource:1") && message.contains("lemma"));
+    assert!(!message.contains("private-header"));
+}
+
+#[test]
+fn plain_records_escape_external_text() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("kfind-records-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let file = dir.join(if cfg!(unix) {
+        "a\n\r\t\x1b🙂.hwpx"
+    } else {
+        "a🙂.hwpx"
+    });
+    fs::write(&file, hwpx("<sec><p><t>🙂a\n\tb</t></p></sec>")).unwrap();
+    let run = |flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kfind-documents"))
+            .args(flags)
+            .args(["--literal", "a"])
+            .arg(&file)
+            .output()
+            .unwrap()
+    };
+    let plain = run(&["--plain"]);
+    let count = run(&["--plain", "--count"]);
+    let quiet = run(&["--quiet"]);
+    let json = run(&["--json"]);
+    fs::write(&file, b"%PDF-invalid").unwrap();
+    let bad = run(&["--plain"]);
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(bad.status.code(), Some(2));
+    assert_eq!(quiet.status.code(), Some(0));
+    assert!(quiet.stdout.is_empty());
+    for output in [&plain, &count, &json] {
+        assert!(output.status.success(), "{output:?}");
+    }
+    for bytes in [&plain.stdout, &count.stdout, &bad.stderr] {
+        let line = std::str::from_utf8(bytes)
+            .unwrap()
+            .strip_suffix('\n')
+            .unwrap();
+        assert!(!line.chars().any(char::is_control), "{line:?}");
+        if cfg!(unix) {
+            assert!(line.contains(r"a\n\r\t\u{001B}🙂"));
+        }
+    }
+    let records: Vec<serde_json::Value> = std::str::from_utf8(&json.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(records.len(), 2);
+    for record in &records {
+        assert_eq!(record["document"], file.to_str().unwrap());
+    }
+    assert_eq!(records[0]["matchedText"], "a");
+    assert_eq!(
+        records[0]["match"]["span"],
+        serde_json::json!({"start":4,"end":5})
+    );
+    assert!(
+        std::str::from_utf8(&plain.stdout)
+            .unwrap()
+            .contains(r"🙂a\n\tb")
+    );
+}
+
+#[test]
 fn isolated_parser_reaps_on_deadline_and_pipe_limit() {
     use std::{fs, process::Command};
     let dir = std::env::temp_dir().join(format!("kfind-isolated-{}", std::process::id()));

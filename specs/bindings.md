@@ -413,6 +413,8 @@ Rust 검색 옵션을 따른다.
 반복 가능한 형식 필터는 컨테이너와 내부 구조를 확인한 결과에 적용한다.
 표준 출력의 JSONL은 문서 식별자와 영역 순번, 구조 위치, 영역 내 UTF-8 범위와
 각 문서의 종료 상태를 전달한다. 종료 코드는 일치 0, 일치 없음 1, 오류나 불완전 검색 2다.
+일반 출력과 진단에서는 경로·영역·본문의 제어 문자를 이스케이프한다.
+사전 TSV 헤더 오류는 원본 위치와 필요한 열 이름으로 안내한다.
 
 `--extract PATH`는 한 파일의 Document JSON을 출력한다. JavaScript의
 `engine.visitDocument(document, matcher, emit)`은 동기 매처에 각 영역을 전달하고
@@ -481,7 +483,9 @@ atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 
 `search_with_budget`은 검색 전 전체 후보 허용 여부를 확인하고 후보 수, UTF-8
 바이트와 단조 경과 시간을 누적한다. 검증 완료 ID까지 확정하고 같은 읽기
 트랜잭션에서 예산을 추가해 재개한다. `verify_rows_with_budget`의 SQL 실행과
-스냅샷 유지는 호출자가 담당한다.
+스냅샷 유지는 호출자가 담당한다. 행 요청 직전과 직후에 시간 예산을 검사한다.
+빈 결과와 NULL에도 만료를 적용하며 NULL은 후보 수와 재개 키를 바꾸지 않는다.
+실행 중인 SQL을 중단하려면 호출자가 SQLite의 취소 수단을 사용한다.
 
 `IndexedStore`는 SQLite main schema에서 별도의 원문 테이블과 인코딩 Unicode scalar
 1–3 gram FTS5 인덱스를 관리한다. 원문 변경과 인덱스 변경은 같은 SQL 문과

@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 ISO_DATE = re.compile(r"(?<!\d)20\d{2}-\d{2}-\d{2}(?!\d)")
+DECISION_LINK = re.compile(r"(?<=\]\()20\d{2}-\d{2}-\d{2}-[a-z0-9-]+\.md(?=\))")
 PR_REFERENCE = re.compile(
     r"(?:\b(?:PR|pull request)\s*#\d+\b|github\.com/[^\s)]+/pull/\d+)",
     re.IGNORECASE,
@@ -64,7 +65,9 @@ def benchmark_section(text: str, heading: str) -> str:
 def check_readme(path: Path, text: str) -> list[Violation]:
     violations: list[Violation] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
-        if ISO_DATE.search(line):
+        # The decision index links to dated filenames. Check dates in link labels and prose.
+        visible = DECISION_LINK.sub("", line) if path == Path("docs/decisions/README.md") else line
+        if ISO_DATE.search(visible):
             violations.append(Violation(path, line_number, "dated history", line))
         if PR_REFERENCE.search(line):
             violations.append(Violation(path, line_number, "PR history", line))

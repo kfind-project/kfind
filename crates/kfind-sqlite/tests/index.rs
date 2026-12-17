@@ -30,6 +30,112 @@ fn options() -> CompileOptions {
 }
 
 #[test]
+fn direct_timeout_guards_fetch_and_resume() {
+    use kfind::database::Policy;
+    use kfind_sqlite::{BudgetStop, CandidateBudget, verify_rows_with_budget};
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        },
+        time::Duration,
+    };
+    let mut db = Connection::open_in_memory().unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let observed = calls.clone();
+    db.create_scalar_function(
+        "probe",
+        0,
+        rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+        move |_| {
+            observed.fetch_add(1, Ordering::SeqCst);
+            Ok(None::<String>)
+        },
+    )
+    .unwrap();
+    let tx = db.transaction().unwrap();
+    let matcher = Engine::new()
+        .unwrap()
+        .compile_morphology("lit:a", &options())
+        .unwrap();
+    for sql in [
+        "SELECT 1,NULL WHERE 0",
+        "SELECT 1,NULL",
+        "SELECT 1,'a'",
+        "SELECT 1,probe() UNION ALL SELECT 2,probe() UNION ALL SELECT 3,'a'",
+    ] {
+        let mut stmt = tx.prepare(sql).unwrap();
+        let mut budget = CandidateBudget::new(Policy {
+            timeout: Some(Duration::ZERO),
+            ..Policy::default()
+        });
+        let status = verify_rows_with_budget(
+            &mut stmt.query([]).unwrap(),
+            &matcher,
+            None,
+            &mut budget,
+            |_| panic!("expired"),
+        )
+        .unwrap();
+        assert_eq!(
+            (budget.stop, status.exhausted),
+            (BudgetStop::Timeout, false)
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            (budget.documents, budget.bytes, budget.last_verified),
+            (0, 0, None)
+        );
+        budget.extend(0, 0, Duration::from_secs(60));
+        let resumed = verify_rows_with_budget(
+            &mut stmt.query([]).unwrap(),
+            &matcher,
+            None,
+            &mut budget,
+            |_| ControlFlow::Continue(()),
+        )
+        .unwrap();
+        assert!(resumed.exhausted);
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    // Advance past the actual deadline inside the first SQL step, even on a NULL row.
+    let calls_in_sql = calls.clone();
+    let limit = Duration::from_millis(100);
+    tx.create_scalar_function(
+        "expire",
+        0,
+        rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+        move |_| {
+            let start = std::time::Instant::now();
+            while start.elapsed() < limit {
+                std::thread::yield_now();
+            }
+            calls_in_sql.fetch_add(1, Ordering::SeqCst);
+            Ok(None::<String>)
+        },
+    )
+    .unwrap();
+    let mut stmt = tx
+        .prepare("SELECT 1,expire() UNION ALL SELECT 2,probe()")
+        .unwrap();
+    let mut rows = stmt.query([]).unwrap();
+    let mut budget = CandidateBudget::new(Policy {
+        timeout: Some(limit),
+        ..Policy::default()
+    });
+    let status = verify_rows_with_budget(&mut rows, &matcher, None, &mut budget, |_| {
+        panic!("expired")
+    })
+    .unwrap();
+    assert_eq!(
+        (budget.stop, status.exhausted),
+        (BudgetStop::Timeout, false)
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 3);
+    assert_eq!(budget.last_verified, None);
+}
+
+#[test]
 fn candidate_budget_commits_only_verified_documents() {
     use kfind::database::Policy;
     use kfind_sqlite::{BudgetStop, CandidateBudget, Selection, verify_rows_with_budget};

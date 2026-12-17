@@ -69,6 +69,18 @@ pub(super) fn compile(args: &Args) -> Result<SearchMatcher, Box<dyn std::error::
         full_pos: pos.as_deref(),
         enriched_predicates: predicates.as_deref().map(std::str::from_utf8).transpose()?,
         component: None,
+    })
+    .map_err(|error| -> Box<dyn std::error::Error> {
+        // An invalid header can span the entire dictionary.
+        if let kfind::DataErrorKind::InvalidHeader { expected, .. } = error.kind.as_ref() {
+            format!(
+                "{}: TSV 헤더에 필요한 열은 `{expected}`입니다",
+                error.location
+            )
+            .into()
+        } else {
+            error.into()
+        }
     })?;
     let prepared = if args.fuzzy_recall {
         engine.prepare_fuzzy_recall(query, options)?

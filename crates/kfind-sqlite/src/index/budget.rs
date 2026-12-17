@@ -73,9 +73,6 @@ impl CandidateBudget {
     }
 
     pub(super) fn admit(&mut self, size: usize) -> bool {
-        if self.expired() {
-            return false;
-        }
         if self
             .policy
             .max_candidate_documents

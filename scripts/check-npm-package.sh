@@ -104,6 +104,10 @@ npm install \
 cp "$repo_root/scripts/test-npm-assets.mjs" \
   "$packed_consumer_dir/consumer/test-npm-assets.mjs"
 node "$packed_consumer_dir/consumer/test-npm-assets.mjs" "$enriched_source" "$component_checksum" "$full_pos_checksum"
+for test in test-policy test-policy-errors; do
+  cp "$repo_root/scripts/$test.mjs" "$packed_consumer_dir/consumer/"
+  node --unhandled-rejections=strict "$packed_consumer_dir/consumer/$test.mjs"
+done
 
 # node:sqlite is available on the supported CI consumer (Node.js 24).
 if node -e 'require("node:sqlite")' 2>/dev/null; then
