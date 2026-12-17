@@ -85,9 +85,43 @@ impl MorphMatcher {
             } else {
                 let first = programs[0];
                 let atom = &self.plan.atoms[first.atom_index];
-                builder.intern(CandidateExpr::Contains(
-                    &atom.programs[first.program_index].anchor,
-                ))
+                let anchor = &atom.programs[first.program_index].anchor;
+                // Both LVT and LV + T contain T. An open syllable has only
+                // one decomposed spelling, so its entire LV pair is required.
+                if self.canonical()
+                    && anchor.contains(&0xe1)
+                    && let Ok(text) = std::str::from_utf8(anchor)
+                {
+                    let mut decomposed = false;
+                    let mut chars = text.char_indices().peekable();
+                    while let Some((start, ch)) = chars.next() {
+                        if !matches!(ch, '\u{1100}'..='\u{1112}') {
+                            continue;
+                        }
+                        let Some((i, vowel)) =
+                            chars.next_if(|(_, c)| matches!(c, '\u{1161}'..='\u{1175}'))
+                        else {
+                            continue;
+                        };
+                        let part = if let Some((j, coda)) =
+                            chars.next_if(|(_, c)| matches!(c, '\u{11a8}'..='\u{11c2}'))
+                        {
+                            &anchor[j..j + coda.len_utf8()]
+                        } else {
+                            &anchor[start..i + vowel.len_utf8()]
+                        };
+                        let jamo = builder.intern(CandidateExpr::Contains(part));
+                        decomposed = true;
+                        for program in programs {
+                            alternatives[program.atom_index].push(jamo);
+                        }
+                    }
+                    // The complete NFD pattern implies each of its parts.
+                    if decomposed {
+                        continue;
+                    }
+                }
+                builder.intern(CandidateExpr::Contains(anchor))
             };
             for program in programs {
                 alternatives[program.atom_index].push(condition);

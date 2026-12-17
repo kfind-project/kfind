@@ -159,8 +159,8 @@ fn lower(
         return Ok(Lowered::All);
     }
     let max_parameters = variable_limit.saturating_sub(reserved_parameters);
+    let max_bytes = usize::try_from(db.limit(Limit::SQLITE_LIMIT_LENGTH)?).unwrap_or(0);
     if max_parameters != 0 {
-        let max_bytes = usize::try_from(db.limit(Limit::SQLITE_LIMIT_LENGTH)?).unwrap_or(0);
         use boolean::Predicate;
         match boolean::expression(plan, max_bytes, relaxed) {
             Predicate::All => return Ok(Lowered::All),
@@ -174,12 +174,37 @@ fn lower(
     let mut conditions = Vec::with_capacity(plan.nodes().len());
     let mut selects = Vec::new();
     let mut parameters = Vec::new();
-    for node in plan.nodes() {
-        let condition = match node {
-            CandidateExpr::Contains(anchor) => {
-                if let Some(term) = grams::probe(anchor)
-                    && parameters.len() < max_parameters
-                {
+    // A UNION per spelling can exhaust SQLite's subquery depth even when
+    // each atom is just a flat list of FTS alternatives.
+    let mut needed = vec![false; plan.nodes().len()];
+    needed[plan.root()] = true;
+    let mut groups = HashMap::new();
+    for (i, node) in plan.nodes().iter().enumerate().rev() {
+        if !needed[i] {
+            continue;
+        }
+        if let CandidateExpr::Or(children) = node
+            && let Some(term) = boolean::flat_disjunction(plan, children, max_bytes)
+        {
+            groups.insert(i, term);
+        } else if let CandidateExpr::And(children) | CandidateExpr::Or(children) = node {
+            for &child in children {
+                needed[child] = true;
+            }
+        }
+    }
+    for (i, node) in plan.nodes().iter().enumerate() {
+        if !needed[i] {
+            conditions.push(Condition::None);
+            continue;
+        }
+        let term = match node {
+            CandidateExpr::Contains(anchor) => grams::probe(anchor),
+            _ => groups.remove(&i),
+        };
+        let condition = match (node, term) {
+            (_, Some(term)) => {
+                if parameters.len() < max_parameters {
                     *terms.entry(term.clone()).or_insert_with(|| {
                         let id = selects.len();
                         parameters.push(Value::Text(term));
@@ -194,8 +219,12 @@ fn lower(
                     Condition::All
                 }
             }
-            CandidateExpr::None => Condition::None,
-            CandidateExpr::And(children) | CandidateExpr::Or(children) => {
+            (CandidateExpr::Contains(_), None) => {
+                *relaxed = true;
+                Condition::All
+            }
+            (CandidateExpr::None, _) => Condition::None,
+            (CandidateExpr::And(children) | CandidateExpr::Or(children), _) => {
                 let (identity, absorbing, operator) = if matches!(node, CandidateExpr::And(_)) {
                     (Condition::All, Condition::None, " INTERSECT ")
                 } else {
