@@ -107,6 +107,10 @@ pub(super) fn search(
     let wrapped_raw = stream_raw && matcher.uses_wrapped_context();
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let capture_raw = raw_bytes && options.capture_records;
+    let literal_filter = capture_raw
+        .then(|| literal_needle(matcher, format, true))
+        .flatten()
+        .map(memchr::memmem::Finder::new);
     let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
     let summary = !options.capture_records && (stream_raw || stream_presentation);
     let mut presentation =
@@ -208,19 +212,29 @@ pub(super) fn search(
                 return PrefixAction::Keep;
             };
             let store = store.expect("record capture retains decoded source");
-            let (finished, next_start) = raw::capture(
-                matcher,
-                batch,
-                at..frontier,
-                true,
-                Capture {
-                    options,
-                    state: &mut state,
-                    store,
-                    emit: &mut emit,
-                    result: &mut result,
-                },
-            );
+            let capture = Capture {
+                options,
+                state: &mut state,
+                store,
+                emit: &mut emit,
+                result: &mut result,
+            };
+            let (finished, next_start) = if line_end != 0
+                && literal_filter
+                    .as_ref()
+                    .is_some_and(|finder| finder.find(batch).is_none())
+            {
+                raw::capture_standard_windows(
+                    matcher,
+                    batch,
+                    std::iter::empty(),
+                    at..frontier,
+                    true,
+                    capture,
+                )
+            } else {
+                raw::capture(matcher, batch, at..frontier, true, capture)
+            };
             if !finished {
                 stopped = true;
                 return PrefixAction::Stop;
@@ -1209,10 +1223,11 @@ impl Capture<'_> {
         visit: impl FnOnce(&mut Records<'_>) -> (bool, kfind_matcher::SearchStatus),
     ) -> bool {
         let mut starts = LineCheckpoints::default();
-        let mut offset = 0;
-        for line in source.split_inclusive(|&byte| byte == b'\n') {
-            starts.push(offset);
-            offset += line.len();
+        if !source.is_empty() {
+            starts.push(0);
+            for newline in memchr::memchr_iter(b'\n', &source[..source.len() - 1]) {
+                starts.push(newline + 1);
+            }
         }
         if source.is_empty() && self.state.position.line_start < self.state.position.bytes {
             starts.push(0);

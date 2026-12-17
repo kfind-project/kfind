@@ -2831,6 +2831,36 @@ mod tests {
     }
 
     #[test]
+    fn literal_empty_batches_keep_context_and_line_offsets() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = kfind_query::compile_literal_query("검색", &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let path = PathBuf::from("lines.txt");
+        let options = InputOptions {
+            before_context: 2,
+            after_context: 2,
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        let source = format!("검색\n앞\n\n{}뒤\r\n검색", "다른 줄\n".repeat(30_000));
+        let mut expected =
+            reference::search(&program, path.clone(), source.as_bytes(), options).unwrap();
+        // The line reference omits literal routing. Structured records carry
+        // one empty route and fragment list per single-line literal match.
+        for record in &mut expected.records {
+            if let SearchRecord::Line(line) = record {
+                assert!(line.query_atom_indices.is_empty() && line.atom_fragments.is_empty());
+                line.query_atom_indices
+                    .resize_with(line.matches.len(), Vec::new);
+                line.atom_fragments
+                    .resize_with(line.matches.len(), Vec::new);
+            }
+        }
+        let actual = search_reader(&program, path, source.as_bytes(), options).unwrap();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
     fn multiline_literal_preserves_output_groups_across_decode_boundaries() {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let plan = kfind_query::compile_literal_query("권한\r\n검증", &analyzer).unwrap();

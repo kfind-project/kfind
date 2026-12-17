@@ -769,7 +769,13 @@ pub(super) fn normalized_token(bytes: &[u8], span: Range<usize>) -> Option<Cow<'
 }
 
 pub(super) fn normalize_token(token: &str) -> Cow<'_, str> {
-    if is_nfc(token) {
+    if token.as_bytes().first() == Some(&0xe1)
+        && token
+            .chars()
+            .all(|ch| matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11ff}'))
+    {
+        super::mixed::compose_tail(token)
+    } else if is_nfc(token) {
         Cow::Borrowed(token)
     } else {
         Cow::Owned(token.nfc().collect())

@@ -25,7 +25,7 @@ pub(super) fn compose_tail(text: &str) -> std::borrow::Cow<'_, str> {
     std::borrow::Cow::Owned(result)
 }
 
-fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Option<usize>)> {
+pub(super) fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Option<usize>)> {
     let (mut next, mut ch) = next_character_with_end(bytes, start)?;
     let mut last = None;
     if matches!(ch, '가'..='힣' | '\u{1100}'..='\u{1112}') {
@@ -87,7 +87,7 @@ impl<'m, 't> CanonicalHits<'m, 't> {
         {
             return;
         }
-        let mut text = Vec::new();
+        let mut text = Vec::with_capacity(limit - base);
         let mut changes = Vec::new();
         while pos < limit {
             let Some((next, ch, last)) = syllable(self.bytes, pos) else {
