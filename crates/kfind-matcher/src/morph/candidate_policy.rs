@@ -370,17 +370,24 @@ impl MorphMatcher {
                     atom,
                     resolver,
                     &self.particle_verifier,
-                ) || matches!(
-                    competing_analyses::assess(
+                ) || {
+                    let assessment = competing_analyses::assess(
                         haystack,
                         candidate,
                         branch,
                         atom,
                         resolver,
                         &self.particle_verifier,
-                    ),
-                    competing_analyses::CompetitionAssessment::Violated(_)
-                )
+                    );
+                    #[cfg(feature = "structured-profile")]
+                    if let Some(output) = &mut structural_cache.observation {
+                        *output = format!("{assessment:?}");
+                    }
+                    matches!(
+                        assessment,
+                        competing_analyses::CompetitionAssessment::Violated(_)
+                    )
+                }
             })
         {
             return false;
