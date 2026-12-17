@@ -52,6 +52,19 @@ Worker가 열거를 마친 뒤 마지막 배치에서 중지해도 `consumer-sto
 그 행의 검증을 시작하지 않고 `candidate-bytes`를 반환합니다. 이 행은
 `candidates`, `bytes`, `lastVerified`에 반영되지 않습니다.
 
+### npm 방문 결과
+
+| 경로 | documents | consumed와 reason | lastVerified | matchLimit |
+|---|---|---|---|---|
+| PostgreSQL 동기 | 중단 행 포함 | 열거 상태로 중단 표시 | 미제공 | 미제공 |
+| MySQL·MongoDB 동기 | 완료한 적중 행 | 중단한 일치 포함, 중단 사유 | 미제공 | 지원 |
+| 세 DB Worker 단건·배치 | 완료한 적중 행 | 중단한 일치 포함, 중단 사유 | 미제공 | MySQL·MongoDB |
+| 세 DB withPolicy | 완료한 적중 행 | reason으로 중단 사유 제공 | 끝까지 검증한 마지막 행의 키 | 미제공 |
+
+각 경로의 `verification`은 확인한 검증 상태의 집합입니다. `presentationLimited`는
+표시가 제한된 결과가 하나라도 있으면 참입니다. 정책 방문에서 미적중 행도
+검증을 마치면 재개 키가 갱신됩니다.
+
 ## 검색창의 기본 설정
 
 검색창에서 받은 `사용자`, `권한 확인하다`, `API 요청`은 품사를 지정하지 않고
