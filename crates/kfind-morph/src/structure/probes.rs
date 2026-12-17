@@ -1750,7 +1750,6 @@ impl ConstraintResolver {
         if !stem.ends_with(crate::hangul::has_rieul_final)
             || !ends_in_vowel_connective_surface(host)
             || COMPONENTS.contains(&(host, lemma))
-            || !self.has_complete_connective_path(host)
             || VOWEL_AUXILIARIES.iter().any(|entry| entry.0 == lemma)
         {
             return false;
@@ -1763,6 +1762,11 @@ impl ConstraintResolver {
             PredicatePos::Verb,
             |aux| aux.strip_suffix('다') == Some(&open),
             |_| true,
+        ) && predicate_inflected_path(
+            &self.resource,
+            host,
+            |pos| structural_predicate_pos_matches(pos, PredicatePos::Verb),
+            |pos| pos == StructuralPos::EC,
         ) && !has_exact_sequence(
             &self.resource,
             &format!("{host}{stem}"),
