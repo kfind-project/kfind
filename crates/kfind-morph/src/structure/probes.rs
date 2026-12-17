@@ -28,11 +28,10 @@ const BOUND_NOMINAL_PREFIX_USAGES: &[(&str, &[&str])] =
     include!("../../../../data/rules/nikl-bound-nominal-prefix-usages.rs");
 const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
-static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
-    include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
-static HA_ROOTS: &[&str] = include!("../../../../data/rules/stdict-ha-roots.rs");
-static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
-static DEURIDA_HOSTS: &[&str] = include!("../../../../data/rules/stdict-deurida-hosts.rs");
+mod auxiliary;
+mod derivation;
+use auxiliary::go_auxiliary_inflections;
+use derivation::{DEURIDA_HOSTS, DOEDA_HOSTS, HA_ROOTS, PREFIX_HA_DERIVATION_HOSTS};
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
 
@@ -302,19 +301,6 @@ pub(super) fn has_longer_attached_progressive_verb(text: &str, prefix_end: usize
                         })
                     })
             })
-}
-
-fn go_auxiliary_inflections() -> &'static [crate::SurfaceBranchSpec] {
-    static FORMS: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>> = std::sync::OnceLock::new();
-    FORMS.get_or_init(|| {
-        PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES
-            .iter()
-            .flat_map(|&(lemma, pos)| {
-                let entry = crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
-                crate::generate_predicate_branches(&entry).expect("valid dictionary auxiliary")
-            })
-            .collect()
-    })
 }
 
 pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> bool {
