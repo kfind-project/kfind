@@ -334,6 +334,27 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    if !ends_token
+        && candidate.uses_ending(branch, |r| r.as_str() == "ending.retrospective-adnominal")
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(word) = context::normalized_token(haystack, token.clone())
+        && let Some(head) = context::normalized_token(haystack, token.start..end)
+        && let Some(host) = head.strip_suffix('던')
+        && let Some(tail) = word.strip_prefix(host)
+        && resolver.has_exact_action_predicate_surface(&format!("{head}지"))
+        && resolver.has_attested_predicate_ending_path(tail)
+        && resolver.has_attested_predicate_ending_path(&word)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::TerminalEndingBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence: token,
+        });
+    }
     // 표준국어대사전 420996·103187. 목적·의도 어미는 붙여 쓰는 모음 연결형이 아니다.
     if !ends_token
         && candidate.uses_ending(branch, |rule| {
@@ -528,6 +549,7 @@ pub(super) fn assess(
                 )
             })
             || has_lemma(branch, atom, "되다")
+            || has_lemma(branch, atom, "내다")
             || has_lemma(branch, atom, "드리다"))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
@@ -541,6 +563,28 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        // 표준국어대사전 433514·61405. 보-아 → 봐. 보- 자체에는
+        // 모음 연결형에 붙는 완료 보조 동사를 이을 수 없다.
+        if has_lemma(branch, atom, "내다")
+            && let Some((i, last)) = prefix.char_indices().next_back()
+            && kfind_morph::decompose_syllable(last).is_some_and(|s| {
+                s.jungseong == kfind_morph::hangul::JUNG_O
+                    && s.jongseong == kfind_morph::hangul::JONG_NONE
+            })
+            && resolver.has_exact_action_predicate_surface(&format!("{prefix}내"))
+            && resolver.has_exact_action_predicate_surface(&prefix[i..])
+            && !resolver.has_declared_compound_predicate_component(
+                &word,
+                core.clone(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BareStemJunction,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if !branch.origins.is_empty()
             && branch.origins.iter().all(|origin| {
                 let lemma = &atom.analyses[usize::from(origin.analysis_index)].lemma;
