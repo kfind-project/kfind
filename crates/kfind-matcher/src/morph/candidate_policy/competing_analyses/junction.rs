@@ -120,8 +120,11 @@ pub(super) fn attached_particle(
                 && !resolver.has_attested_predicate_ending_path(&word)
         }
         "지라" => {
-            prefix.ends_with('한')
-                && resolver.has_attested_predicate_ending_path(&word)
+            prefix.ends_with(|c| {
+                kfind_morph::decompose_syllable(c)
+                    .is_some_and(|s| s.jongseong == kfind_morph::hangul::JONG_NIEUN)
+            }) && (resolver.ends_in_predicate_adnominal(&prefix)
+                || resolver.has_attested_predicate_ending_path(&word))
                 && !resolver.has_vowel_connective_host(&prefix)
         }
         "서도" => prefix.strip_suffix(['아', '어']).is_some_and(|host| {
@@ -187,7 +190,15 @@ pub(super) fn attached_particle(
         "지는" | "질" => {
             (form == "지는" && prefix.strip_suffix('할').is_some_and(|s| s.ends_with('야')))
                 || context::next_word_on_line(haystack, token.end).is_some_and(|(_, next)| {
-                    next.starts_with("않") || next.starts_with("못하") || next.starts_with("못했")
+                    next.starts_with("않")
+                        || next.starts_with("못하")
+                        || next.starts_with("못했")
+                        || (next.starts_with('못')
+                            && super::super::super::candidate_execution::has_negative_auxiliary(
+                                next.strip_suffix('만').unwrap_or(&next),
+                                kfind_morph::PredicatePos::Verb,
+                                Some(resolver),
+                            ))
                 }) && !prefix.ends_with(['아', '어', '여', '해'])
                     && !resolver.has_vowel_connective_host(&prefix)
                     && (resolver.has_exact_non_copula_predicate_surface(&prefix)
