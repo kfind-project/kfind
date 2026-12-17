@@ -87,41 +87,67 @@ impl<'m, 't> CanonicalHits<'m, 't> {
         {
             return;
         }
-        let mut text = Vec::with_capacity(limit - base);
-        let mut changes = Vec::new();
+        // A syllable starting before the edge can consume up to nine bytes.
+        // Keep common blocks local and size the fallback to the anchor overlap.
+        let capacity = (self.bytes.len() - base).min(limit - base + 8);
+        const INLINE: usize = 256;
+        let mut local = [0; INLINE];
+        let mut large;
+        let text = if capacity <= local.len() {
+            &mut local[..capacity]
+        } else {
+            large = vec![0; capacity];
+            &mut large[..]
+        };
+        // Each composition consumes at least six source bytes. Its last jamo
+        // starts three bytes before the recorded source end.
+        let mut inline = [(0, 0); INLINE / 6];
+        let mut overflow;
+        let changes = if capacity <= INLINE {
+            &mut inline[..]
+        } else {
+            overflow = vec![(0, 0); capacity / 6];
+            &mut overflow[..]
+        };
+        let mut count = 0;
+        let mut written = 0;
+        let mut unchanged = base;
         while pos < limit {
             let Some((next, ch, last)) = syllable(self.bytes, pos) else {
-                text.push(self.bytes[pos]);
                 pos += 1;
                 continue;
             };
-            if let Some(last) = last {
-                text.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
-                changes.push((text.len(), next - text.len(), last));
-            } else {
-                text.extend_from_slice(&self.bytes[pos..next]);
+            if last.is_some() {
+                let cut = written + pos - unchanged;
+                text[written..cut].copy_from_slice(&self.bytes[unchanged..pos]);
+                written = cut + ch.encode_utf8(&mut text[cut..]).len();
+                changes[count] = (written, next);
+                count += 1;
+                unchanged = next;
             }
             pos = next;
         }
-        if changes.is_empty() {
+        if count == 0 {
             return;
         }
-        let map = |offset| {
-            changes[..changes.partition_point(|c| c.0 <= offset)]
-                .last()
-                .map_or(base + offset, |c| c.1 + offset)
-        };
+        let size = written + pos - unchanged;
+        text[written..size].copy_from_slice(&self.bytes[unchanged..pos]);
+        let changes = &changes[..count];
         let mut hits = Vec::new();
-        for mut hit in self.matcher.anchor_engine.hits(&text, 0) {
-            let Some(&(cut, _, last)) =
-                changes[..changes.partition_point(|c| c.0 <= hit.span.end)].last()
-            else {
+        for mut hit in self.matcher.anchor_engine.hits(&text[..size], 0) {
+            let preceding = &changes[..changes.partition_point(|c| c.0 <= hit.span.end)];
+            let Some(&(cut, source_end)) = preceding.last() else {
                 continue;
             };
-            if cut <= hit.span.start || !(jamo..end).contains(&last) {
+            if cut <= hit.span.start || !(jamo..end).contains(&(source_end - 3)) {
                 continue;
             }
-            hit.span = map(hit.span.start)..map(hit.span.end);
+            let start = preceding[..preceding.partition_point(|c| c.0 <= hit.span.start)]
+                .last()
+                .map_or(base + hit.span.start, |&(at, raw)| {
+                    raw + (hit.span.start - at)
+                });
+            hit.span = start..source_end + (hit.span.end - cut);
             // The NFD program already dispatches fully decomposed anchors.
             if std::str::from_utf8(&self.bytes[hit.span.clone()])
                 .is_ok_and(|s| s.chars().any(|ch| ('가'..='힣').contains(&ch)))
