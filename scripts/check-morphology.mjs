@@ -46,6 +46,7 @@ const clean = (value) =>
     JSON.stringify(value, (k, v) => (k === "morphology" ? undefined : v)),
   );
 let count = 0;
+let splits = 0;
 try {
   for (const [q, raw, expected, mode] of cases) {
     const matcher = engine.compileSearch(q, mode ? { [mode]: true } : {});
@@ -54,6 +55,23 @@ try {
         const text = raw.normalize(form);
         const opts = { scope: "raw", morphology: true };
         const result = matcher.search(text, opts);
+        let pos = 0;
+        for (const scalar of text) {
+          pos += scalar.length;
+          const chunked = matcher.session(65536, opts);
+          const rows = [];
+          try {
+            const collect = (hit) => {
+              rows.push(hit);
+            };
+            chunked.pushOutput(text.slice(0, pos), false, collect, true);
+            chunked.pushOutput(text.slice(pos), true, collect, true);
+            assert.deepEqual(rows, result.matches);
+            splits++;
+          } finally {
+            chunked.free();
+          }
+        }
         assert.deepEqual(
           clean(result),
           clean(matcher.search(text, { scope: "raw", details: true })),
@@ -113,8 +131,16 @@ try {
         );
         for (const [i, view] of views.entries()) {
           const native = spans[0].origins[i].morphology;
-          for (const link of native.auxiliaries) {
-            for (const field of ["host", "auxiliary"]) {
+          function convert(link) {
+            if (!link || typeof link !== "object") return;
+            for (const field of Object.keys(link)) {
+              if (
+                !["range", "host", "auxiliary"].includes(field) ||
+                !link[field]
+              ) {
+                convert(link[field]);
+                continue;
+              }
               for (const key of ["start", "end"]) {
                 link[field][key] = Buffer.from(text)
                   .subarray(0, link[field][key])
@@ -122,6 +148,7 @@ try {
               }
             }
           }
+          convert(native);
           assert.deepEqual(
             JSON.parse(JSON.stringify(view)),
             JSON.parse(JSON.stringify(native, (_, v) => v ?? undefined)),
@@ -130,6 +157,13 @@ try {
         if (raw.includes("걸으셨다")) {
           assert.deepEqual(views[0].appliedChanges, ["d-to-l"]);
           assert.deepEqual(views[0].prefinals, ["-시-", "-었-"]);
+          const points = views[0].coordinates.prefinals;
+          assert.deepEqual(points[0], points[1]);
+          assert.equal(points[0].status, "shared");
+          assert.equal(
+            text.slice(points[0].range.start, points[0].range.end),
+            "셨".normalize(form),
+          );
           assert.equal(views[0].ending.canonical, "-다");
         }
         if (raw === "걷고") assert.deepEqual(views[0].appliedChanges, []);
@@ -145,13 +179,42 @@ try {
           (q === "v:걷다" && expected === "걷어붙였다")
         )
           assert.ok(views.every((v) => !v.prefinals.includes("-었-")));
-        if (mode === "fuzzy")
+        if (mode === "fuzzy") {
           assert.ok(views.every((v) => v.basis === "corrected"));
+          assert.ok(
+            views.every((v) =>
+              [...v.coordinates.prefinals, v.coordinates.ending]
+                .filter(Boolean)
+                .every((p) => p.reason === "corrected-unmapped" && !p.range),
+            ),
+          );
+        }
+        if (["걸어갔다", "읽어봤다"].includes(raw)) {
+          const next = views.flatMap((v) => v.following);
+          assert.ok(next.length);
+          for (const p of next) {
+            assert.equal(p.lemma, raw === "걸어갔다" ? "가다" : "보다");
+            assert.deepEqual(p.prefinals, ["-었-"]);
+            assert.equal(p.coordinates.prefinals[0].status, "shared");
+          }
+        }
         if (mode === "precise") {
           const links = views.flatMap((v) => v.auxiliaries);
           if (raw.includes("뛰지")) assert.deepEqual(links, []);
           else {
             assert.ok(links.length);
+            const following = links.flatMap((l) => l.analyses);
+            assert.ok(following.length);
+            for (const p of following) {
+              assert.equal(p.lemma, expected === "걷고" ? "있다" : "않다");
+              assert.deepEqual(p.prefinals, ["-었-"]);
+              assert.equal(p.ending.canonical, "-다");
+              const { start, end } = p.coordinates.prefinals[0].range;
+              assert.equal(
+                text.slice(start, end),
+                (expected === "걷고" ? "었" : "았").normalize(form),
+              );
+            }
             for (const link of links) {
               assert.equal(
                 text.slice(link.host.start, link.host.end),
@@ -167,6 +230,18 @@ try {
         if (expected === "모아쓰다" || expected === "걷어붙였다") {
           const compounds = views.flatMap((v) => v.compound);
           assert.ok(compounds.length);
+          for (const c of compounds) {
+            assert.equal(
+              c.evidence,
+              c.position === "first" ? "verified" : "candidate",
+            );
+            if (c.evidence === "verified") {
+              assert.equal(
+                text.slice(c.headForm.range.start, c.headForm.range.end),
+                expected.slice(c.connective.length).normalize(form),
+              );
+            }
+          }
           assert.ok(
             compounds.every(
               (c) =>
@@ -200,4 +275,4 @@ try {
 } finally {
   bundled.free();
 }
-console.log(count, "cases and Markdown passed");
+console.log(count, "cases and Markdown passed", splits, "splits");

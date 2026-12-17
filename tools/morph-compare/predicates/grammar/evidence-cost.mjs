@@ -22,6 +22,27 @@ const words = [
   ].map((m) => m[1]),
 );
 const input = words.flatMap((w) => [w, w + "!"]).join("\n") + "\n";
+for (const file of [
+  "nikl-doeda-hosts",
+  "stdict-ha-roots",
+  "nikl-prefix-ha-derivation-hosts",
+]) {
+  const table = Array.from(
+    readFileSync("data/rules/" + file + ".rs", "utf8").matchAll(/"([^"]+)"/gu),
+    (m) => m[1],
+  );
+  assert.deepEqual(table, Array.from(new Set(table)).sort());
+}
+for (const key of ["", "😀", "가", "\uFFFF", words[0], words.at(-1)]) {
+  const results = ["target/host-a", "target/host-b"].map((bin) =>
+    spawnSync(bin, [], { input: key + "\n", encoding: "utf8" }),
+  );
+  assert.ok(results.every((r) => r.status === 0));
+  assert.equal(
+    results[0].stdout.split("\n")[1],
+    results[1].stdout.split("\n")[1],
+  );
+}
 const times = [[], []];
 let signature;
 for (let i = 0; i <= 21; i++)
@@ -46,6 +67,7 @@ console.log(
   }),
 );
 
+if (process.argv.includes("--tables-only")) process.exit(0);
 const natural =
   readFileSync(corpus, "utf8")
     .split("\n")
