@@ -17,6 +17,15 @@ with kfind.Engine() as engine:
             print(json.dumps(result.to_dict(), ensure_ascii=False))
 ```
 
+`matcher.count(text)`와 `matcher.is_match(text)`는 일치 목록을 만들지 않고
+`Summary`를 반환합니다. `count`는 방문한 수이고 `matched`는 적중 여부입니다.
+`is_match`는 첫 적중에서 멈추므로 적중 시 `enumeration`은 `limited`입니다.
+전체 개수는 `enumeration`과 `verification`이 모두 `complete`일 때 확정합니다.
+검증 미완료는 `verification`에 표시하며 실행 오류는 예외로 전달합니다.
+검색 프로필과 표시 제한은 `precision_profile`, `presentation_limited`로 읽습니다.
+조건식에는 `matcher.is_match(text).matched`를 사용하고 개수는
+`matcher.count(text).count`로 읽습니다.
+
 단건은 `kfind.search("v:걷다", text)`로 검색합니다. 일치의 start와 end는 Python 문자열,
 start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 문자열이고 fragments가
 있으면 각 start와 end 바이트 쌍이 실제 조각입니다. details=True이면 분석 근거와 대안을 포함합니다.
