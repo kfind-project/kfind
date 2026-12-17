@@ -138,6 +138,23 @@ fn combine(
     }
     let mut seen = HashSet::new();
     children.retain(|id| seen.insert(*id));
+    if !and && children.len() > 1 {
+        // The index contains every 1..=3 scalar prefix of an indexed gram.
+        // In an OR, the shorter probe already covers all rows of the longer one.
+        let terms: HashSet<_> = children
+            .iter()
+            .filter_map(|&id| match &nodes[id] {
+                Node::Term(term) => Some(term.as_str()),
+                _ => None,
+            })
+            .collect();
+        children.retain(|&id| match &nodes[id] {
+            Node::Term(term) => !(3..term.len())
+                .step_by(2)
+                .any(|end| terms.contains(&term[..end])),
+            _ => true,
+        });
+    }
     match children.as_slice() {
         [] if and => Condition::All,
         [] => Condition::Empty,
@@ -183,4 +200,26 @@ fn serialize(id: usize, nodes: &[Node], output: &mut String, max_bytes: usize) -
         }
     }
     output.len() <= max_bytes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefix_coverage_is_local_to_a_disjunction() {
+        let mut nodes: Vec<_> = ["길이", "길", "김", "길에서"]
+            .map(|s| Node::Term(grams::probe(s.as_bytes()).unwrap()))
+            .into();
+        let conditions = (0..4).map(Condition::Node).collect::<Vec<_>>();
+        for (and, expected) in [(false, vec![1, 2]), (true, vec![0, 1, 2, 3])] {
+            let Condition::Node(id) = combine(&[0, 1, 2, 3], &conditions, &mut nodes, and) else {
+                panic!("expected a boolean expression")
+            };
+            let Node::Boolean { children, .. } = &nodes[id] else {
+                panic!("expected a group")
+            };
+            assert_eq!(*children, expected);
+        }
+    }
 }

@@ -75,19 +75,30 @@ fn main() -> Result<(), Box<dyn Error>> {
         "{}",
         json!({ "buildSeconds":build, "rebuildSeconds":rebuild })
     );
-    concurrent(&path, &engine, &options)?;
+    let counts: &[usize] = match args.next().as_deref() {
+        Some("--scale") => &[1, 2, 4],
+        None => &[4],
+        Some(_) => return Err("usage: managed_measure NEW_DB_PATH [--scale]".into()),
+    };
+    for &workers in counts {
+        concurrent(&path, &engine, &options, workers)?;
+    }
     Ok(())
 }
 
-fn concurrent(path: &str, engine: &Engine, options: &CompileOptions) -> Result<(), Box<dyn Error>> {
-    const WORKERS: usize = 4;
-    const SEARCHES_PER_WORKER: usize = 8;
+fn concurrent(
+    path: &str,
+    engine: &Engine,
+    options: &CompileOptions,
+    workers: usize,
+) -> Result<(), Box<dyn Error>> {
+    let repeats = 32 / workers;
     let matcher = engine.compile_morphology("v:걷다", options)?;
     let mut expected_hits = None;
     for (mode, name) in [(SearchMode::Scan, "scan"), (SearchMode::Indexed, "indexed")] {
-        let ready = Barrier::new(WORKERS + 1);
-        let go = Barrier::new(WORKERS + 1);
-        let sessions = (0..WORKERS)
+        let ready = Barrier::new(workers + 1);
+        let go = Barrier::new(workers + 1);
+        let sessions = (0..workers)
             .map(|_| Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY))
             .collect::<rusqlite::Result<Vec<_>>>()?;
         let (elapsed, hits) = std::thread::scope(|scope| {
@@ -103,7 +114,7 @@ fn concurrent(path: &str, engine: &Engine, options: &CompileOptions) -> Result<(
                         go.wait();
                         let store = store?;
                         let mut hits = 0;
-                        for _ in 0..SEARCHES_PER_WORKER {
+                        for _ in 0..repeats {
                             let status = store.search(matcher, mode, |document| {
                                 hits += document.matches.len();
                                 ControlFlow::Continue(())
@@ -127,7 +138,7 @@ fn concurrent(path: &str, engine: &Engine, options: &CompileOptions) -> Result<(
         println!(
             "{}",
             json!({
-                "mode": name, "workers": WORKERS, "queries": WORKERS * SEARCHES_PER_WORKER,
+                "mode": name, "workers": workers, "queries": workers * repeats,
                 "wallSeconds": elapsed.as_secs_f64(), "matches": hits,
             })
         );
