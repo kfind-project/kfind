@@ -73,7 +73,7 @@ try {
     ["지다", "불거진 문제", "사진", "진"],
     ["지다", "부서진 창문", "사진", "진"],
     ["지다", "책임을 지라", "올라간지라", "지라"],
-    ["지다", "짐을 지라", "내려간지라", "지라"],
+    ["지다", "빚을 지라", "내려간지라", "지라"],
     ["지다", "해가 지는 모습", "있지는 못합니다만", "지는"],
     ["지다", "떨어지는 못입니다", "읽지는 못합니다", "지는"],
     ["지다", "해가 진 뒤", "실무진 선에서", "진"],
@@ -263,6 +263,15 @@ try {
       assert.deepEqual(ranges(run([...args, "--json", file])), bytes, query);
       assert.deepEqual(await streamed([...args, "--json"], text), bytes, query);
       assert.equal(Number(run([...args, "--count"], text)), 16, query);
+      if (bad === "내려간지라") {
+        // 같은 문장의 명사형+목적격과 독립 명령형은 모두 남는다.
+        const mixed = "내려간지라 짐을 지라";
+        const result = await matcher.search(mixed, { scope: "raw" });
+        assert.deepEqual(
+          result.matches.map((m) => mixed.slice(m.start, m.end)),
+          ["짐을", "지라"],
+        );
+      }
       console.log(query, good, bytes.length);
     } finally {
       matcher.free();
