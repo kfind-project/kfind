@@ -724,7 +724,15 @@ fn internal_connective_derivation_violation(
         return None;
     };
     let core = &candidate.verified.core;
-    if !candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-doe") {
+    let doe = candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-doe");
+    if !doe
+        && !candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.connective-go" | "ending.connective-ji"
+            )
+        })
+    {
         return None;
     }
     let token =
@@ -740,13 +748,25 @@ fn internal_connective_derivation_violation(
     let core = prefix?.len()..stem?.len();
     let end = consumed?.len();
     let word = word?;
-    resolver
-        .connective_splits_doeda_suffix(&word, core, end, source_positions)
-        .then(|| CompetitionViolation {
-            constraint: LocalConstraint::DerivationalSuffixBoundary,
-            analysis: candidate.consumed.clone(),
-            evidence: token,
-        })
+    let splits = if doe {
+        resolver.connective_splits_doeda_suffix(&word, core, end, source_positions)
+    } else {
+        let host = word.get(..core.start)?;
+        resolver.has_exact_common_noun_surface(host)
+            && resolver.has_nominal_attachment_after_connective(
+                word.get(core.start..)?,
+                core.len(),
+                end.checked_sub(core.start)?,
+                source_positions,
+            )
+            && !resolver.has_vowel_connective_host(host)
+            && !resolver.has_declared_compound_predicate_component(&word, core, source_positions)
+    };
+    splits.then(|| CompetitionViolation {
+        constraint: LocalConstraint::DerivationalSuffixBoundary,
+        analysis: candidate.consumed.clone(),
+        evidence: token,
+    })
 }
 
 fn opens_group(character: char) -> bool {

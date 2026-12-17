@@ -2766,6 +2766,17 @@ impl ConstraintResolver {
             return false;
         }
         let mut derived = self.has_inflected_derivational_suffix(tail, ['하', '해']);
+        // 표준국어대사전 474134의 -적은 명사나 명사구에 붙는다.
+        // 별도 어절의 의존 명사 적(478505)은 이 경계에 포함되지 않는다.
+        if host.get(core_end..) == Some("기")
+            && let Some(rest) = tail.strip_prefix('적')
+            && self.has_source_nominal_suffix("적")
+            && self.has_exact_common_noun_surface(host)
+        {
+            derived |= rest.is_empty()
+                || has_grammatical_particle_chain("적", rest)
+                || verify_copula_surface_after_nominal('적', rest);
+        }
         // -고·-지는 지정사의 체언이나 -어 드리다의 모음 연결형이 될 수 없다.
         if matches!(host.get(core_end..), Some("고" | "지")) {
             derived |= (DOEDA_HOSTS.binary_search(&host).is_ok()
