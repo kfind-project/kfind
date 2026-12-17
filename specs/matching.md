@@ -241,8 +241,9 @@ Syntax Precision과 Frame Precision은 복구 정책과 별도로 선택한다. 
 ### 후보 조회 필요조건
 
 후보 조회 계획은 matcher에 실제 등록된 program에서 얻는다. 바이트 앵커로 등록된
-program의 필요조건은 해당 byte열이 원문에 존재하는 것이다. 일반 canonical 경로는
-NFC·NFD 앵커의 합집합을 사용한다. 활성 융합 지정사 program은 고정 byte열을
+program은 해당 byte열이 있는 원문을 조회한다. canonical 경로는 NFC·NFD 앵커에 더해
+분해한 초성·중성 쌍이나 종성이 있는 원문도 조회하고 전체 앵커를 검증한다.
+활성 융합 지정사 program은 고정 byte열을
 요구하지 않으므로 해당 atom을 전체 집합으로 완화한다. 등록된 program이 없는 atom은
 공집합이다. 구와 그룹은 실제 query graph의 시작·선행·종료 경로를 사용하며,
 순서나 간격을 적용하지 않고 문서 집합의 교집합과 합집합으로 표현한다.
@@ -1670,7 +1671,9 @@ any: 왼쪽과 오른쪽 경계를 검사하지 않는 부분 문자열 검색
 
 일반 형태 검색은 NFC와 NFD를 검색한다. `--literal`은 원문의 물리 문자열을 비교한다.
 
-`canonical`은 완전한 임의 혼합 정규화 비교가 아니라, 쿼리 branch의 NFC·NFD 두 형태를 검색하는 모드다. Exact branch는 선택된 형태의 anchor bytes 자체가 검증 결과이므로 anchor 뒤 입력을 NFC로 변환하지 않는다. 형태 continuation을 소비하는 branch만 bounded suffix를 NFC로 변환하고 원문 byte offset으로 다시 매핑한다.
+`canonical`은 NFC·NFD 앵커를 검색한다. 현대 한글은 앵커 안에서 음절별로 두 표기를 섞거나
+받침만 분리해도 같은 음절로 처리한다. 앵커와 뒤 활용부의 표기를 각각 확인하고
+결합한 음절의 양끝을 원문 UTF-8 경계로 돌려놓는다. 이 결합에는 교정 비용이 없다.
 용언의 어미, 체언·부사의 조사 또는 지정사 continuation이 분해형 한글 음절 내부에서
 시작하면, 마지막 음절을 완성하는 받침 앞의 후보를 제거한다.
 `canonical`의 Exact branch에도 한글 음절 경계를 적용한다. 표면 끝에서 입력의

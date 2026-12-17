@@ -57,7 +57,7 @@ literal (lit:)
 
 ## 정규화, 구 거리와 대안 [#normalization-and-phrase]
 
-형태 검색은 NFC와 NFD로 쓰인 같은 한글을 함께 찾습니다. 반환 범위는 원문의 위치를 가리킵니다.
+형태 검색은 현대 한글을 NFC와 NFD로 섞어 쓰거나 받침만 분리해도 같은 음절로 찾습니다. 반환 범위는 원문의 위치를 가리킵니다.
 
 [구 검색](/reference/glossary#phrase)은 각 atom을 독립적으로 찾은 뒤 원문 순서대로 결합합니다. `--max-gap`은 앞 atom의 token 끝과 다음 atom의 token 시작 사이에 허용할 Unicode scalar 수이며, 기본값은 24입니다. 품사를 좁힐 atom에 태그를 붙입니다.
 
