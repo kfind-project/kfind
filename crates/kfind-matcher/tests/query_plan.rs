@@ -1500,6 +1500,66 @@ fn object_pronoun_contraction_does_not_require_an_adjacent_predicate() {
 }
 
 #[test]
+fn past_modifier_needs_a_head_before_an_independent_sentence_end() {
+    let resource = component_resource_from_entries([
+        component_entry("안", "MAG"),
+        component_entry("안", "VV+ETM"),
+        component_entry("돈", "MAG"),
+        component_entry("돈", "VV+ETM"),
+        component_entry("주", "NNG"),
+        component_entry("주였어", "VV+EP+EF"),
+        component_entry("거", "NNB"),
+        component_entry("거잖아요", "VV+EF"),
+        component_entry("걸까요", "NNB+VCP+EF"),
+        component_entry("걸까요", "VV+EF"),
+        component_entry("됩니다", "VV+EF"),
+        component_entry("웃었다", "VV+EP+EF"),
+        component_entry("사람", "NNG"),
+        component_entry("준비", "NNG"),
+        component_entry("했다", "XSV+EP+EF"),
+        component_entry("준비했다", "VV+EP+EF"),
+        component_entry("듯하다", "VX+EF"),
+    ]);
+    for (lemma, surface) in [("알다", "안"), ("돌다", "돈")] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (tail, valid) in [
+            (" 됩니다.", false),
+            (" 웃었다!", false),
+            (" 사람", true),
+            (" 듯하다.", true),
+            (" 준비했다.", true),
+            (" 주였어.", true),
+            (" 거잖아요.", true),
+            (" 걸까요?", true),
+            (" 됩니다 다음", true),
+            (" 다음말.", true),
+            ("\n됩니다.", true),
+            (", 됩니다.", true),
+        ] {
+            for (head, rest) in [
+                (surface.to_owned(), tail.to_owned()),
+                (surface.nfd().collect(), tail.nfd().collect()),
+            ] {
+                let text = format!("{head}{rest}");
+                let hits = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(hits.len(), usize::from(valid), "{text}");
+                if valid {
+                    assert_eq!(hits[0].span, 0..head.len(), "{text}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn independent_adverb_survives_a_competing_nominal_and_adnominal() {
     let resource = component_resource_from_entries([
         component_entry("나는", "NP+JX"),

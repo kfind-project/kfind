@@ -3808,6 +3808,38 @@ impl ConstraintResolver {
             && !super::lexical::complete_connective_path(&self.resource, text)
     }
 
+    /// 관형형을 받는 보조 용언과 명사에서 파생된 서술어는 수식 경계를 열어 둔다.
+    #[must_use]
+    pub fn closes_clause_after_past_modifier(&self, text: &str) -> bool {
+        self.has_final_predicate_without_nominal_head(text)
+            && !self.has_adnominal_auxiliary_tail(text, false, true)
+            && !exact_analysis_starts_with_pos(&self.resource, text, |pos| {
+                pos == StructuralPos::NNB
+            })
+            && !text.char_indices().skip(1).any(|(split, _)| {
+                let (host, ending) = text.split_at(split);
+                if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB]) {
+                    return true;
+                }
+                host.chars()
+                    .next_back()
+                    .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
+                    && self.has_complete_nominal_surface(host)
+            })
+            && predicate_inflected_path(
+                &self.resource,
+                text,
+                |pos| matches!(pos, StructuralPos::VV | StructuralPos::VA),
+                |pos| pos == StructuralPos::EF,
+            )
+            && !derived_inflected_path(
+                &self.resource,
+                text,
+                |_| true,
+                |pos| pos == StructuralPos::EF,
+            )
+    }
+
     /// Verifies a finite predicate and preserves alternative nominal hosts and copula splits.
     #[must_use]
     #[inline(never)]

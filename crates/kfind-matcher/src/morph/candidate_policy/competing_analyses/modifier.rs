@@ -246,6 +246,22 @@ pub(super) fn observe_nominal_head(
     let Some((end, word)) = context::next_word_on_line(haystack, span.end) else {
         return CompetitionAssessment::Unresolved;
     };
+    if adnominal
+        && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")
+        && matches!(
+            next_character_with_end(haystack, end),
+            Some((_, '.' | '?' | '!' | '。' | '？' | '！'))
+        )
+        && std::str::from_utf8(&haystack[span.end..end])
+            .is_ok_and(|part| !part.contains(is_syntax_line_break))
+        && resolver.closes_clause_after_past_modifier(&word)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::AdnominalClauseAttachment,
+            analysis: span.clone(),
+            evidence: span.start..end,
+        });
+    }
     let nominal_head = resolver.has_attested_nominal_with_verified_particles(&word)
         || resolver.has_explicit_copula_after_nominal(&word);
     let auxiliary_head = adnominal && resolver.has_adnominal_auxiliary_tail(&word, true, true);
