@@ -5326,6 +5326,44 @@ fn derived_action_predicate_can_continue_through_attached_progressive() {
 }
 
 #[test]
+fn change_of_state_derivation_requires_a_nominal_base() {
+    let resolver = resolver_from_entries([
+        atomic("초기", "NNG"),
+        atomic("직렬", "NNG"),
+        atomic("비", "XPN"),
+        atomic("활성", "NNG"),
+        atomic("화", "XSN"),
+        atomic("하", "XSV"),
+        atomic("되", "XSV"),
+        atomic("다", "EF"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, expected) in [
+        ("초기화", true),
+        ("직렬화", true),
+        ("비활성화", true),
+        ("미등록화", false),
+        ("화", false),
+    ] {
+        let anchor = host.len()..host.len() + "하".len();
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &format!("{host}하다"),
+                anchor.clone(),
+                verb,
+            ),
+            expected,
+            "{host}하다"
+        );
+        assert_eq!(
+            resolver.has_conflicting_doeda_suffix(&format!("{host}되다"), anchor),
+            expected,
+            "{host}되다"
+        );
+    }
+}
+
+#[test]
 fn internal_doe_requires_attested_derivational_host_and_suffix() {
     let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
     let resolver =

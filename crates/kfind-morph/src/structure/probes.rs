@@ -2746,9 +2746,23 @@ impl ConstraintResolver {
         }
         // The attached auxiliary -어하다 needs a vowel connective (stdict 363685).
         // An arbitrary EC, such as conditional -면, does not license this join.
-        HA_ROOTS.binary_search(&host).is_ok()
+        (HA_ROOTS.binary_search(&host).is_ok() || self.has_change_of_state_nominal(host))
             && !(ends_in_vowel_connective_surface(host)
                 && complete_connective_path(&self.resource, host))
+    }
+
+    // 표준국어대사전 379257의 -화(化). 접두사와 명사 어기가 모두 정렬되어야 한다.
+    fn has_change_of_state_nominal(&self, host: &str) -> bool {
+        let Some(base) = host.strip_suffix('화').filter(|base| !base.is_empty()) else {
+            return false;
+        };
+        let noun =
+            |s| self.has_exact_common_noun_surface(s) || self.has_exact_proper_name_surface(s);
+        self.has_source_nominal_suffix("화")
+            && (noun(base)
+                || base.char_indices().skip(1).any(|(split, _)| {
+                    self.has_source_nominal_prefix(&base[..split]) && noun(&base[split..])
+                }))
     }
 
     /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).
@@ -2761,7 +2775,7 @@ impl ConstraintResolver {
             || host
                 .strip_suffix(['도', '야'])
                 .is_some_and(ends_in_vowel_connective_surface);
-        if DOEDA_HOSTS.binary_search(&host).is_err()
+        if (DOEDA_HOSTS.binary_search(&host).is_err() && !self.has_change_of_state_nominal(host))
             || !self.has_inflected_derivational_suffix(suffix, ['되', '돼'])
             || (licenses_independent_verb
                 && host
