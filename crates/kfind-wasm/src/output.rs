@@ -178,7 +178,7 @@ pub fn serialize_projected_matches(
         structural_verification_incomplete: bool,
     }
     let output = SearchOutput {
-        matches: convert_matches_with_routes(text, matches.iter().map(projected_entry), plan)
+        matches: convert_matches_with_routes(text, matches.iter().map(projected_entry), plan, None)
             .map_err(|message| JsError::new(&message))?,
         structural_verification_incomplete,
     };
@@ -213,6 +213,7 @@ pub fn serialize_scoped_result(
     text: &str,
     result: &ScopedSearchResult,
     plan: &QueryPlan,
+    morphology: Option<&kfind::SearchMatcher>,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
     struct ScopedOutput<'a> {
@@ -221,7 +222,7 @@ pub fn serialize_scoped_result(
     }
     let entries = result.matches.iter().map(projected_entry);
     let output = ScopedOutput {
-        matches: convert_matches_with_routes(text, entries, plan)
+        matches: convert_matches_with_routes(text, entries, plan, morphology)
             .map_err(|message| JsError::new(&message))?,
         progress: result.progress.into(),
     };
@@ -240,6 +241,7 @@ pub fn serialize_visited_match(
     plan: &QueryPlan,
     cursor: &mut (usize, u64),
     cache: Option<&mut OutputOrigins>,
+    morphology: Option<&kfind::SearchMatcher>,
 ) -> Result<JsValue, JsError> {
     let entry = projected_entry(matched);
     let offsets = Utf16Offsets::from_entries(text, std::iter::once(entry), *cursor)
@@ -248,11 +250,12 @@ pub fn serialize_visited_match(
     if let Some(first) = offsets.values.first() {
         *cursor = *first;
     }
-    let mut output =
-        convert_match(entry, plan, &offsets).map_err(|message| JsError::new(&message))?;
+    let mut output = convert_match(entry, plan, &offsets, morphology.map(|m| (text, m)))
+        .map_err(|message| JsError::new(&message))?;
     // The CLI serializes each result synchronously. Public callbacks own their
     // objects and must never observe another callback's mutations.
     if let Some(cache) = cache
+        && morphology.is_none()
         && let [atom] = output.atoms.as_mut_slice()
         && !atom.origins.is_empty()
     {
@@ -313,7 +316,8 @@ pub fn relations(
         Utf16Offsets::from_entries(text, entries.clone(), (0, 0)).map_err(|e| JsError::new(&e))?;
     let matches = js_sys::Array::new();
     for (hit, entry) in hits.iter().zip(entries) {
-        let mut record = convert_match(entry, plan, &offsets).map_err(|e| JsError::new(&e))?;
+        let mut record =
+            convert_match(entry, plan, &offsets, None).map_err(|e| JsError::new(&e))?;
         record.relation_confirmed = Some(hit.confirmed);
         record.relation_uncertainty = hit.uncertainty.clone();
         let value =
@@ -364,7 +368,7 @@ fn convert_routed_matches<'a>(
             None,
         )
     });
-    convert_matches_with_routes(text, entries, plan)
+    convert_matches_with_routes(text, entries, plan, None)
 }
 
 #[derive(Default)]
@@ -401,6 +405,8 @@ struct SpanOutput {
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OriginOutput<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    morphology: Option<Box<kfind::MorphologyEvidence>>,
     analysis_index: u16,
     fine_pos: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -438,6 +444,7 @@ fn convert_matches<'a>(
         text,
         matches.iter().map(|matched| (matched, None, None)),
         plan,
+        None,
     )
 }
 
@@ -477,10 +484,11 @@ fn convert_matches_with_routes<'a>(
     text: &str,
     matches: impl Iterator<Item = MatchEntry<'a>> + Clone,
     plan: &'a QueryPlan,
+    morphology: Option<&kfind::SearchMatcher>,
 ) -> Result<Vec<MatchOutput<'a>>, String> {
     let offsets = Utf16Offsets::from_entries(text, matches.clone(), (0, 0))?;
     matches
-        .map(|entry| convert_match(entry, plan, &offsets))
+        .map(|entry| convert_match(entry, plan, &offsets, morphology.map(|m| (text, m))))
         .collect()
 }
 
@@ -488,6 +496,7 @@ fn convert_match<'a>(
     (matched, route, projection): MatchEntry<'a>,
     plan: &'a QueryPlan,
     offsets: &Utf16Offsets,
+    morphology: Option<(&str, &kfind::SearchMatcher)>,
 ) -> Result<MatchOutput<'a>, String> {
     let fragments = |ranges: &[std::ops::Range<usize>]| {
         ranges
@@ -555,7 +564,7 @@ fn convert_match<'a>(
                         })
                     }).collect::<Result<_, String>>()?,
                 alternatives: alternative_entries(projection)
-                    .map(|entry| convert_match(entry, plan, offsets))
+                    .map(|entry| convert_match(entry, plan, offsets, morphology))
                     .collect::<Result<_, _>>()?,
                 atoms: matched
                     .atoms
@@ -564,6 +573,19 @@ fn convert_match<'a>(
                     .map(|(position, atom)| {
                         let atom_index = route.and_then(|route| route.get(position)).copied().unwrap_or(position);
                         let parts = projection.and_then(|matched| matched.atoms.get(position));
+                        let mut links = Vec::new();
+                        if let Some((text, matcher)) = morphology
+                            && projection.is_some_and(|p| !p.recovered && !p.precision.is_empty() && p.fragments.is_empty()) {
+                            links = matcher.auxiliary_links(text, atom);
+                            let base = usize::try_from(offsets.absolute(atom.token.start)?).map_err(|e| e.to_string())?;
+                            for link in &mut links {
+                                let coord = |at| text.get(atom.token.start..at)
+                                    .and_then(|s| base.checked_add(s.encode_utf16().count()))
+                                    .ok_or_else(|| "invalid auxiliary coordinate".to_owned());
+                                link.host = coord(link.host.start)?..coord(link.host.end)?;
+                                link.auxiliary = coord(link.auxiliary.start)?..coord(link.auxiliary.end)?;
+                            }
+                        }
                         Ok(AtomOutput {
                             shared: None,
                             core: SpanOutput {
@@ -594,6 +616,11 @@ fn convert_match<'a>(
                                                 )
                                             })?;
                                     Ok(OriginOutput {
+                                        morphology: morphology.map(|(text,_)| {
+                                            let recovery = projection.and_then(|p| p.recoveries.iter().find(|r| r.query_atom_index == atom_index));
+                                            let surface = recovery.map_or_else(|| text.get(atom.token.clone()).unwrap_or_default(), |r| &r.corrected);
+                                            Box::new(analysis.evidence(&origin.rule_path, surface, recovery.is_some(), &links))
+                                        }),
                                         analysis_index: origin.analysis_index,
                                         fine_pos: analysis.fine_pos.as_str(),
                                         lemma: (analysis.coarse_pos != CoarsePos::Literal).then_some(analysis.lemma.as_ref()),

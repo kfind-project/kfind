@@ -17,6 +17,7 @@ impl SearchMatcher {
         let options = JsSourceOptions::parse(options)?;
         let workspace = super::nonnegative_u32(workspace, "workspaceBytes")?;
         Ok(SearchSession {
+            morphology: options.morphology,
             inner: self.inner.session(options.source_options(), workspace),
             matcher: self.inner.clone(),
             offset: 0,
@@ -28,6 +29,7 @@ impl SearchMatcher {
 
 #[wasm_bindgen]
 pub struct SearchSession {
+    morphology: bool,
     inner: kfind::SearchSession,
     matcher: RustSearchMatcher,
     offset: u64,
@@ -125,7 +127,14 @@ impl SearchSession {
                 let result = if output_json == Some(false) {
                     Ok(JsValue::UNDEFINED)
                 } else {
-                    serialize_visited_match(window, &hit, plan, &mut cursor, cache.as_mut())
+                    serialize_visited_match(
+                        window,
+                        &hit,
+                        plan,
+                        &mut cursor,
+                        cache.as_mut(),
+                        self.morphology.then_some(&self.matcher),
+                    )
                 }
                 .map_err(JsValue::from)
                 .and_then(|value| {

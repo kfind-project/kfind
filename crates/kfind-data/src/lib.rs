@@ -8,6 +8,7 @@ pub use component::ComponentLoadError;
 pub use component::{decode_with_digest, sha256};
 mod copula;
 mod error;
+pub mod evidence;
 mod fixture;
 mod lexicon;
 mod mecab;

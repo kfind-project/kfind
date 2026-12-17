@@ -29,6 +29,8 @@ Each native match or context record contains the `absolute_byte_offset` of its s
 
 An atom can have several origins. Native records provide `analysis_index`, `lemma`, `pos`, `fine_pos`, `source`, and `rules` for each origin. npm uses `analysisIndex`, `finePos`, and `rulePath`. The fine-grained part of speech describes the query analysis.
 
+`printf '걸으셨다\n' | kfind --json --morphology v:걷다` includes details. Each resolved origin has a `morphology` object. For this match, `appliedChanges` includes `d-to-l` and `prefinals` contains `-시-` followed by `-었-`. Check `basis` for original or corrected text. An empty list establishes absence only when the corresponding `coverage` field (`inflection`, `compound`, or `auxiliaries`) is `complete`. Only Precise can supply verified auxiliary links. `--morphology` requires `--json`.
+
 Native `spans[].precision` and npm `precision` return interpretations and their observation status for Precise searches. Native subject, object, and recovery-edit ranges use absolute offsets in the decoded UTF-8 source. npm ranges use UTF-16 code units in the source string.
 
 Use the corresponding coordinate unit when slicing the original input.

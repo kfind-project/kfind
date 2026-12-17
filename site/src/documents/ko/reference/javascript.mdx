@@ -257,4 +257,6 @@ const page = await visit(
 
 일치와 각 질의 단위의 `start`와 `end`는 UTF-16 코드 단위입니다. JavaScript `slice(start, end)`에 바로 사용할 수 있습니다.
 각 atom에는 core와 token 범위가 있습니다. 상세 결과의 origins에는 `analysisIndex`, `pos`, `finePos`, `source`, `rulePath`와 원형이 있는 경우 `lemma`가 담깁니다. `finePos`는 질의 분석의 세부 품사입니다.
+
+`await engine.search("걸으셨다", "v:걷다", { morphology: true })`로 상세 결과를 요청하면 각 분석의 `origins[].morphology`에서 `appliedChanges`의 `d-to-l`과 `prefinals`의 `-시-`, `-었-`을 확인할 수 있습니다. `basis`는 원문 또는 교정문을 구분합니다. `coverage`의 `inflection`, `compound`, `auxiliaries`가 각각 `complete`일 때만 해당 빈 목록이 부재를 뜻합니다. 보조 결합은 Precise에서 확인한 범위만 제공합니다. 범위 단위는 UTF-16입니다.
 괄호 또는 구 대안을 사용한 일치에는 선택된 원본 쿼리 atom 번호를 `queryAtomIndices`로 제공합니다.

@@ -32,6 +32,16 @@ def check(engine, query, text, mode):
         ["node", "scripts/origin-probe.cjs", query, text, mode]
     ))
     with engine.compile(query, **({mode: True} if mode else {})) as matcher:
+        if len(sys.argv) == 3:
+            options = api._json(morphology=True)
+            native = api._read(matcher._invoke(api._search, *api._encode(text), *options))
+            augmented = matcher.search(text, morphology=True).to_dict()
+            for c, py in zip(native["matches"], augmented["matches"], strict=True):
+                assert c["details"] == py["details"]
+                for analysis in [c["details"]["primary"], *c["details"]["alternatives"]]:
+                    for atom in analysis["atoms"]:
+                        for origin in atom["origins"]:
+                            assert "coverage" in origin.pop("morphology")
         for details in (False, True):
             raw = api._read(matcher._invoke(api._search, *api._encode(text), *api._json(details=details)))
             result = matcher.search(text, details=details).to_dict()
@@ -68,6 +78,8 @@ def check(engine, query, text, mode):
                         fine = "".join(word.title() for word in o["fine_pos"].split("-"))
                         if o["lemma"]:
                             assert "\t".join(map(str, [index, o["analysis_index"], o["lemma"], o["pos"], fine, o["source"]])) in rust
+    if len(sys.argv) == 3:
+        assert raw == native
     return [default, plain, raw, js, row, rust]
 
 

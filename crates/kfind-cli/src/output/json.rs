@@ -26,9 +26,10 @@ pub(super) fn write_file(
     result: &FileSearchResult,
     plan: &QueryPlan,
     options: OutputOptions,
+    morphology: Option<&kfind_search::SearchProgram>,
 ) -> Result<(), OutputError> {
     for record in &result.records {
-        write_record(writer, &result.path, record, plan, options)?;
+        write_record(writer, &result.path, record, plan, options, morphology)?;
     }
     Ok(())
 }
@@ -39,10 +40,12 @@ pub(super) fn write_record(
     record: &SearchRecord,
     plan: &QueryPlan,
     options: OutputOptions,
+    morphology: Option<&kfind_search::SearchProgram>,
 ) -> Result<(), OutputError> {
     match record {
         SearchRecord::Line(line) => {
-            let value = JsonLine::new(path, line, plan, options.column).map_err(OutputError::Io)?;
+            let value = JsonLine::new(path, line, plan, options.column, morphology)
+                .map_err(OutputError::Io)?;
             write_json_line(writer, &value)
         }
         SearchRecord::ContextBreak => {
@@ -109,6 +112,7 @@ impl<'a> JsonLine<'a> {
         line: &'a SearchLine,
         plan: &'a QueryPlan,
         include_column: bool,
+        morphology: Option<&'a kfind_search::SearchProgram>,
     ) -> io::Result<Self> {
         let is_match = line.kind == SearchLineKind::Match;
         let content = JsonSource::new(&line.source, content_range(&line.source)?)?;
@@ -140,8 +144,16 @@ impl<'a> JsonLine<'a> {
                 context_kind: context_kind(line.kind),
             },
             text,
-            spans: JsonSpans { line, plan },
-            alternate_analyses: JsonAlternatives { line, plan },
+            spans: JsonSpans {
+                line,
+                plan,
+                morphology,
+            },
+            alternate_analyses: JsonAlternatives {
+                line,
+                plan,
+                morphology,
+            },
             offset_unit,
             absolute_byte_offset: line.absolute_byte_offset,
         })
@@ -230,6 +242,7 @@ impl<'a> JsonSpan<'a> {
         source: &'a RecordSource,
         plan: &'a QueryPlan,
         evidence: MatchEvidence<'a>,
+        morphology: Option<&'a kfind_search::SearchProgram>,
     ) -> io::Result<Self> {
         let range = if span.token.start <= span.token.end && span.token.end <= source.len() {
             span.token.clone()
@@ -242,6 +255,31 @@ impl<'a> JsonSpan<'a> {
         } else {
             (None, Some(surface), Some("bytes"))
         };
+        let recovery = morphology
+            .is_some()
+            .then(|| {
+                evidence
+                    .edits
+                    .iter()
+                    .find(|r| r.query_atom_index == atom_index)
+            })
+            .flatten();
+        let token = (morphology.is_some() && recovery.is_none())
+            .then(|| source.read(span.token.clone()))
+            .transpose()?;
+        let observed = recovery.map(|r| r.corrected.as_str()).or_else(|| {
+            token
+                .as_deref()
+                .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        });
+        let mut links = Vec::new();
+        if let Some(program) = morphology
+            && !evidence.precision.is_empty()
+            && !evidence.recovered
+            && fragments.is_none_or(|f| f.token.is_empty())
+        {
+            links = source::auxiliary_links(source, program, span)?;
+        }
         let origins = span
             .origins
             .iter()
@@ -251,6 +289,9 @@ impl<'a> JsonSpan<'a> {
                     .get(atom_index)
                     .and_then(|atom| atom.analyses.get(usize::from(origin.analysis_index)));
                 JsonOrigin {
+                    morphology: observed.zip(analysis).map(|(surface, a)| {
+                        Box::new(a.evidence(&origin.rule_path, surface, recovery.is_some(), &links))
+                    }),
                     analysis_index: origin.analysis_index,
                     lemma: analysis
                         .filter(|analysis| analysis.coarse_pos != CoarsePos::Literal)
@@ -293,6 +334,7 @@ impl<'a> JsonSpan<'a> {
 }
 
 struct JsonSpans<'a> {
+    morphology: Option<&'a kfind_search::SearchProgram>,
     line: &'a SearchLine,
     plan: &'a QueryPlan,
 }
@@ -308,13 +350,14 @@ impl JsonSpans<'_> {
 
 impl Serialize for JsonSpans<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(json_spans(self.line, self.plan))
+        serializer.collect_seq(json_spans(self.line, self.plan, self.morphology))
     }
 }
 
 fn json_spans<'a>(
     line: &'a SearchLine,
     plan: &'a QueryPlan,
+    morphology: Option<&'a kfind_search::SearchProgram>,
 ) -> impl Iterator<Item = SourceValue<JsonSpan<'a>>> {
     line.matches
         .iter()
@@ -357,6 +400,7 @@ fn json_spans<'a>(
                 &line.source,
                 plan,
                 evidence,
+                morphology,
             ))
         })
 }
@@ -381,6 +425,7 @@ impl<T: Serialize> Serialize for SourceValue<T> {
 }
 
 struct JsonAlternatives<'a> {
+    morphology: Option<&'a kfind_search::SearchProgram>,
     line: &'a SearchLine,
     plan: &'a QueryPlan,
 }
@@ -396,13 +441,14 @@ impl JsonAlternatives<'_> {
 
 impl Serialize for JsonAlternatives<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(json_alternatives(self.line, self.plan))
+        serializer.collect_seq(json_alternatives(self.line, self.plan, self.morphology))
     }
 }
 
 fn json_alternatives<'a>(
     line: &'a SearchLine,
     plan: &'a QueryPlan,
+    morphology: Option<&'a kfind_search::SearchProgram>,
 ) -> impl Iterator<Item = JsonAnalysis<'a>> {
     line.evidence
         .iter()
@@ -441,6 +487,7 @@ fn json_alternatives<'a>(
                             &line.source,
                             plan,
                             evidence,
+                            morphology,
                         ))
                     })
                     .collect(),
@@ -562,6 +609,8 @@ impl From<Range<usize>> for JsonRange {
 
 #[derive(Serialize)]
 struct JsonOrigin<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    morphology: Option<Box<kfind_morph::MorphologyEvidence>>,
     analysis_index: u16,
     lemma: Option<&'a str>,
     pos: Option<&'static str>,

@@ -182,6 +182,11 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "JSON Lines 형식으로 출력합니다.",
     ),
     (
+        "morphology",
+        "Include inflection evidence for each origin with --json.",
+        "--json의 각 분석 근거에 활용 정보를 포함합니다.",
+    ),
+    (
         "color",
         "Choose color output (default: auto; values: auto, always, never).",
         "색상 출력을 선택합니다(기본값: auto; 값: auto, always, never).",

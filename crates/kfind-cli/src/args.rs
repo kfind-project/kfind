@@ -209,6 +209,9 @@ pub struct Args {
     #[arg(long)]
     pub json: bool,
 
+    #[arg(long, requires = "json", conflicts_with_all = ["relation", "check_data"])]
+    pub morphology: bool,
+
     #[arg(long, value_enum, default_value_t = ColorArg::Auto)]
     pub color: ColorArg,
 

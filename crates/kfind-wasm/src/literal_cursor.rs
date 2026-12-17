@@ -5,6 +5,7 @@ use kfind::{ProjectedMatch, SearchEnumeration, SearchProgress};
 // atom consumes the whole anchor without normalization or boundary tests.
 #[wasm_bindgen(skip_typescript)]
 pub struct LiteralCursor {
+    morphology: bool,
     text: String,
     position: usize,
     offsets: (usize, u64),
@@ -32,6 +33,7 @@ impl SearchMatcher {
             .pop()
             .ok_or_else(|| JsError::new("missing literal atom"))?;
         Ok(LiteralCursor {
+            morphology: options.morphology,
             text,
             position: 0,
             offsets: (0, 0),
@@ -65,7 +67,14 @@ impl LiteralCursor {
         if let Some(left) = &mut self.remaining {
             *left -= 1;
         }
-        serialize_visited_match(&self.text, &self.hit, plan, &mut self.offsets, None)
+        serialize_visited_match(
+            &self.text,
+            &self.hit,
+            plan,
+            &mut self.offsets,
+            None,
+            self.morphology.then_some(&self.matcher),
+        )
     }
 
     pub fn progress(&self) -> Result<JsValue, JsError> {

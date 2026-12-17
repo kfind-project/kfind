@@ -25,6 +25,17 @@ start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 
 `details=True`로 검색한 일치의 `details["primary"]["atoms"][0]["origins"]`에서
 질의 원형과 품사, 출처를 읽습니다. `details["alternatives"]`의 각 분석도 같은 구조입니다.
 
+```python
+import kfind
+
+hit = kfind.search("v:걷다", "걸으셨다", morphology=True).matches[0]
+origin = hit.details["primary"]["atoms"][0]["origins"][0]
+assert origin["morphology"]["prefinals"] == ["-시-", "-었-"]
+```
+
+`morphology=True`는 상세 결과를 포함합니다. 외곽 범위는 문자 인덱스이고 상세 근거의
+범위는 UTF-8 바이트입니다. `coverage`에서 해당 항목이 `complete`일 때만 빈 목록이 부재를 뜻합니다.
+
 빈 matches는 반환된 일치가 없다는 뜻입니다. progress.enumeration이 limited이면 한도에
 도달했습니다. diagnostics.verification이 complete인지, presentation_limited가 false인지
 확인하세요. KfindError.code는 인자 1, UTF-8 2, 질의 3, 자료 4, 정책 5, 내부 오류 6입니다.

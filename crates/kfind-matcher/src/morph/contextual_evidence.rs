@@ -212,6 +212,7 @@ struct CachedDecision {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ContextualOutput {
     Evidence,
+    Auxiliaries,
     #[cfg(feature = "robust")]
     Projection,
     Summary,
@@ -221,7 +222,7 @@ enum ContextualOutput {
 impl ContextualOutput {
     fn includes_construction(self) -> bool {
         match self {
-            Self::Evidence => true,
+            Self::Evidence | Self::Auxiliaries => true,
             #[cfg(feature = "robust")]
             Self::Projection => true,
             Self::Summary | Self::Matches => false,
@@ -230,6 +231,64 @@ impl ContextualOutput {
 }
 
 impl MorphMatcher {
+    pub(crate) fn auxiliary_links(
+        &self,
+        text: &str,
+        span: &VerifiedSpan,
+    ) -> Vec<kfind_data::evidence::Auxiliary> {
+        let Some(resolver) = self.constraint_resolver.as_ref() else {
+            return Vec::new();
+        };
+        let Ok(mut observe) =
+            self.contextual_verifier(text, Some(resolver), None, ContextualOutput::Auxiliaries)
+        else {
+            return Vec::new();
+        };
+        let Ok(alternatives) = unpack_observation(observe(span, true)).alternatives else {
+            return Vec::new();
+        };
+        let mut links = Vec::new();
+        for alternative in alternatives {
+            let Some(predicate) = alternative.predicate else {
+                continue;
+            };
+            if alternative.supports_query_origin != Some(true) || predicate.pos != DataFinePos::Vv {
+                continue;
+            }
+            for link in alternative.compound_predicates {
+                if link.host != span.token
+                    || link.evidence != LocalSyntaxEvidence::MorphologySupported
+                {
+                    continue;
+                }
+                let relation = match link.relation {
+                    SyntaxRelation::GoAuxiliary => "go",
+                    SyntaxRelation::NegativeAuxiliary => "negative",
+                    SyntaxRelation::ResultStateAuxiliary => "result-state",
+                    SyntaxRelation::VowelAuxiliary => "vowel",
+                    _ => continue,
+                };
+                let link = kfind_data::evidence::Auxiliary {
+                    host_lemma: predicate.lemma.clone(),
+                    host: link.host,
+                    auxiliary: link.auxiliary,
+                    relation,
+                    evidence: "morphology-supported",
+                    ending: match link.ending {
+                        ContextualPredicateEnding::Final => Some("final"),
+                        ContextualPredicateEnding::Connective => Some("connective"),
+                        ContextualPredicateEnding::Adnominal => Some("adnominal"),
+                        ContextualPredicateEnding::Unresolved => None,
+                    },
+                };
+                if !links.contains(&link) {
+                    links.push(link);
+                }
+            }
+        }
+        links
+    }
+
     /// Annotates the actual Smart returns with local analysis of their source.
     pub fn find_all_with_contextual_evidence(
         &self,
@@ -1201,7 +1260,9 @@ fn collect_alternatives(
                 FrameSupport::Partial
             }
         };
-        let compound_predicates = if full_evidence && path.role == LocalSyntaxRole::Connective {
+        let compound_predicates = if (full_evidence || output == ContextualOutput::Auxiliaries)
+            && path.role == LocalSyntaxRole::Connective
+        {
             compound::observations(sentence, index)
         } else {
             Vec::new()

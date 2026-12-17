@@ -1,0 +1,99 @@
+"""기존 CLI 출력과 선택 근거의 전체 원문·합성 관계 회귀 비교."""
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from freeze import read
+
+binary, audit, baseline, controls, output = map(Path, sys.argv[1:])
+output.mkdir()
+data = audit / "pred-data"
+
+
+def search(query, texts=None, source=None):
+    args = [binary, "--raw", "--threads", "1", "--json", "--data-dir", data, query]
+    if source:
+        args.append(audit / source / "hold.txt")
+    body = None if source else ("\n".join(texts) + "\n").encode()
+    plain, extra = [
+        subprocess.run([*args, *options], input=body, capture_output=True)
+        for options in ([], ["--morphology"])
+    ]
+    assert plain.returncode == extra.returncode in (0, 1), (query, plain.stderr, extra.stderr)
+    assert plain.stderr == extra.stderr
+    if source:
+        assert plain.stdout == (baseline / source / (query[2:] + ".jsonl")).read_bytes(), query
+    results = defaultdict(list)
+    counts = Counter()
+    for left, right in zip(plain.stdout.splitlines(), extra.stdout.splitlines(), strict=True):
+        row = json.loads(right)
+        for analysis in [row, *row.get("alternate_analyses", [])]:
+            for span in analysis["spans"]:
+                evidence = []
+                for origin in span["origins"]:
+                    view = origin.pop("morphology")
+                    evidence.append(view)
+                    for key, status in view["coverage"].items():
+                        if key != "reasons":
+                            counts[key, status] += 1
+                if analysis is row:
+                    results[row["line"]].append((span["token"], evidence))
+        assert row == json.loads(left), (query, row["line"])
+    return results, counts
+
+
+def control(group):
+    query, rows = group
+    hits, _ = search(query, [r["input"] for r in rows])
+    summary = Counter()
+    for i, row in enumerate(rows, 1):
+        spans = ",".join(f"{s['start']}-{s['end']}" for s, _ in hits[i]) or "-"
+        expected = row["expected"]
+        if row["role"] == "relation":
+            assert f"0-{len(row['input'].encode())}" in spans.split(","), (query, row, spans)
+            summary["relation", True] += 1
+        if expected not in ("?", "-") and row["role"] in ("first", "whole", "outside"):
+            summary[row["role"], spans == expected] += 1
+            if spans != expected:
+                assert row["actual"] == spans, row
+    return summary
+
+
+def corpus(job):
+    source, query = job
+    hits, counts = search("v:" + query, source=source)
+    for row in sampled[source, query]:
+        row["evidence"] = [item for item in hits[int(row["line"])] if item[0]["start"] == int(row["a"])]
+    return counts
+
+
+relations = re.findall(r'Compound::\w+\("([^"]+)", "([^"]+)", "([^"]+)"', Path("data/rules/compound-verbs.rs").read_text())
+assert len(set(relations)) == len(relations) == 710
+groups = defaultdict(list)
+for row in read(controls):
+    groups[row["query"]].append(row)
+assert sum(map(len, groups.values())) == 30070
+for first, _, whole in relations:
+    groups["v:" + first].append(dict(input=whole, expected="?", role="relation"))
+
+ledger = list(read(audit / "aligned-status.tsv"))
+sampled = defaultdict(list)
+for row in ledger:
+    sampled[row["source"], row["query"]].append(row)
+with ThreadPoolExecutor(5) as pool:
+    print(sum(pool.map(control, groups.items()), Counter()), flush=True)
+    totals = Counter()
+    for source in ("written", "dictionary", "speech"):
+        jobs = [(source, q["lemma"]) for q in read(audit / source / "queries.tsv")]
+        assert len(jobs) == 1121
+        for counts in pool.map(corpus, jobs):
+            totals.update(counts)
+        print(source, totals, flush=True)
+assert len(ledger) == 6000 and all("evidence" in r for r in ledger)
+with (output / "ledger.jsonl").open("x") as stream:
+    for row in ledger:
+        print(json.dumps(row, ensure_ascii=False), file=stream)

@@ -27,6 +27,48 @@ enum StemEvidence {
 
 include!("../../../../data/rules/compound-verbs.rs");
 
+pub(crate) fn matching_relations(
+    lemma: &str,
+    text: &str,
+    leading: bool,
+) -> Vec<kfind_data::evidence::Compound> {
+    let view = |entry: &'static Compound| kfind_data::evidence::Compound {
+        head: &entry.lemma[entry.connective.len()..],
+        lemma: entry.lemma,
+        first: entry.first,
+        connective: entry.connective,
+        position: if leading { "first" } else { "whole" },
+    };
+    if leading {
+        text.char_indices()
+            .skip(1)
+            .flat_map(|(end, _)| relations(&text[..end]))
+            .filter(|entry| entry.first == lemma && entry.accepts_form(text, None, None))
+            .map(view)
+            .collect()
+    } else {
+        static WHOLE: OnceLock<std::collections::HashMap<&str, Vec<&Compound>>> = OnceLock::new();
+        let index = WHOLE.get_or_init(|| {
+            let mut index = std::collections::HashMap::new();
+            for entry in &COMPOUNDS {
+                index
+                    .entry(entry.lemma)
+                    .or_insert_with(Vec::new)
+                    .push(entry);
+            }
+            index
+        });
+        index
+            .get(lemma)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|entry| entry.accepts_form(text, None, None))
+            .map(view)
+            .collect()
+    }
+}
+
 fn relations(connective: &str) -> impl Iterator<Item = &'static Compound> + '_ {
     let start = COMPOUNDS.partition_point(|entry| entry.connective < connective);
     COMPOUNDS[start..]
@@ -123,6 +165,25 @@ impl Compound {
         attached_at: Option<usize>,
     ) -> bool {
         let stem = self.lemma.strip_suffix('다').expect("predicate lemma");
+        self.accepts_form(text, attached_at, Some(resource))
+            && has_exact_sequence(
+                resource,
+                match self.evidence {
+                    StemEvidence::Head => &stem[self.connective.len()..],
+                    StemEvidence::Whole => stem,
+                    StemEvidence::DictionaryPair => self.first.strip_suffix('다').expect("verb"),
+                },
+                &[ComponentPos::VV],
+            )
+    }
+
+    fn accepts_form(
+        &self,
+        text: &str,
+        attached_at: Option<usize>,
+        resource: Option<&kfind_data::ComponentResource>,
+    ) -> bool {
+        let stem = self.lemma.strip_suffix('다').expect("predicate lemma");
         let mut prefix = stem.chars();
         prefix.next_back();
         if self.alternation == LexicalAlternation::ReuDoubleL {
@@ -164,20 +225,14 @@ impl Compound {
                         |_| true,
                         |_| true,
                     )
-                    && predicate_inflected_path(
-                        resource,
-                        tail,
-                        |pos| pos == ComponentPos::VX,
-                        ComponentPos::is_ending,
-                    ))
-        }) && has_exact_sequence(
-            resource,
-            match self.evidence {
-                StemEvidence::Head => &stem[self.connective.len()..],
-                StemEvidence::Whole => stem,
-                StemEvidence::DictionaryPair => self.first.strip_suffix('다').expect("verb"),
-            },
-            &[ComponentPos::VV],
-        )
+                    && resource.is_some_and(|resource| {
+                        predicate_inflected_path(
+                            resource,
+                            tail,
+                            |pos| pos == ComponentPos::VX,
+                            ComponentPos::is_ending,
+                        )
+                    }))
+        })
     }
 }

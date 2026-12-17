@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::io::{self, Write};
 
-use kfind_morph::{CoarsePos, LexicalAlternation};
+use kfind_morph::CoarsePos;
 use kfind_query::{
     AnalysisSource, Morphology, NormalizationMode, QueryComposition, QueryDiagnostic, QueryPlan,
     VerifiedSpan,
@@ -56,7 +56,7 @@ pub(super) fn write_query_plan(
             writeln!(writer, "{}", source_label(analysis.source))?;
             if let Morphology::Predicate(predicate) = &analysis.morphology {
                 write_label(writer, language, "alternation", "교체_규칙", 6)?;
-                writeln!(writer, "{}", alternation_label(predicate.alternation))?;
+                writeln!(writer, "{}", predicate.alternation.as_str())?;
             }
         }
         write_label(writer, language, "programs", "프로그램_수", 2)?;
@@ -374,23 +374,5 @@ const fn source_label(source: AnalysisSource) -> &'static str {
         AnalysisSource::ProductiveSuffix => "productive-suffix",
         AnalysisSource::Heuristic => "heuristic",
         AnalysisSource::Forced => "forced",
-    }
-}
-
-const fn alternation_label(alternation: LexicalAlternation) -> &'static str {
-    match alternation {
-        LexicalAlternation::Regular => "regular",
-        LexicalAlternation::DToL => "d-to-l",
-        LexicalAlternation::DropS => "drop-s",
-        LexicalAlternation::BToWa => "b-to-wa",
-        LexicalAlternation::BToWo => "b-to-wo",
-        LexicalAlternation::DropH => "drop-h",
-        LexicalAlternation::ReuDoubleL => "reu-double-l",
-        LexicalAlternation::Reo => "reo",
-        LexicalAlternation::Ha => "ha",
-        LexicalAlternation::UToEo => "u-to-eo",
-        LexicalAlternation::Copula => "copula",
-        LexicalAlternation::Suppletive => "suppletive",
-        LexicalAlternation::SurfaceOnly => "surface-only",
     }
 }
