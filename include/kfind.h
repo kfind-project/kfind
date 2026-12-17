@@ -42,6 +42,25 @@ KFIND_API kfind_status KFIND_CALL kfind_compile(
 KFIND_API kfind_status KFIND_CALL kfind_search(
     const kfind_matcher *matcher, const uint8_t *text, size_t text_len,
     const uint8_t *options, size_t options_len, kfind_buffer **out, kfind_buffer **error);
+enum {
+    KFIND_SCOPE_AUTO = 0, KFIND_SCOPE_RAW = 1, KFIND_SCOPE_TEXT = 2, KFIND_SCOPE_COMMENTS = 3
+};
+typedef struct {
+    size_t count;
+    const char *enumeration;
+    const char *verification;
+    const char *precision_profile;
+    uint8_t matched;
+    uint8_t presentation_limited;
+} kfind_summary;
+/* text와 extension은 UTF-8이다. limit은 NULL이면 무제한, 1이면 첫 일치에서 멈춘다.
+ * out은 입력과 겹치지 않는 호출자 소유 필수 슬롯이다. KFIND_OK일 때만 읽는다.
+ * 상태 문자열은 정적이며 precision_profile은 미사용 시 NULL이다.
+ * 검증 미완료도 KFIND_OK로 반환하므로 verification을 별도로 확인한다. */
+KFIND_API kfind_status KFIND_CALL kfind_count(
+    const kfind_matcher *matcher, const uint8_t *text, size_t text_len,
+    int32_t scope, const uint8_t *extension, size_t extension_len,
+    const size_t *limit, kfind_summary *out);
 /* 버퍼 해제 전까지 len 바이트만 읽는다. NUL 종료를 가정하지 않는다.
  * 각 소유 객체를 같은 라이브러리로 한 번 해제한다. free(NULL)은 허용한다. */
 KFIND_API const uint8_t *KFIND_CALL kfind_buffer_data(const kfind_buffer *buffer);

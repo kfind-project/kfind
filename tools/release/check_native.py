@@ -25,6 +25,7 @@ def consumers(tmp):
         )
 
     builds = [
+        (False, Path("include"), Path("examples/count.c")),
         (False, Path("include"), Path("examples/search.c")),
         (True, Path("include"), Path("examples/search.c")),
     ]
@@ -51,7 +52,7 @@ def consumers(tmp):
                 "lib/kfind_abi1.lib",
                 cwd=sdk,
             )
-            check([str(sdk / "bin/test.exe")])
+            executable = str(sdk / "bin/test.exe")
         else:
             call(
                 *(["c++", "-x", "c++", "-std=c++17"] if cpp else ["cc", "-std=c11"]),
@@ -64,7 +65,11 @@ def consumers(tmp):
                 "test",
                 cwd=sdk,
             )
-            check(["./test"])
+            executable = "./test"
+        if source.name == "count.c":
+            call(executable, config, cwd=sdk)
+        else:
+            check([executable])
     if sys.platform == "linux":
         os.environ["LD_LIBRARY_PATH"] = str(sdk / "lib")
         check(["go", "run", "examples/search.go"])
