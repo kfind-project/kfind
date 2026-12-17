@@ -109,7 +109,8 @@ pub(super) fn dependent_noun_phrase(
                 .next_back()
                 .is_some_and(|last| kfind_morph::verify_copula_surface_after_nominal(last, ending))
     });
-    if !omitted && !resolver.has_exact_dependent_copula_ending_path(&word) {
+    // 채(321463)는 관형절을 받는 의존 명사이며 지정사가 없어도 된다.
+    if word != "채" && !omitted && !resolver.has_exact_dependent_copula_ending_path(&word) {
         return None;
     }
     let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
@@ -135,14 +136,23 @@ pub(super) fn dependent_noun_phrase(
     if phrase.contains(is_syntax_line_break) {
         return None;
     }
+    let action = omitted && modifier == "한" && resolver.has_object_marked_nominal(&host);
     let argument_clause = (resolver.has_object_marked_nominal(&host)
         || resolver.has_subject_marked_nominal(&host))
         && !resolver.has_nominal_with_optional_particles(&modifier)
         && !resolver.has_complete_connective_path(&modifier)
         && (resolver.ends_in_predicate_adnominal(&modifier)
             || resolver.has_derived_predicate_adnominal_surface(&modifier));
-    (argument_clause || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
-        .then_some(argument..span.end)
+    let negative = word == "채"
+        && modifier == "못한"
+        && host
+            .strip_suffix('도')
+            .is_some_and(|noun| resolver.has_exact_common_noun_surface(noun));
+    (negative
+        || action
+        || argument_clause
+        || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
+    .then_some(argument..span.end)
 }
 
 #[inline(never)]

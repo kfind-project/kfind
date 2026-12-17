@@ -368,7 +368,7 @@ pub(super) fn truncated(
         && candidate.uses_ending(branch, |rule| {
             matches!(
                 rule.as_str(),
-                "ending.connective-go" | "ending.nominalizer-gi"
+                "ending.connective-go" | "ending.nominalizer-gi" | "ending.connective-ji"
             )
         })
         && !resolver.has_vowel_connective_host(&prefix)
@@ -380,7 +380,12 @@ pub(super) fn truncated(
         let (left, right) = word.split_at_checked(split)?;
         if resolver.has_exact_common_noun_surface(left)
             && (resolver.has_attested_nominal_with_verified_particles(right)
-                || resolver.has_compound_noun_surface(right))
+                || resolver.has_compound_noun_surface(right)
+                // 우리말샘 1387633·1017828, 표준국어대사전 476396.
+                || right.strip_suffix('장').is_some_and(|office| {
+                    resolver.has_exact_common_noun_surface(office)
+                        && resolver.has_compound_noun_surface(&word[..split + office.len()])
+                }))
             && !resolver.has_attested_predicate_ending_path(&tail)
             && !tail.starts_with(['않', '못', '말', '마'])
         {

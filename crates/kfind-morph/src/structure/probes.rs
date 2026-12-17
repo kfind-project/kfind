@@ -2241,6 +2241,91 @@ impl ConstraintResolver {
             .unwrap_or(false)
     }
 
+    /// 단일 어간이나 접사의 내부 경계와 독립 동사의 활용이 겹치는 경우.
+    #[must_use]
+    pub fn splits_internal_stem(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        lemma: &str,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        const INTERNAL: &[(&str, &str)] =
+            include!("../../../../data/rules/stdict-internal-stems.rs");
+        let Some(prefix) = word.get(..core.start) else {
+            return false;
+        };
+        let Some(tail) = word.get(core.start..) else {
+            return false;
+        };
+        let Some(stem) = lemma.strip_suffix('다') else {
+            return false;
+        };
+        // 키-어와 켜-어의 축약이 같은 음절에서 끝난다.
+        let end = if stem == "켜" && tail.starts_with(['켜', '켰']) {
+            "키"
+        } else {
+            stem
+        };
+        let internal = INTERNAL.iter().any(|&(left, right)| {
+            right == end
+                && (left == prefix
+                    || (left == "시"
+                        && prefix.strip_suffix(left).is_some_and(|base| {
+                            self.has_exact_common_noun_surface(base)
+                                || self.has_compound_noun_surface(base)
+                        })))
+        });
+        internal
+            && !self.has_vowel_connective_host(prefix)
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
+    #[must_use]
+    pub fn overlaps_nominal_derivation(&self, word: &str, core: Range<usize>) -> bool {
+        let start = core.start;
+        let Some(tail) = word.get(start..) else {
+            return false;
+        };
+        let prefix = &word[..start];
+        // -품(358762), -배기(430751), -기(47499)의 앞 명사와
+        // 뒤 조사를 한 경계에서 확인한다.
+        let (base, suffix) = if tail.starts_with('품') {
+            (prefix, "품")
+        } else if tail.starts_with("배기") {
+            (prefix, "배기")
+        } else if word.get(core.end..).is_some_and(|s| s.starts_with('기'))
+            && !self.has_exact_non_copula_predicate_surface(&word[..core.end])
+            && prefix.ends_with(|c| crate::decompose_syllable(c).is_some_and(|s| s.jongseong != 0))
+        {
+            (&word[..core.end], "기")
+        } else {
+            return false;
+        };
+        let (host, particles) = word.split_at(base.len() + suffix.len());
+        self.has_exact_common_noun_surface(base)
+            && if suffix == "기" {
+                // 기구 접미사와의 결합은 어기와 분절이 확인된 경우만 쓴다.
+                // 반-세기(131144)에서 반세를 어기로 취하지 않는다.
+                const BASES: &[&str] = include!("../../../../data/rules/nikl-instrument-bases.rs");
+                BASES.binary_search(&base).is_ok() && self.has_source_nominal_suffix(suffix)
+            } else {
+                self.has_exact_common_noun_surface(host)
+            }
+            && !self.has_vowel_connective_host(prefix)
+            && (particles.is_empty()
+                || has_grammatical_particle_chain(host, particles)
+                || suffix
+                    .chars()
+                    .next_back()
+                    .is_some_and(|last| verify_copula_surface_after_nominal(last, particles)))
+    }
+
     /// 사전 파생 관계는 활용 전 어간으로, 합성 성분은 원문에서 확인한다.
     #[must_use]
     pub fn crosses_inflected_voice_suffix(
@@ -2823,6 +2908,16 @@ impl ConstraintResolver {
         let Some((host, tail)) = text.split_at_checked(ending_end) else {
             return false;
         };
+        // 피-(360443) + 명사. -지 뒤에 명사 잔여부를 바로 붙일 수 없다.
+        if text.get(..core_end) == Some("피")
+            && host.get(core_end..) == Some("지")
+            && self.has_source_nominal_prefix("피")
+            && self.has_exact_common_noun_surface(&text[core_end..])
+            && self.has_exact_common_noun_surface(tail)
+            && !self.has_attested_predicate_ending_path(tail)
+        {
+            return true;
+        }
         if core_end >= ending_end
             || !has_exact_sequence(&self.resource, host, &[StructuralPos::NNG])
                 && !has_exact_sequence(&self.resource, host, &[StructuralPos::XR])
@@ -2830,9 +2925,22 @@ impl ConstraintResolver {
             return false;
         }
         let mut derived = self.has_inflected_derivational_suffix(tail, ['하', '해']);
+        // 조건 어미 뒤에 명사와 지정사 인용형을 한 어절로 이을 수 없다.
+        if host.get(core_end..) == Some("면")
+            && self.has_exact_common_noun_surface(host)
+            && tail.strip_suffix("라는").is_some_and(|noun| {
+                self.has_exact_common_noun_surface(noun)
+                    && noun
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, "라는"))
+            })
+        {
+            derived = true;
+        }
         // 표준국어대사전 474134의 -적은 명사나 명사구에 붙는다.
         // 별도 어절의 의존 명사 적(478505)은 이 경계에 포함되지 않는다.
-        if host.get(core_end..) == Some("기")
+        if matches!(host.get(core_end..), Some("기" | "실"))
             && let Some(rest) = tail.strip_prefix('적')
             && self.has_source_nominal_suffix("적")
             && self.has_exact_common_noun_surface(host)
@@ -2843,6 +2951,9 @@ impl ConstraintResolver {
         }
         // -고·-지는 지정사의 체언이나 -어 드리다의 모음 연결형이 될 수 없다.
         if matches!(host.get(core_end..), Some("고" | "지")) {
+            derived |= self.has_source_nominal_suffix(tail)
+                && !self.has_exact_ending_surface(tail)
+                && self.has_exact_common_noun_surface(host);
             derived |= (DOEDA_HOSTS.binary_search(&host).is_ok()
                 && self.has_inflected_derivational_suffix(tail, ['되', '돼']))
                 || (tail.starts_with('드')
@@ -3176,6 +3287,16 @@ impl ConstraintResolver {
     pub fn has_complete_attached_auxiliary_path(&self, text: &str, node_limit: usize) -> bool {
         EdgeGraph::collect(&self.resource, text, node_limit)
             .is_ok_and(|graph| has_complete_attached_auxiliary_path(text.len(), &graph))
+    }
+
+    #[must_use]
+    pub fn supports_nominalized_auxiliary(&self, tail: &str, node_limit: usize) -> bool {
+        self.supports_auxiliary_sequence_matching(
+            tail,
+            node_limit,
+            |_| true,
+            |positions| positions.last() == Some(&StructuralPos::ETN),
+        )
     }
 
     #[must_use]

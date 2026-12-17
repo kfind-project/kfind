@@ -224,7 +224,6 @@ impl MorphMatcher {
                         };
                         stem.len()
                     };
-                    let connective_end = host.len();
                     let complete_attached_path = resolver
                         .has_complete_attached_auxiliary_path(&token, DEFAULT_LATTICE_NODE_LIMIT);
                     let derived_ha_connective = !at_word_start
@@ -319,8 +318,12 @@ impl MorphMatcher {
                                 self.particle_verifier
                                     .verify_exact(auxiliary, particles)
                                     .is_some()
+                                    && resolver.supports_nominalized_auxiliary(
+                                        auxiliary,
+                                        DEFAULT_LATTICE_NODE_LIMIT,
+                                    )
                                     && resolver.has_nominalized_attached_auxiliary_path(
-                                        &token[..connective_end + split],
+                                        &token[..host.len() + split],
                                         DEFAULT_LATTICE_NODE_LIMIT,
                                     )
                             }))
