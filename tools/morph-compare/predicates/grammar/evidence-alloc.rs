@@ -23,11 +23,16 @@ unsafe impl GlobalAlloc for Count {
 }
 
 fn main() {
+    let mut args = std::env::args().skip(1);
+    let query = args.next().unwrap_or_else(|| "v:걷다".to_owned());
     let matcher = Engine::new()
         .unwrap()
-        .compile("v:걷다", Default::default())
+        .compile(&query, Default::default())
         .unwrap();
-    let text = "걸었다 걷고 있었다 걷지 않았다 걷어붙였다 걸으셨다";
+    let input = args.next();
+    let text = input
+        .as_deref()
+        .unwrap_or("걸었다 걷고 있었다 걷지 않았다 걷어붙였다 걸으셨다");
     for mode in 0..4 {
         let matcher = if mode == 3 {
             matcher.with_morphology()
