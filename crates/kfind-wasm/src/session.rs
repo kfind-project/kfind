@@ -16,10 +16,15 @@ impl SearchMatcher {
         }
         let options = JsSourceOptions::parse(options)?;
         let workspace = super::nonnegative_u32(workspace, "workspaceBytes")?;
+        let matcher = if options.morphology {
+            self.inner.with_morphology()
+        } else {
+            self.inner.clone()
+        };
         Ok(SearchSession {
             morphology: options.morphology,
-            inner: self.inner.session(options.source_options(), workspace),
-            matcher: self.inner.clone(),
+            inner: matcher.session(options.source_options(), workspace),
+            matcher,
             offset: 0,
             line: 1,
             column: 1,

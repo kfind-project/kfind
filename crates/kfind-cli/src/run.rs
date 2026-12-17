@@ -223,6 +223,11 @@ where
     } else {
         OutputWriter::new(stdout, output_options)
     };
+    let matcher = if args.morphology {
+        matcher.with_morphology()
+    } else {
+        matcher
+    };
     output.morphology = args.morphology.then(|| matcher.clone());
 
     if args.explain == Some(ExplainArg::Query)
