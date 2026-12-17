@@ -333,8 +333,7 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
-    if ends_token
-        && has_separate_ending
+    if has_separate_ending
         && core.start == candidate.consumed.start
         && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
             || (matches!(
@@ -420,19 +419,23 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, candidate.consumed.clone())
         && resolver.has_exact_nominal_surface(&word)
         && let Some((start, modifier)) = context::previous_word_on_line(haystack, core.start)
-        && resolver.ends_in_predicate_adnominal(&modifier)
+        && (resolver.ends_in_predicate_adnominal(&modifier)
+            || resolver.has_derived_predicate_adnominal_surface(&modifier))
         && !modifier.strip_suffix(['은', '는']).is_some_and(|host| {
             resolver.has_exact_pronoun_surface(host) && resolver.has_topic_marked_nominal(&modifier)
         })
-        && let Some((object, host)) = context::previous_word_on_line(haystack, start)
-        && resolver.has_object_marked_nominal(&host)
-        && std::str::from_utf8(&haystack[object..core.start])
+        && let Some((argument, host)) = context::previous_word_on_line(haystack, start)
+        && (resolver.has_object_marked_nominal(&host)
+            || (resolver.has_subject_marked_nominal(&host)
+                && !resolver.has_nominal_with_optional_particles(&modifier))
+            || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
+        && std::str::from_utf8(&haystack[argument..core.start])
             .is_ok_and(|phrase| !phrase.contains(kfind_morph::is_syntax_line_break))
     {
         return CompetitionAssessment::Violated(CompetitionViolation {
             constraint: LocalConstraint::DirectiveInNominalPhrase,
             analysis: candidate.consumed.clone(),
-            evidence: object..core.start,
+            evidence: argument..core.start,
         });
     }
     if !ends_token

@@ -5340,6 +5340,112 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 }
 
 #[test]
+fn subject_and_derived_modifiers_require_a_nominal_head() {
+    let resource = component_resource_from_entries([
+        component_entry("학식", "NNG"),
+        component_entry("물", "NNG"),
+        component_entry("증액", "NNG"),
+        component_entry("기업", "NNG"),
+        component_entry("설립", "NNG"),
+        component_entry("이", "JKS"),
+        component_entry("을", "JKO"),
+        component_entry("있는", "VA+ETM"),
+        component_entry("흐르는", "VV+ETM"),
+        component_entry("읽", "VV"),
+        component_entry("고", "EC"),
+        component_entry("지", "EC"),
+        component_entry("있", "VX"),
+        component_entry("않", "VX"),
+        component_entry("않", "NNG"),
+        component_entry("는", "JX"),
+        component_entry("는", "ETM"),
+        component_entry("싶", "VX"),
+        component_entry("은", "ETM"),
+        component_entry("된", "VV+ETM"),
+        component_entry("한", "XSV+ETM"),
+        component_entry("사", "VV"),
+        component_entry("가", "VV"),
+        component_entry("람", "EF"),
+        component_entry("사람", "NNG"),
+        component_entry("가람", "NNG"),
+        component_entry("겁니다", "NNB+VCP+EF"),
+        component_entry("겁니다", "VV+EF"),
+    ]);
+    for (lemma, left, token) in [
+        ("사다", "학식이 있는", "사람"),
+        ("살다", "기업을 설립한", "사람"),
+        ("가다", "물이 흐르는", "가람"),
+        ("가다", "읽고 있는", "가람"),
+        ("사다", "읽지 않는", "사람"),
+        ("걸다", "읽고 싶은", "겁니다"),
+        ("걸다", "증액이 된", "겁니다"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (prefix, word) in [
+            (left.to_owned(), token.to_owned()),
+            (left.nfd().collect(), token.nfd().collect()),
+        ] {
+            let text = format!("{prefix} {word}");
+            assert!(
+                matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                "{text}"
+            );
+            let separated = format!("{prefix}\n{word}");
+            let hits = matcher.find_all_with_meta(separated.as_bytes());
+            assert_eq!(hits.len(), 1, "{separated}");
+            assert_eq!(hits[0].span, prefix.len() + 1..separated.len());
+        }
+    }
+}
+
+#[test]
+fn structural_honorifics_require_a_following_ending() {
+    let resource = component_resource_from_entries([
+        component_entry("메", "VV"),
+        component_entry("읽", "VV"),
+        component_entry("시", "EP"),
+        component_entry("시", "EF"),
+        component_entry("으시", "EP"),
+        component_entry("으시", "EC"),
+        component_entry("고", "EC"),
+    ]);
+    for (lemma, unfinished, complete) in [
+        ("메다", "메시 데이터", "메시고"),
+        ("읽다", "읽으시", "읽으시고"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (negative, positive) in [
+            (unfinished.to_owned(), complete.to_owned()),
+            (unfinished.nfd().collect(), complete.nfd().collect()),
+        ] {
+            assert!(
+                matcher.find_all_with_meta(negative.as_bytes()).is_empty(),
+                "{negative}"
+            );
+            let hits = matcher.find_all_with_meta(positive.as_bytes());
+            assert_eq!(hits.len(), 1, "{positive}");
+            assert_eq!(hits[0].span, 0..positive.len());
+        }
+    }
+}
+
+#[test]
 fn counted_unit_requires_a_modifier_and_a_following_nominal() {
     let resource = component_resource_from_entries([
         component_entry("여러", "MM"),
@@ -5349,6 +5455,9 @@ fn counted_unit_requires_a_modifier_and_a_following_nominal() {
         component_entry("가", "VV"),
         component_entry("지", "EC"),
         component_entry("방법", "NNG"),
+        component_entry("새로운", "VA+ETM"),
+        component_entry("멋진", "VA+ETM"),
+        component_entry("못한", "VX+ETM"),
         component_entry("자료", "NNG"),
         component_entry("를", "JKO"),
         component_entry("자료를", "NNG+JKO"),
@@ -5356,6 +5465,11 @@ fn counted_unit_requires_a_modifier_and_a_following_nominal() {
     ]);
     for (lemma, left, word, right, valid) in [
         ("가다", "여러 ", "가지", " 방법", false),
+        ("가다", "몇 ", "가지", " 새로운 방법", false),
+        ("가다", "두 ", "가지", " 멋진 자료", false),
+        ("가다", "두 ", "가지", "였습니다.", false),
+        ("가다", "두 ", "가지", " 새로운\n방법", true),
+        ("가다", "몇 ", "가지", " 못한 방법", true),
         ("가다", "두 ", "가지", " 자료를 받았다.", false),
         ("가다", "몇 ", "가지", " 않다.", true),
         ("가다", "두 ", "가지", ", 방법", true),

@@ -5,7 +5,7 @@ use crate::structure::lexical::{
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
     complete_nominal_particle_host_with, complete_suffix, derived_inflected_path,
     ends_in_vowel_connective_surface, exact_analysis_starts_with_pos, has_complete_object_phrase,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
+    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain, is_standalone_prefinal,
     is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
     predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
@@ -1646,6 +1646,7 @@ impl ConstraintResolver {
                         && if end == text.len() {
                             endings.iter().all(|pos| pos.is_ending())
                                 && has_required_terminal_ending(endings, required_terminal)
+                                && !is_standalone_prefinal(&text[position..], endings)
                         } else {
                             can_append_ending(endings)
                         }
@@ -1914,6 +1915,33 @@ impl ConstraintResolver {
                     connective,
                 ))
         })
+    }
+
+    #[must_use]
+    pub fn has_adnominal_auxiliary_pair(&self, host: &str, modifier: &str) -> bool {
+        let compatible = if host.ends_with('고') {
+            matches_predicate_inflection(modifier, go_auxiliary_inflections())
+                && self.has_complete_connective_path(host)
+        } else {
+            host.ends_with('지')
+                && matches_negative_auxiliary_inflection(modifier, PredicatePos::AuxiliaryVerb)
+                && self.has_negative_connective_host(host)
+        };
+        compatible
+            && self.supports_auxiliary_sequence_matching(
+                modifier,
+                crate::DEFAULT_LATTICE_NODE_LIMIT,
+                |_| true,
+                |positions| positions.last() == Some(&StructuralPos::ETM),
+            )
+            && !self.has_exact_nominal_surface(modifier)
+            && !self.has_compound_noun_surface(modifier)
+            && complete_nominal_particle_host_with(
+                &self.resource,
+                modifier,
+                has_grammatical_particle_chain,
+            )
+            .is_none()
     }
 
     #[must_use]
