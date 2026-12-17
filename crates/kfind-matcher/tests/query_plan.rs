@@ -5455,6 +5455,9 @@ fn counted_unit_requires_a_modifier_and_a_following_nominal() {
         component_entry("가", "VV"),
         component_entry("지", "EC"),
         component_entry("방법", "NNG"),
+        component_entry("새로운", "VA+ETM"),
+        component_entry("멋진", "VA+ETM"),
+        component_entry("못한", "VX+ETM"),
         component_entry("자료", "NNG"),
         component_entry("를", "JKO"),
         component_entry("자료를", "NNG+JKO"),
@@ -5462,6 +5465,11 @@ fn counted_unit_requires_a_modifier_and_a_following_nominal() {
     ]);
     for (lemma, left, word, right, valid) in [
         ("가다", "여러 ", "가지", " 방법", false),
+        ("가다", "몇 ", "가지", " 새로운 방법", false),
+        ("가다", "두 ", "가지", " 멋진 자료", false),
+        ("가다", "두 ", "가지", "였습니다.", false),
+        ("가다", "두 ", "가지", " 새로운\n방법", true),
+        ("가다", "몇 ", "가지", " 못한 방법", true),
         ("가다", "두 ", "가지", " 자료를 받았다.", false),
         ("가다", "몇 ", "가지", " 않다.", true),
         ("가다", "두 ", "가지", ", 방법", true),

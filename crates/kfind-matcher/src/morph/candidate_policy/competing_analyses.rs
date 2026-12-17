@@ -333,8 +333,7 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
-    if ends_token
-        && has_separate_ending
+    if has_separate_ending
         && core.start == candidate.consumed.start
         && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
             || (matches!(
