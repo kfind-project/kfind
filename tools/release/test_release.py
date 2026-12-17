@@ -19,6 +19,18 @@ SPEC.loader.exec_module(release)
 
 
 class ReleaseVersionTest(unittest.TestCase):
+    def test_release_covers_workspaces_with_local_kfind_packages(self) -> None:
+        root = release.REPOSITORY_ROOT
+        locks = subprocess.check_output(
+            ["git", "ls-files", "*Cargo.lock"], cwd=root, text=True
+        ).splitlines()
+        expected = set()
+        for lock in locks:
+            packages = tomllib.loads((root / lock).read_text())["package"]
+            if any("source" not in p and p["name"].startswith("kfind") for p in packages):
+                expected.add(Path(lock).with_name("Cargo.toml"))
+        self.assertEqual(expected, set(release.LOCKFILE_MANIFESTS))
+
     @patch.object(release, "refresh_lockfiles")
     def test_patch_preserves_installation_examples(self, refresh) -> None:
         current = release.workspace_version()
