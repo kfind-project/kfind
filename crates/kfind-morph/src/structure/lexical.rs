@@ -538,6 +538,14 @@ pub(super) fn has_complete_object_phrase(resource: &ComponentResource, text: &st
 }
 
 pub(super) fn complete_nominal_host(resource: &ComponentResource, text: &str) -> bool {
+    nominal_host_path(resource, text, false)
+}
+
+pub(super) fn case_particle_host(resource: &ComponentResource, text: &str) -> bool {
+    nominal_host_path(resource, text, true)
+}
+
+fn nominal_host_path(resource: &ComponentResource, text: &str, allow_alphanumeric: bool) -> bool {
     let mut visited = vec![[false; 2]; text.len() + 1];
     let mut pending = vec![(0, false)];
     while let Some((start, has_nominal)) = pending.pop() {
@@ -547,13 +555,28 @@ pub(super) fn complete_nominal_host(resource: &ComponentResource, text: &str) ->
             }
             continue;
         }
+        if allow_alphanumeric && text.as_bytes()[start].is_ascii_alphanumeric() {
+            let length = text[start..]
+                .bytes()
+                .take_while(u8::is_ascii_alphanumeric)
+                .count();
+            let end = start + length;
+            if !visited[end][1] {
+                visited[end][1] = true;
+                pending.push((end, true));
+            }
+        }
         resource.common_prefix_positions(&text.as_bytes()[start..], |length, positions| {
             if length == 0 || start + length > text.len() {
                 return;
             }
             let mut next_has_nominal = has_nominal;
             let valid = positions.iter().all(|&pos| {
-                if pos.is_nominal() {
+                if pos.is_nominal()
+                    || (allow_alphanumeric
+                        && pos == StructuralPos::NNBC
+                        && text[..start].ends_with(|ch: char| ch.is_ascii_digit()))
+                {
                     next_has_nominal = true;
                     true
                 } else {

@@ -2402,8 +2402,45 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 }
 
 #[test]
+fn dictionary_ha_roots_preserve_connectives_and_aligned_components() {
+    let resolver = resolver_from_entries([
+        atomic("하", "XSA"),
+        atomic("다", "EF"),
+        atomic("고", "EC"),
+        atomic("물려", "VV+EC"),
+        atomic("놀", "VV"),
+        atomic("면", "EC"),
+        // A synthetic source aligns the second predicate only in the whole analysis.
+        expression("담아하다", "VV+EC+VV+EF", "담/VV/*+아/EC/*+하/VV/*+다/EF/*"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, tail, expected) in [
+        ("수삽", "하다", true),
+        ("굼튼튼", "하고", true),
+        ("물려", "하다", false),
+        ("놀면", "하다", true),
+        ("담아", "하다", false),
+        ("수삽", "하", false),
+        ("새이름", "하다", false),
+    ] {
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &format!("{host}{tail}"),
+                host.len()..host.len() + "하".len(),
+                verb,
+            ),
+            expected,
+            "{host}{tail}",
+        );
+    }
+}
+
+#[test]
 fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
     let entries = [
+        atomic("제", "XPN"),
+        atomic("조", "NNBC"),
+        atomic("항", "NNG"),
         atomic("리듬", "NNG"),
         atomic("체조", "NNG"),
         atomic("단원", "NNG"),
@@ -2421,6 +2458,12 @@ fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
         ("리듬체조로서도", "리듬체조로", true),
         ("단원으로서도", "단원으로", true),
         ("학교에서도", "학교에", true),
+        ("GPU에서는", "GPU에", true),
+        ("2D에서도", "2D에", true),
+        ("제2조제3항에서는", "제2조제3항에", true),
+        ("12항에서도", "12항에", true),
+        ("CPU에서도는", "CPU에", false),
+        ("2D들어서도", "2D들어", false),
         ("단원로서도", "단원로", false),
         ("학교에서도", "학교", false),
         ("학교에서도는", "학교에", false),
