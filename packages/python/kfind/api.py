@@ -8,7 +8,7 @@ import weakref
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, NoReturn, TypeVar
 from ._version import product_version
 
 
@@ -213,6 +213,12 @@ class Summary:
     precision_profile: str | None
     matched: bool
     presentation_limited: bool
+
+    def __bool__(self) -> NoReturn:
+        raise TypeError(
+            "Use .matched or .count explicitly and check "
+            ".enumeration and .verification."
+        )
 
 
 class Matcher(_Handle):

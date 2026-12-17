@@ -12,6 +12,8 @@ C `kfind_count`와 Python `Matcher.count`는 일치를 하나씩 세고 결과 �
 Python은 같은 문자열과 None을 사용한다. `Matcher.is_match`는 limit 1로 집계한다.
 첫 적중의 limited는 열거 중단이다. 검증 미완료는 정상 반환의 verification에
 표시하고 실행 오류는 C 상태 코드와 Python 예외로 전달한다.
+Python Summary 자체의 진릿값 검사는 TypeError를 발생시킨다. matched가 참이면
+적중을 확인한 것이다. 미적중이나 전체 개수는 열거와 검증이 모두 complete일 때 확정한다.
 
 C와 Python의 상세 결과는 primary와 alternatives 각각의 atoms[].origins에
 analysis_index, rules, lemma, pos, fine_pos, source를 담는다. JavaScript는
