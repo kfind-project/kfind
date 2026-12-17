@@ -67,9 +67,11 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
       busy = false;
     const encoder = new TextEncoder();
     const scratch = new Uint8Array(4096);
-    function size(text) {
+    function size(text, remaining) {
       let length = 0;
       for (let offset = 0; offset < text.length;) {
+        // Each remaining UTF-16 code unit needs at least one UTF-8 byte.
+        if (text.length - offset > remaining - length) return Infinity;
         const { read, written } = encoder.encodeInto(
           text.slice(offset),
           scratch,
@@ -108,7 +110,7 @@ function candidatePolicy(matcher, source, condition, extract, worker) {
           const fields = [];
           let next = bytes;
           for (const field of extract(row)) {
-            next += size(field.text);
+            next += size(field.text, (maxCandidateBytes ?? Infinity) - next);
             if (!Number.isSafeInteger(next) || next > maxCandidateBytes)
               return finish("candidate-bytes");
             fields.push(field);
