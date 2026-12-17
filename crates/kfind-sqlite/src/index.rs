@@ -217,13 +217,19 @@ fn verify_selected(
             exhausted = false;
             break;
         }
-        let matches = matcher
-            .find_all_with_routes_limit_and_diagnostics(
-                body.as_bytes(),
-                max_matches.unwrap_or(usize::MAX),
-                &diagnostics,
-            )
-            .map_err(user_error)?;
+        let matches = if let Some(limit) = max_matches {
+            matcher
+                .find_all_with_routes_limit_and_diagnostics(body.as_bytes(), limit, &diagnostics)
+                .map_err(user_error)?
+        } else {
+            // Collect the final routes directly, without a second document-sized vector.
+            let mut hits = Vec::new();
+            matcher.visit_routed_matches(body.as_bytes(), &diagnostics, |hit| {
+                hits.push(hit);
+                true
+            });
+            hits
+        };
         if let Some(state) = budget.as_deref_mut() {
             state.commit(
                 row.get(0)?,

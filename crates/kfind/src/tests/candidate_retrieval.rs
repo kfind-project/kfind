@@ -11,6 +11,38 @@ use kfind_data::{
 use super::component_resource;
 
 #[test]
+fn mixed_blocks_preserve_offsets_across_overlap_and_long_anchors() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for repeats in [1, 12] {
+        let lemma = "사용자".repeat(repeats);
+        let form = "사용자".repeat(repeats);
+        let matcher = engine
+            .compile(&format!("n:{lemma}"), Default::default())
+            .unwrap();
+        for n in [0, 1, 10, 11, 16, 1024] {
+            let prefix = format!("{} ", "길을".repeat(n));
+            let text = format!("{prefix}{form} {form}");
+            let result = matcher.search(&text, raw);
+            let starts = [prefix.len(), prefix.len() + form.len() + 1];
+            assert_eq!(
+                result
+                    .matches
+                    .iter()
+                    .map(|m| m.routed.matched.span.clone())
+                    .collect::<Vec<_>>(),
+                starts.map(|at| at..at + form.len()),
+                "{repeats} {n}"
+            );
+        }
+    }
+}
+
+#[test]
 fn canonical_mixed_anchors_retain_cores_and_ending_paths() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let raw = SourceOptions {

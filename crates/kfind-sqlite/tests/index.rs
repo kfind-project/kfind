@@ -467,6 +467,48 @@ fn corrupt_snapshot_and_unknown_format_are_reported() {
 }
 
 #[test]
+fn unbounded_visits_preserve_bounded_routes_and_order() {
+    let mut db = Connection::open_in_memory().unwrap();
+    IndexedStore::create(&mut db).unwrap();
+    let store = IndexedStore::open(&db).unwrap();
+    for (id, body) in [
+        (1, "길이 길이다. 길을 걸었다."),
+        (2, "사과를 먹고 걸었다."),
+        (3, "길이 길이"),
+    ] {
+        store.upsert(id, body).unwrap();
+    }
+    let engine = Engine::new().unwrap();
+    for query in [
+        "j:이",
+        "이다",
+        "(n:길 | n:사과) v:걷다",
+        "lit:길 | lit:사과",
+    ] {
+        let matcher = engine.compile_morphology(query, &options()).unwrap();
+        let mut expected = vec![];
+        store
+            .search(
+                &matcher,
+                SearchOptions {
+                    mode: SearchMode::Scan,
+                    max_matches_per_document: Some(usize::MAX),
+                    ..Default::default()
+                },
+                |doc| {
+                    expected.push(doc);
+                    ControlFlow::Continue(())
+                },
+            )
+            .unwrap();
+        assert!(!expected.is_empty(), "{query}");
+        for mode in [SearchMode::Indexed, SearchMode::Scan] {
+            assert_eq!(collect(&store, &matcher, mode), expected, "{query}");
+        }
+    }
+}
+
+#[test]
 fn verified_pages_limits_and_interruptions_are_explicit() {
     let mut db = Connection::open_in_memory().unwrap();
     IndexedStore::create(&mut db).unwrap();
