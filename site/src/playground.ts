@@ -611,6 +611,26 @@ export function formatMorphologyAnalysis(
 ): string {
   const analyses = match.atoms.flatMap((atom) =>
     (atom.origins ?? []).map((origin) => {
+      const evidence = origin.morphology;
+      if (evidence?.ending && origin.lemma !== undefined) {
+        const host = [
+          origin.lemma,
+          ...evidence.prefinals,
+          evidence.ending.canonical,
+        ].join(' + ');
+        const links = evidence.auxiliaries.flatMap((link) =>
+          link.reason === undefined ? link.analyses : [],
+        );
+        const following = [...evidence.following, ...links].map((verb) =>
+          [verb.lemma, ...verb.prefinals, verb.ending?.canonical]
+            .filter(Boolean)
+            .join(' + '),
+        );
+        const compounds = evidence.compound
+          .filter((item) => item.evidence === 'verified')
+          .map((item) => item.lemma);
+        return [host, ...new Set([...following, ...compounds])].join(' → ');
+      }
       const notations = [
         ...new Set(
           origin.rulePath
@@ -789,6 +809,7 @@ function sourceOptions(input: PlaygroundInput): SourceOptions {
   return {
     scope: input.scope,
     details: input.detail === ResultDetail.Evidence,
+    morphology: input.detail === ResultDetail.Evidence,
   };
 }
 
