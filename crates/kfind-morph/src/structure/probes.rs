@@ -2297,6 +2297,29 @@ impl ConstraintResolver {
         ))
     }
 
+    /// 명사 내부의 관형형 앞에 붙은 체언은 -아/-어 연결형 자리를 채울 수 없다.
+    #[must_use]
+    pub fn splits_prefixed_noun(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let Some(prefix) = word.get(..core.start) else {
+            return false;
+        };
+        core.end == word.len()
+            && super::lexical::splits_prefixed_noun(&self.resource, word, prefix)
+            && !self.has_exact_non_copula_predicate_surface(word)
+            && !self.has_attested_predicate_ending_path(word)
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
     /// A nominal prefix cannot introduce an attached verb inside a derived noun.
     #[must_use]
     pub fn splits_nominal_base_before_suffix(
@@ -3806,6 +3829,40 @@ impl ConstraintResolver {
             && !self.has_predicate_adnominal_analysis(text)
             && self.final_predicate_paths(text) == (false, false)
             && !super::lexical::complete_connective_path(&self.resource, text)
+    }
+
+    /// 관형형을 받는 보조 용언과 명사에서 파생된 서술어는 수식 경계를 열어 둔다.
+    #[must_use]
+    pub fn closes_clause_after_past_modifier(&self, text: &str) -> bool {
+        self.has_final_predicate_without_nominal_head(text)
+            && !self.has_adnominal_auxiliary_tail(text, false, true)
+            && !exact_analysis_starts_with_pos(&self.resource, text, |pos| {
+                pos == StructuralPos::NNB
+            })
+            && !text.char_indices().skip(1).any(|(split, _)| {
+                let (host, ending) = text.split_at(split);
+                if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB])
+                    && self.has_exact_ending_surface(ending)
+                {
+                    return true;
+                }
+                host.chars()
+                    .next_back()
+                    .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
+                    && self.has_complete_nominal_surface(host)
+            })
+            && predicate_inflected_path(
+                &self.resource,
+                text,
+                |pos| matches!(pos, StructuralPos::VV | StructuralPos::VA),
+                |pos| pos == StructuralPos::EF,
+            )
+            && !derived_inflected_path(
+                &self.resource,
+                text,
+                |_| true,
+                |pos| pos == StructuralPos::EF,
+            )
     }
 
     /// Verifies a finite predicate and preserves alternative nominal hosts and copula splits.

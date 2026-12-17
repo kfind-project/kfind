@@ -147,6 +147,18 @@ pub(in crate::structure) fn compound_predicate_components(
         {
             continue;
         }
+        // 같은 범위의 어간 단독 노드에도 동일한 연결 경계가 필요하다.
+        if edge.span.end == text_len
+            && matches!(first, StructuralPos::VV | StructuralPos::VX)
+            && matches!(suffix_positions, [] | [StructuralPos::ETM])
+            && crate::structure::lexical::splits_prefixed_noun(
+                resource,
+                text,
+                &text[..edge.span.start],
+            )
+        {
+            continue;
+        }
         // A vowel connective before a free predicate cannot by itself explain
         // the spelling inside a verified ending. Require a lexical compound.
         if matches!(first, StructuralPos::VV | StructuralPos::VA)

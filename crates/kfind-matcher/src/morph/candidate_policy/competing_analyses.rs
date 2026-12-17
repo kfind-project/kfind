@@ -493,7 +493,10 @@ pub(super) fn assess(
     } = branch.consumption
         && candidate.consumed.start == candidate.verified.core.start
         && !is_boundary_before(haystack, candidate.verified.core.start)
-        && (has_separate_ending || is_independent_doeda(branch, atom))
+        && (has_separate_ending
+            || is_independent_doeda(branch, atom)
+            || (ends_token
+                && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
             candidate.consumed.clone(),
@@ -506,6 +509,22 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if !has_separate_ending
+            && ends_token
+            && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")
+            && resolver.splits_prefixed_noun(
+                &word,
+                core.clone(),
+                source_positions,
+                DEFAULT_LATTICE_NODE_LIMIT,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::NominalPrefixRole,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if ends_token
             && candidate.uses_ending(branch, |rule| {
                 matches!(rule.as_str(), "ending.aoeo" | "structural.ending-path")

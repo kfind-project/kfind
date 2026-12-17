@@ -32,6 +32,33 @@ pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
         })
 }
 
+/// 별도 EC 노드의 품사만으로는 붙여 쓴 -아/-어 결합을 증명할 수 없다.
+pub(super) fn splits_prefixed_noun(resource: &ComponentResource, word: &str, prefix: &str) -> bool {
+    let Some((split, _)) = prefix.char_indices().next_back() else {
+        return false;
+    };
+    let (head, ending) = prefix.split_at(split);
+    !head.is_empty()
+        && !matches!(ending, "아" | "어" | "여" | "고")
+        && word.ends_with(|last| {
+            crate::decompose_syllable(last)
+                .is_some_and(|s| s.jongseong == crate::hangul::JONG_NIEUN)
+        })
+        && has_exact_sequence(resource, head, &[StructuralPos::XPN])
+        && has_exact_sequence(resource, &word[split..], &[StructuralPos::NNG])
+        && has_exact_sequence(resource, prefix, &[StructuralPos::NNG])
+        && has_exact_sequence(resource, head, &[StructuralPos::VV])
+        && has_exact_sequence(resource, ending, &[StructuralPos::EC])
+        && !has_exact_sequence(resource, prefix, &[StructuralPos::VV, StructuralPos::EC])
+        && !ConstraintResolver::has_vowel_connective_compound_head(prefix)
+        && !(ends_in_vowel_connective_surface(prefix)
+            && has_exact_sequence(
+                resource,
+                &word[prefix.len()..],
+                &[StructuralPos::VX, StructuralPos::ETM],
+            ))
+}
+
 pub(super) fn is_unfusible_connective_syllable(surface: &str) -> bool {
     surface.chars().next().is_some_and(|character| {
         surface.len() == character.len_utf8() && crate::decompose_syllable(character).is_some()
