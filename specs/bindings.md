@@ -28,6 +28,35 @@ ending의 canonical은 규칙의 대표형이고 category는 문법 범주다. �
 범위와 결합 근거를 담는다. 보조 원형을 확정할 수 없으면 partial이다.
 reasons는 미확정 사유를 담는다. 범위는 JS에서 UTF-16, 네이티브 상세에서 UTF-8이다.
 
+선택 근거는 해당 일치의 원형·규칙 경로에 귀속한다. 합성 항목의 evidence는 검증한
+관계(verified)와 사전 후보(candidate)를 구분한다. coordinates는 해당 형태의
+원문 범위와 exact, shared, unavailable 상태를 담는다. 교정문에서 원문으로
+역변환할 수 없는 좌표는 생략한다. auxiliaries의 analyses는 결합에 맞는 후행
+용언의 후보별 원형과 선어말·어말 어미를 담는다. 기존 ending은 문맥에서 관찰한
+후행 어미 범주다. 검색 완료와 각 항목의 확인 수준은 별도로 판독한다.
+
+좌표는 시작 포함·끝 제외다. JSON의 없는 값은 null이고 JS에서는 생략된다.
+`coordinates.prefinals`는 `prefinals` 순서와 같으며 `coordinates.ending`은
+대표형의 실제 표기를 가리킨다. 걸었다의 었·다는 각각 exact 3–6, 6–9이고
+걸으셨다의 시·었은 모두 shared 6–9다. 공유 범위는 한 번만 강조한다.
+불연속 원문(discontinuous), 교정 역변환 정보 부재(corrected-unmapped),
+분절 미확정(unresolved-boundary)은 unavailable이며 전체 일치 또는 해당 조각을 사용한다.
+문서 입력의 기준은 검색한 추출 텍스트다. 파일의 물리적 위치와 다를 수 있다.
+
+합성의 firstStem, connection, headForm은 선행 어간·연결 어미·후행 활용부다.
+dictionary-candidates는 경로 확인 전 사전 후보를 뜻한다. 예를 들어 모아쓰다 전체어의
+모다·모으다는 각각 후보로 남는다. no-retained-compound-proof는 보존한 합성 근거가 없는 상태다.
+following은 붙여 쓴 뒤 용언의 분석이다. following-predicate 이후의 어미는 숙주에
+귀속하지 않는다. incomplete-rule-path는 어미 식별에 필요한 규칙이 부족한 경로다.
+예를 들어 읽어봤다의 읽다는 연결형이고 뒤의 보다에 과거 표지가 있다.
+
+Smart의 no-auxiliary-observation은 문맥 관계 미수집을 뜻한다. Precise의
+auxiliaries에서 morphology-supported는 형태 결합을 확인한 경우다.
+unresolved-negative-host는 명사와 경합하는 부정 숙주 후보로, 연결을 확정할 수 없다.
+후행 분석이 문맥 어미와 맞지 않거나 원형을 특정할 수 없으면 auxiliary-lemma-unresolved,
+복수 경로이면 competing-analyses다. 문맥 창 한도는 검색의 verification과 함께 확인한다.
+결합의 존재로 부정 범위나 화자의 의도를 결정할 수 없다.
+
 Rust에서 복구가 없는 연속 일치의 질의 단위 번호를 query_atom_indices로 구한 뒤
 다음과 같이 각 origin을 조회한다. 복구된 단위에는 corrected 문자열과 true를 전달한다.
 
@@ -36,8 +65,18 @@ let links = matcher.auxiliary_links(text, atom);
 if let Some(analysis) = matcher.analysis(index, origin.analysis_index) {
     let view = analysis.evidence(&origin.rule_path, &text[atom.token.clone()], false, &links);
     println!("{:?}", view.prefinals);
+    let extended = analysis.located_evidence(
+        &origin.rule_path, &text[atom.token.clone()], false, &links,
+        atom.token.start, false, |range| text[range].to_owned(),
+    );
+    println!("{:?}", extended.coordinates);
 }
 ```
+
+상세 검색에 사용할 매처는 `matcher.with_morphology()`로 준비한다. 이 매처는 검증된 관계와
+Precise의 문맥 관찰을 일치에 보존한다. C에서는 검색 옵션 JSON에 `{"morphology":true}`를
+전달한다. Python의 [문자 인덱스 변환](../packages/python/README.md)과 JavaScript의
+[강조 예제](../packages/kfind/README.md)는 같은 원문에 적용한다.
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 

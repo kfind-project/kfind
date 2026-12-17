@@ -219,6 +219,42 @@ enum ContextualOutput {
     Matches,
 }
 
+// A detail projection identifies alternatives without their optional links.
+// Keep the same order and merge only observations of that exact alternative.
+fn merge_observation(
+    alternatives: &mut [ContextualAlternative],
+    next: &ContextualAlternative,
+    output: ContextualOutput,
+) -> bool {
+    if !super::ProofScope::active()
+        || matches!(
+            output,
+            ContextualOutput::Evidence | ContextualOutput::Auxiliaries
+        )
+    {
+        return alternatives.contains(next);
+    }
+    for old in alternatives {
+        if old.role == next.role
+            && old.predicate == next.predicate
+            && old.supports_query_origin == next.supports_query_origin
+            && old.frame_support == next.frame_support
+            && old.observed_subjects == next.observed_subjects
+            && old.observed_objects == next.observed_objects
+            && old.relative_clauses == next.relative_clauses
+            && old.clause_arguments == next.clause_arguments
+        {
+            for link in &next.compound_predicates {
+                if !old.compound_predicates.contains(link) {
+                    old.compound_predicates.push(link.clone());
+                }
+            }
+            return true;
+        }
+    }
+    false
+}
+
 impl ContextualOutput {
     fn includes_construction(self) -> bool {
         match self {
@@ -236,6 +272,28 @@ impl MorphMatcher {
         text: &str,
         span: &VerifiedSpan,
     ) -> Vec<kfind_data::evidence::Auxiliary> {
+        if let Some(links) = span
+            .origins
+            .iter()
+            .flat_map(|o| &o.rule_path)
+            .find_map(|r| r.links())
+        {
+            crate::structured_profile::record(
+                crate::structured_profile::Stage::AuxiliaryReuse,
+                span.token.len(),
+            );
+            let mut result = links.to_vec();
+            for item in &mut result {
+                for range in [&mut item.host, &mut item.auxiliary] {
+                    range.start += span.token.start;
+                    range.end += span.token.start;
+                    if text.get(range.clone()).is_none() {
+                        return Vec::new();
+                    }
+                }
+            }
+            return result;
+        }
         let Some(resolver) = self.constraint_resolver.as_ref() else {
             return Vec::new();
         };
@@ -247,20 +305,32 @@ impl MorphMatcher {
         let Ok(alternatives) = unpack_observation(observe(span, true)).alternatives else {
             return Vec::new();
         };
+        Self::observed_links(span, &alternatives)
+    }
+
+    pub(crate) fn observed_links(
+        span: &VerifiedSpan,
+        alternatives: &[ContextualAlternative],
+    ) -> Vec<kfind_data::evidence::Auxiliary> {
         let mut links = Vec::new();
         for alternative in alternatives {
-            let Some(predicate) = alternative.predicate else {
+            let Some(predicate) = &alternative.predicate else {
                 continue;
             };
             if alternative.supports_query_origin != Some(true) || predicate.pos != DataFinePos::Vv {
                 continue;
             }
-            for link in alternative.compound_predicates {
-                if link.host != span.token
-                    || link.evidence != LocalSyntaxEvidence::MorphologySupported
-                {
+            for link in &alternative.compound_predicates {
+                if link.host != span.token {
                     continue;
                 }
+                let evidence = match link.evidence {
+                    LocalSyntaxEvidence::MorphologySupported => "morphology-supported",
+                    LocalSyntaxEvidence::UnresolvedNegativeHost if super::ProofScope::active() => {
+                        "unresolved-negative-host"
+                    }
+                    _ => continue,
+                };
                 let relation = match link.relation {
                     SyntaxRelation::GoAuxiliary => "go",
                     SyntaxRelation::NegativeAuxiliary => "negative",
@@ -270,10 +340,10 @@ impl MorphMatcher {
                 };
                 let link = kfind_data::evidence::Auxiliary {
                     host_lemma: predicate.lemma.clone(),
-                    host: link.host,
-                    auxiliary: link.auxiliary,
+                    host: link.host.clone(),
+                    auxiliary: link.auxiliary.clone(),
                     relation,
-                    evidence: "morphology-supported",
+                    evidence,
                     ending: match link.ending {
                         ContextualPredicateEnding::Final => Some("final"),
                         ContextualPredicateEnding::Connective => Some("connective"),
@@ -818,6 +888,17 @@ impl MorphMatcher {
                                             None,
                                         ));
                                     }
+                                    use crate::structured_profile::{Stage, record};
+                                    record(
+                                        if matches_only {
+                                            Stage::PrecisionDecision
+                                        } else if output == ContextualOutput::Auxiliaries {
+                                            Stage::AuxiliaryAnalysis
+                                        } else {
+                                            Stage::PrecisionProjection
+                                        },
+                                        window.normalized().len(),
+                                    );
                                     let syntax = if matches_only {
                                         let core = window.normalized_span(target).ok_or(
                                             ContextualUnavailable::Window(
@@ -1260,7 +1341,9 @@ fn collect_alternatives(
                 FrameSupport::Partial
             }
         };
-        let compound_predicates = if (full_evidence || output == ContextualOutput::Auxiliaries)
+        let compound_predicates = if (full_evidence
+            || output == ContextualOutput::Auxiliaries
+            || (full_observation && super::ProofScope::active()))
             && path.role == LocalSyntaxRole::Connective
         {
             compound::observations(sentence, index)
@@ -1338,7 +1421,7 @@ fn collect_alternatives(
                 predicate: Some(predicate),
                 ..alternative.clone()
             };
-            if !alternatives.contains(&supported) {
+            if !merge_observation(&mut alternatives, &supported, output) {
                 alternatives.push(supported);
             }
         };
@@ -1378,7 +1461,7 @@ fn collect_alternatives(
                 add_identity(PredicateIdentity { lemma, pos });
             }
         }
-        if !alternatives.contains(&alternative) {
+        if !merge_observation(&mut alternatives, &alternative, output) {
             alternatives.insert(first, alternative);
         }
     }

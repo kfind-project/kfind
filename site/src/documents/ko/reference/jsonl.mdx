@@ -31,6 +31,8 @@ Core는 질의 표제어에 대응하는 범위입니다. Token은 조사·어�
 
 `printf '걸으셨다\n' | kfind --json --morphology v:걷다`로 상세 결과를 요청하면 각 분석의 `origins[].morphology`에서 `appliedChanges`의 `d-to-l`과 `prefinals`의 `-시-`, `-었-`을 확인할 수 있습니다. `basis`는 원문 또는 교정문을 구분합니다. `coverage`의 `inflection`, `compound`, `auxiliaries`가 각각 `complete`일 때만 해당 빈 목록이 부재를 뜻합니다. 보조 결합은 Precise에서 확인한 범위만 제공합니다. `--morphology`에는 `--json`이 필요합니다.
 
+`coordinates.prefinals`의 두 항목이 가리키는 UTF-8 범위는 모두 6–9입니다. `shared`인 ‘셨’은 한 번만 강조합니다. `exact`는 독립된 범위이고 `unavailable`이면 전체 일치나 원문 조각을 사용합니다. `compound[].evidence`에서 `verified`는 확인된 관계이고 `candidate`는 사전 후보입니다. 읽어봤다의 `following`과 걷고 있었다의 `auxiliaries[].analyses`에는 뒤 용언의 활용이 담깁니다. 숙주가 미확정인 경우 `reason`을 함께 확인합니다.
+
 네이티브 `spans[].precision`과 npm `precision`은 Precise의 해석과 상세 관찰 상태를 반환합니다. 네이티브 주어·목적어와 복구 편집의 절대 위치는 디코딩한 원문의 UTF-8 바이트, npm의 위치는 원문 문자열의 UTF-16 코드 단위입니다.
 
 원문을 자를 때는 레코드를 생성한 CLI의 좌표 단위를 사용합니다.

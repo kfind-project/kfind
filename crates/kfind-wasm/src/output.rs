@@ -387,6 +387,10 @@ struct AtomOutput<'a> {
     core: SpanOutput,
     token: SpanOutput,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        target_arch = "wasm32",
+        serde(serialize_with = "origin_objects::serialize")
+    )]
     origins: Vec<OriginOutput<'a>>,
     #[serde(rename = "origins", skip_serializing_if = "Option::is_none")]
     shared: Option<SharedOrigins>,
@@ -406,7 +410,7 @@ struct SpanOutput {
 #[serde(rename_all = "camelCase")]
 struct OriginOutput<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    morphology: Option<Box<kfind::MorphologyEvidence>>,
+    morphology: Option<Box<kfind::LocatedEvidence>>,
     analysis_index: u16,
     fine_pos: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -419,6 +423,65 @@ struct OriginOutput<'a> {
 
 fn serialize_rule_path<S: Serializer>(rules: &[RuleId], serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_seq(rules.iter().map(RuleId::as_str))
+}
+
+// The same property names occur on every origin. Static JS setters avoid
+// looking up each name across the WASM boundary on every match.
+#[cfg(target_arch = "wasm32")]
+mod origin_objects {
+    use super::OriginOutput;
+    use serde::{Serializer, ser::Error};
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name=Object)]
+        type Record;
+        #[wasm_bindgen(constructor,js_class=Object)]
+        fn new() -> Record;
+        #[wasm_bindgen(method,setter,structural,js_name=morphology)]
+        fn set_morphology(this: &Record, value: JsValue);
+        #[wasm_bindgen(method,setter,structural,js_name=analysisIndex)]
+        fn set_index(this: &Record, value: u16);
+        #[wasm_bindgen(method,setter,structural,js_name=finePos)]
+        fn set_fine(this: &Record, value: &str);
+        #[wasm_bindgen(method,setter,structural,js_name=lemma)]
+        fn set_lemma(this: &Record, value: &str);
+        #[wasm_bindgen(method,setter,structural,js_name=pos)]
+        fn set_pos(this: &Record, value: &str);
+        #[wasm_bindgen(method,setter,structural,js_name=source)]
+        fn set_source(this: &Record, value: &str);
+        #[wasm_bindgen(method,setter,structural,js_name=rulePath)]
+        fn set_path(this: &Record, value: js_sys::Array);
+    }
+
+    pub(super) fn serialize<S: Serializer>(
+        origins: &[OriginOutput<'_>],
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let entries = js_sys::Array::new();
+        for origin in origins {
+            let object = Record::new();
+            if let Some(view) = &origin.morphology {
+                object
+                    .set_morphology(serde_wasm_bindgen::to_value(view).map_err(S::Error::custom)?);
+            }
+            object.set_index(origin.analysis_index);
+            object.set_fine(origin.fine_pos);
+            if let Some(lemma) = origin.lemma {
+                object.set_lemma(lemma);
+            }
+            object.set_pos(origin.pos);
+            object.set_source(origin.source);
+            let rules = js_sys::Array::new();
+            for rule in origin.rule_path {
+                rules.push(&JsValue::from_str(rule.as_str()));
+            }
+            object.set_path(rules);
+            entries.push(&object);
+        }
+        serde_wasm_bindgen::preserve::serialize(&entries, serializer)
+    }
 }
 
 pub fn utf16_offset_to_byte(text: &str, offset: usize) -> Result<Option<usize>, JsError> {
@@ -490,6 +553,41 @@ fn convert_matches_with_routes<'a>(
     matches
         .map(|entry| convert_match(entry, plan, &offsets, morphology.map(|m| (text, m))))
         .collect()
+}
+
+// Keep optional coordinate conversion out of the common details loop.
+#[inline(never)]
+fn project_morphology(
+    analysis: &kfind::Analysis,
+    origin: &kfind::Origin,
+    atom: &kfind::VerifiedSpan,
+    text: &str,
+    corrected: Option<&str>,
+    links: &[kfind::Auxiliary],
+    projection: (&Utf16Offsets, bool),
+) -> Result<Box<kfind::LocatedEvidence>, String> {
+    let (offsets, discontinuous) = projection;
+    let surface = corrected.unwrap_or_else(|| &text[atom.token.clone()]);
+    let mut view = analysis.located_evidence(
+        &origin.rule_path,
+        surface,
+        corrected.is_some(),
+        links,
+        atom.token.start,
+        discontinuous,
+        |r| text[r].to_owned(),
+    );
+    let base = offsets.get(atom.token.start)?;
+    let coord = |at| {
+        text.get(atom.token.start..at)
+            .and_then(|s| base.checked_add(s.encode_utf16().count()))
+            .ok_or_else(|| "invalid morphology coordinate".to_owned())
+    };
+    view.map_ranges(|r| {
+        *r = coord(r.start)?..coord(r.end)?;
+        Ok::<_, String>(())
+    })?;
+    Ok(Box::new(view))
 }
 
 fn convert_match<'a>(
@@ -577,14 +675,6 @@ fn convert_match<'a>(
                         if let Some((text, matcher)) = morphology
                             && projection.is_some_and(|p| !p.recovered && !p.precision.is_empty() && p.fragments.is_empty()) {
                             links = matcher.auxiliary_links(text, atom);
-                            let base = usize::try_from(offsets.absolute(atom.token.start)?).map_err(|e| e.to_string())?;
-                            for link in &mut links {
-                                let coord = |at| text.get(atom.token.start..at)
-                                    .and_then(|s| base.checked_add(s.encode_utf16().count()))
-                                    .ok_or_else(|| "invalid auxiliary coordinate".to_owned());
-                                link.host = coord(link.host.start)?..coord(link.host.end)?;
-                                link.auxiliary = coord(link.auxiliary.start)?..coord(link.auxiliary.end)?;
-                            }
                         }
                         Ok(AtomOutput {
                             shared: None,
@@ -618,9 +708,8 @@ fn convert_match<'a>(
                                     Ok(OriginOutput {
                                         morphology: morphology.map(|(text,_)| {
                                             let recovery = projection.and_then(|p| p.recoveries.iter().find(|r| r.query_atom_index == atom_index));
-                                            let surface = recovery.map_or_else(|| text.get(atom.token.clone()).unwrap_or_default(), |r| &r.corrected);
-                                            Box::new(analysis.evidence(&origin.rule_path, surface, recovery.is_some(), &links))
-                                        }),
+                                            project_morphology(analysis,origin,atom,text,recovery.map(|r|r.corrected.as_str()),&links,(offsets,parts.is_some_and(|p|!p.token.is_empty())))
+                                        }).transpose()?,
                                         analysis_index: origin.analysis_index,
                                         fine_pos: analysis.fine_pos.as_str(),
                                         lemma: (analysis.coarse_pos != CoarsePos::Literal).then_some(analysis.lemma.as_ref()),

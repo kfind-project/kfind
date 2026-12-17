@@ -43,7 +43,7 @@ fn evidence(matcher: &SearchMatcher, a: &ProjectedAnalysis, text: &str, morpholo
             if morphology && let Some(analysis) = analysis {
                 let recovery = a.recoveries.iter().find(|r| Some(r.query_atom_index) == index);
                 let surface = recovery.map_or_else(|| text.get(atom.token.clone()).unwrap_or_default(), |r| &r.corrected);
-                value["morphology"] = json!(analysis.evidence(&origin.rule_path, surface, recovery.is_some(), &links));
+                value["morphology"] = json!(analysis.located_evidence(&origin.rule_path, surface, recovery.is_some(), &links,atom.token.start,a.atoms.get(i).is_some_and(|p|!p.token.is_empty()),|r|text[r].to_owned()));
             }
             value
         }).collect::<Vec<_>>();
@@ -100,7 +100,8 @@ pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u
         "comments" => InputScope::Comments,
         _ => return Err(fail(1, "unknown scope")),
     };
-    let result = m.search(
+    let prepared = s.morphology.then(|| m.with_morphology());
+    let result = prepared.as_ref().unwrap_or(m).search(
         text,
         SourceOptions {
             scope,

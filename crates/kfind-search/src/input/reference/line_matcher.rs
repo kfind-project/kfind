@@ -47,8 +47,9 @@ impl<'a> LineMatcher<'a> {
             evidence: Vec::new(),
         };
         let routed = self.matcher.standard().plan().graph.is_some();
-        self.matcher.standard().visit_with_provenance(
+        self.matcher.visit_raw_matches_from(
             bytes,
+            0,
             &self.diagnostics,
             self.capture_details,
             |matched, route, alternatives| {

@@ -9,7 +9,7 @@ import sys
 
 from freeze import read
 
-binary, audit, baseline, controls, output = map(Path, sys.argv[1:])
+binary, audit, baseline, controls, output, *reference = map(Path, sys.argv[1:])
 output.mkdir()
 data = audit / "pred-data"
 
@@ -29,20 +29,50 @@ def search(query, texts=None, source=None):
         assert plain.stdout == (baseline / source / (query[2:] + ".jsonl")).read_bytes(), query
     results = defaultdict(list)
     counts = Counter()
+    previous = None
+    if reference and source:
+        original = subprocess.run([reference[0], *args[1:], "--morphology"], input=body, capture_output=True)
+        assert original.returncode == plain.returncode and original.stderr == plain.stderr
+        previous = iter(original.stdout.splitlines())
     for left, right in zip(plain.stdout.splitlines(), extra.stdout.splitlines(), strict=True):
         row = json.loads(right)
+        if previous is not None:
+            old = json.loads(next(previous))
+            paths = iter(o["morphology"] for a in [old, *old.get("alternate_analyses", [])]
+                         for s in a["spans"] for o in s["origins"])
         for analysis in [row, *row.get("alternate_analyses", [])]:
             for span in analysis["spans"]:
                 evidence = []
                 for origin in span["origins"]:
                     view = origin.pop("morphology")
                     evidence.append(view)
+                    if previous is not None:
+                        prior = next(paths)
+                        for field in ("basis", "alternation", "appliedChanges", "prefinals", "ending", "auxiliaries"):
+                            assert prior[field] == view[field], (query, field)
+                        for c in prior["compound"]:
+                            assert any(all(candidate[k] == x for k,x in c.items()) for candidate in view["compound"])
+                        if not prior["compound"]:
+                            assert all(c["evidence"]=="verified" for c in view["compound"])
+                        for c in view["compound"]:
+                            counts["relation", c["position"], c["evidence"]] += 1
+                        for field in ("compound", "inflection", "auxiliaries"):
+                            before, after = prior["coverage"][field], view["coverage"][field]
+                            counts[field, before, after] += 1
+                            assert before != "complete" or after == before, (query, row["line"], origin, view)
+                        for point in [*view["coordinates"]["prefinals"],view["coordinates"]["ending"]]:
+                            if point:
+                                counts["location",point["status"]] += 1
+                        counts["following",bool(view["following"])] += 1
                     for key, status in view["coverage"].items():
                         if key != "reasons":
                             counts[key, status] += 1
                 if analysis is row:
                     results[row["line"]].append((span["token"], evidence))
         assert row == json.loads(left), (query, row["line"])
+        if previous is not None:
+            assert next(paths,None) is None
+    assert previous is None or next(previous,None) is None
     return results, counts
 
 

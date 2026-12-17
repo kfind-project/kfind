@@ -103,15 +103,32 @@ export interface Span {
   readonly end: number;
 }
 
+export type MorphologyLocation =
+  | { readonly status: "exact" | "shared"; readonly range: Span }
+  | { readonly status: "unavailable"; readonly reason: string };
+export interface MorphologyCoordinates {
+  readonly prefinals: readonly MorphologyLocation[];
+  readonly ending?: MorphologyLocation;
+}
+export interface FollowingPredicate {
+  readonly lemma: string;
+  readonly form: MorphologyLocation;
+  readonly appliedChanges: readonly string[];
+  readonly prefinals: readonly string[];
+  readonly ending?: { readonly canonical: string; readonly category: string };
+  readonly coordinates: MorphologyCoordinates;
+}
 export interface MatchOrigin {
   readonly morphology?: {
     readonly basis: "original" | "corrected";
     readonly alternation?: string;
     readonly appliedChanges: readonly string[];
     readonly prefinals: readonly string[];
-    readonly auxiliaries: readonly { readonly hostLemma: string; readonly host: { start: number; end: number }; readonly auxiliary: { start: number; end: number }; readonly relation: string; readonly evidence: string; readonly ending?: string }[];
+    readonly coordinates: MorphologyCoordinates;
+    readonly following: readonly FollowingPredicate[];
+    readonly auxiliaries: readonly { readonly hostLemma: string; readonly host: Span; readonly auxiliary: Span; readonly relation: string; readonly evidence: string; readonly ending?: string; readonly analyses: readonly FollowingPredicate[]; readonly reason?: string }[];
     readonly ending?: { readonly canonical: string; readonly category: string };
-    readonly compound: readonly { readonly lemma: string; readonly first: string; readonly head: string; readonly connective: string; readonly position: "first" | "whole" }[];
+    readonly compound: readonly { readonly lemma: string; readonly first: string; readonly head: string; readonly connective: string; readonly position: "first" | "whole"; readonly evidence: "verified" | "candidate"; readonly firstStem: MorphologyLocation; readonly connection: MorphologyLocation; readonly headForm: MorphologyLocation }[];
     readonly coverage: { readonly inflection: string; readonly compound: string; readonly auxiliaries: string; readonly reasons: readonly string[] };
   };
   readonly analysisIndex: number;
@@ -591,7 +608,11 @@ impl SearchMatcher {
             source.limit = Some(1);
             return output::relations(&self.inner, text, query, source, None);
         }
-        let result = self.inner.search_first(text, options.source_options());
+        let prepared = options.morphology.then(|| self.inner.with_morphology());
+        let result = prepared
+            .as_ref()
+            .unwrap_or(&self.inner)
+            .search_first(text, options.source_options());
         serialize_scoped_result(
             text,
             &result,
@@ -635,9 +656,11 @@ impl SearchMatcher {
         let plan = self.inner.plan();
         let mut cursor = (0, 0);
         let mut error = None;
-        let progress = self
-            .inner
-            .visit_matches(text, options.source_options(), |matched| {
+        let prepared = options.morphology.then(|| self.inner.with_morphology());
+        let progress = prepared.as_ref().unwrap_or(&self.inner).visit_matches(
+            text,
+            options.source_options(),
+            |matched| {
                 let result = serialize_visited_match(
                     text,
                     &matched,
@@ -655,7 +678,8 @@ impl SearchMatcher {
                         false
                     }
                 }
-            });
+            },
+        );
         if let Some(error) = error {
             return Err(error);
         }
@@ -680,7 +704,11 @@ impl SearchMatcher {
             }
             return output::relations(&self.inner, text, query, options.source_options(), None);
         }
-        let result = self.inner.search(text, options.source_options());
+        let prepared = options.morphology.then(|| self.inner.with_morphology());
+        let result = prepared
+            .as_ref()
+            .unwrap_or(&self.inner)
+            .search(text, options.source_options());
         serialize_scoped_result(
             text,
             &result,

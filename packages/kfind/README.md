@@ -15,6 +15,20 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 읽고 배포 해시를 확인합니다. `engine.resourceStatus()`로 선택값과 적재 목록을 확인합니다.
 
 Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다.
+상세 근거를 요청하면 원형별로 어미의 UTF-16 범위를 읽을 수 있습니다. 같은 음절을 공유하는
+범위는 한 번만 표시합니다. 경계를 확인하지 못한 경우에는 전체 일치를 사용합니다.
+
+```js
+const text = "😀 걸으셨다";
+const result = await engine.search(text, "v:걷다", { morphology: true });
+const hit = result.matches[0];
+const { coordinates } = hit.atoms[0].origins[0].morphology;
+const points = [...coordinates.prefinals, coordinates.ending];
+const spans = points.some(p => !p?.range) ? [hit] : points.map(p => p.range);
+const unique = new Map(spans.map(s => [s.start + "-" + s.end, s]));
+for (const s of unique.values()) console.log(text.slice(s.start, s.end));
+```
+
 `await engine.search()`와 `await engine.compile()`은 질의에 필요한 자료를 자동으로
 준비합니다. Literal 검색은 검색 자료를 읽지 않습니다. 같은 엔진에서 여러 질의가
 필요로 하는 자료는 한 번 읽고 검증합니다. 준비한 매처는 동기로 검색합니다.

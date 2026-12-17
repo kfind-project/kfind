@@ -41,7 +41,12 @@ def check(engine, query, text, mode):
                 for analysis in [c["details"]["primary"], *c["details"]["alternatives"]]:
                     for atom in analysis["atoms"]:
                         for origin in atom["origins"]:
-                            assert "coverage" in origin.pop("morphology")
+                            view = origin.pop("morphology")
+                            assert "coverage" in view and "coordinates" in view
+                            assert len(view["coordinates"]["prefinals"]) == len(view["prefinals"])
+                            if view["basis"] == "corrected":
+                                for point in view["coordinates"]["prefinals"]:
+                                    assert point["range"] is None and point["reason"] == "corrected-unmapped"
         for details in (False, True):
             raw = api._read(matcher._invoke(api._search, *api._encode(text), *api._json(details=details)))
             result = matcher.search(text, details=details).to_dict()

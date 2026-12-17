@@ -53,7 +53,9 @@ pub use kfind_matcher::{
     ContextualConstructionSupport, ContextualDisposition, ContextualMatch,
     ContextualPredicateEnding, ContextualQueryError, ContextualSummary,
 };
-pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, MorphologyEvidence, RuleId};
+pub use kfind_morph::{
+    CoarsePos, GenerateError, LexicalAlternation, LocatedEvidence, MorphologyEvidence, RuleId,
+};
 use kfind_query::Lexicons;
 pub use kfind_query::{
     Analysis, AnalysisSource, AnalyzeError, BoundaryPolicy, CompileError, CompileErrorKind,

@@ -2534,10 +2534,40 @@ fn is_short_source_particle(form: &kfind_morph::ParticleAllomorph) -> bool {
     form.rule_id.as_str() == "particle.source" && form.surface.as_ref() == "서"
 }
 
+// Only a switch is dynamically scoped. All retained data travels on the
+// occurrence, including across CLI worker boundaries and nested visits.
+thread_local! {static COLLECT:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+pub(crate) struct ProofScope(bool);
+impl ProofScope {
+    pub(crate) fn enter(enabled: bool) -> Self {
+        Self(COLLECT.replace(enabled))
+    }
+    pub(crate) fn active() -> bool {
+        COLLECT.get()
+    }
+}
+impl Drop for ProofScope {
+    fn drop(&mut self) {
+        COLLECT.set(self.0);
+    }
+}
+
 pub(crate) fn merge_origins(origins: &mut Vec<Origin>, additional: Vec<Origin>) {
     origins.extend(additional);
     origins.sort();
-    origins.dedup();
+    if !ProofScope::active() {
+        origins.dedup();
+        return;
+    }
+    origins.dedup_by(|other, primary| {
+        if other != primary {
+            return false;
+        }
+        for (a, b) in primary.rule_path.iter_mut().zip(&other.rule_path) {
+            a.merge_proof(b);
+        }
+        true
+    });
 }
 
 #[derive(Debug)]

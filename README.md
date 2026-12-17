@@ -14,6 +14,7 @@ printf '%s\n' '길을 걸었다.' '매일 걷고 있다.' | kfind 걷다
 
 네이티브 CLI에서 `printf '걸으셨다\n' | kfind --json --morphology v:걷다`를 실행하면
 각 분석의 `origins[].morphology`에서 ㄷ 교체와 선어말 어미 `-시-`, `-었-`을 확인할 수 있습니다.
+두 어미의 `coordinates.prefinals`는 같은 음절 ‘셨’을 가리킵니다. [형태 근거와 좌표](specs/bindings.md)에서 합성 관계와 후행 용언의 활용도 확인할 수 있습니다.
 
 [플레이그라운드](https://kfind.pages.dev/playground)에서 직접 검색할 수 있습니다.
 

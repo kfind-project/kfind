@@ -15,6 +15,7 @@ use kfind_query::QueryPlan;
 /// A prepared search shared by source and file entry points.
 #[derive(Clone, Debug)]
 pub struct SearchProgram {
+    morphology: bool,
     standard: Arc<MorphMatcher>,
     #[cfg(feature = "robust")]
     advanced: Option<Arc<AdvancedSearch>>,
@@ -59,6 +60,7 @@ impl PrecisionProfile {
 impl From<Arc<MorphMatcher>> for SearchProgram {
     fn from(standard: Arc<MorphMatcher>) -> Self {
         Self {
+            morphology: false,
             standard,
             #[cfg(feature = "robust")]
             advanced: None,
@@ -67,6 +69,12 @@ impl From<Arc<MorphMatcher>> for SearchProgram {
 }
 
 impl SearchProgram {
+    /// Keeps occurrence proofs with returned detailed origins.
+    #[must_use]
+    pub fn with_morphology(mut self) -> Self {
+        self.morphology = true;
+        self
+    }
     /// Reports whether native workers require room for compound candidate batches.
     #[doc(hidden)]
     pub fn retains_compound_candidates(&self) -> bool {
@@ -128,6 +136,7 @@ impl SearchProgram {
             None => advanced,
         };
         Self {
+            morphology: false,
             standard,
             advanced: Some(Arc::new(advanced)),
         }
@@ -419,6 +428,20 @@ impl SearchProgram {
     #[must_use]
     pub fn advanced_raw_frontier(&self, source: &str, at: usize) -> Option<Range<usize>> {
         verification_frontier(&self.standard, source, at)
+    }
+
+    /// Physical line readers bypass document projection.
+    pub fn visit_raw_matches_from(
+        &self,
+        source: &[u8],
+        at: usize,
+        diagnostics: &SearchDiagnostics,
+        preserve_routes: bool,
+        emit: impl FnMut(kfind_query::PhraseMatch, Vec<usize>, Vec<kfind_query::RoutedMatch>) -> bool,
+    ) -> bool {
+        let _scope = crate::morph::ProofScope::enter(self.morphology);
+        self.standard
+            .visit_raw_matches_from(source, at, diagnostics, preserve_routes, emit)
     }
 
     /// Visits standard Raw spans after a previously checked source prefix.
@@ -722,6 +745,8 @@ impl SearchProgram {
             ProjectedMatch,
         ) -> bool,
     ) -> (bool, SearchStatus) {
+        let _request =
+            crate::morph::ProofScope::enter(self.morphology && details != ProjectionDetails::Spans);
         let view = self.line_local_view(view);
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {

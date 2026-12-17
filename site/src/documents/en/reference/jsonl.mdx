@@ -31,6 +31,8 @@ An atom can have several origins. Native records provide `analysis_index`, `lemm
 
 `printf '걸으셨다\n' | kfind --json --morphology v:걷다` includes details. Each resolved origin has a `morphology` object. For this match, `appliedChanges` includes `d-to-l` and `prefinals` contains `-시-` followed by `-었-`. Check `basis` for original or corrected text. An empty list establishes absence only when the corresponding `coverage` field (`inflection`, `compound`, or `auxiliaries`) is `complete`. Only Precise can supply verified auxiliary links. `--morphology` requires `--json`.
 
+Both `coordinates.prefinals` entries point to UTF-8 bytes 6–9. Highlight the `shared` syllable 셨 once. An `exact` range stands on its own. For `unavailable`, use the match or its source fragments. In `compound[].evidence`, `verified` identifies a checked relation and `candidate` a dictionary possibility. Inspect `following` for 읽어봤다 and `auxiliaries[].analyses` for 걷고 있었다 to see the next predicate’s inflection. Check `reason` for unresolved hosts.
+
 Native `spans[].precision` and npm `precision` return interpretations and their observation status for Precise searches. Native subject, object, and recovery-edit ranges use absolute offsets in the decoded UTF-8 source. npm ranges use UTF-16 code units in the source string.
 
 Use the corresponding coordinate unit when slicing the original input.

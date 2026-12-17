@@ -28,7 +28,12 @@ fn main() {
         .compile("v:걷다", Default::default())
         .unwrap();
     let text = "걸었다 걷고 있었다 걷지 않았다 걷어붙였다 걸으셨다";
-    for mode in 0..3 {
+    for mode in 0..4 {
+        let matcher = if mode == 3 {
+            matcher.with_morphology()
+        } else {
+            matcher.clone()
+        };
         for i in 0..=21 {
             CALLS.store(0, Relaxed);
             BYTES.store(0, Relaxed);
@@ -43,11 +48,23 @@ fn main() {
                     },
                 );
                 count += result.matches.len();
-                if mode == 2 {
+                if mode >= 2 {
                     for hit in &result.matches {
                         for atom in &hit.routed.matched.atoms {
                             for origin in &atom.origins {
                                 let analysis = matcher.analysis(0, origin.analysis_index).unwrap();
+                                if mode == 3 {
+                                    black_box(analysis.located_evidence(
+                                        &origin.rule_path,
+                                        &text[atom.token.clone()],
+                                        false,
+                                        &[],
+                                        atom.token.start,
+                                        false,
+                                        |range| text[range].to_owned(),
+                                    ));
+                                    continue;
+                                }
                                 black_box(analysis.evidence(
                                     &origin.rule_path,
                                     &text[atom.token.clone()],

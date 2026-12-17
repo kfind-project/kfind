@@ -343,6 +343,35 @@ impl<'a> LogicalRegion<'a> {
     }
 
     #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+    pub(super) fn retain_links(
+        &self,
+        span: &mut kfind_query::VerifiedSpan,
+        observation: &crate::robust::PrecisionObservation,
+    ) {
+        if !crate::morph::ProofScope::active() {
+            return;
+        }
+        let mut links = crate::MorphMatcher::observed_links(span, &observation.alternatives);
+        links.retain_mut(|link| {
+            let (host, h) = self.project(link.host.clone());
+            let (auxiliary, a) = self.project(link.auxiliary.clone());
+            if !h.is_empty() || !a.is_empty() || auxiliary.start < host.end {
+                return false;
+            }
+            link.auxiliary = auxiliary.start - host.start..auxiliary.end - host.start;
+            link.host = 0..host.len();
+            true
+        });
+        if let Some(rule) = span
+            .origins
+            .iter_mut()
+            .find_map(|o| o.rule_path.first_mut())
+        {
+            rule.retain_links(links.into());
+        }
+    }
+
+    #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
     pub(super) fn project_precision(
         &self,
         query_atom_index: usize,

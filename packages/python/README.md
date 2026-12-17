@@ -31,6 +31,12 @@ import kfind
 hit = kfind.search("v:걷다", "걸으셨다", morphology=True).matches[0]
 origin = hit.details["primary"]["atoms"][0]["origins"][0]
 assert origin["morphology"]["prefinals"] == ["-시-", "-었-"]
+points = origin["morphology"]["coordinates"]["prefinals"]
+assert points[0] == points[1] and points[0]["status"] == "shared"
+span = points[0]["range"]
+raw = "걸으셨다".encode()
+start, end = (len(raw[:span[key]].decode()) for key in ("start", "end"))
+assert "걸으셨다"[start:end] == "셨"
 ```
 
 `morphology=True`는 상세 결과를 포함합니다. 외곽 범위는 문자 인덱스이고 상세 근거의

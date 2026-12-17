@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use crate::proof::RuleIdStorage;
 use std::fmt;
 use std::ops::{BitOr, BitOrAssign};
 use std::sync::{Arc, OnceLock};
@@ -275,31 +275,28 @@ impl BitOrAssign for PredicateFlags {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct RuleId(Cow<'static, str>);
+#[derive(Clone)]
+pub struct RuleId(pub(crate) RuleIdStorage);
 
 impl RuleId {
     #[must_use]
     pub fn new(value: impl Into<Box<str>>) -> Self {
-        Self(Cow::Owned(value.into().into_string()))
+        Self(RuleIdStorage::owned(value.into()))
     }
 
     pub(crate) const fn from_static(value: &'static str) -> Self {
-        Self(Cow::Borrowed(value))
+        Self(RuleIdStorage::borrowed(value))
     }
 
     #[must_use]
     pub fn as_str(&self) -> &str {
-        &self.0
+        self.0.name()
     }
 
     /// Capacity of the string storage owned by this rule identifier.
     #[must_use]
     pub fn owned_capacity(&self) -> usize {
-        match &self.0 {
-            Cow::Borrowed(_) => 0,
-            Cow::Owned(value) => value.capacity(),
-        }
+        self.0.capacity()
     }
 }
 

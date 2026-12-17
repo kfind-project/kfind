@@ -280,6 +280,10 @@ impl<'a> JsonSpan<'a> {
         {
             links = source::auxiliary_links(source, program, span)?;
         }
+        let tails = links
+            .iter()
+            .map(|a| source.read(a.auxiliary.clone()))
+            .collect::<io::Result<Vec<_>>>()?;
         let origins = span
             .origins
             .iter()
@@ -290,7 +294,23 @@ impl<'a> JsonSpan<'a> {
                     .and_then(|atom| atom.analyses.get(usize::from(origin.analysis_index)));
                 JsonOrigin {
                     morphology: observed.zip(analysis).map(|(surface, a)| {
-                        Box::new(a.evidence(&origin.rule_path, surface, recovery.is_some(), &links))
+                        Box::new(a.located_evidence(
+                            &origin.rule_path,
+                            surface,
+                            recovery.is_some(),
+                            &links,
+                            span.token.start,
+                            fragments.is_some_and(|f| !f.token.is_empty()),
+                            |range| {
+                                links
+                                    .iter()
+                                    .zip(&tails)
+                                    .find(|(a, _)| a.auxiliary == range)
+                                    .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
+                                    .unwrap_or_default()
+                                    .to_owned()
+                            },
+                        ))
                     }),
                     analysis_index: origin.analysis_index,
                     lemma: analysis
@@ -610,7 +630,7 @@ impl From<Range<usize>> for JsonRange {
 #[derive(Serialize)]
 struct JsonOrigin<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    morphology: Option<Box<kfind_morph::MorphologyEvidence>>,
+    morphology: Option<Box<kfind_morph::LocatedEvidence>>,
     analysis_index: u16,
     lemma: Option<&'a str>,
     pos: Option<&'static str>,

@@ -127,6 +127,79 @@ struct VowelAuxiliaryInflection {
     form: crate::SurfaceBranchSpec,
 }
 
+pub(crate) fn following_forms(
+    relation: &str,
+    text: &str,
+    accept: &mut dyn FnMut(&'static str, &crate::PredicateEntry, &[crate::RuleId]),
+) {
+    use crate::{PredicateEntry, SurfaceBranchSpec};
+    type Forms = Vec<(&'static str, PredicateEntry, Vec<SurfaceBranchSpec>)>;
+    static GO: std::sync::OnceLock<Forms> = std::sync::OnceLock::new();
+    static NEG: std::sync::OnceLock<Forms> = std::sync::OnceLock::new();
+    let mut check = |lemma, entry: &PredicateEntry, form: &SurfaceBranchSpec| {
+        if let Some(tail) = text.strip_prefix(form.anchor.as_ref())
+            && let Some(m) = crate::verify_predicate_continuation(
+                form.continuation,
+                form.pos,
+                &form.anchor,
+                tail,
+            )
+            && m.token_end == text.len()
+        {
+            let mut path = form.rule_path.clone();
+            path.extend(m.rule_path);
+            accept(lemma, entry, &path);
+        }
+    };
+    if relation == "vowel" {
+        for item in vowel_auxiliary_inflections().iter().filter(|i| {
+            i.host.accepts(PredicatePos::Verb) && text.starts_with(i.form.anchor.as_ref())
+        }) {
+            check(
+                item.lemma,
+                &PredicateEntry::new(item.lemma, item.form.pos, item.form.alternation),
+                &item.form,
+            );
+        }
+        return;
+    }
+    let forms = match relation {
+        "go" | "result-state" => &GO,
+        "negative" => &NEG,
+        _ => return,
+    };
+    for (lemma, entry, branches) in forms.get_or_init(|| {
+        let frames = if relation == "negative" {
+            NEGATIVE_AUXILIARIES
+        } else {
+            PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES
+        };
+        frames
+            .iter()
+            .chain(GO_AUXILIARIES.iter().filter(|_| relation != "negative"))
+            .filter(|(_, p)| relation != "negative" || *p == PredicatePos::AuxiliaryVerb)
+            .map(|&(lemma, pos)| {
+                let alt = if lemma.ends_with("하다") {
+                    LexicalAlternation::Ha
+                } else {
+                    LexicalAlternation::Regular
+                };
+                let entry = PredicateEntry::new(lemma, pos, alt);
+                let branches =
+                    crate::generate_predicate_branches(&entry).expect("embedded auxiliary");
+                (lemma, entry, branches)
+            })
+            .collect()
+    }) {
+        if relation == "result-state" && !matches!(*lemma, "있다" | "계시다") {
+            continue;
+        }
+        for form in branches {
+            check(lemma, entry, form);
+        }
+    }
+}
+
 fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
     static FORMS: std::sync::OnceLock<Vec<VowelAuxiliaryInflection>> = std::sync::OnceLock::new();
     FORMS.get_or_init(|| {

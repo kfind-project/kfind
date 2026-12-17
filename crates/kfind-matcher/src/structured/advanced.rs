@@ -171,9 +171,12 @@ impl AdvancedSearch {
                                     region.cover(atom.token.clone()).start
                                 })
                         },
-                        |matched, evidence| {
+                        |mut matched, evidence| {
                             if !starts.contains(&matched.span.start) {
                                 return true;
+                            }
+                            if let Some(observation) = &evidence {
+                                region.retain_links(&mut matched.atoms[0], observation);
                             }
                             let mut physical = region.project_match(RoutedMatch {
                                 query_atom_indices: (0..matched.atoms.len()).collect(),
@@ -232,7 +235,7 @@ impl AdvancedSearch {
                     return ControlFlow::Continue(());
                 };
                 status = status.max(report.status);
-                for hit in hits {
+                for mut hit in hits {
                     if !starts.contains(&hit.matched.span.start) {
                         continue;
                     }
@@ -242,7 +245,12 @@ impl AdvancedSearch {
                         .and_then(|observations| {
                             observations.remove(&(hit.matched.span.start, hit.matched.span.end))
                         })
-                        .map(|observation| region.project_precision(0, &observation));
+                        .map(|observation| {
+                            if hit.recovery.is_none() {
+                                region.retain_links(&mut hit.matched.atoms[0], &observation);
+                            }
+                            region.project_precision(0, &observation)
+                        });
                     let recovery = details
                         .then(|| {
                             hit.recovery.as_ref().map(|evidence| {
