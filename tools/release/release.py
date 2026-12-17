@@ -31,6 +31,8 @@ CURRENT_VERSION_FILES = (
 LOCKFILE_MANIFESTS = (
     Path("Cargo.toml"),
     Path("fuzz/Cargo.toml"),
+    Path("tools/database/async/Cargo.toml"),
+    Path("tools/postgres/async/Cargo.toml"),
     Path("tools/morph-compare/runner/Cargo.toml"),
     Path("tools/morph-index-benchmark/Cargo.toml"),
     Path("tools/nikl-lexicon/classifier/Cargo.toml"),
@@ -147,6 +149,20 @@ def refresh_lockfiles(repository_root: Path) -> None:
         )
 
 
+def check_locks(root: Path = REPOSITORY_ROOT) -> None:
+    for manifest in LOCKFILE_MANIFESTS:
+        result = subprocess.run(
+            ["cargo", "metadata", "--locked", "--format-version", "1",
+             "--manifest-path", str(manifest)],
+            cwd=root, stdout=subprocess.DEVNULL,
+        )
+        if result.returncode:
+            raise SystemExit(
+                f"{manifest}: Cargo 진단을 확인하세요. 잠금 불일치 복구 명령은 "
+                f"python3 tools/release/release.py set-version {workspace_version(root)}"
+            )
+
+
 def set_version(target: str, repository_root: Path = REPOSITORY_ROOT) -> None:
     parse_version(target)
     current = workspace_version(repository_root)
@@ -181,6 +197,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     subparsers.add_parser("current-version")
+    subparsers.add_parser("check-locks")
 
     next_parser = subparsers.add_parser("next-version")
     next_parser.add_argument(
@@ -198,6 +215,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     arguments = build_parser().parse_args()
+    if arguments.command == "check-locks":
+        check_locks()
+        return
     if arguments.command == "current-version":
         print(workspace_version())
         return

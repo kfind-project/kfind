@@ -137,11 +137,16 @@ jobs:
       - name: Install Rust
         if: env.FULL_CI == 'true'
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Check release workspace locks
+        if: env.FULL_CI == 'true'
+        run: python3 tools/release/release.py check-locks
       - name: Check formatting
         if: env.FULL_CI == 'true'
         run: |
           cargo +stable fmt --all -- --check
           cargo +stable fmt --manifest-path fuzz/Cargo.toml -- --check
+          cargo +stable fmt --manifest-path tools/database/async/Cargo.toml -- --check
+          cargo +stable fmt --manifest-path tools/postgres/async/Cargo.toml -- --check
           cargo +stable fmt --manifest-path tools/nikl-lexicon/classifier/Cargo.toml -- --check
           cargo +stable fmt --manifest-path tools/morph-compare/runner/Cargo.toml -- --check
           cargo +stable fmt --manifest-path tools/morph-index-benchmark/Cargo.toml -- --check
