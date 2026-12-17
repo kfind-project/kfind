@@ -3088,7 +3088,7 @@ fn verify_simple_continuation(
         }
         ContinuationState::StemEnding
             if following.starts_with('군')
-                && !pos.is_action()
+                && (!pos.is_action() || matches!(anchor, "있" | "없" | "계시"))
                 && pos != PredicatePos::Copula
                 && anchor != "아니" =>
         {
@@ -3285,7 +3285,7 @@ fn verify_simple_continuation(
             &COPULA_COMMON_ENDINGS
         }
         ContinuationState::StemEnding if following.starts_with('구') => {
-            if !pos.is_action() {
+            if !pos.is_action() || matches!(anchor, "있" | "없" | "계시") {
                 &[GUNA, GURYO, GUMEON, COLLOQUIAL_GU]
             } else {
                 &[GURYO, COLLOQUIAL_GU]
