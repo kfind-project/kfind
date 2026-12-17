@@ -91,7 +91,7 @@ jobs:
     if: inputs.npm
     needs: metadata
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
       id-token: write
@@ -194,9 +194,9 @@ jobs:
               >/dev/null
           }
 
-          publish_package() {
-            local package=$1 file=$2 before_latest=$3 spec="${1}@${VERSION}"
-            local shasum integrity version_info tags attempt
+          prepare_package() {
+            local file=$2 spec="${1}@${VERSION}"
+            local shasum integrity version_info
             shasum=$(sha1sum "$file" | awk '{print $1}')
             integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
 
@@ -206,37 +206,55 @@ jobs:
                 return 1
               fi
             elif jq -e '.error.code == "E404"' <<<"$version_info" >/dev/null; then
-              NODE_AUTH_TOKEN="${NPM_PUBLISH_TOKEN:-}" npm publish "$file" --access public --provenance --tag "$tag"
+              uploads+=("$file")
             else
               echo "Could not look up $spec" >&2
               return 1
             fi
 
-            for attempt in $(seq 1 18); do
-              if version_info=$(npm view --json "$spec" "${registry_fields[@]}" 2>/dev/null) &&
-                tags=$(registry_tags "$package"); then
-                if ! verify_tarball "$shasum" "$integrity" <<<"$version_info"; then
-                  echo "$spec is published with different tarball bytes" >&2
-                  return 1
-                fi
-                if jq -e --arg tag "$tag" --arg version "$VERSION" --arg latest "$before_latest" \
-                  '.[$tag] == $version and ($tag != "next" or (.latest // "") == $latest)' \
-                  <<<"$tags" >/dev/null; then
-                  return 0
-                fi
-              fi
-              if [[ "$attempt" -lt 18 ]]; then
-                echo "Waiting for $spec and its ${tag} tag (${attempt}/18)"
-                sleep 10
-              fi
-            done
-            echo "Could not verify $spec and its ${tag} tag" >&2
-            return 1
+            shasums+=("$shasum")
+            integrities+=("$integrity")
           }
 
-          for index in "${!packages[@]}"; do
-            package=${packages[index]}
-            publish_package "$package" "dist/npm/kfind-${package#*/}-${VERSION}.tgz" "${initial_latest[index]}"
+          uploads=()
+          shasums=()
+          integrities=()
+          for package in "${packages[@]}"; do
+            prepare_package "$package" "dist/npm/kfind-${package#*/}-$VERSION.tgz"
+          done
+          for file in "${uploads[@]}"; do
+            NODE_AUTH_TOKEN="${NPM_PUBLISH_TOKEN:-}" npm publish "$file" --access public --provenance --tag "$tag"
+          done
+
+          # Both uploads share a propagation window. Only retry public reads.
+          pending=("${!packages[@]}")
+          for attempt in {1..31}; do
+            remaining=()
+            for index in "${pending[@]}"; do
+              package=${packages[index]}
+              spec="$package@$VERSION"
+              if version_info=$(npm view --json "$spec" "${registry_fields[@]}" 2>/dev/null) &&
+                tags=$(registry_tags "$package"); then
+                if ! verify_tarball "${shasums[index]}" "${integrities[index]}" <<<"$version_info"; then
+                  echo "$spec is published with different tarball bytes" >&2
+                  exit 1
+                fi
+                if jq -e --arg tag "$tag" --arg version "$VERSION" --arg latest "${initial_latest[index]}" \
+                  '.[$tag] == $version and ($tag != "next" or (.latest // "") == $latest)' \
+                  <<<"$tags" >/dev/null; then
+                  continue
+                fi
+              fi
+              remaining+=("$index")
+              echo "Waiting for $spec and its ${tag} tag (${attempt}/31)"
+            done
+            if ((${#remaining[@]} == 0)); then break; fi
+            if ((attempt == 31)); then
+              echo "::error::npm 공개 버전과 $tag 태그를 확인하지 못했습니다."
+              exit 1
+            fi
+            pending=("${remaining[@]}")
+            sleep 30
           done
       - name: Retain the verified npm tarballs
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
