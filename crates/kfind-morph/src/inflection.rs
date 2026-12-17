@@ -4,6 +4,7 @@ use kfind_data::{EndingCategory, EndingRule};
 use std::{collections::HashMap, sync::LazyLock};
 
 enum Fact {
+    PredicateBoundary,
     Ending(&'static EndingRule),
     Alternation(LexicalAlternation),
     Contraction(&'static str),
@@ -13,6 +14,20 @@ static FACTS: LazyLock<HashMap<&str, Fact>> = LazyLock::new(|| {
     let rules = EMBEDDED_RULES.as_ref().expect("validated embedded rules");
     let mut facts = HashMap::new();
     for rule in &rules.endings {
+        // Subsequent prefinals and contractions belong to the next predicate.
+        if matches!(
+            rule.id.as_str(),
+            "ending.auxiliary-gada"
+                | "ending.auxiliary-oda"
+                | "ending.auxiliary-boda"
+                | "ending.auxiliary-jida"
+                | "ending.auxiliary-stative-hada"
+                | "ending.auxiliary-naeda"
+                | "ending.auxiliary-gopeuda"
+        ) {
+            facts.insert(rule.id.as_str(), Fact::PredicateBoundary);
+            continue;
+        }
         facts.insert(rule.id.as_str(), Fact::Ending(rule));
     }
     for rule in &rules.alternations {
@@ -60,6 +75,11 @@ pub fn inflection_evidence(
             continue;
         }
         match FACTS.get(id.as_str()) {
+            Some(Fact::PredicateBoundary) => {
+                complete = false;
+                view.coverage.reasons.push("following-predicate");
+                break;
+            }
             Some(Fact::Ending(rule)) => {
                 let Some(form) = rule.forms.first() else {
                     complete = false;

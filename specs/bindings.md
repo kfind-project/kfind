@@ -21,7 +21,9 @@ not-collected는 수집하지 않은 상태, not-applicable은 해당하지 않�
 
 ending의 canonical은 규칙의 대표형이고 category는 문법 범주다. 선어말 어미와
 관형형을 구별한다. compound의 position이 first이면 선행 성분 경로이며 whole이면
-전체어에 대응하는 사전 후보다. 여러 후보가 있으면 모두 유지한다. Precise에서
+전체어에 대응하는 사전 후보다. first는 선행 원형, connective는 연결형, head는
+연결형 뒤의 사전 성분이다. 여러 후보가 있으면 모두 유지한다. 뒤 용언 경로에
+진입하면 앞 용언의 활용 수집을 끝내고 following-predicate를 기록한다. Precise에서
 연속된 원문을 직접 검증한 경우 auxiliaries에 본용언(host)과 보조 용언(auxiliary)의
 범위와 결합 근거를 담는다. 보조 원형을 확정할 수 없으면 partial이다.
 reasons는 미확정 사유를 담는다. 범위는 JS에서 UTF-16, 네이티브 상세에서 UTF-8이다.

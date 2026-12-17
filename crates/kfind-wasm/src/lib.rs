@@ -111,7 +111,7 @@ export interface MatchOrigin {
     readonly prefinals: readonly string[];
     readonly auxiliaries: readonly { readonly hostLemma: string; readonly host: { start: number; end: number }; readonly auxiliary: { start: number; end: number }; readonly relation: string; readonly evidence: string; readonly ending?: string }[];
     readonly ending?: { readonly canonical: string; readonly category: string };
-    readonly compound: readonly { readonly lemma: string; readonly first: string; readonly connective: string; readonly position: "first" | "whole" }[];
+    readonly compound: readonly { readonly lemma: string; readonly first: string; readonly head: string; readonly connective: string; readonly position: "first" | "whole" }[];
     readonly coverage: { readonly inflection: string; readonly compound: string; readonly auxiliaries: string; readonly reasons: readonly string[] };
   };
   readonly analysisIndex: number;

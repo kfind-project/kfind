@@ -33,6 +33,7 @@ pub(crate) fn matching_relations(
     leading: bool,
 ) -> Vec<kfind_data::evidence::Compound> {
     let view = |entry: &'static Compound| kfind_data::evidence::Compound {
+        head: &entry.lemma[entry.connective.len()..],
         lemma: entry.lemma,
         first: entry.first,
         connective: entry.connective,

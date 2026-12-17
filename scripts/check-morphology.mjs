@@ -12,6 +12,9 @@ const engine = Kfind.withResources({
   component: bytes("morphology-component-compact.kfc"),
 });
 const cases = [
+  ["v:걷다", "걸어갔다", "걸어갔다"],
+  ["v:읽다", "읽어봤다", "읽어봤다"],
+  ["v:지다", "가져왔는데요", "져왔는데요"],
   ["v:하다", "공부를 했다", "했다"],
   ["v:하다", "공부했다", null],
   ["v:하다", "행복했다", null],
@@ -136,6 +139,7 @@ try {
           assert.equal(views[0].ending.category, "adnominal");
         if (
           expected === "걸은" ||
+          ["걸어갔다", "읽어봤다", "져왔는데요"].includes(expected) ||
           expected === "걷고" ||
           expected === "걷지" ||
           (q === "v:걷다" && expected === "걷어붙였다")

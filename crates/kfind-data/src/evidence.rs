@@ -33,6 +33,7 @@ pub struct Ending {
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Compound {
+    pub head: &'static str,
     pub lemma: &'static str,
     pub position: &'static str,
     pub first: &'static str,
