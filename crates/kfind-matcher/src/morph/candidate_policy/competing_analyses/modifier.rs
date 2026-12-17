@@ -14,6 +14,59 @@ use super::{
     LocalConstraint, context,
 };
 
+pub(super) fn counted_phrase(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> Option<Range<usize>> {
+    let unit = context::normalized_token(haystack, span.clone())?;
+    let (start, count) = context::previous_word_on_line(haystack, span.start)?;
+    if !resolver.has_standalone_counted_unit(&count, &unit)
+        || !resolver.has_whole_determiner(&count)
+    {
+        return None;
+    }
+    let (end, head) = context::next_word_on_line(haystack, span.end)?;
+    if std::str::from_utf8(&haystack[start..end])
+        .ok()?
+        .contains(is_syntax_line_break)
+        || !resolver.has_nominal_with_optional_particles(&head)
+        || resolver.has_exact_non_copula_predicate_surface(&head)
+        || super::super::super::candidate_execution::has_negative_auxiliary(
+            &head,
+            PredicatePos::Verb,
+            Some(resolver),
+        )
+    {
+        return None;
+    }
+    Some(start..end)
+}
+
+pub(super) fn dependent_noun_phrase(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> Option<Range<usize>> {
+    let word = context::normalized_token(haystack, span.clone())?;
+    if !resolver.has_exact_dependent_copula_ending_path(&word) {
+        return None;
+    }
+    let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
+    let (object, host) = context::previous_word_on_line(haystack, start)?;
+    let phrase = std::str::from_utf8(&haystack[object..span.start]).ok()?;
+    if phrase.contains(is_syntax_line_break)
+        || !resolver.has_object_marked_nominal(&host)
+        || resolver.has_nominal_with_optional_particles(&modifier)
+        || resolver.has_complete_connective_path(&modifier)
+    {
+        return None;
+    }
+    (resolver.ends_in_predicate_adnominal(&modifier)
+        || resolver.has_derived_predicate_adnominal_surface(&modifier))
+    .then_some(object..span.end)
+}
+
 #[inline(never)]
 pub(super) fn directive_after_stranded_adnominal(
     haystack: &[u8],

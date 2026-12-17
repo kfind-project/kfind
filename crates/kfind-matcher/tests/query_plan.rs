@@ -5340,6 +5340,107 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 }
 
 #[test]
+fn counted_unit_requires_a_modifier_and_a_following_nominal() {
+    let resource = component_resource_from_entries([
+        component_entry("여러", "MM"),
+        component_entry("두", "MM"),
+        component_entry("몇", "MM"),
+        component_entry("가지", "NNBC"),
+        component_entry("가", "VV"),
+        component_entry("지", "EC"),
+        component_entry("방법", "NNG"),
+        component_entry("자료", "NNG"),
+        component_entry("를", "JKO"),
+        component_entry("자료를", "NNG+JKO"),
+        component_entry("않다", "VX+EF"),
+    ]);
+    for (lemma, left, word, right, valid) in [
+        ("가다", "여러 ", "가지", " 방법", false),
+        ("가다", "두 ", "가지", " 자료를 받았다.", false),
+        ("가다", "몇 ", "가지", " 않다.", true),
+        ("가다", "두 ", "가지", ", 방법", true),
+        ("가다", "두 ", "가지", "\n방법", true),
+        ("가다", "집에 ", "가지", " 말자.", true),
+        ("사다", "몇 개는 ", "사지", " 말자.", true),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (prefix, token, suffix) in [
+            (left.to_owned(), word.to_owned(), right.to_owned()),
+            (
+                left.nfd().collect(),
+                word.nfd().collect(),
+                right.nfd().collect(),
+            ),
+        ] {
+            let text = format!("{prefix}{token}{suffix}");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(matches.len(), usize::from(valid), "{text}");
+            if valid {
+                assert_eq!(
+                    matches[0].span,
+                    prefix.len()..prefix.len() + token.len(),
+                    "{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_finite_verb_cannot_head_an_object_and_adnominal_phrase() {
+    let matcher = compile_with_full_pos_and_resource(
+        "걸다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("제한", "NNG"),
+            component_entry("글", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("없앨", "VV+ETM"),
+            component_entry("쓴", "VV+ETM"),
+            component_entry("나", "NP"),
+            component_entry("는", "JX"),
+            component_entry("나는", "VV+ETM"),
+            component_entry("겁니다", "NNB+VCP+EF"),
+            component_entry("겁니까", "NNB+VCP+EF"),
+            component_entry("겁니다", "VV+EF"),
+            component_entry("겁니까", "VV+EF"),
+        ]),
+    );
+    for (prefix, word, valid) in [
+        ("제한을 없앨 ", "겁니다", false),
+        ("글을 쓴 ", "겁니까", false),
+        ("글을 나는 ", "겁니다", true),
+        ("글을 ", "겁니까", true),
+        ("글을 쓴, ", "겁니다", true),
+        ("글을 쓴\n", "겁니다", true),
+    ] {
+        for (left, right) in [
+            (prefix.to_owned(), word.to_owned()),
+            (prefix.nfd().collect(), word.nfd().collect()),
+        ] {
+            let text = format!("{left}{right}");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(matches.len(), usize::from(valid), "{text}");
+            if valid {
+                assert_eq!(matches[0].span, left.len()..text.len(), "{text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn retrospective_bieup_fusion_checks_nominal_hosts_and_competing_predicates() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",

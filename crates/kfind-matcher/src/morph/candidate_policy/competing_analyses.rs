@@ -37,6 +37,8 @@ enum LocalConstraint {
     BoundPredicateSuffix,
     BareStemJunction,
     DirectiveInNominalPhrase,
+    FiniteVerbInDependentNounPhrase,
+    ConnectiveInCountedPhrase,
     NominalInsideNegativeConnective,
     NominalWithoutSpeculativeAuxiliaryHost,
 }
@@ -331,6 +333,54 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    if ends_token
+        && has_separate_ending
+        && core.start == candidate.consumed.start
+        && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
+            || (matches!(
+                branch.consumption,
+                CandidateConsumption::StructuralPredicateEnding { .. }
+            ) && matches!(haystack.get(core.end..end), Some(bytes) if bytes == "지".as_bytes() || bytes == "지".as_bytes())))
+        && is_boundary_before(haystack, core.start)
+        && let Some(evidence) = modifier::counted_phrase(haystack, &candidate.consumed, resolver)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::ConnectiveInCountedPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if ends_token
+        && has_separate_ending
+        && core.start == candidate.consumed.start
+        && is_boundary_before(haystack, core.start)
+        && matches!(
+            branch.consumption,
+            CandidateConsumption::PredicateContinuation {
+                pos: PredicatePos::Verb,
+                ..
+            } | CandidateConsumption::StructuralPredicateEnding {
+                pos: PredicatePos::Verb,
+                ..
+            }
+        )
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.polite-declarative"
+                    | "ending.formal-interrogative"
+                    | "structural.ending-path"
+            )
+        })
+        && let Some(evidence) =
+            modifier::dependent_noun_phrase(haystack, &candidate.consumed, resolver)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::FiniteVerbInDependentNounPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
     if core.start == candidate.consumed.start
         && !ends_token
         && let Some(evidence) = junction::truncated(haystack, candidate, branch, resolver)
