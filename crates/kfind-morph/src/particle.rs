@@ -851,6 +851,31 @@ mod tests {
     }
 
     #[test]
+    fn directional_alternatives_use_the_final_sound_of_the_particle() {
+        let verifier = ParticleVerifier::default();
+        for (host, case) in [
+            ("쪽", "으로"),
+            ("방법", "으로"),
+            ("길", "로"),
+            ("경로", "로"),
+        ] {
+            for tail in ["든", "든지"] {
+                assert!(
+                    verifier
+                        .verify_exact(host, &format!("{case}{tail}"))
+                        .is_some()
+                );
+                // 로 뒤에 받침용 이형태를 붙이면 두 번째 조사를 거절해야 한다.
+                assert!(
+                    verifier
+                        .verify_exact(host, &format!("{case}이{tail}"))
+                        .is_none()
+                );
+            }
+        }
+    }
+
+    #[test]
     fn selects_case_after_the_first_nominal_particle_without_changing_its_id() {
         let verifier = ParticleVerifier::default();
         let matched = verifier

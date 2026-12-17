@@ -2422,6 +2422,41 @@ impl ConstraintResolver {
             && !self.has_declared_compound_predicate_component(text, anchor, source_positions)
     }
 
+    /// Checks a complete nominal and its particle chain at an apparent verb start.
+    #[must_use]
+    pub fn has_bound_particle_tail(&self, prefix: &str, tail: &str) -> bool {
+        let host = match tail {
+            "까지" => prefix.strip_suffix('에').unwrap_or(prefix),
+            "보다" => prefix,
+            "만" | "든" => {
+                let Some(base) = prefix
+                    .strip_suffix("으로")
+                    .or_else(|| prefix.strip_suffix('로'))
+                else {
+                    return false;
+                };
+                base
+            }
+            "차도" => {
+                let Some(base) = prefix.strip_suffix('조') else {
+                    return false;
+                };
+                base
+            }
+            _ => return false,
+        };
+        if host.is_empty()
+            || (ends_in_vowel_connective_surface(prefix)
+                && (prefix == host || self.has_vowel_connective_host(prefix)))
+        {
+            return false;
+        }
+        let particle = format!("{}{tail}", &prefix[host.len()..]);
+        has_grammatical_particle_chain(host, &particle)
+            && super::lexical::case_particle_host(&self.resource, host)
+            && !self.has_exact_non_copula_predicate_surface(prefix)
+    }
+
     /// Checks an attached predicate after a source-attested present declarative.
     #[must_use]
     pub fn predicate_follows_present_declarative(
