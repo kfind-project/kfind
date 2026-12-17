@@ -235,26 +235,43 @@ pub(super) fn observe_nominal_head(
                 .or_else(|| origin.rule_path.last())
                 .is_some_and(|rule| ADNOMINAL_RULE_IDS.contains(&rule.as_str()))
         });
-    if !(genitive || adnominal)
+    let present = candidate.verified.token == *span
+        && candidate.verified.core.start == span.start
+        && candidate.verified.core.end < span.end
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.present-adnominal" | "structural.ending-path"
+            )
+        })
+        && context::normalized_token(haystack, candidate.verified.core.end..span.end)
+            .is_some_and(|ending| ending == "는");
+    if !(genitive || adnominal || present)
         || !is_boundary_before(haystack, span.start)
         || !is_boundary_after(haystack, span.end)
-        || !context::normalized_token(haystack, span.clone())
-            .is_some_and(|word| resolver.has_exact_adverb_surface(&word))
+        || !context::normalized_token(haystack, span.clone()).is_some_and(|word| {
+            if present {
+                resolver.has_topic_marked_nominal(&word)
+            } else {
+                resolver.has_exact_adverb_surface(&word)
+            }
+        })
     {
         return CompetitionAssessment::Unresolved;
     }
     let Some((end, word)) = context::next_word_on_line(haystack, span.end) else {
         return CompetitionAssessment::Unresolved;
     };
-    if adnominal
-        && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")
+    if (present
+        || adnominal
+            && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal"))
         && matches!(
             next_character_with_end(haystack, end),
             Some((_, '.' | '?' | '!' | '。' | '？' | '！'))
         )
         && std::str::from_utf8(&haystack[span.end..end])
             .is_ok_and(|part| !part.contains(is_syntax_line_break))
-        && resolver.closes_clause_after_past_modifier(&word)
+        && resolver.closes_clause_after_modifier(&word)
     {
         return CompetitionAssessment::Violated(CompetitionViolation {
             constraint: LocalConstraint::AdnominalClauseAttachment,

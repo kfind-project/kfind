@@ -3965,7 +3965,7 @@ impl ConstraintResolver {
 
     /// 관형형을 받는 보조 용언과 명사에서 파생된 서술어는 수식 경계를 열어 둔다.
     #[must_use]
-    pub fn closes_clause_after_past_modifier(&self, text: &str) -> bool {
+    pub fn closes_clause_after_modifier(&self, text: &str) -> bool {
         self.has_final_predicate_without_nominal_head(text)
             && !self.has_adnominal_auxiliary_tail(text, false, true)
             && !exact_analysis_starts_with_pos(&self.resource, text, |pos| {
@@ -3974,7 +3974,12 @@ impl ConstraintResolver {
             && !text.char_indices().skip(1).any(|(split, _)| {
                 let (host, ending) = text.split_at(split);
                 if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB])
-                    && self.has_exact_ending_surface(ending)
+                    && (self.has_exact_ending_surface(ending)
+                        // 표준국어대사전 393238·390852의 거(것)는 관형절 뒤
+                        // 지정사 축약형이다. 단위·열거 의존 명사에는 이 분절을 적용하지 않는다.
+                        || host == "거" && complete_inflected_ending(&self.resource, text, split, &[], |pos| {
+                            pos == StructuralPos::EF
+                        }))
                 {
                     return true;
                 }

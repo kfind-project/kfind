@@ -319,7 +319,6 @@ UD morphology	regression.nominalization-adverb.adnominal	조다	verb	Smart	no-ma
 UD morphology	regression.nominalization-adverb.adverbial-copula	조다	verb	Smart	no-match	10..13	10..13	10..13 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가격은 좀 별로였지만 괜찮았다.
 UD morphology	regression.pronoun-topic.clause-adverb	나다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	대명사의 주제 조사 또는 명사·용언의 동형 출처를 대조했다. 뒤 문장과 별도 관형절의 생략을 가를 근거가 부족하다.	날짜·상대 위치·고유 명사 범위	나는 어쨌든 결정을 내렸다.
 UD morphology	regression.pronoun-topic.second-clause-adverb	날다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	대명사의 주제 조사 또는 명사·용언의 동형 출처를 대조했다. 뒤 문장과 별도 관형절의 생략을 가를 근거가 부족하다.	날짜·상대 위치·고유 명사 범위	나는 또한 비밀번호를 알아냈다.
-UD morphology	regression.pronoun-topic.finite-past	나다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	대명사의 주제 조사 또는 명사·용언의 동형 출처를 대조했다. 뒤 문장과 별도 관형절의 생략을 가를 근거가 부족하다.	날짜·상대 위치·고유 명사 범위	나는 걸었다.
 UD morphology	regression.pronoun-topic.finite-past-with-adverb	나다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	대명사의 주제 조사 또는 명사·용언의 동형 출처를 대조했다. 뒤 문장과 별도 관형절의 생략을 가를 근거가 부족하다.	날짜·상대 위치·고유 명사 범위	나는 일부러 늦었다.
 UD morphology	regression.audible-subject-occurrence.adnominal-present-not-flight	날다	verb	Smart	no-match	44..50	44..50	44..50 나는	3	나다와 날다는 현재·과거·미래의 해당 활용에서 동형이다. 소리·생각·느낌을 발생으로 읽는 근거는 주어의 의미다.	잔여 사례 분류표의 읽는 법	기계가 움직일 때 낮은 파열음이 나는 이유를 알아봤다.
 UD morphology	regression.audible-subject-occurrence.adnominal-past-not-flight	날다	verb	Smart	no-match	21..24	21..24	21..24 난	3	나다와 날다는 현재·과거·미래의 해당 활용에서 동형이다. 소리·생각·느낌을 발생으로 읽는 근거는 주어의 의미다.	잔여 사례 분류표의 읽는 법	어제 큰 소리가 난 곳이 저 창고다.
