@@ -3,6 +3,9 @@
 WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 패키지입니다.
 
+`v:걷다`는 ‘길을 걸었다’와 ‘돈을 걸었다’에서 모두 ‘걸었다’를 찾습니다.
+목적어의 뜻으로 문법적으로 가능한 활용을 제외하지 않습니다.
+
 소스에서 빌드할 때는 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)에
 따라 빈 디렉터리에 패키지를 만든 뒤 사용할 프로젝트에서 `npm install "$pack_dir"/kfind-kfind-*.tgz`로 설치합니다.
 
