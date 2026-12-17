@@ -795,6 +795,41 @@ fn contracted_aoeo_program_consumes_a_proven_auxiliary_sequence() {
 }
 
 #[test]
+fn contracted_negative_preserves_the_derivational_boundary() {
+    let matcher = compile_with_full_pos_and_resource(
+        "하다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("얘기", "NNG"),
+            component_entry("연구", "NNG"),
+            component_entry("했", "XSV+EP"),
+            component_entry("했", "VV+EP"),
+            component_entry("잖아요", "EF"),
+        ]),
+    );
+    for noun in ["얘기", "연구"] {
+        let left = format!("{noun}했잖아요. {noun}를 ");
+        let right = "했잖아요";
+        for (prefix, verb) in [
+            (left.clone(), right.to_owned()),
+            (left.nfd().collect(), right.nfd().collect()),
+        ] {
+            let text = format!("{prefix}{verb}");
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.iter().map(|m| m.span.clone()).collect::<Vec<_>>(),
+                vec![prefix.len()..text.len()],
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn past_contracted_negative_requires_a_complete_inflection() {
     for (lemma, stem, tail) in [
         ("드리다", "드렸", "잖아요"),

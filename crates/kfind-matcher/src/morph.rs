@@ -1493,7 +1493,12 @@ impl MorphMatcher {
         {
             return false;
         }
-        if licensed_trailing.is_none()
+        // Completing a past form with a contracted negative licenses its end,
+        // but the stem still needs a valid start inside the word.
+        if (licensed_trailing.is_none()
+            || (include_trailing
+                && whole.start < core.start
+                && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past")))
             && has_conflicting_whole_predicate(haystack, candidate, branch, resolver)
         {
             return false;
