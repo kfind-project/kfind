@@ -5,6 +5,7 @@ use kfind::{
     Engine, ProjectedAnalysis, SearchMatcher, SearchMode, SearchQueryOptions, SearchStatus,
 };
 use kfind_documents::{Error, Format, Limits, extract};
+use kfind_search::terminal_text;
 use serde_json::{Value, json};
 use std::{
     fs::{self, File},
@@ -224,7 +225,7 @@ fn search(
         Err(error) => {
             result.incomplete = true;
             if args.quiet || !args.json_output() {
-                eprintln!("{id}: {error:?}");
+                eprintln!("{}", terminal_text(&format!("{id}: {error:?}")));
                 return Ok(());
             }
             return writeln!(
@@ -263,14 +264,19 @@ fn search(
                     kfind_documents::Location::Pdf { page, .. } => format!("page={page}"),
                     kfind_documents::Location::Xml {
                         part, paragraph, ..
-                    } => format!("part={part}:paragraph={paragraph}"),
+                    } => format!("part={}:paragraph={paragraph}", terminal_text(part)),
                 };
                 let label = match judgment {
                     None => "",
                     Some((true, _)) => "confirmed: ",
                     Some((false, _)) => "undetermined: ",
                 };
-                write = writeln!(out, "{id}:{location}: {label}{}", r.text);
+                write = writeln!(
+                    out,
+                    "{}:{location}: {label}{}",
+                    terminal_text(id),
+                    terminal_text(&r.text)
+                );
                 return write.is_ok() && more;
             }
             let alternatives = hit.alternatives.iter().map(analysis).collect::<Vec<_>>();
@@ -327,14 +333,14 @@ fn search(
     }
     result.incomplete |= !complete;
     if !complete && !args.json_output() {
-        eprintln!("{id}: 추출 또는 검증 미완료");
+        eprintln!("{}: 추출 또는 검증 미완료", terminal_text(id));
     }
     if args.quiet {
         return Ok(());
     }
     if !args.json_output() {
         if args.count {
-            writeln!(out, "{id}:{count}")?;
+            writeln!(out, "{}:{count}", terminal_text(id))?;
         }
         return Ok(());
     }
@@ -347,7 +353,13 @@ fn search(
 
 fn main() -> ExitCode {
     run().unwrap_or_else(|error| {
-        eprintln!("{error}");
+        if error
+            .downcast_ref::<io::Error>()
+            .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe)
+        {
+            return ExitCode::SUCCESS;
+        }
+        eprintln!("{}", terminal_text(&error.to_string()));
         ExitCode::from(2)
     })
 }
@@ -400,7 +412,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
             Ok(pair) => pair,
             Err(error) => {
                 result.incomplete = true;
-                eprintln!("{error}");
+                eprintln!("{}", terminal_text(&error.to_string()));
                 continue;
             }
         };
@@ -432,7 +444,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
                     json!({"type":"end","document":path.to_string_lossy(),"complete":false,"error":error.to_string()})
                 )?;
             } else {
-                eprintln!("{}: {error}", path.display());
+                eprintln!("{}", terminal_text(&format!("{}: {error}", path.display())));
             }
         }
         if args.quiet && result.found {

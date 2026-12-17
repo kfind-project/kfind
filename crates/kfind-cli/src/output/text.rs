@@ -295,18 +295,7 @@ pub(super) fn write_safe_bytes(writer: &mut impl Write, bytes: &[u8]) -> io::Res
 }
 
 fn write_safe_text(writer: &mut impl Write, text: &str) -> io::Result<()> {
-    for character in text.chars() {
-        match character {
-            '\n' => writer.write_all(b"\\n")?,
-            '\r' => writer.write_all(b"\\r")?,
-            '\t' => writer.write_all(b"\\t")?,
-            character if character.is_control() => {
-                write!(writer, "\\u{{{:04X}}}", character as u32)?;
-            }
-            character => write!(writer, "{character}")?,
-        }
-    }
-    Ok(())
+    write!(writer, "{}", kfind_search::terminal_text(text))
 }
 
 #[cfg(unix)]
