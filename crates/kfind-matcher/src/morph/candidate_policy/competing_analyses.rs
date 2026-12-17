@@ -509,6 +509,24 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if ends_token
+            && candidate.uses_ending(branch, |rule| {
+                matches!(rule.as_str(), "ending.aoeo" | "structural.ending-path")
+            })
+            && matches!(word.get(core.end..), Some("어" | "아"))
+            && resolver.splits_nominal_base_before_suffix(
+                &word,
+                core.clone(),
+                source_positions,
+                DEFAULT_LATTICE_NODE_LIMIT,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::DerivationalSuffixBoundary,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if has_separate_ending
             && source_positions.iter().any(|pos| pos == PredicatePos::Verb)
             && resolver.crosses_bound_stem(

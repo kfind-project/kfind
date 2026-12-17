@@ -2297,6 +2297,38 @@ impl ConstraintResolver {
         ))
     }
 
+    /// A nominal prefix cannot introduce an attached verb inside a derived noun.
+    #[must_use]
+    pub fn splits_nominal_base_before_suffix(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let (Some(prefix), Some(base), Some(suffix)) = (
+            word.get(..core.start),
+            word.get(..core.end),
+            word.get(core.end..),
+        ) else {
+            return false;
+        };
+        !prefix.is_empty()
+            && self.has_source_nominal_suffix(suffix)
+            && (self.has_exact_common_noun_surface(base)
+                || self.has_exact_proper_name_surface(base))
+            && (self.has_exact_common_noun_surface(prefix)
+                || self.has_exact_proper_name_surface(prefix))
+            && !self.has_complete_connective_path(prefix)
+            && !self.has_exact_non_copula_predicate_surface(base)
+            && !self.has_attested_predicate_ending_path(word)
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
     /// Checks a predicate start strictly inside the first verified case particle.
     #[must_use]
     pub fn predicate_starts_inside_case_particle(
