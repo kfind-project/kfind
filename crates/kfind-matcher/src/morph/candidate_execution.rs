@@ -1254,10 +1254,20 @@ fn map_normalized_prefix(
         return Some(0);
     }
     let expected = normalized.get(..normalized_bytes)?;
-    original
-        .char_indices()
-        .map(|(start, character)| start + character.len_utf8())
-        .find(|&end| original[..end].nfc().eq(expected.chars()))
+    // Modern Hangul composes one syllable at a time. Locate the original
+    // boundary in one pass; other scripts can reorder combining marks.
+    let mut end = 0;
+    for wanted in expected.chars() {
+        let (next, composed, _) = super::mixed::syllable(original.as_bytes(), end)?;
+        if !matches!(wanted, '가'..='힣') || composed != wanted {
+            return original
+                .char_indices()
+                .map(|(start, character)| start + character.len_utf8())
+                .find(|&end| original[..end].nfc().eq(expected.chars()));
+        }
+        end = next;
+    }
+    Some(end)
 }
 
 fn is_utf8_boundary(bytes: &[u8], at: usize) -> bool {
