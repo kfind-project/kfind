@@ -2436,6 +2436,49 @@ fn dictionary_ha_roots_preserve_connectives_and_aligned_components() {
 }
 
 #[test]
+fn prefixed_nouns_preserve_connectives_and_unresolved_compounds() {
+    let resolver = resolver_from_entries([
+        atomic("불", "XPN"),
+        atomic("불", "VV"),
+        atomic("가", "EC"),
+        atomic("불가", "NNG"),
+        atomic("가산", "NNG"),
+        atomic("산", "VV+ETM"),
+        atomic("거", "EC"),
+        atomic("불거", "NNG"),
+        atomic("거진", "NNG"),
+        atomic("진", "VX+ETM"),
+        atomic("타", "XPN"),
+        atomic("타", "VV"),
+        atomic("고", "EC"),
+        atomic("타고", "NNG"),
+        atomic("고난", "NNG"),
+        atomic("난", "VV+ETM"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, tail, expected) in [
+        ("불가", "산", true),
+        ("불거", "진", false),
+        ("타고", "난", false),
+    ] {
+        let word = format!("{host}{tail}");
+        let anchor = host.len()..word.len();
+        assert_eq!(
+            resolver.splits_prefixed_noun(
+                &word,
+                anchor.clone(),
+                verb,
+                crate::DEFAULT_LATTICE_NODE_LIMIT
+            ),
+            expected,
+            "{word}"
+        );
+        // 분석 한도에서 합성 경로를 확인할 수 없으면 후보를 보존한다.
+        assert!(!resolver.splits_prefixed_noun(&word, anchor, verb, 0));
+    }
+}
+
+#[test]
 fn nominal_suffix_overlap_needs_an_unlicensed_left_boundary() {
     let resolver = resolver_from_entries([
         atomic("우르", "NNG"),

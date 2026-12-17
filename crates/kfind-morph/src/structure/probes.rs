@@ -2297,6 +2297,29 @@ impl ConstraintResolver {
         ))
     }
 
+    /// 명사 내부의 관형형 앞에 붙은 체언은 -아/-어 연결형 자리를 채울 수 없다.
+    #[must_use]
+    pub fn splits_prefixed_noun(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let Some(prefix) = word.get(..core.start) else {
+            return false;
+        };
+        core.end == word.len()
+            && super::lexical::splits_prefixed_noun(&self.resource, word, prefix)
+            && !self.has_exact_non_copula_predicate_surface(word)
+            && !self.has_attested_predicate_ending_path(word)
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
     /// A nominal prefix cannot introduce an attached verb inside a derived noun.
     #[must_use]
     pub fn splits_nominal_base_before_suffix(
@@ -3818,7 +3841,9 @@ impl ConstraintResolver {
             })
             && !text.char_indices().skip(1).any(|(split, _)| {
                 let (host, ending) = text.split_at(split);
-                if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB]) {
+                if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB])
+                    && self.has_exact_ending_surface(ending)
+                {
                     return true;
                 }
                 host.chars()
