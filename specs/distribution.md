@@ -464,6 +464,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 ### 0.8 npm 패키지
 
 - WASM release에는 Core와 Contextual 빌드 프로필이 있다.
+  두 WASM 프로필은 crate별 코드 생성 단위를 하나로 묶어 전송 크기를 줄인다.
+  비교 빌드에서는 `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`로 지정할 수 있다.
   `scripts/build-wasm-profiles.sh core`와 `scripts/build-wasm-profiles.sh contextual`은
   각각 browser bundler와 Node.js binding을 별도로 생성한다. Core는 기본 검색 API를
   제공하고 Contextual은 같은 API에 통사 검색과 선택적 용언 문형 검색을 더한다.

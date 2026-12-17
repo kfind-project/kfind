@@ -113,6 +113,7 @@ const report = {
   wasmPack: command("wasm-pack", "--version"),
   target: "wasm32-unknown-unknown",
   release: {
+    codegenUnits: process.env.CARGO_PROFILE_RELEASE_CODEGEN_UNITS ?? "default",
     optLevel: process.env.CARGO_PROFILE_RELEASE_OPT_LEVEL ?? "3",
     lto: process.env.CARGO_PROFILE_RELEASE_LTO ?? "false",
   },
