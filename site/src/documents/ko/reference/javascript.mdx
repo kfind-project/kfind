@@ -256,5 +256,5 @@ const page = await visit(
 ## UTF-16 범위 [#spans]
 
 일치와 각 질의 단위의 `start`와 `end`는 UTF-16 코드 단위입니다. JavaScript `slice(start, end)`에 바로 사용할 수 있습니다.
-각 atom에는 core와 token 범위가 있으며, 상세 결과에는 `analysisIndex`와 `rulePath` 출처가 담깁니다.
+각 atom에는 core와 token 범위가 있습니다. 상세 결과의 origins에는 `analysisIndex`, `pos`, `finePos`, `source`, `rulePath`와 원형이 있는 경우 `lemma`가 담깁니다. `finePos`는 질의 분석의 세부 품사입니다.
 괄호 또는 구 대안을 사용한 일치에는 선택된 원본 쿼리 atom 번호를 `queryAtomIndices`로 제공합니다.

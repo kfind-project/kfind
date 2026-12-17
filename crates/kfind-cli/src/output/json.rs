@@ -256,6 +256,7 @@ impl<'a> JsonSpan<'a> {
                         .filter(|analysis| analysis.coarse_pos != CoarsePos::Literal)
                         .map(|analysis| analysis.lemma.as_ref()),
                     pos: analysis.map(|analysis| pos_label(analysis.coarse_pos)),
+                    fine_pos: analysis.map(|analysis| analysis.fine_pos.as_str()),
                     source: analysis.map(|analysis| analysis.source.as_str()),
                     rules: origin.rule_path.iter().map(|rule| rule.as_str()).collect(),
                 }
@@ -564,6 +565,7 @@ struct JsonOrigin<'a> {
     analysis_index: u16,
     lemma: Option<&'a str>,
     pos: Option<&'static str>,
+    fine_pos: Option<&'static str>,
     source: Option<&'static str>,
     rules: Vec<&'a str>,
 }

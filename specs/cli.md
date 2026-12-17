@@ -685,6 +685,7 @@ UTF-8 이스케이프와 비 UTF-8 바이트의 base64 인코딩은 출력 중�
         {
           "lemma": "걷다",
           "pos": "verb",
+          "fine_pos": "verb",
           "rules": [
             "lexical.d-to-l",
             "ending.past",

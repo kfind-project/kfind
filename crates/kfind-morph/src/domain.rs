@@ -64,6 +64,31 @@ pub enum FinePos {
 
 impl FinePos {
     #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::CommonNoun => "common-noun",
+            Self::ProperNoun => "proper-noun",
+            Self::DependentNoun => "dependent-noun",
+            Self::Pronoun => "pronoun",
+            Self::Numeral => "numeral",
+            Self::Verb => "verb",
+            Self::Adjective => "adjective",
+            Self::AuxiliaryVerb => "auxiliary-verb",
+            Self::AuxiliaryAdjective => "auxiliary-adjective",
+            Self::Copula => "copula",
+            Self::Determiner => "determiner",
+            Self::GeneralAdverb => "general-adverb",
+            Self::ConjunctiveAdverb => "conjunctive-adverb",
+            Self::Particle => "particle",
+            Self::Interjection => "interjection",
+            Self::Foreign => "foreign",
+            Self::Number => "number",
+            Self::Code => "code",
+            Self::Literal => "literal",
+        }
+    }
+
+    #[must_use]
     pub const fn coarse(self) -> CoarsePos {
         match self {
             Self::CommonNoun | Self::ProperNoun | Self::DependentNoun => CoarsePos::Noun,

@@ -24,3 +24,8 @@ start와 end는 분리된 실제 원문 조각입니다. 빈 배열이면 연속
 progress.enumeration과 diagnostics.verification이 complete인지, presentation_limited가
 false인지 확인합니다. 메모리는 include/kfind.h의 수명 계약을 따릅니다. 패닉 복구는
 unwind에 한정되며 프로세스 중단과 메모리 고갈은 복구할 수 없습니다.
+
+details를 켜면 primary와 alternatives의 각 atom은 origins 배열을 제공합니다.
+각 항목의 lemma, pos, fine_pos, source는 analysis_index가 가리키는 질의 분석입니다.
+예를 들어 v:걷다로 걸었다를 찾으면 걷다, verb, verb, forced를 얻습니다.
+literal의 lemma는 null입니다. 결과를 읽을 때 추가 필드를 허용하세요.
