@@ -23,8 +23,29 @@ with kfind.Engine() as engine:
 전체 개수는 `enumeration`과 `verification`이 모두 `complete`일 때 확정합니다.
 검증 미완료는 `verification`에 표시하며 실행 오류는 예외로 전달합니다.
 검색 프로필과 표시 제한은 `precision_profile`, `presentation_limited`로 읽습니다.
-조건식에는 `matcher.is_match(text).matched`를 사용하고 개수는
-`matcher.count(text).count`로 읽습니다.
+`if result`, `not result`와 `bool(result)`로 집계 결과를 판정하면
+`TypeError`가 발생합니다. 한 건이라도 찾으면 적중을 확인할 수 있습니다.
+미적중은 열거와 검증이 모두 끝났을 때 확정합니다.
+
+```python
+import kfind
+
+with kfind.Engine() as engine, engine.compile("v:걷다") as matcher:
+    for text in ["길을 걸었다.", "비가 왔다."]:
+        result = matcher.is_match(text)
+        if result.matched:
+            print("적중")
+        elif result.enumeration == result.verification == "complete":
+            print("미적중")
+        else:
+            print("미확정", result.enumeration, result.verification)
+
+        total = matcher.count(text, limit=10)
+        if total.enumeration == total.verification == "complete":
+            print("전체 개수", total.count)
+        else:
+            print("확인한 개수", total.count)
+```
 
 단건은 `kfind.search("v:걷다", text)`로 검색합니다. 일치의 start와 end는 Python 문자열,
 start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 문자열이고 fragments가

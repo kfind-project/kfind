@@ -27,6 +27,25 @@ def rejected(error, call):
     raise AssertionError(error)
 
 
+def check_truth(summary):
+    # 미완료를 미적중으로 오인할 수 있는 세 가지 조건식을 모두 거절해야 한다.
+    def branch(value):
+        if value:
+            return True
+        return False
+
+    for check in (bool, branch, lambda value: not value):
+        try:
+            check(summary)
+        except TypeError as exc:
+            assert str(exc) == (
+                "Use .matched or .count explicitly and check "
+                ".enumeration and .verification."
+            )
+        else:
+            raise AssertionError("implicit truth test succeeded")
+
+
 def run():
     with kfind.Engine() as e:
         assert not e.resource_status()["component"]
@@ -46,6 +65,7 @@ def run():
                     patch.object(api, "_search", side_effect=AssertionError),
                 ):
                     summary = lit.count(text, limit=limit)
+                check_truth(summary)
                 assert summary == kfind.Summary(
                     len(result.matches),
                     result.progress["enumeration"],
@@ -56,7 +76,9 @@ def run():
                 )
             assert lit.is_match(text) == lit.count(text, limit=1)
             assert not lit.is_match("").matched
-            assert not hasattr(kfind.Summary, "__bool__")
+            for method in (lit.count, lit.is_match):
+                for value in ("", text):
+                    check_truth(method(value))
             assert not hasattr(kfind.Summary, "__int__")
             rejected(kfind.ArgumentError, lambda: lit.count(text, limit=-1))
             rejected(kfind.ArgumentError, lambda: lit.count(text, limit=1 << 80))
@@ -78,6 +100,9 @@ def run():
         with e.compile("n:것") as noun:
             # 앞 행의 긴 간격은 검증 미완료이고 뒤 행의 한 건은 유효하다.
             gap = "읽은" + " " * 300 + "건 맞다.\n읽은 건 맞다."
+            for method in (noun.count, noun.is_match):
+                for value in (gap, gap.splitlines()[0]):
+                    check_truth(method(value, scope="raw"))
             assert noun.count(gap, scope="raw") == kfind.Summary(
                 1, "complete", "partial", None, True, False
             )
@@ -116,6 +141,8 @@ def run():
             assert result.diagnostics["verification"] == "verification-limit"
             summary = m.count(source, scope="comments", extension="rs")
             assert summary.count == 1 and summary.verification == "verification-limit"
+            check_truth(summary)
+            check_truth(m.is_match(source, scope="comments", extension="rs"))
             assert summary.precision_profile == result.progress["precision_profile"]
             assert summary.enumeration == result.progress["enumeration"]
             (hit,) = result.matches
