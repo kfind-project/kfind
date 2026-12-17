@@ -15,6 +15,18 @@ for (const [query, text, expected] of [
     ],
   ],
   ["v:걷다", "돈을 걸었다", [[7, 16]]],
+  ["v:걷다", "길을 걸었다", [[7, 16]]],
+  ["v:걷다", "돈을 걸다", []],
+  ["v:나다", "나는 학생이다", [[0, 6]]],
+  ["v:날다", "나는 학생이다", [[0, 6]]],
+  ["v:나다", "나는 새다", [[0, 6]]],
+  ["v:날다", "나는 듯하다", [[0, 6]]],
+  ["v:대다", "대가리 하나", [[0, 9]]],
+  ["v:가다", "대가리 하나", [[3, 9]]],
+  ["v:살다", "고단한 삶을 살았다", [[10, 16], [17, 26]]],
+  ["v:세다", "주세요", []],
+  ["n:세", "내세우는", []],
+  ["n:기", "자기를", []],
   ["v:나다", "나는 듯하다", [[0, 6]]],
   ["v:날다", "나는 새다", [[0, 6]]],
   ["v:하다", "한 거잖아요", [[0, 3]]],
@@ -36,3 +48,18 @@ for (const [query, text, expected] of [
     );
   assert.deepEqual(spans, expected, query + " " + text);
 }
+
+const fuzzy = spawnSync(
+  cli,
+  ["--raw", "--json", "--data-dir", data, "--fuzzy", "v:걷다"],
+  { input: "돈을 걸다\n돈을 걸었다", encoding: "utf8" },
+);
+assert.equal(fuzzy.status, 0, fuzzy.stderr);
+const [edited, original] = fuzzy.stdout.trim().split("\n").map(JSON.parse);
+assert.deepEqual(edited.spans.map((s) => s.token), [{ start: 7, end: 13 }]);
+const [edit] = edited.spans[0].recoveries;
+assert.equal(edit.corrected, "걷다");
+assert.equal(edit.rule, "hangul-typo.replace-jamo");
+assert.deepEqual(edit.absolute_source_edits, [{ start: 7, end: 10 }]);
+assert.deepEqual(original.spans.map((s) => s.token), [{ start: 7, end: 16 }]);
+assert.equal(original.spans[0].recoveries?.length ?? 0, 0);

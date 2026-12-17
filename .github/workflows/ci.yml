@@ -191,10 +191,9 @@ jobs:
         run: python3 -m unittest test_contract_contrast
       - name: Test the release tooling
         if: env.FULL_CI == 'true'
-        run: >-
-          python3 -m unittest discover
-          --start-directory tools/release
-          --pattern 'test_*.py'
+        run: |
+          python3 -m unittest discover --start-directory tools/release --pattern 'test_*.py'
+          python3 -m unittest discover --start-directory tools/release/parity
       - name: Check README current-information policy
         run: |
           python3 tools/readme-guard/check_readmes.py
@@ -369,6 +368,7 @@ jobs:
           name: contextual-npm
           path: |
             target/contextual-package/kfind-contextual-*.tgz
+            target/wasm-profiles/core.json
             target/wasm-profiles/contextual.json
             data/frames/krdict.kfpf
             data/frames/NOTICE.md

@@ -75,7 +75,7 @@ function runProbe(arguments_) {
 }
 
 function runBenchmark(arguments_) {
-  const [modulePath, componentPath, fullPosPath, outputPath, runsText = "5"] =
+  const [modulePath, componentPath, fullPosPath, outputPath, runsText = "5", wasmPath] =
     arguments_;
   const runs = Number(runsText);
   if (
@@ -87,7 +87,7 @@ function runBenchmark(arguments_) {
     runs < 3
   ) {
     throw new Error(
-      "usage: benchmark-npm-startup.cjs MODULE COMPONENT FULL_POS OUTPUT RUNS>=3",
+      "usage: benchmark-npm-startup.cjs MODULE COMPONENT FULL_POS OUTPUT RUNS>=3 [WASM]",
     );
   }
 
@@ -108,7 +108,7 @@ function runBenchmark(arguments_) {
       node: process.version,
       platform: process.platform,
       architecture: process.arch,
-      wasm_bytes: fs.statSync(resolvedModulePath.replace(/\.js$/, "_bg.wasm")).size,
+      wasm_bytes: fs.statSync(wasmPath ?? resolvedModulePath.replace(/\.js$/, "_bg.wasm")).size,
       component_bytes: fs.statSync(componentPath).size,
       full_pos_bytes: fs.statSync(fullPosPath).size,
     },

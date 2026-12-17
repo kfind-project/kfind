@@ -8,6 +8,8 @@ Compile a known lemma or short phrase into candidates that cover particles, endi
 
 Return source spans and rule provenance so a person or agent can judge the surrounding context without losing surface-form evidence.
 
+`v:걷다` matches ‘걸었다’ in both ‘길을 걸었다’ and ‘돈을 걸었다’. In either sentence, the written form is compatible with the irregular ㄷ inflection of ‘걷다’. Smart skips ‘걸다’ in ‘돈을 걸다’. Fuzzy returns it with evidence of the correction to ‘걷다’.
+
 ## Non-goals [#non-goals]
 
 Contextual precision analyzes local structure around a candidate. Use a sentence analyzer for whole-sentence morpheme sequences and dependency relations. Analyses that share a morphological structure remain available for interpretation in context. Derivations and particle or ending chains follow the registered rules.

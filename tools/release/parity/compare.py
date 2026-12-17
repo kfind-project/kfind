@@ -37,6 +37,22 @@ def spans(result):
     return [tuple(h[0]) for h in result["hits"]]
 
 
+def pair_ranges(left, right):
+    """정확 일치 이후 남은 범위의 최대 겹침 대응과 양쪽 잔여를 반환한다."""
+    # 먼저 끝나는 구간에 가장 빨리 끝나는 상대를 준다. 다른 최대 대응에서
+    # 두 상대를 바꿔도 양쪽의 늦은 구간은 여전히 서로 겹친다.
+    available = sorted(right - left, key=lambda r: (r[1], r[0]))
+    pairs, unmatched = [], []
+    for a, b in sorted(left - right, key=lambda r: (r[1], r[0])):
+        for i, (c, d) in enumerate(available):
+            if a < d and c < b:
+                pairs.append(((a, b), available.pop(i)))
+                break
+        else:
+            unmatched.append((a, b))
+    return pairs, sorted(unmatched), sorted(available)
+
+
 def score(counts, expected, result):
     order = spans(result)
     actual = set(order)
@@ -79,17 +95,12 @@ def compare(args):
                 old, new = set(spans(a)), set(spans(b))
                 delta = expected ^ new
                 identical &= not delta and a == b and b["verification"] == "complete"
-                added, removed = new - old, old - new
-                moved = []
-                if len(added) == len(removed) == 1:
-                    left, right = next(iter(removed)), next(iter(added))
-                    if max(left[0], right[0]) < min(left[1], right[1]):
-                        moved = [left, right]
-                        added.clear()
-                        removed.clear()
                 if delta or a != b or b["verification"] != "complete":
+                    moved, removed, added = pair_ranges(old, new)
+                    overlaps, missed, extra = pair_ranges(expected, new)
                     write(ledger, dict(**labels, precise=mode, A=a, B=b, moved=moved,
-                                       added=sorted(added), removed=sorted(removed),
+                                       added=added, removed=removed, overlaps=overlaps,
+                                       unpaired_gold=missed, unpaired_hits=extra,
                                        extra=sorted(new - expected), lost=sorted(expected - new)))
             stratum = r["group"], r["query"].split(":")[0], bool(expected)
             token = sha256(f"20261217|{index}".encode()).hexdigest()

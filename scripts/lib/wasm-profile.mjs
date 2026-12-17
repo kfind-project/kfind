@@ -53,7 +53,7 @@ for (const [target, subdir] of [["bundler", "generated"], ["nodejs", "node"]]) {
       bytes: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex"),
     };
-    if (name === "kfind_bg.wasm") {
+    if (name.endsWith(".js") || name.endsWith(".wasm")) {
       const hash = files[name].sha256;
       if (!compressedSizes.has(hash)) {
         compressedSizes.set(hash, {
@@ -88,6 +88,10 @@ for (const [target, subdir] of [["bundler", "generated"], ["nodejs", "node"]]) {
   }
   assert.equal(/\bcompileContextual\(/.test(declarations), contextual);
   assert.equal(wasmExports.includes("kfind_compileContextual"), contextual);
+  for (const prefix of ["contextualmatcher_", "predicateframeresource_"]) {
+    assert.equal(wasmExports.some((name) => name.startsWith(prefix)), contextual,
+      `${target}: ${prefix}`);
+  }
   artifacts[target] = { binaryPath, exports, declaredExports, wasmExports, files };
 }
 assert.deepEqual(artifacts.bundler.exports, artifacts.nodejs.exports);
@@ -107,9 +111,39 @@ const report = {
   cargoFeatures,
   rust: command("rustc", "--version"),
   wasmPack: command("wasm-pack", "--version"),
+  target: "wasm32-unknown-unknown",
+  release: {
+    codegenUnits: process.env.CARGO_PROFILE_RELEASE_CODEGEN_UNITS ?? "default",
+    optLevel: process.env.CARGO_PROFILE_RELEASE_OPT_LEVEL ?? "3",
+    lto: process.env.CARGO_PROFILE_RELEASE_LTO ?? "false",
+  },
   node: process.version,
   compression: { zlib: process.versions.zlib, brotli: process.versions.brotli, brotliQuality },
   resources,
   artifacts,
 };
+if (process.env.KFIND_WASM_BASELINE) {
+  const base = JSON.parse(readFileSync(process.env.KFIND_WASM_BASELINE, "utf8"));
+  assert.equal(base.profile, profile, "baseline profile");
+  const changes = {};
+  for (const [target, { files }] of Object.entries(artifacts)) {
+    changes[target] = {};
+    for (const [name, file] of Object.entries(files)) {
+      const previous = base.artifacts[target].files[name];
+      const metrics = {};
+      for (const key of ["bytes", "gzipBytes", "brotliBytes"]) {
+        if (file[key] === undefined) continue;
+        const before = previous?.[key];
+        if (before === undefined) {
+          metrics[key] = null;
+          continue;
+        }
+        const bytes = file[key] - before;
+        metrics[key] = { bytes, percent: before ? (100 * bytes) / before : null };
+      }
+      changes[target][name] = metrics;
+    }
+  }
+  report.delta = { revision: base.revision, changes };
+}
 writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
