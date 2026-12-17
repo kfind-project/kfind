@@ -47,6 +47,9 @@ python3 tools/release/parity/compare.py target/input.jsonl target/a.jsonl target
 확인하고 raw 범위에서 Smart와 Precise를 실행합니다. 두 번째 인수로 smart 또는
 precise를 주면 한 모드만 측정합니다. 마지막 값은 준비된 매처의 검색 시간(ns)입니다.
 차이 원장 ledger.jsonl은 두 버전의 상태·순서·근거와 정답 대비 추가 및 누락을
-보존합니다. 양방향 차이가 하나씩이고 구간이 겹칠 때만 이동으로 연결합니다.
+보존합니다. 중복 좌표를 한 번만 세고 정확 일치를 고정한 뒤, 끝이 빠른 순서로
+겹치는 쌍을 최대한 많이 연결합니다. 끝이 같으면 시작이 빠른 범위가 우선합니다.
+`moved`는 두 버전 사이의 이동 쌍, `overlaps`는 정답과 후보 사이의 겹침 쌍입니다.
+`unpaired_gold`와 `unpaired_hits`에는 각각 남은 정답과 반환이 들어갑니다.
 blind.jsonl은 차이·미완료 쌍과 그룹·품사·양성 여부별 일치 대조군을 포함합니다.
 검수자에게는 원문 이용 권한을 확인한 뒤 이 파일만 전달하고 key.jsonl은 분리합니다.
