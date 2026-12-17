@@ -414,7 +414,7 @@ pub(super) fn assess(
         });
     }
     if ends_token
-        && has_separate_ending
+        && (has_separate_ending || candidate.uses_ending(branch, |r| r.as_str() == "ending.aoeo"))
         && core.start == candidate.consumed.start
         && is_boundary_before(haystack, core.start)
         && matches!(
@@ -431,6 +431,7 @@ pub(super) fn assess(
             matches!(
                 rule.as_str(),
                 "ending.polite-declarative"
+                    | "ending.aoeo"
                     | "ending.formal-interrogative"
                     | "ending.connective-ni"
                     | "ending.final-ne"
@@ -524,6 +525,7 @@ pub(super) fn assess(
                     | "ending.connective-go"
                     | "ending.conditional"
                     | "ending.nominalizer-gi"
+                    | "ending.future-adnominal"
             )
         };
         if candidate.uses_ending(branch, requires_word_boundary)
@@ -567,6 +569,10 @@ pub(super) fn assess(
                     "ending.future-adnominal" | "ending.past-adnominal"
                 )
             })
+            || has_lemma(branch, atom, "치다")
+            || has_lemma(branch, atom, "추다")
+            || has_lemma(branch, atom, "켜다")
+            || has_lemma(branch, atom, "푸다")
             || has_lemma(branch, atom, "되다")
             || has_lemma(branch, atom, "내다")
             || has_lemma(branch, atom, "기다")
@@ -583,9 +589,116 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        // 체언의 끝음절과 지정사의 이-가 동사의 어간처럼 겹쳐도
+        // 그 앞에는 별도 동사를 이을 연결형이 필요하다.
+        let nominal = stem.strip_suffix(['이', '입']);
+        if ends_token
+            && ((nominal.is_some_and(|noun| {
+                noun.len() > core.start
+                    && matches!(&word[noun.len()..], "입니다" | "이라는")
+                    && (resolver.has_exact_common_noun_surface(noun)
+                        || resolver.has_compound_noun_surface(noun))
+                    && !resolver.has_exact_action_predicate_surface(&format!("{noun}이"))
+            }) && candidate.uses_ending(branch, |r| {
+                matches!(
+                    r.as_str(),
+                    "ending.polite-declarative" | "ending.directive-quotative"
+                )
+            })) || (&word[core.start..] == "들이나"
+                && resolver.has_source_nominal_suffix("들")
+                && (resolver.has_compound_noun_surface(&prefix)
+                    || resolver.has_exact_common_noun_surface(&prefix))
+                && particles.verify_exact("들", "이나").is_some()))
+            && !resolver.has_vowel_connective_host(&prefix)
+            && !resolver.has_declared_compound_predicate_component(
+                &word,
+                core.clone(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::CopulaAttachment,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
+        if word[core.start..].starts_with("아옵")
+            && (candidate
+                .suffix_rules
+                .iter()
+                .any(|r| r.as_str() == "ending.archaic-humble")
+                || (!branch.origins.is_empty()
+                    && branch.origins.iter().all(|o| {
+                        o.rule_path
+                            .iter()
+                            .any(|r| r.as_str() == "ending.archaic-humble")
+                    })))
+            && prefix
+                .ends_with(|c| kfind_morph::decompose_syllable(c).is_some_and(|s| s.jongseong != 0))
+            && resolver.has_exact_action_predicate_surface(&prefix)
+            && resolver.has_complete_connective_path(&stem)
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BareStemJunction,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
+        if word.get(core.start..) == Some("짜리")
+            && candidate.uses_ending(branch, |r| r.as_str() == "ending.prospective-final")
+            && (resolver.has_complete_attached_counted_unit(&prefix)
+                || context::previous_word_on_line(haystack, token.start)
+                    .is_some_and(|(_, count)| resolver.has_counted_unit_frame(&count, &prefix)))
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::NominalSuffixRole,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
+        if !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                let lemma = &atom.analyses[usize::from(origin.analysis_index)].lemma;
+                resolver.splits_internal_stem(
+                    &word,
+                    core.clone(),
+                    lemma,
+                    source_positions,
+                    DEFAULT_LATTICE_NODE_LIMIT,
+                )
+            })
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BareStemJunction,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
+        let nominalizer = |r: &kfind_morph::RuleId| {
+            matches!(r.as_str(), "ending.nominalizer" | "ending.nominalizer-gi")
+        };
+        if (candidate.suffix_rules.iter().any(nominalizer)
+            || (!branch.origins.is_empty()
+                && branch
+                    .origins
+                    .iter()
+                    .all(|o| o.rule_path.iter().any(nominalizer))))
+            && resolver.overlaps_nominal_derivation(&word, core.clone())
+            && !resolver.has_declared_compound_predicate_component(
+                &word,
+                core.clone(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::NominalSuffixRole,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         // 표준국어대사전 433514·61405. 보-아 → 봐. 보- 자체에는
         // 모음 연결형에 붙는 완료 보조 동사를 이을 수 없다.
-        if has_lemma(branch, atom, "내다")
+        if (has_lemma(branch, atom, "내다") || has_lemma(branch, atom, "내걸다"))
             && let Some((i, last)) = prefix.char_indices().next_back()
             && kfind_morph::decompose_syllable(last).is_some_and(|s| {
                 s.jungseong == kfind_morph::hangul::JUNG_O
