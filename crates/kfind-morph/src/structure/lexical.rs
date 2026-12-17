@@ -356,6 +356,12 @@ pub(super) fn terminal_ending_position(positions: &[StructuralPos]) -> Option<St
     .then_some(last)
 }
 
+pub(super) fn is_standalone_prefinal(tail: &str, positions: &[StructuralPos]) -> bool {
+    // The source lists these standalone prefinals as clause endings too.
+    matches!(positions, [StructuralPos::EF | StructuralPos::EC])
+        && matches!(tail, "시" | "으시" | "았" | "었" | "였" | "겠")
+}
+
 pub(super) fn separate_terminal_ending_allowed(
     resource: &ComponentResource,
     host: &str,
@@ -363,12 +369,8 @@ pub(super) fn separate_terminal_ending_allowed(
     positions: &[StructuralPos],
 ) -> bool {
     match (tail, positions) {
-        // The source lists these standalone prefinals as clause endings too.
-        ("시" | "으시" | "았" | "었" | "였" | "겠", [StructuralPos::EF | StructuralPos::EC]) => {
-            false
-        }
         ("을", [StructuralPos::ETM]) => supports_separate_adnominal_eul(resource, host),
-        _ => true,
+        _ => !is_standalone_prefinal(tail, positions),
     }
 }
 

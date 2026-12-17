@@ -5,7 +5,7 @@ use crate::structure::lexical::{
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
     complete_nominal_particle_host_with, complete_suffix, derived_inflected_path,
     ends_in_vowel_connective_surface, exact_analysis_starts_with_pos, has_complete_object_phrase,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
+    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain, is_standalone_prefinal,
     is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
     predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
@@ -1646,6 +1646,7 @@ impl ConstraintResolver {
                         && if end == text.len() {
                             endings.iter().all(|pos| pos.is_ending())
                                 && has_required_terminal_ending(endings, required_terminal)
+                                && !is_standalone_prefinal(&text[position..], endings)
                         } else {
                             can_append_ending(endings)
                         }

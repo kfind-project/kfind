@@ -5340,6 +5340,45 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 }
 
 #[test]
+fn structural_honorifics_require_a_following_ending() {
+    let resource = component_resource_from_entries([
+        component_entry("메", "VV"),
+        component_entry("읽", "VV"),
+        component_entry("시", "EP"),
+        component_entry("시", "EF"),
+        component_entry("으시", "EP"),
+        component_entry("으시", "EC"),
+        component_entry("고", "EC"),
+    ]);
+    for (lemma, unfinished, complete) in [
+        ("메다", "메시 데이터", "메시고"),
+        ("읽다", "읽으시", "읽으시고"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (negative, positive) in [
+            (unfinished.to_owned(), complete.to_owned()),
+            (unfinished.nfd().collect(), complete.nfd().collect()),
+        ] {
+            assert!(
+                matcher.find_all_with_meta(negative.as_bytes()).is_empty(),
+                "{negative}"
+            );
+            let hits = matcher.find_all_with_meta(positive.as_bytes());
+            assert_eq!(hits.len(), 1, "{positive}");
+            assert_eq!(hits[0].span, 0..positive.len());
+        }
+    }
+}
+
+#[test]
 fn counted_unit_requires_a_modifier_and_a_following_nominal() {
     let resource = component_resource_from_entries([
         component_entry("여러", "MM"),

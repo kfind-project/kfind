@@ -948,6 +948,15 @@ fn separate_prefinals_cannot_substitute_for_clause_endings() {
         atomic("고", "EC"),
     ]);
     for token in ["가시", "읽으시", "읽었", "적겠"] {
+        let start = token.char_indices().nth(1).unwrap().0;
+        assert!(
+            !resolver.supports_ending_suffix_path(token, start, 128),
+            "{token}"
+        );
+        assert!(
+            !resolver.supports_predicate_ending_path(token, start, crate::PredicatePos::Verb, 128),
+            "{token}"
+        );
         let observed = resolver.observe_adjacent_syntax("", " ", token);
         assert!(!observed.right_independent_final, "{token}");
         assert!(
