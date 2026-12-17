@@ -16,7 +16,7 @@ mod lexical;
 #[cfg(feature = "syntax-diagnostics")]
 mod local_syntax;
 mod paths;
-mod probes;
+pub(crate) mod probes;
 #[cfg(any(test, feature = "syntax-diagnostics"))]
 mod relations;
 mod roman_numeral;

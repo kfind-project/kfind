@@ -884,7 +884,7 @@ impl MorphMatcher {
             return None;
         }
         let token = hit.span.start..token_end;
-        let origins = match metadata {
+        let mut origins = match metadata {
             MatchMetadata::SpanOnly => Vec::new(),
             MatchMetadata::Provenance => extend_origins(
                 branch.origins.iter().filter(|origin| {
@@ -893,6 +893,40 @@ impl MorphMatcher {
                 &suffix_rules,
             ),
         };
+        if super::ProofScope::active()
+            && suffix_rules.last().is_some_and(|r| {
+                matches!(
+                    r.as_str(),
+                    "structural.compound-verb" | "structural.ending-path"
+                )
+            })
+            && let Some(resolver) = &self.constraint_resolver
+            && let Ok(raw) = std::str::from_utf8(&haystack[token.clone()])
+        {
+            let link = context::normalize_token(anchor);
+            let surface = context::normalize_token(raw);
+            for origin in &mut origins {
+                if !origin
+                    .rule_path
+                    .iter()
+                    .any(|rule| rule.as_str() == "ending.aoeo")
+                    && !origin
+                        .rule_path
+                        .last()
+                        .is_some_and(|rule| rule.as_str() == "structural.compound-verb")
+                {
+                    continue;
+                }
+                if let Some(rule) = origin.rule_path.last_mut() {
+                    resolver.witness_compound(
+                        rule,
+                        &atom.analyses[usize::from(origin.analysis_index)].lemma,
+                        &link,
+                        &surface,
+                    );
+                }
+            }
+        }
         Some(ExecutedCandidate {
             anchor: hit.span.clone(),
             consumed: token.clone(),

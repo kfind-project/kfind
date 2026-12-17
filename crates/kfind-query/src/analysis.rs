@@ -77,6 +77,65 @@ pub struct Analysis {
 }
 
 impl Analysis {
+    /// Extended evidence. Source offsets are absolute UTF-8 byte offsets.
+    #[allow(clippy::too_many_arguments)]
+    pub fn located_evidence(
+        &self,
+        path: &[RuleId],
+        surface: &str,
+        corrected: bool,
+        links: &[kfind_data::evidence::Auxiliary],
+        start: usize,
+        discontinuous: bool,
+        read: impl Fn(std::ops::Range<usize>) -> String,
+    ) -> kfind_morph::LocatedEvidence {
+        use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+        let view = self.evidence(path, surface, corrected, links);
+        let mut mappings = vec![];
+        let mut normalize = |base: usize, raw: &str| {
+            let normalized = raw.nfc().collect::<String>();
+            if normalized != raw {
+                let mut left = 0;
+                for (i, ch) in normalized.char_indices() {
+                    let width = ch.nfd().count();
+                    let mut count = 0;
+                    for c in raw[left..].chars() {
+                        left += c.len_utf8();
+                        count += c.nfd().count();
+                        if count >= width {
+                            break;
+                        }
+                    }
+                    mappings.push((base + i + ch.len_utf8(), base + left));
+                }
+            }
+            normalized
+        };
+        let normalized;
+        let token = if is_nfc_quick(surface.chars()) == IsNormalized::Yes {
+            surface
+        } else {
+            normalized = normalize(start, surface);
+            &normalized
+        };
+        let mut out = kfind_morph::locate(view, path, token, start, discontinuous, |r| {
+            normalize(r.start, &read(r))
+        });
+        if !mappings.is_empty() {
+            let _: Result<(), std::convert::Infallible> = out.map_ranges(|r| {
+                if !links.iter().any(|a| a.host == *r || a.auxiliary == *r) {
+                    for offset in [&mut r.start, &mut r.end] {
+                        if let Some((_, mapped)) = mappings.iter().find(|(from, _)| from == offset)
+                        {
+                            *offset = *mapped;
+                        }
+                    }
+                }
+                Ok(())
+            });
+        }
+        out
+    }
     /// Reads evidence from this query analysis and one matching origin.
     #[must_use]
     pub fn evidence(

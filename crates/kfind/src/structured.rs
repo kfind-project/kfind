@@ -219,6 +219,13 @@ pub struct SearchMatcher {
 }
 
 impl SearchMatcher {
+    /// Reuses this plan while retaining per-occurrence evidence on detailed matches.
+    #[must_use]
+    pub fn with_morphology(&self) -> Self {
+        Self {
+            program: self.program.clone().with_morphology(),
+        }
+    }
     /// Returns local auxiliary links in UTF-8 byte coordinates for a Precise match.
     #[must_use]
     pub fn auxiliary_links(

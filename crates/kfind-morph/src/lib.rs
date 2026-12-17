@@ -3,8 +3,10 @@
 mod constraint;
 mod domain;
 mod inflection;
+mod proof;
 pub use inflection::inflection_evidence;
-pub use kfind_data::evidence::MorphologyEvidence;
+pub use inflection::located::locate;
+pub use kfind_data::evidence::{LocatedEvidence, MorphologyEvidence};
 mod lattice;
 mod structure;
 

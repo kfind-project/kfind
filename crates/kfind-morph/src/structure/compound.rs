@@ -69,6 +69,15 @@ pub(crate) fn matching_relations(
     }
 }
 
+pub(crate) fn verified(path: &[crate::RuleId], candidate: &kfind_data::evidence::Compound) -> bool {
+    path.iter().flat_map(|rule| rule.relations()).any(|&index| {
+        let entry = &COMPOUNDS[usize::from(index)];
+        candidate.position == "first"
+            && entry.first == candidate.first
+            && entry.lemma == candidate.lemma
+            && entry.connective == candidate.connective
+    })
+}
 fn relations(connective: &str) -> impl Iterator<Item = &'static Compound> + '_ {
     let start = COMPOUNDS.partition_point(|entry| entry.connective < connective);
     COMPOUNDS[start..]
@@ -92,6 +101,22 @@ pub(super) fn has_attached_head(
 }
 
 impl ConstraintResolver {
+    /// Preserve only the relations accepted for this origin and its consumed anchor.
+    #[doc(hidden)]
+    pub fn witness_compound(
+        &self,
+        rule: &mut crate::RuleId,
+        first: &str,
+        connective: &str,
+        text: &str,
+    ) {
+        let start = COMPOUNDS.partition_point(|e| e.connective < connective);
+        for (offset, entry) in relations(connective).enumerate() {
+            if entry.first == first && entry.matches(&self.resource, text, None) {
+                rule.record_relation(u16::try_from(start + offset).expect("compound index"));
+            }
+        }
+    }
     /// Checks the reviewed split without requiring the competing query to be the first verb.
     #[must_use]
     pub fn has_compound_link(&self, connective: &str, text: &str) -> bool {

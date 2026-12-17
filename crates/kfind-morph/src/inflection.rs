@@ -2,6 +2,7 @@ use crate::{EMBEDDED_RULES, LexicalAlternation, MorphologyEvidence, PredicateEnt
 use kfind_data::evidence::{Coverage, Ending};
 use kfind_data::{EndingCategory, EndingRule};
 use std::{collections::HashMap, sync::LazyLock};
+pub(crate) mod located;
 
 enum Fact {
     PredicateBoundary,
@@ -70,6 +71,9 @@ pub fn inflection_evidence(
     let mut complete = true;
     let mut leading = false;
     for id in path {
+        if !id.relations().is_empty() {
+            leading = true;
+        }
         if *id == RuleId::from_static("structural.compound-verb") {
             leading = true;
             continue;
@@ -129,7 +133,12 @@ pub fn inflection_evidence(
     view.coverage.compound = if view.compound.is_empty() {
         view.coverage.reasons.push("no-retained-compound-proof");
         "not-collected"
-    } else if leading && view.compound.len() == 1 {
+    } else if leading
+        && view
+            .compound
+            .iter()
+            .all(|c| crate::structure::compound::verified(path, c))
+    {
         "complete"
     } else {
         view.coverage.reasons.push("dictionary-candidates");

@@ -227,7 +227,7 @@ pub(super) fn capture_standard_windows<'a>(
             }
             let relative_start = at.saturating_sub(position);
             let mut settled = true;
-            matcher.standard().visit_raw_matches_from(
+            matcher.visit_raw_matches_from(
                 line_text,
                 relative_start,
                 &diagnostics,
