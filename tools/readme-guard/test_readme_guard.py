@@ -10,6 +10,13 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 class ReadmeGuardTest(unittest.TestCase):
+    def test_decision_links_keep_dates_out_of_visible_text(self) -> None:
+        path = Path("docs/decisions/README.md")
+        link = "[검색 계약](2026-12-02-recall-first-search.md)"
+        self.assertEqual(check_readme(path, link), [])
+        for text in ("2026-12-02 " + link, "[2026-12-02](record.md)", link + " 2026-12-02"):
+            self.assertEqual([v.reason for v in check_readme(path, text)], ["dated history"])
+
     def test_repository_readmes_contain_no_work_history(self) -> None:
         self.assertEqual(check_repository(REPOSITORY), [])
 
