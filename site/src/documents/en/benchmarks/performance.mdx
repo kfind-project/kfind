@@ -31,6 +31,11 @@ One-shot CLI runs measure from process startup through output. Prepared matcher 
 
 ## Workloads [#workloads]
 
+The [repeated query benchmark](https://github.com/kfind-project/kfind/blob/main/tools/morph-compare/workflows/README.md)
+measures input preparation, indexing and query time separately.
+The [binding comparison](https://github.com/kfind-project/kfind/blob/main/tools/release/parity/README.md)
+checks UTF-8 spans and verification status with the same standard dictionaries.
+
 ### Native and external analyzer costs [#native-policies]
 
 The table shows medians across five fresh processes after one warm-up on 1,000 Canonical cases. External analyzers preprocess the source before span lookup. kfind compiles the query and searches the source for spans. See the [quality table](/benchmarks#canonical-quality) for returned ranges.

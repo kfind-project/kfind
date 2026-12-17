@@ -150,8 +150,9 @@ the per-region `progress` array in the result.
 
 Use `await createAsyncKfind({ workers: 4, maxPendingRequests: 32, maxPendingBytes: 65536 })`
 to reuse Workers and their individual WASM instances and dictionaries.
-Use `await engine.withMatcher(query, options, use, signal)` to release the matcher when
-the callback settles, especially when the number of concurrent queries exceeds the pool size.
+`await engine.withMatcher(query, options, use, signal)` releases the matcher when
+the callback settles and waits for the Worker to rejoin the pool or terminate.
+It also waits if the callback calls `free()` early or throws.
 Each matcher returned by `await engine.compile(query, options, signal)` occupies one Worker.
 Call `matcher.free()` in a `finally` block. Exceeding the queued request count or total UTF-8
 query byte budget raises a `RangeError`. Cancellation removes a queued request or terminates
@@ -241,6 +242,9 @@ const page = await visit(
 `postgresSearch(matcher, fields, bound, options)` builds a PostgreSQL predicate and its parameters. Pass the number of existing parameters as `bound`. Use `page` to verify ordered candidate rows.
 
 Use `visitMatches` to receive one match at a time. Returning false from the synchronous visitor stops enumeration inside the current document. Verification covers the visited prefix.
+
+For all three databases, `visitMatches` and `withPolicy` stop immediately with a TypeError
+if a callback returns a Promise or thenable. Use `visitMatchesAsync` for asynchronous callbacks.
 
 - [PostgreSQL guide](https://github.com/kfind-project/kfind/blob/main/docs/postgres.md)
 
