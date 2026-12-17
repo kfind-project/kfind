@@ -24,8 +24,8 @@ pub(super) struct StructuralCache<'a> {
     pub(super) observation: Option<String>,
     diagnostics: Option<&'a SearchDiagnostics>,
     structural: Option<StructuralWindows<'a>>,
-    vowel_topic: Option<VowelTopic>,
-    consumption_prefix: Option<(&'a [u8], &'a str)>,
+    pub(super) vowel_topic: Option<VowelTopic>,
+    pub(super) consumption: Consumption<'a>,
     connective_endings: HashMap<ConnectiveKey<'a>, Option<&'static str>>,
 }
 
@@ -96,35 +96,20 @@ impl<'a> StructuralCache<'a> {
         }
     }
 
-    pub(super) fn consumption_prefix(&mut self, remaining: &'a [u8]) -> &'a str {
-        if let Some((previous, prefix)) = self.consumption_prefix
-            && std::ptr::eq(previous, remaining)
-        {
-            return prefix;
-        }
-        let prefix = valid_utf8_prefix(remaining);
-        self.consumption_prefix = Some((remaining, prefix));
-        prefix
-    }
-
-    pub(super) fn vowel_topic(
-        &mut self,
+    pub(super) fn vowel_topic<'c>(
+        cached: &'c mut Option<VowelTopic>,
         resolver: &ConstraintResolver,
         verifier: &ParticleVerifier,
         text: &str,
-    ) -> Option<&VowelTopic> {
-        if self
-            .vowel_topic
-            .as_ref()
-            .is_none_or(|facts| &*facts.host != text)
-        {
-            self.vowel_topic = Some(VowelTopic {
+    ) -> Option<&'c VowelTopic> {
+        if cached.as_ref().is_none_or(|facts| &*facts.host != text) {
+            *cached = Some(VowelTopic {
                 host: text.into(),
                 independent_nominal_head: resolver.has_independent_nominal_head(text),
                 particle: verifier.verify_auxiliary_exact(text, "는")?,
             });
         }
-        self.vowel_topic.as_ref()
+        cached.as_ref()
     }
 
     pub(super) fn prepare(
@@ -162,6 +147,46 @@ impl<'a> StructuralCache<'a> {
         if let Some(diagnostics) = self.diagnostics {
             diagnostics.record_unavailable();
         }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Consumption<'a> {
+    remaining: Option<&'a [u8]>,
+    prefix: &'a str,
+    mixed: Option<Cow<'a, str>>,
+    decomposed: Option<Cow<'a, str>>,
+}
+
+impl<'a> Consumption<'a> {
+    pub(super) fn text(
+        &mut self,
+        remaining: &'a [u8],
+        canonical: bool,
+        nfc_anchor: bool,
+    ) -> (&'a str, &Cow<'a, str>) {
+        if self
+            .remaining
+            .is_none_or(|previous| !std::ptr::eq(previous, remaining))
+        {
+            self.remaining = Some(remaining);
+            self.prefix = valid_utf8_prefix(remaining);
+            self.mixed = None;
+            self.decomposed = None;
+        }
+        let raw = self.prefix;
+        let tail = if nfc_anchor {
+            self.mixed.get_or_insert_with(|| {
+                if canonical && memchr::memchr(0xe1, raw.as_bytes()).is_some() {
+                    super::mixed::compose_tail(raw)
+                } else {
+                    Cow::Borrowed(raw)
+                }
+            })
+        } else {
+            self.decomposed.get_or_insert_with(|| normalize_token(raw))
+        };
+        (raw, tail)
     }
 }
 

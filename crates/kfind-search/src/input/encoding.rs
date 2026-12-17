@@ -480,6 +480,22 @@ mod tests {
     }
 
     #[test]
+    fn mixed_hangul_survives_byte_splits() {
+        let text = "😀 걸었다\r\n걸었다 걸었다";
+        let bytes = text.as_bytes();
+        assert_eq!(decoded(bytes, InputEncoding::Utf8, 1).unwrap(), text);
+        for split in 0..=bytes.len() {
+            let (left, right) = bytes.split_at(split);
+            let selected = Cell::new(None);
+            let mut result = String::new();
+            DecodedReader::new(left.chain(right), InputEncoding::Utf8, &selected)
+                .read_to_string(&mut result)
+                .unwrap();
+            assert_eq!(result, text);
+        }
+    }
+
+    #[test]
     fn unicode_and_extended_korean_survive_every_small_read_boundary() {
         let text = "뷁 똠 길을 걸었다.\r\n사용자가 검증했다.\n";
         let legacy = EUC_KR.encode(text);

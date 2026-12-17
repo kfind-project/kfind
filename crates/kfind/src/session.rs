@@ -432,6 +432,35 @@ mod tests {
     }
 
     #[test]
+    fn mixed_hangul_splits_keep_source_ranges() {
+        let matcher = Engine::new()
+            .unwrap()
+            .compile("v:걷다", Default::default())
+            .unwrap();
+        let opts = SourceOptions {
+            scope: InputScope::Raw,
+            details: true,
+            ..Default::default()
+        };
+        let text = "😀 걸었다\r\n걸었다 걸었다";
+        let expected = matcher.search(text, opts);
+        assert_eq!(expected.matches.len(), 3);
+        for split in (0..=text.len()).filter(|&i| text.is_char_boundary(i)) {
+            let mut session = matcher.session(opts, 65536);
+            let mut hits = Vec::new();
+            let mut collect = |base: u64, _: &str, hit: crate::ProjectedMatch| {
+                let offset = usize::try_from(base).unwrap();
+                let span = hit.routed.matched.span;
+                hits.push(span.start + offset..span.end + offset);
+                true
+            };
+            session.push(&text[..split], false, &mut collect).unwrap();
+            session.push(&text[split..], true, collect).unwrap();
+            assert_eq!(hits, vec![5..23, 25..40, 41..56]);
+        }
+    }
+
+    #[test]
     fn replay_protocol_and_exhaustion() {
         use super::SessionError;
         let matcher = Engine::new()
