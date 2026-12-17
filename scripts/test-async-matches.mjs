@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { EventEmitter, once } from "node:events";
+import { workerPool } from "../packages/kfind/bin/match-consumer.js";
 import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -7,6 +9,48 @@ import {
   createKfind,
   postgresSearchAsync,
 } from "../packages/kfind/node.js";
+
+for (const outcome of ["return", "throw", "exit", "shutdown"]) {
+  const worker = new EventEmitter();
+  let releases = 0;
+  worker.postMessage = ({ kind }) => {
+    if (kind === "release") {
+      releases++;
+      worker.emit("returning");
+    } else worker.emit("message", { value: true });
+  };
+  worker.terminate = () => {};
+  const pool = workerPool(() => worker, {
+    workers: 1,
+    maxPendingRequests: 0,
+    maxPendingBytes: 0,
+  });
+  const returning = once(worker, "returning");
+  const original = new Error("callback failed");
+  let settled = false;
+  const task = pool
+    .withMatcher("a", {}, (matcher) => {
+      if (outcome === "throw") throw original;
+      assert.equal(matcher.free(), undefined);
+      return 42;
+    })
+    .finally(() => {
+      settled = true;
+    });
+  const result =
+    outcome === "throw"
+      ? assert.rejects(task, (error) => error === original)
+      : task.then((value) => assert.equal(value, 42));
+  await returning;
+  await assert.rejects(pool.compile("b"), /queue limit/);
+  assert.equal(settled, false);
+  if (outcome === "exit") worker.emit("exit", 1);
+  else if (outcome === "shutdown") await pool.free();
+  else worker.emit("message", { value: true });
+  await result;
+  assert.equal(releases, 1);
+  await pool.free();
+}
 
 const ordinary = await createAsyncKfind({
   workers: 1,

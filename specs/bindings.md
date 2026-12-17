@@ -118,7 +118,9 @@ JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질�
 필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
 Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.
 `engine.withMatcher(query, options, use, signal)`은 콜백 결과를 기다리고 성공·오류 시
-매처를 해제한다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
+매처를 해제하고 슬롯 반환 또는 종료가 끝난 뒤 결과나 오류를 전달한다. 콜백에서
+먼저 동기 `free()`를 호출해도 같은 반환을 기다린다. 준비 실패 시에도 슬롯 종료를
+기다린다. 신호는 대기와 준비에 적용하고 실행 중인 검색에는 flow로 전달한다.
 대기 중인 컴파일은 FIFO로 처리하며 요청 수와 질의 UTF-8 바이트 합계 중 한도를 넘으면
 RangeError로 거절한다. 두 대기 한도는 0부터 지정할 수 있다.
 매처의 `free()`가 유휴 Worker를 반환한다. 대기 중 취소하면 대기열에서 제거하고 실행 중
