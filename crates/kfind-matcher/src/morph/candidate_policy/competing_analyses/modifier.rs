@@ -216,6 +216,33 @@ fn report_clause_extent(
     }
 }
 
+// 표준국어대사전 129953. 오른쪽 체언에 붙은 조사를 공유하는 병렬 명사구.
+pub(super) fn nominal_coordination(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+    particles: &kfind_morph::ParticleVerifier,
+) -> Option<Range<usize>> {
+    let (middle, conjunction) = context::next_word_on_line(haystack, span.end)?;
+    if conjunction != "및" {
+        return None;
+    }
+    let (end, right) = context::next_word_on_line(haystack, middle)?;
+    let left = context::normalized_token(haystack, span.clone())?;
+    let phrase = std::str::from_utf8(&haystack[span.end..end]).ok()?;
+    (!phrase.contains(is_syntax_line_break)
+        && resolver.has_exact_common_noun_surface(&left)
+        && right.char_indices().skip(1).any(|(at, _)| {
+            let (noun, case) = right.split_at(at);
+            matches!(case, "을" | "를" | "에" | "에서" | "이" | "가")
+                && resolver.has_exact_common_noun_surface(noun)
+                && particles.verify_exact(noun, case).is_some()
+        })
+        && !resolver.ends_in_predicate_adnominal(&right)
+        && !resolver.has_complete_connective_path(&right))
+    .then_some(span.start..end)
+}
+
 pub(super) fn observe_nominal_head(
     haystack: &[u8],
     candidate: &ExecutedCandidate,

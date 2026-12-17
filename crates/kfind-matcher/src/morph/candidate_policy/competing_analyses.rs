@@ -39,6 +39,7 @@ enum LocalConstraint {
     DirectiveInNominalPhrase,
     FiniteVerbInDependentNounPhrase,
     ConnectiveInCountedPhrase,
+    PredicateInNominalCoordination,
     NominalInsideNegativeConnective,
     NominalWithoutSpeculativeAuxiliaryHost,
 }
@@ -695,6 +696,21 @@ pub(super) fn assess(
                 evidence: token,
             });
         }
+    }
+    if ends_token
+        && is_boundary_before(haystack, candidate.consumed.start)
+        && candidate.uses_ending(branch, |rule| {
+            ADNOMINAL_RULE_IDS.contains(&rule.as_str())
+                || rule.as_str() == "ending.archaic-honorific-sa"
+        })
+        && let Some(evidence) =
+            modifier::nominal_coordination(haystack, &candidate.consumed, resolver, particles)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::PredicateInNominalCoordination,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
     }
     nominal::assess_nominal_annotation(haystack, candidate, branch, resolver)
         .or_else(|| {
