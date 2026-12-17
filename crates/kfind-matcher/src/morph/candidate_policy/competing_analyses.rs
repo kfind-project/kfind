@@ -333,6 +333,32 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    // 표준국어대사전 420996·103187. 목적·의도 어미는 붙여 쓰는 모음 연결형이 아니다.
+    if !ends_token
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.purpose-reo" | "ending.intentive-ryeo"
+            )
+        })
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(host) = context::normalized_token(haystack, candidate.consumed.clone())
+        && let Some(tail) = context::normalized_token(haystack, end..token.end)
+        && (tail == "서"
+            || (particles.verify_exact(&host, &tail).is_none()
+                && (resolver.has_vowel_auxiliary_inflection(&tail, PredicatePos::Verb)
+                    || resolver.has_compound_link(&host, &format!("{host}{tail}")))))
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::UnlicensedFusedConnective,
+            analysis: candidate.consumed.clone(),
+            evidence: end..token.end,
+        });
+    }
     if has_separate_ending
         && core.start == candidate.consumed.start
         && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
