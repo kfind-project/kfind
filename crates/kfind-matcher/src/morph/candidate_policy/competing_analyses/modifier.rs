@@ -99,11 +99,31 @@ pub(super) fn dependent_noun_phrase(
     resolver: &ConstraintResolver,
 ) -> Option<Range<usize>> {
     let word = context::normalized_token(haystack, span.clone())?;
-    if !resolver.has_exact_dependent_copula_ending_path(&word) {
+    let omitted = word.char_indices().skip(1).any(|(i, _)| {
+        let (head, tail) = word.split_at(i);
+        let ending = tail.strip_suffix('요').unwrap_or(tail);
+        matches!(ending, "니까" | "네")
+            && resolver.has_exact_dependent_noun_surface(head)
+            && head
+                .chars()
+                .next_back()
+                .is_some_and(|last| kfind_morph::verify_copula_surface_after_nominal(last, ending))
+    });
+    if !omitted && !resolver.has_exact_dependent_copula_ending_path(&word) {
         return None;
     }
     let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
-    if resolver.requires_adnominal_head(&modifier)
+    let quoted = modifier.ends_with("다는") && resolver.ends_in_predicate_adnominal(&modifier);
+    // 인용·접속의 -고는 보조 용언 뒤에도 다음 서술어로 이어진다.
+    if modifier.ends_with('고') && resolver.has_complete_connective_path(&modifier) {
+        return None;
+    }
+    let retrospective =
+        modifier.ends_with('던') && resolver.has_derived_predicate_adnominal_surface(&modifier);
+    if (resolver.requires_adnominal_head(&modifier)
+        || (omitted
+            && (quoted || retrospective)
+            && !resolver.has_nominal_with_optional_particles(&modifier)))
         && !std::str::from_utf8(&haystack[start..span.start])
             .ok()?
             .contains(is_syntax_line_break)

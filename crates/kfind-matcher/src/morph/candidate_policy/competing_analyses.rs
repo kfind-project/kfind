@@ -335,6 +335,22 @@ pub(super) fn assess(
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
     if !ends_token
+        && candidate.uses_ending(branch, |r| r.as_str() == "ending.future-adnominal")
+        && is_boundary_before(haystack, candidate.consumed.start)
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(evidence) = modifier::dependent_noun_phrase(haystack, &token, resolver)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::FiniteVerbInDependentNounPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if !ends_token
         && candidate.uses_ending(branch, |r| r.as_str() == "ending.retrospective-adnominal")
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
@@ -416,6 +432,9 @@ pub(super) fn assess(
                 rule.as_str(),
                 "ending.polite-declarative"
                     | "ending.formal-interrogative"
+                    | "ending.connective-ni"
+                    | "ending.final-ne"
+                    | "ending.polite-yo"
                     | "structural.ending-path"
             )
         })
@@ -550,6 +569,7 @@ pub(super) fn assess(
             })
             || has_lemma(branch, atom, "되다")
             || has_lemma(branch, atom, "내다")
+            || has_lemma(branch, atom, "기다")
             || has_lemma(branch, atom, "드리다"))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
@@ -683,14 +703,22 @@ pub(super) fn assess(
                 evidence: token,
             });
         }
-        if has_separate_ending
-            && source_positions.iter().any(|pos| pos == PredicatePos::Verb)
-            && resolver.crosses_bound_stem(
-                &word,
-                core.clone(),
-                source_positions,
-                DEFAULT_LATTICE_NODE_LIMIT,
-            )
+        if source_positions.iter().any(|pos| pos == PredicatePos::Verb)
+            && ((has_separate_ending
+                && resolver.crosses_bound_stem(
+                    &word,
+                    core.clone(),
+                    source_positions,
+                    DEFAULT_LATTICE_NODE_LIMIT,
+                ))
+                || (has_lemma(branch, atom, "기다")
+                    && resolver.crosses_inflected_voice_suffix(
+                        &word,
+                        core.clone(),
+                        "기",
+                        source_positions,
+                        DEFAULT_LATTICE_NODE_LIMIT,
+                    )))
         {
             return CompetitionAssessment::Violated(CompetitionViolation {
                 constraint: LocalConstraint::BareStemJunction,

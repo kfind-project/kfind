@@ -2241,6 +2241,36 @@ impl ConstraintResolver {
             .unwrap_or(false)
     }
 
+    /// 사전 파생 관계는 활용 전 어간으로, 합성 성분은 원문에서 확인한다.
+    #[must_use]
+    pub fn crosses_inflected_voice_suffix(
+        &self,
+        word: &str,
+        core: Range<usize>,
+        suffix: &str,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let Some(prefix) = word.get(..core.start) else {
+            return false;
+        };
+        if prefix.chars().count() != 1
+            || !prefix.ends_with(crate::hangul::has_final)
+            || !has_exact_sequence(&self.resource, prefix, &[StructuralPos::VV])
+            || self.has_complete_connective_path(prefix)
+        {
+            return false;
+        }
+        let stem = format!("{prefix}{suffix}");
+        crate::predicate::is_single_syllable_voice_derivative(&stem)
+            && has_exact_sequence(&self.resource, &stem, &[StructuralPos::VV])
+            && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
+            && matches!(
+                self.source_aligned_compound_predicate_component(word, core, positions, limit),
+                Ok(false)
+            )
+    }
+
     /// An isolated dictionary entry for the tail cannot join two bare stems.
     #[must_use]
     pub fn crosses_bound_stem(
