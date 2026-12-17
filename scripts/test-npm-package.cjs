@@ -21,6 +21,7 @@ const text = "😀 길을 걸어 갔다.";
 const matches = matcher.findAll(text);
 
 assert.equal(matches.length, 1);
+assert.equal(matches[0].atoms[0].origins[0].finePos, "verb");
 assert.equal(text.slice(matches[0].start, matches[0].end), "걸어");
 assert.deepEqual(matches[0].atoms[0].origins[0].rulePath, [
   "lexical.d-to-l",

@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::io::{self, Write};
 
-use kfind_morph::{CoarsePos, FinePos, LexicalAlternation};
+use kfind_morph::{CoarsePos, LexicalAlternation};
 use kfind_query::{
     AnalysisSource, Morphology, NormalizationMode, QueryComposition, QueryDiagnostic, QueryPlan,
     VerifiedSpan,
@@ -51,7 +51,7 @@ pub(super) fn write_query_plan(
                 explain_pos_label(analysis.coarse_pos, language)
             )?;
             write_label(writer, language, "fine_pos", "세부_품사", 6)?;
-            writeln!(writer, "{}", fine_pos_label(analysis.fine_pos))?;
+            writeln!(writer, "{}", analysis.fine_pos.as_str())?;
             write_label(writer, language, "source", "출처", 6)?;
             writeln!(writer, "{}", source_label(analysis.source))?;
             if let Morphology::Predicate(predicate) = &analysis.morphology {
@@ -374,30 +374,6 @@ const fn source_label(source: AnalysisSource) -> &'static str {
         AnalysisSource::ProductiveSuffix => "productive-suffix",
         AnalysisSource::Heuristic => "heuristic",
         AnalysisSource::Forced => "forced",
-    }
-}
-
-const fn fine_pos_label(pos: FinePos) -> &'static str {
-    match pos {
-        FinePos::CommonNoun => "common-noun",
-        FinePos::ProperNoun => "proper-noun",
-        FinePos::DependentNoun => "dependent-noun",
-        FinePos::Pronoun => "pronoun",
-        FinePos::Numeral => "numeral",
-        FinePos::Verb => "verb",
-        FinePos::Adjective => "adjective",
-        FinePos::AuxiliaryVerb => "auxiliary-verb",
-        FinePos::AuxiliaryAdjective => "auxiliary-adjective",
-        FinePos::Copula => "copula",
-        FinePos::Determiner => "determiner",
-        FinePos::GeneralAdverb => "general-adverb",
-        FinePos::ConjunctiveAdverb => "conjunctive-adverb",
-        FinePos::Particle => "particle",
-        FinePos::Interjection => "interjection",
-        FinePos::Foreign => "foreign",
-        FinePos::Number => "number",
-        FinePos::Code => "code",
-        FinePos::Literal => "literal",
     }
 }
 

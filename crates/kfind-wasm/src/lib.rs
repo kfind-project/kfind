@@ -104,6 +104,7 @@ export interface Span {
 
 export interface MatchOrigin {
   readonly analysisIndex: number;
+  readonly finePos?: string;
   readonly lemma?: string;
   readonly pos: Exclude<PartOfSpeech, "auto">;
   readonly source: "builtin-lexicon" | "enriched-lexicon" | "full-pos-lexicon" | "user-lexicon" | "productive-suffix" | "heuristic" | "forced";

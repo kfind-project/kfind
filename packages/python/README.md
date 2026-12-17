@@ -22,6 +22,9 @@ start_byte와 end_byte는 UTF-8 원문의 반개구간입니다. text는 외곽 
 있으면 각 start와 end 바이트 쌍이 실제 조각입니다. details=True이면 분석 근거와 대안을 포함합니다.
 [옵션과 자료 프로필](../../crates/kfind-capi/README.md)은 C와 같습니다. data_dir에는 pathlib.Path를 넘깁니다.
 
+`details=True`로 검색한 일치의 `details["primary"]["atoms"][0]["origins"]`에서
+질의 원형과 품사, 출처를 읽습니다. `details["alternatives"]`의 각 분석도 같은 구조입니다.
+
 빈 matches는 반환된 일치가 없다는 뜻입니다. progress.enumeration이 limited이면 한도에
 도달했습니다. diagnostics.verification이 complete인지, presentation_limited가 false인지
 확인하세요. KfindError.code는 인자 1, UTF-8 2, 질의 3, 자료 4, 정책 5, 내부 오류 6입니다.

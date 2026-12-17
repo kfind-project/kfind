@@ -5,6 +5,13 @@ Python은 같은 배포본의 C ABI v1을 사용한다. 엔진은 프로필에 �
 원문 반개구간이며 Python은 문자열 인덱스도 제공한다. 열거와 검증 상태는 독립적으로 반환한다.
 상태 번호와 포인터 계약은 [공개 헤더](../include/kfind.h)를 따른다.
 
+C와 Python의 상세 결과는 primary와 alternatives 각각의 atoms[].origins에
+analysis_index, rules, lemma, pos, fine_pos, source를 담는다. JavaScript는
+analysisIndex, rulePath, lemma, pos, finePos, source를 사용한다. 세부 품사는
+질의의 FinePos이며 원문 품사와 구별한다. 각 분석의 query_atom_indices가 가리키는
+질의 단위에서 분석 번호를 조회한다. literal의 원형은 null이며 JavaScript에서는 생략한다.
+C ABI v1 결과를 읽을 때 추가 속성을 허용한다.
+
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
 ## 0. 제품 계약

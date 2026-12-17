@@ -257,5 +257,5 @@ When `reason` is `consumer-stop`, restart with the interrupted document.
 ## UTF-16 spans [#spans]
 
 Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An emoji outside the Basic Multilingual Plane takes two code units.
-Each atom has core and token ranges. Detailed results include `analysisIndex` and `rulePath` origins.
+Each atom has core and token ranges. Detailed origins include `analysisIndex`, `pos`, `finePos`, `source`, `rulePath`, and `lemma` when available. `finePos` describes the query analysis.
 Matches from grouped or phrase alternatives include `queryAtomIndices`, identifying the original query atom chosen for each matched atom.

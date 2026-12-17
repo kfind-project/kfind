@@ -402,6 +402,7 @@ struct SpanOutput {
 #[serde(rename_all = "camelCase")]
 struct OriginOutput<'a> {
     analysis_index: u16,
+    fine_pos: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     lemma: Option<&'a str>,
     pos: &'static str,
@@ -594,6 +595,7 @@ fn convert_match<'a>(
                                             })?;
                                     Ok(OriginOutput {
                                         analysis_index: origin.analysis_index,
+                                        fine_pos: analysis.fine_pos.as_str(),
                                         lemma: (analysis.coarse_pos != CoarsePos::Literal).then_some(analysis.lemma.as_ref()),
                                         pos: analysis.coarse_pos.as_str(),
                                         source: analysis.source.as_str(),

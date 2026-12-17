@@ -51,6 +51,15 @@ def run():
         )
         rejected(kfind.QueryError, lambda: e.compile(""))
         matcher = e.compile("v:걷다")
+        with e.compile("(v:걷다|v:걸다)") as grouped:
+            (hit,) = grouped.search("걸었다", details=True).matches
+            (other,) = hit.details["alternatives"]
+            for index, (analysis, lemma) in enumerate([(hit.details["primary"], "걷다"), (other, "걸다")]):
+                assert analysis["query_atom_indices"] == [index]
+                origin = analysis["atoms"][0]["origins"][0]
+                assert origin["lemma"] == lemma
+                assert origin["pos"] == origin["fine_pos"] == "verb"
+                assert origin["source"] == "forced"
         assert e.resource_status() == fixture("resources")
         with e.compile("v:걷다", fuzzy=True) as fuzzy:
             assert fuzzy.search("걸었다").matches

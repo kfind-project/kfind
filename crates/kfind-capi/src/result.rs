@@ -22,11 +22,20 @@ struct Hit {
     details: Option<Value>,
 }
 
-fn evidence(a: &ProjectedAnalysis) -> Value {
+fn evidence(matcher: &SearchMatcher, a: &ProjectedAnalysis) -> Value {
     let atoms = a.routed.matched.atoms.iter().enumerate().map(|(i, atom)| {
+        let route = &a.routed.query_atom_indices;
+        let index = if route.is_empty() { Some(i) } else { route.get(i).copied() };
         let origins = atom.origins.iter().map(|origin| {
+            let analysis = index.and_then(|index| matcher.analysis(index, origin.analysis_index));
             let rules = origin.rule_path.iter().map(|r| r.as_str()).collect::<Vec<_>>();
-            json!({"analysis_index": origin.analysis_index, "rules": rules})
+            json!({
+                "analysis_index": origin.analysis_index, "rules": rules,
+                "lemma": analysis.filter(|a| a.coarse_pos != kfind::CoarsePos::Literal).map(|a| a.lemma.as_ref()),
+                "pos": analysis.map(|a| a.coarse_pos.as_str()),
+                "fine_pos": analysis.map(|a| a.fine_pos.as_str()),
+                "source": analysis.map(|a| a.source.as_str())
+            })
         }).collect::<Vec<_>>();
         let fragments = a.atoms.get(i).map(|p| json!({"core": p.core, "token": p.token}));
         json!({"core": atom.core, "token": atom.token, "origins": origins, "fragments": fragments})
@@ -98,8 +107,8 @@ pub(super) fn search(m: &SearchMatcher, text: &str, input: &str) -> Result<Vec<u
             let alternatives = std::mem::take(&mut x.alternatives);
             let primary = ProjectedAnalysis::from(x);
             let details = json!({
-                "primary": evidence(&primary),
-                "alternatives": alternatives.iter().map(evidence).collect::<Vec<_>>()
+                "primary": evidence(m, &primary),
+                "alternatives": alternatives.iter().map(|a| evidence(m, a)).collect::<Vec<_>>()
             });
             (primary.fragments, Some(details))
         } else {
