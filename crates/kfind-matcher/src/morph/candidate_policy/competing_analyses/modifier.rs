@@ -1,8 +1,8 @@
 use std::ops::Range;
 
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, has_final, has_rieul_final,
-    is_syntax_line_break,
+    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos, has_final,
+    has_rieul_final, is_syntax_line_break,
 };
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
@@ -354,4 +354,133 @@ pub(super) fn observe_nominal_head(
     } else {
         CompetitionAssessment::Supported { head }
     }
+}
+
+pub(super) fn ending_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
+    ends_token: bool,
+) -> Option<CompetitionViolation> {
+    use super::*;
+    let end = candidate.consumed.end;
+    let has_separate_ending = candidate.verified.core.end < end;
+    let core = &candidate.verified.core;
+    if !ends_token
+        && candidate.uses_ending(branch, |r| r.as_str() == "ending.future-adnominal")
+        && is_boundary_before(haystack, candidate.consumed.start)
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(evidence) = modifier::dependent_noun_phrase(haystack, &token, resolver)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::FiniteVerbInDependentNounPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if !ends_token
+        && candidate.uses_ending(branch, |r| r.as_str() == "ending.retrospective-adnominal")
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(word) = context::normalized_token(haystack, token.clone())
+        && let Some(head) = context::normalized_token(haystack, token.start..end)
+        && let Some(host) = head.strip_suffix('던')
+        && let Some(tail) = word.strip_prefix(host)
+        && resolver.has_exact_action_predicate_surface(&format!("{head}지"))
+        && resolver.has_attested_predicate_ending_path(tail)
+        && resolver.has_attested_predicate_ending_path(&word)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::TerminalEndingBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence: token,
+        });
+    }
+    // 표준국어대사전 420996·103187. 목적·의도 어미는 붙여 쓰는 모음 연결형이 아니다.
+    if !ends_token
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.purpose-reo" | "ending.intentive-ryeo"
+            )
+        })
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(host) = context::normalized_token(haystack, candidate.consumed.clone())
+        && let Some(tail) = context::normalized_token(haystack, end..token.end)
+        && (tail == "서"
+            || (particles.verify_exact(&host, &tail).is_none()
+                && (resolver.has_vowel_auxiliary_inflection(&tail, PredicatePos::Verb)
+                    || resolver.has_compound_link(&host, &format!("{host}{tail}")))))
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::UnlicensedFusedConnective,
+            analysis: candidate.consumed.clone(),
+            evidence: end..token.end,
+        });
+    }
+    if has_separate_ending
+        && core.start == candidate.consumed.start
+        && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
+            || (matches!(
+                branch.consumption,
+                CandidateConsumption::StructuralPredicateEnding { .. }
+            ) && matches!(haystack.get(core.end..end), Some(bytes) if bytes == "지".as_bytes() || bytes == "지".as_bytes())))
+        && is_boundary_before(haystack, core.start)
+        && let Some(evidence) = modifier::counted_phrase(haystack, &candidate.consumed, resolver)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::ConnectiveInCountedPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if ends_token
+        && (has_separate_ending || candidate.uses_ending(branch, |r| r.as_str() == "ending.aoeo"))
+        && core.start == candidate.consumed.start
+        && is_boundary_before(haystack, core.start)
+        && matches!(
+            branch.consumption,
+            CandidateConsumption::PredicateContinuation {
+                pos: PredicatePos::Verb,
+                ..
+            } | CandidateConsumption::StructuralPredicateEnding {
+                pos: PredicatePos::Verb,
+                ..
+            }
+        )
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.polite-declarative"
+                    | "ending.aoeo"
+                    | "ending.formal-interrogative"
+                    | "ending.connective-ni"
+                    | "ending.final-ne"
+                    | "ending.polite-yo"
+                    | "structural.ending-path"
+            )
+        })
+        && let Some(evidence) =
+            modifier::dependent_noun_phrase(haystack, &candidate.consumed, resolver)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::FiniteVerbInDependentNounPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    None
 }
