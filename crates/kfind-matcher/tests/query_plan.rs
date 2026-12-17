@@ -1500,6 +1500,51 @@ fn object_pronoun_contraction_does_not_require_an_adjacent_predicate() {
 }
 
 #[test]
+fn counted_suffix_and_topic_are_not_an_attached_modifier() {
+    let resource = component_resource_from_entries([
+        component_entry("첫", "MM"),
+        component_entry("두", "MM"),
+        component_entry("번", "NNBC"),
+        component_entry("장", "NNBC"),
+        component_entry("시간", "NNBC"),
+        component_entry("시", "VV"),
+        component_entry("간", "EC"),
+        component_entry("간", "XSN"),
+        component_entry("째", "XSN"),
+        component_entry("째", "VV"),
+        component_entry("는", "JX"),
+        component_entry("는", "ETM"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "째다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for text in [
+        "첫 번째는 상처를 째는",
+        "두 장째는 천을 째는",
+        "두 시간째는 가죽을 째는",
+        "첫\u{2028}번째는",
+        "첫\u{2029}번째는",
+        "첫, 번째는",
+        "첫 번 째는",
+    ] {
+        for (input, tail) in [
+            (text.to_owned(), "째는".to_owned()),
+            (text.nfd().collect(), "째는".nfd().collect()),
+        ] {
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(hits.len(), 1, "{input}");
+            assert_eq!(hits[0].span, input.len() - tail.len()..input.len());
+        }
+    }
+}
+
+#[test]
 fn past_modifier_inside_a_prefixed_noun_needs_a_host() {
     let resource = component_resource_from_entries([
         component_entry("불", "XPN"),

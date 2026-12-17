@@ -509,6 +509,26 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if has_separate_ending
+            && ends_token
+            && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.present-adnominal")
+            && let Some((start, count)) = context::previous_word_on_line(haystack, token.start)
+            && std::str::from_utf8(&haystack[start..token.start])
+                .is_ok_and(|part| !part.contains(kfind_morph::is_syntax_line_break))
+            && resolver.splits_counted_suffix(
+                &count,
+                &word,
+                core.clone(),
+                source_positions,
+                DEFAULT_LATTICE_NODE_LIMIT,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::NominalSuffixRole,
+                analysis: candidate.consumed.clone(),
+                evidence: start..end,
+            });
+        }
         if !has_separate_ending
             && ends_token
             && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")

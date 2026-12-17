@@ -2297,6 +2297,46 @@ impl ConstraintResolver {
         ))
     }
 
+    /// 수량구의 단위 명사에 붙은 접미사와 조사를 관형형으로 잘못 분리하는지 확인한다.
+    #[must_use]
+    pub fn splits_counted_suffix(
+        &self,
+        count: &str,
+        word: &str,
+        core: Range<usize>,
+        positions: PredicatePosSet,
+        limit: usize,
+    ) -> bool {
+        let (Some(unit), Some(suffix), Some(tail)) = (
+            word.get(..core.start),
+            word.get(core.clone()),
+            word.get(core.end..),
+        ) else {
+            return false;
+        };
+        if !self.has_source_nominal_suffix(suffix)
+            || !self.has_exact_counter(unit)
+            || !self.has_counted_unit_frame(count, unit)
+            || !has_grammatical_particle_chain(suffix, tail)
+            || self.has_attested_predicate_ending_path(word)
+            || self.has_declared_compound_predicate_component(word, core.clone(), positions)
+        {
+            return false;
+        }
+        // 시간의 시+간처럼 단위 내부의 별도 EC가 받침으로 끝나면
+        // 붙여 쓸 모음 연결형이 아니다. 통째 활용과 명시된 합성 분절은 보존한다.
+        let split_ending = unit.char_indices().skip(1).any(|(start, _)| {
+            let ending = &unit[start..];
+            ending.ends_with(crate::has_final)
+                && self.has_source_nominal_suffix(ending)
+                && has_exact_sequence(&self.resource, ending, &[StructuralPos::EC])
+        }) && !self.has_vowel_connective_host(unit);
+        match self.source_aligned_compound_predicate_component(word, core, positions, limit) {
+            Ok(aligned) => split_ending || (!aligned && !self.has_complete_connective_path(unit)),
+            Err(_) => false,
+        }
+    }
+
     /// 명사 내부의 관형형 앞에 붙은 체언은 -아/-어 연결형 자리를 채울 수 없다.
     #[must_use]
     pub fn splits_prefixed_noun(
