@@ -195,7 +195,17 @@ fn verify_selected(
 ) -> Result<SearchStatus> {
     let diagnostics = SearchDiagnostics::default();
     let mut exhausted = true;
-    while let Some(row) = rows.next()? {
+    loop {
+        if budget.as_deref_mut().is_some_and(CandidateBudget::expired) {
+            exhausted = false;
+            break;
+        }
+        let row = rows.next()?;
+        if budget.as_deref_mut().is_some_and(CandidateBudget::expired) {
+            exhausted = false;
+            break;
+        }
+        let Some(row) = row else { break };
         let body = row.get_ref(1)?;
         if nullable && body == ValueRef::Null {
             continue;
@@ -232,12 +242,6 @@ fn verify_selected(
             if let Some(state) = budget.as_deref_mut() {
                 state.stop = BudgetStop::Visitor;
             }
-            break;
-        }
-        if let Some(state) = budget.as_deref_mut()
-            && state.expired()
-        {
-            exhausted = false;
             break;
         }
     }
