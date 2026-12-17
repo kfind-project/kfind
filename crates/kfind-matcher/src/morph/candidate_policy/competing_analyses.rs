@@ -424,11 +424,8 @@ pub(super) fn assess(
         && !modifier.strip_suffix(['은', '는']).is_some_and(|host| {
             resolver.has_exact_pronoun_surface(host) && resolver.has_topic_marked_nominal(&modifier)
         })
-        && let Some((argument, host)) = context::previous_word_on_line(haystack, start)
-        && (resolver.has_object_marked_nominal(&host)
-            || (resolver.has_subject_marked_nominal(&host)
-                && !resolver.has_nominal_with_optional_particles(&modifier))
-            || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
+        && let Some(argument) =
+            modifier::directive_modifier_start(haystack, start, &modifier, resolver)
         && std::str::from_utf8(&haystack[argument..core.start])
             .is_ok_and(|phrase| !phrase.contains(kfind_morph::is_syntax_line_break))
     {

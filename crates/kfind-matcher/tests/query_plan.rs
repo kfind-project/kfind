@@ -5343,6 +5343,9 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 fn subject_and_derived_modifiers_require_a_nominal_head() {
     let resource = component_resource_from_entries([
         component_entry("학식", "NNG"),
+        component_entry("많", "VA"),
+        component_entry("밝", "VA"),
+        component_entry("은", "EC"),
         component_entry("물", "NNG"),
         component_entry("증액", "NNG"),
         component_entry("기업", "NNG"),
@@ -5373,6 +5376,8 @@ fn subject_and_derived_modifiers_require_a_nominal_head() {
     ]);
     for (lemma, left, token) in [
         ("사다", "학식이 있는", "사람"),
+        ("사다", "많은", "사람"),
+        ("살다", "밝은", "사람"),
         ("살다", "기업을 설립한", "사람"),
         ("가다", "물이 흐르는", "가람"),
         ("가다", "읽고 있는", "가람"),
@@ -5523,6 +5528,15 @@ fn a_finite_verb_cannot_head_an_object_and_adnominal_phrase() {
             component_entry("을", "JKO"),
             component_entry("없앨", "VV+ETM"),
             component_entry("쓴", "VV+ETM"),
+            component_entry("묻", "VV"),
+            component_entry("읽", "VV"),
+            component_entry("있", "VA"),
+            component_entry("었", "EP"),
+            component_entry("는", "ETM"),
+            component_entry("는", "EC"),
+            component_entry("을", "ETM"),
+            component_entry("을", "EC"),
+            component_entry("고서는", "EC"),
             component_entry("나", "NP"),
             component_entry("는", "JX"),
             component_entry("나는", "VV+ETM"),
@@ -5534,6 +5548,13 @@ fn a_finite_verb_cannot_head_an_object_and_adnominal_phrase() {
     );
     for (prefix, word, valid) in [
         ("제한을 없앨 ", "겁니다", false),
+        ("점을 묻는 ", "겁니다", false),
+        ("글을 읽는 ", "겁니까", false),
+        ("비어 있는 ", "겁니다", false),
+        ("있었을 ", "겁니다", false),
+        ("글을 읽고서는 ", "겁니다", true),
+        ("묻는, ", "겁니다", true),
+        ("묻는\n", "겁니다", true),
         ("글을 쓴 ", "겁니까", false),
         ("글을 나는 ", "겁니다", true),
         ("글을 ", "겁니까", true),

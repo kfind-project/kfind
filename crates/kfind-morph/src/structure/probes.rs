@@ -3591,6 +3591,59 @@ impl ConstraintResolver {
         self.has_verb_ending_analysis(text, StructuralPos::ETM)
     }
 
+    /// 표준국어대사전 407005·264585·260707의 관형사형 어미가 명사를 요구하는지 확인한다.
+    #[must_use]
+    pub fn requires_adnominal_head(&self, text: &str) -> bool {
+        let Some(stem) = text
+            .strip_suffix(['는', '은', '을'])
+            .filter(|s| !s.is_empty())
+        else {
+            return false;
+        };
+        if self.has_nominal_with_optional_particles(text)
+            || !self.ends_in_predicate_adnominal(text)
+            || !has_exact_sequence(&self.resource, &text[stem.len()..], &[StructuralPos::ETM])
+        {
+            return false;
+        }
+        let Ok(graph) = EdgeGraph::collect(&self.resource, text, crate::DEFAULT_LATTICE_NODE_LIMIT)
+        else {
+            return false;
+        };
+        let forward = forward_positions(text.len(), &graph);
+        let mut predicate = false;
+        for edge in graph.edges() {
+            if !forward[edge.span.start] {
+                continue;
+            }
+            // 단독 -는·-은·-을에 중복된 EC·EF 표지와 더 긴 별개 어미를 구분한다.
+            if edge.span.end == text.len()
+                && edge.span.start < stem.len()
+                && (edge.span.start > 0
+                    || edge.positions.first().is_some_and(|p| p.is_predicate_tag()))
+                && matches!(
+                    edge.positions.last().copied(),
+                    Some(StructuralPos::EC | StructuralPos::EF)
+                )
+            {
+                return false;
+            }
+            if edge.span.start == 0
+                && edge.span.end <= stem.len()
+                && let [first, rest @ ..] = edge.positions
+                && first.is_predicate_tag()
+                && rest.iter().all(|pos| *pos == StructuralPos::EP)
+                && (edge.span.end == stem.len()
+                    || complete_suffix(&self.resource, &stem[edge.span.end..], |pos| {
+                        pos == StructuralPos::EP
+                    }))
+            {
+                predicate = true;
+            }
+        }
+        predicate
+    }
+
     /// Checks a separate `-을` after a predicate stem with no competing stem segmentation.
     #[must_use]
     #[inline(never)]
