@@ -1,0 +1,9 @@
+[
+  {"query":"v:걷다","text":"🙂 é 걸었다.\r\n걸었다."},
+  {"query":"검증하다","text":"검증**했다**","extension":"md"},
+  {"query":"(v:걷다|v:걸다)","text":"걸었다"},
+  {"query":"v:걷다","text":"걸었다. 걸었다.","limit":1},
+  {"query":"v:걷다","text":"비가 왔다."},
+  {"query":"n:답 adj:아니다","text":"/// 🙂 답이 아니**다면** xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.\n","comments":true,"extension":"rs","fuzzy":true,"precise":true},
+  {"query":"","text":"질의 오류"}
+]

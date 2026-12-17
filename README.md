@@ -396,6 +396,8 @@ python3 tools/readme-guard/check_readmes.py
 [`docs/benchmarks/README.md`](docs/benchmarks/README.md)에 있습니다.
 [종합 실행기](tools/morph-compare/workflows/README.md)는 외부 분석기, 검색 모드,
 인덱스와 반복 질의의 비용 및 UTF-8 원문 범위를 같은 입력에서 기록합니다.
+[언어별 결과 대조](tools/release/parity/README.md)는 Rust와 npm, Python 및 C ABI의
+일치 범위와 분석 출처, 검색 완료 상태를 UTF-8 원문 기준으로 비교합니다.
 
 ## 라이선스
 
