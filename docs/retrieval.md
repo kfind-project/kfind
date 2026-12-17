@@ -43,8 +43,9 @@ WASM 호출 중에는 드라이버 제한 또는 Worker 취소를 사용합니�
 Worker가 열거를 마친 뒤 마지막 배치에서 중지해도 `consumer-stop`으로
 반환합니다. 현재 행의 임시 출력을 버리고 `lastVerified`가 없으면 처음부터
 재개합니다. 이미 외부에 기록한 출력은 호출자가 관리합니다.
-`withPolicy` 콜백에서 신호를 취소하면 취소 사유로 실패합니다. Promise를
-반환하면 동기 콜백 계약 위반으로 TypeError가 발생합니다.
+`withPolicy` 콜백에서 신호를 취소하면 취소 사유로 실패합니다. 세 DB의
+`visitMatches`와 `withPolicy`에서 Promise나 thenable을 반환하면 즉시 방문을
+멈추고 TypeError를 전달합니다. 비동기 처리는 `visitMatchesAsync`에서 사용합니다.
 
 후보 바이트 한도에서 이전 행과 현재 행의 앞 필드 비용을 뺀 잔여량을 사용합니다.
 문자열의 UTF-16 길이 또는 변환 중 확인한 UTF-8 크기가 잔여량을 넘으면

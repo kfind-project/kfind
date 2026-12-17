@@ -313,6 +313,10 @@ UTF8의 text·varchar 열에 적용할 괄호 안 조건과 순서 있는 text �
 현재 문서를 포함해 문서 수를 세고 페이지 전체를 멈춘다. 이때 열거 상태는 stopped,
 후보 소진은 false이며 검증 상태는 방문한 범위에만 적용된다.
 
+세 DB의 JS `visitMatches`와 동기·Worker `withPolicy`는 콜백이 Promise나
+thenable을 반환하면 즉시 방문을 멈추고 정착을 기다리지 않고 TypeError를 전달한다.
+`visitMatchesAsync`와 비동기 콜백을 받는 `page`는 콜백 완료를 기다린다.
+
 ### Rust 비동기 실행 예제
 
 Tokio 예제는 공유 매처를 제한된 blocking 작업에서 실행한다. 연결과 커서는
