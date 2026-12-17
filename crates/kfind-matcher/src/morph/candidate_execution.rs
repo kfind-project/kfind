@@ -980,6 +980,8 @@ fn stem_accepts_ending(
             kfind_morph::ContinuationState::Terminal | kfind_morph::ContinuationState::Eu
         )
         && matches!(suffix, "구나" | "군" | "군요" | "구먼" | "다고" | "다고요")
+        // 상태 용언의 평서 인용과 진행 보조 용언의 감탄형(표준 72322).
+        && !matches!(anchor, "있" | "없" | "계시")
     {
         return false;
     }
