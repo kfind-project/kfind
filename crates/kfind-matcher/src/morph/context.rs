@@ -20,6 +20,8 @@ const MAX_PREPARED_CONTEXT_CACHE_ENTRIES: usize = 256;
 
 #[derive(Default)]
 pub(super) struct StructuralCache<'a> {
+    #[cfg(feature = "structured-profile")]
+    pub(super) observation: Option<String>,
     diagnostics: Option<&'a SearchDiagnostics>,
     structural: Option<StructuralWindows<'a>>,
     vowel_topic: Option<VowelTopic>,

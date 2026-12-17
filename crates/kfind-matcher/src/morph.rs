@@ -27,6 +27,8 @@ use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 mod candidate_execution;
 mod candidate_policy;
 mod candidate_retrieval;
+#[cfg(feature = "structured-profile")]
+mod candidate_trace;
 mod candidates;
 mod context;
 #[cfg(feature = "contextual-evidence")]
