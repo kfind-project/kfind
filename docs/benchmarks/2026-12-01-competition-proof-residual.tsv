@@ -253,8 +253,6 @@ UD morphology	regression.relative-location.middle	중간	adverb	Smart	no-match	1
 UD morphology	regression.prohibitive-negation.give-noun	안	noun	Smart	no-match	23..26	23..26	23..26 안	7	금지의 부정 부사와 공간 명사가 표면을 공유한다. 별도 절에서 명사의 조사 생략을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	특혜를 주어서는 안 된다고 했다.
 UD morphology	regression.prohibitive-negation.derived-noun	안	noun	Smart	no-match	30..33	30..33	30..33 안	7	금지의 부정 부사와 공간 명사가 표면을 공유한다. 별도 절에서 명사의 조사 생략을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	두 사람이 취임해서는 안 된다고 주장했다.
 UD morphology	regression.prohibitive-negation.irregular-noun	안	noun	Smart	no-match	20..23	20..23	20..23 안	7	금지의 부정 부사와 공간 명사가 표면을 공유한다. 별도 절에서 명사의 조사 생략을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	혼자 걸어서는 안 된다.
-UD morphology	regression.prohibitive-adnominal.past-adnominal-inflected	알다	verb	Smart	no-match	26..29	26..29	26..29 안	7	금지 구성의 부사와 동형 과거 관형형을 대조했다. 생략된 피수식어 또는 별도 절을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	진열품을 만져서는 안 되겠어요.
-UD morphology	regression.prohibitive-adnominal.past-adnominal-causal	알다	verb	Smart	no-match	30..33	30..33	30..33 안	7	금지 구성의 부사와 동형 과거 관형형을 대조했다. 생략된 피수식어 또는 별도 절을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	여기서 불을 피워서는 안 돼요.
 UD morphology	regression.prohibitive-adnominal.past-adnominal-indirect	알다	verb	Smart	no-match	35..38	35..38	35..38 안	7	금지 구성의 부사와 동형 과거 관형형을 대조했다. 생략된 피수식어 또는 별도 절을 확정할 근거가 부족하다.	부정·인용·피동과 동형 성분	사무실에서는 떠들어서는 안 된다고 했다.
 UD morphology	regression.nominal-prefix.realized-derivation.give-noun	주	noun	Smart	no-match	41..44	41..44	41..44 주	7	실제 합성·파생 범위와 내부의 동형 체언 또는 줄인 이름을 대조했다. 원문의 성분 범위를 가를 자료가 부족하다.	그 밖의 경계·품사 대조	그 결정은 다른 팀에도 영향을 주고 있다.
 UD morphology	regression.nominal-prefix.progressive-oblique.recipient-noun	주	noun	Smart	no-match	30..33	30..33	30..33 주	7	실제 합성·파생 범위와 내부의 동형 체언 또는 줄인 이름을 대조했다. 원문의 성분 범위를 가를 자료가 부족하다.	그 밖의 경계·품사 대조	그는 자료를 팀원에게 주고 있다는 사실을 알렸다.
@@ -599,7 +597,6 @@ UD morphology	regression.short-negation-adverb.occurrence-subject	안	noun	Smart
 UD morphology	regression.short-negation-adverb.additive-subject	안	noun	Smart	no-match	20..23	20..23	20..23 안	7	부정 부사와 장소 명사 안을 각각 확인했다. 원문에서 명사의 조사 생략과 별도 절 귀속을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	신기하게 화도 안 나는군요.
 UD morphology	regression.short-negation-adverb.past-obligation	안	noun	Smart	no-match	23..26	23..26	23..26 안	7	부정 부사와 장소 명사 안을 각각 확인했다. 원문에서 명사의 조사 생략과 별도 절 귀속을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	수정하지 않으면 안 되었다.
 UD morphology	regression.short-negation-adverb.quoted-obligation	안	noun	Smart	no-match	30..33	30..33	30..33 안	7	부정 부사와 장소 명사 안을 각각 확인했다. 원문에서 명사의 조사 생략과 별도 절 귀속을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	파일을 보내지 않으면 안 된다고 말했다.
-UD morphology	regression.short-negation-adnominal-rival.obligation	알다	verb	Smart	no-match	33..36	33..36	33..36 안	7	부정 부사와 동형 과거 관형형의 출처를 대조했다. 별도 관형절과 생략을 가를 근거가 부족하다.	부정·인용·피동과 동형 성분	장기간 노력하지 않으면 안 된다.
 UD morphology	regression.short-negation-adnominal-rival.occurrence	알다	verb	Smart	no-match	24..27	24..27	24..27 안	7	부정 부사와 동형 과거 관형형의 출처를 대조했다. 별도 관형절과 생략을 가를 근거가 부족하다.	부정·인용·피동과 동형 성분	오리 냄새가 전혀 안 나고 육수가 담백하네요.
 UD morphology	regression.short-negation-adnominal-rival.final	알다	verb	Smart	no-match	23..26	23..26	23..26 안	7	부정 부사와 동형 과거 관형형의 출처를 대조했다. 별도 관형절과 생략을 가를 근거가 부족하다.	부정·인용·피동과 동형 성분	저희는 파스타를 안 먹습니다.
 UD morphology	regression.short-negation-adnominal-rival.connected	알다	verb	Smart	no-match	10..13	10..13	10..13 안	7	부정 부사와 동형 과거 관형형의 출처를 대조했다. 별도 관형절과 생략을 가를 근거가 부족하다.	부정·인용·피동과 동형 성분	끼니를 안 챙겨서 아팠다.
