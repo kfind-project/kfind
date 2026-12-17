@@ -55,17 +55,17 @@ pub(super) fn dependent_noun_phrase(
     let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
     let (argument, host) = context::previous_word_on_line(haystack, start)?;
     let phrase = std::str::from_utf8(&haystack[argument..span.start]).ok()?;
-    if phrase.contains(is_syntax_line_break)
-        || !(resolver.has_object_marked_nominal(&host)
-            || resolver.has_subject_marked_nominal(&host))
-        || resolver.has_nominal_with_optional_particles(&modifier)
-        || resolver.has_complete_connective_path(&modifier)
-    {
+    if phrase.contains(is_syntax_line_break) {
         return None;
     }
-    (resolver.ends_in_predicate_adnominal(&modifier)
-        || resolver.has_derived_predicate_adnominal_surface(&modifier))
-    .then_some(argument..span.end)
+    let argument_clause = (resolver.has_object_marked_nominal(&host)
+        || resolver.has_subject_marked_nominal(&host))
+        && !resolver.has_nominal_with_optional_particles(&modifier)
+        && !resolver.has_complete_connective_path(&modifier)
+        && (resolver.ends_in_predicate_adnominal(&modifier)
+            || resolver.has_derived_predicate_adnominal_surface(&modifier));
+    (argument_clause || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
+        .then_some(argument..span.end)
 }
 
 #[inline(never)]

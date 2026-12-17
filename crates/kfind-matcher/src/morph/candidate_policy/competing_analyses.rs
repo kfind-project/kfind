@@ -428,7 +428,8 @@ pub(super) fn assess(
         && let Some((argument, host)) = context::previous_word_on_line(haystack, start)
         && (resolver.has_object_marked_nominal(&host)
             || (resolver.has_subject_marked_nominal(&host)
-                && !resolver.has_nominal_with_optional_particles(&modifier)))
+                && !resolver.has_nominal_with_optional_particles(&modifier))
+            || resolver.has_adnominal_auxiliary_pair(&host, &modifier))
         && std::str::from_utf8(&haystack[argument..core.start])
             .is_ok_and(|phrase| !phrase.contains(kfind_morph::is_syntax_line_break))
     {

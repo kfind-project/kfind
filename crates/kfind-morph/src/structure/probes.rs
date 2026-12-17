@@ -1918,6 +1918,33 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_adnominal_auxiliary_pair(&self, host: &str, modifier: &str) -> bool {
+        let compatible = if host.ends_with('고') {
+            matches_predicate_inflection(modifier, go_auxiliary_inflections())
+                && self.has_complete_connective_path(host)
+        } else {
+            host.ends_with('지')
+                && matches_negative_auxiliary_inflection(modifier, PredicatePos::AuxiliaryVerb)
+                && self.has_negative_connective_host(host)
+        };
+        compatible
+            && self.supports_auxiliary_sequence_matching(
+                modifier,
+                crate::DEFAULT_LATTICE_NODE_LIMIT,
+                |_| true,
+                |positions| positions.last() == Some(&StructuralPos::ETM),
+            )
+            && !self.has_exact_nominal_surface(modifier)
+            && !self.has_compound_noun_surface(modifier)
+            && complete_nominal_particle_host_with(
+                &self.resource,
+                modifier,
+                has_grammatical_particle_chain,
+            )
+            .is_none()
+    }
+
+    #[must_use]
     pub fn has_progressive_or_desiderative_ending(
         &self,
         connective: &str,
