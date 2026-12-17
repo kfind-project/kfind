@@ -3493,11 +3493,41 @@ fn crossing_predicate_requires_a_complete_path_and_preserves_aligned_components(
 }
 
 #[test]
+fn nominal_before_deurida_does_not_license_an_arbitrary_connective() {
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let entries = [
+        atomic("말씀", "NNG"),
+        atomic("보고", "NNG"),
+        atomic("보", "VV"),
+        atomic("고", "EC"),
+        atomic("드리", "XSV"),
+        atomic("드리", "VX"),
+        atomic("다", "EF"),
+        atomic("보여", "NNG"),
+        atomic("보여", "VV+EC"),
+    ];
+    let check = |resolver: &ConstraintResolver, word| {
+        resolver.conflicts_with_attached_deurida(word, 6..12, verbs)
+    };
+    let resolver = resolver_from_entries(entries.clone());
+    assert!(check(&resolver, "말씀드리다"));
+    assert!(check(&resolver, "보고드리다"));
+    assert!(!check(&resolver, "보여드리다"));
+    // 같은 위치에 독립 동사가 정렬된 합성어가 있을 때의 보존을 검증하는 합성 자료다.
+    let declared = resolver_from_entries(entries.into_iter().chain([expression(
+        "보고드리",
+        "VV+EC+VV",
+        "보/VV/*+고/EC/*+드리/VV/*",
+    )]));
+    assert!(!check(&declared, "보고드리다"));
+}
+
+#[test]
 fn nominal_derivation_across_a_connective_preserves_declared_compounds() {
     let entries = [atomic("신고", "NNG"), atomic("한", "XSV+ETM")];
     let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
     let check = |resolver: &ConstraintResolver, text: &str| {
-        resolver.has_derivational_ha_after_connective(text, "신".len(), "신고".len(), verbs)
+        resolver.has_nominal_attachment_after_connective(text, "신".len(), "신고".len(), verbs)
     };
     let derived = resolver_from_entries(entries.clone());
     assert!(check(&derived, "신고한"));

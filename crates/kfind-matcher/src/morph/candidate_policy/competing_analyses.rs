@@ -333,6 +333,32 @@ pub(super) fn assess(
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
     let core = &candidate.verified.core;
+    // 표준국어대사전 420996·103187. 목적·의도 어미는 붙여 쓰는 모음 연결형이 아니다.
+    if !ends_token
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.purpose-reo" | "ending.intentive-ryeo"
+            )
+        })
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(host) = context::normalized_token(haystack, candidate.consumed.clone())
+        && let Some(tail) = context::normalized_token(haystack, end..token.end)
+        && (tail == "서"
+            || (particles.verify_exact(&host, &tail).is_none()
+                && (resolver.has_vowel_auxiliary_inflection(&tail, PredicatePos::Verb)
+                    || resolver.has_compound_link(&host, &format!("{host}{tail}")))))
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::UnlicensedFusedConnective,
+            analysis: candidate.consumed.clone(),
+            evidence: end..token.end,
+        });
+    }
     if has_separate_ending
         && core.start == candidate.consumed.start
         && (candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-ji")
@@ -471,7 +497,7 @@ pub(super) fn assess(
                 token.clone(),
             ]
             .map(|span| context::normalized_token(haystack, span))
-            && resolver.has_derivational_ha_after_connective(
+            && resolver.has_nominal_attachment_after_connective(
                 &word,
                 core.len(),
                 inflection.len(),
@@ -494,7 +520,8 @@ pub(super) fn assess(
         && candidate.consumed.start == candidate.verified.core.start
         && !is_boundary_before(haystack, candidate.verified.core.start)
         && (has_separate_ending
-            || is_independent_doeda(branch, atom)
+            || has_lemma(branch, atom, "되다")
+            || has_lemma(branch, atom, "드리다")
             || (ends_token
                 && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")))
         && let Ok(token) = bounded_surrounding_token_span(
@@ -602,7 +629,16 @@ pub(super) fn assess(
                 evidence: token,
             });
         }
-        if is_independent_doeda(branch, atom)
+        if has_lemma(branch, atom, "드리다")
+            && resolver.conflicts_with_attached_deurida(&word, core.clone(), source_positions)
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BoundPredicateSuffix,
+                analysis: candidate.verified.core.clone(),
+                evidence: token,
+            });
+        }
+        if has_lemma(branch, atom, "되다")
             && resolver.has_conflicting_doeda_suffix(&word, core.clone())
         {
             return CompetitionAssessment::Violated(CompetitionViolation {
@@ -741,13 +777,13 @@ fn copula_attachment_boundary(haystack: &[u8], start: usize, end: usize) -> Opti
     .then_some(previous_start..start)
 }
 
-fn is_independent_doeda(branch: &CandidateProgram, atom: &AtomPlan) -> bool {
+fn has_lemma(branch: &CandidateProgram, atom: &AtomPlan, lemma: &str) -> bool {
     !branch.origins.is_empty()
         && branch.origins.iter().all(|origin| {
             atom.analyses[usize::from(origin.analysis_index)]
                 .lemma
                 .as_ref()
-                == "되다"
+                == lemma
         })
 }
 

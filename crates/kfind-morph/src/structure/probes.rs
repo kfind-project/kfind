@@ -32,6 +32,7 @@ static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
 static HA_ROOTS: &[&str] = include!("../../../../data/rules/stdict-ha-roots.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
+static DEURIDA_HOSTS: &[&str] = include!("../../../../data/rules/stdict-deurida-hosts.rs");
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
 
@@ -2711,9 +2712,9 @@ impl ConstraintResolver {
         found
     }
 
-    /// Verifies a nominal-led derivation across the end of a partial connective or nominalization.
+    /// Checks the nominal boundary crossed by a partial connective or nominalization.
     #[must_use]
-    pub fn has_derivational_ha_after_connective(
+    pub fn has_nominal_attachment_after_connective(
         &self,
         text: &str,
         core_end: usize,
@@ -2730,6 +2731,27 @@ impl ConstraintResolver {
             return false;
         }
         let mut derived = self.has_inflected_derivational_suffix(tail, ['하', '해']);
+        // -고·-지는 지정사의 체언이나 -어 드리다의 모음 연결형이 될 수 없다.
+        if matches!(host.get(core_end..), Some("고" | "지")) {
+            derived |= (DOEDA_HOSTS.binary_search(&host).is_ok()
+                && self.has_inflected_derivational_suffix(tail, ['되', '돼']))
+                || (tail.starts_with('드')
+                    && has_exact_sequence(&self.resource, "드리", &[StructuralPos::XSV])
+                    && Self::has_matching_vowel_auxiliary_inflection(
+                        tail,
+                        PredicatePos::Verb,
+                        |lemma| lemma == "드리다",
+                        |_| true,
+                    ))
+                || (tail
+                    .chars()
+                    .next()
+                    .is_some_and(|c| crate::drop_final(c).unwrap_or(c) == '이')
+                    && host
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, tail)));
+        }
         let mut compound = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
@@ -2812,6 +2834,30 @@ impl ConstraintResolver {
         HA_ROOTS.binary_search(&host).is_ok()
             && !(ends_in_vowel_connective_surface(host)
                 && complete_connective_path(&self.resource, host))
+    }
+
+    /// 표준국어대사전 415398·92686. 독립 동사는 띄어 쓰고 보조 동사는 -어 뒤에 붙는다.
+    #[must_use]
+    pub fn conflicts_with_attached_deurida(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        positions: PredicatePosSet,
+    ) -> bool {
+        let Some((host, _)) = text.split_at_checked(anchor.start) else {
+            return false;
+        };
+        self.has_exact_common_noun_surface(host)
+            && (!ends_in_vowel_connective_surface(host)
+                || (DEURIDA_HOSTS.binary_search(&host).is_ok()
+                    && !self.has_exact_non_copula_predicate_surface(host)
+                    // -하-의 모음 연결형은 하여 또는 해다.
+                    && (host.ends_with('하')
+                        || !self.has_derived_predicate_connective_surface(host, positions))))
+            && has_exact_sequence(&self.resource, "드리", &[StructuralPos::XSV])
+            // 격자의 임의 EC + VX 경로에도 같은 -어 제약이 적용된다.
+            && !self.has_declared_compound_predicate_component(text, anchor, positions)
+            && !self.has_compound_head(host, text, "드리")
     }
 
     /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).

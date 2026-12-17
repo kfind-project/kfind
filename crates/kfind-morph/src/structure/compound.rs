@@ -50,6 +50,13 @@ pub(super) fn has_attached_head(
 }
 
 impl ConstraintResolver {
+    /// Checks the reviewed split without requiring the competing query to be the first verb.
+    #[must_use]
+    pub fn has_compound_link(&self, connective: &str, text: &str) -> bool {
+        text.starts_with(connective)
+            && relations(connective).any(|entry| entry.matches(&self.resource, text, None))
+    }
+
     /// A complete independent head analysis must align with the reviewed lexical split.
     #[must_use]
     pub fn has_compound_head(&self, prefix: &str, text: &str, stem: &str) -> bool {

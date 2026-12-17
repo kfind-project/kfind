@@ -1500,6 +1500,44 @@ fn object_pronoun_contraction_does_not_require_an_adjacent_predicate() {
 }
 
 #[test]
+fn purpose_and_intent_do_not_supply_a_fused_vowel_connective() {
+    let resource = component_resource_from_entries([
+        component_entry("받", "VV"),
+        component_entry("물려받", "VV"),
+        component_entry("고", "EC"),
+    ]);
+    for (query, word, valid) in [
+        ("불다", "불러오는", "불러"),
+        ("물다", "물러간다", "물러"),
+        ("내다", "내려받고", "내려"),
+        ("물다", "물려받고", "물려"),
+        ("추다", "추려서", "추려"),
+        ("불다", "불러서", "불러"),
+        ("빌다", "빌려주었다", "빌려"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource.clone(),
+        );
+        let text = format!("{word} {valid} ");
+        for (input, tail) in [
+            (text.clone(), valid.to_owned()),
+            (text.nfd().collect(), valid.nfd().collect()),
+        ] {
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            let end = input.len() - 1;
+            assert_eq!(hits.len(), 1, "{query} {input}");
+            assert_eq!(hits[0].span, end - tail.len()..end);
+        }
+    }
+}
+
+#[test]
 fn counted_suffix_and_topic_are_not_an_attached_modifier() {
     let resource = component_resource_from_entries([
         component_entry("첫", "MM"),
