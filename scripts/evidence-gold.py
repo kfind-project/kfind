@@ -18,6 +18,9 @@ def case(axis, positive, lemma, sentence, host, expect, forbid, source):
 # 활용표의 받침 뒤 어미와 어간·어미 융합을 대조한다.
 verbs = "먹 읽 씻 입 웃 울 잡 찾 놓 받 닫 열 앉 찍 심 담 넣 접 벗 뽑 쌓 밀 잡아먹 빚 묶 안 삶 넘 참 뱉".split()
 fresh = "--fresh" in sys.argv
+supplement = "--supplement" in sys.argv
+if supplement:
+    verbs = "뒤집 엮 껴입 내뱉 넘겨짚 들이받".split()
 if fresh:
     verbs = "닦 맡 막 박 삼 꺾 뜯 뚫 덮 엎 얻 적 끊 업 뻗 집 짚 신 씹 익 움직 섞 붙 쫓 좇 헛짚 끌어안 붙잡 되찾 짓밟".split()
 for stem in verbs:
@@ -59,5 +62,7 @@ if fresh:
         first, link = re.search(r'Compound::new\("([^"]+)", "([^"]+)", "'+whole+'"',table).groups()
         case("compound",True,first,whole+".",whole,[first,link,whole],"whole","compound-verbs")
         case("compound",False,whole,whole+".",whole,[first,link,whole],"verified-first","compound-verbs")
+if supplement:
+    rows = [r for r in rows if r["axis"] in ("inflection","coordinates","auxiliary") and r["query"][2:-1] in verbs]
 for row in rows:
     print(json.dumps(row,ensure_ascii=False,sort_keys=True))
