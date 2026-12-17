@@ -3,6 +3,8 @@
 import hashlib
 import json
 import os
+import platform
+import shutil
 from pathlib import Path
 import subprocess
 import tarfile
@@ -39,6 +41,81 @@ def notices(archive, target):
                 archive.add(file, f"licenses/{root.name}/{file.name}")
 
 
+def korean_pdf():
+    # 글꼴에 의존하지 않도록 두 글리프의 유니코드 대응을 명시한다.
+    cmap = b""" /CIDInit /ProcSet findresource begin
+12 dict begin begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Sample def /CMapType 2 def
+1 begincodespacerange <00> <FF> endcodespacerange
+2 beginbfchar <41> <D3C9> <42> <AC00> endbfchar
+endcmap CMapName currentdict /CMap defineresource pop end end"""
+
+    def stream(data):
+        return b"<< /Length %d >>\nstream\n%s\nendstream" % (len(data), data)
+
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] "
+        b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>",
+        stream(b"BT /F1 12 Tf 20 180 Td (AB) Tj ET"),
+        stream(cmap),
+    ]
+    pdf = b"%PDF-1.4\n"
+    offsets = []
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (i, obj)
+    xref = b"xref\n0 7\n0000000000 65535 f \n"
+    xref += b"".join(b"%010d 00000 n \n" % pos for pos in offsets)
+    return pdf + xref + b"trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % len(pdf)
+
+
+def verify_install(root, installed, sample):
+    caller = root / ("kfind.exe" if os.name == "nt" else "kfind")
+    shutil.copy2(Path("target/release") / caller.name, caller)
+    scratch = root / "임시 경로"
+    scratch.mkdir()
+    env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
+    env.update(PATH=str(installed.parent), HOME=str(root), KFIND_DATA_DIR=str(scratch),
+               TMPDIR=str(scratch), TEMP=str(scratch), TMP=str(scratch))
+    docx = root / "문서 검사.docx"
+    with zipfile.ZipFile(docx, "w") as doc:
+        doc.writestr("[Content_Types].xml", '<Types><Override PartName="/word/body.xml" '
+                     'ContentType="application/vnd.openxmlformats-officedocument.'
+                     'wordprocessingml.document.main+xml"/></Types>')
+        doc.writestr("_rels/.rels", '<Relationships><Relationship Type="http://schemas.'
+                     'openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+                     'Target="word/body.xml"/></Relationships>')
+        doc.writestr("word/body.xml", "<document><p><r><t>평가</t></r></p></document>")
+    pdf = root / "문서 검사.pdf"
+    pdf.write_bytes(korean_pdf())
+
+    def check(code, query, path, *options):
+        cmd = [caller, "--documents", "--json", "--literal", *options, query, path]
+        result = subprocess.run(cmd, cwd=root, env=env, capture_output=True)
+        print(cmd, "expected", code, "actual", result.returncode, result.stdout, result.stderr)
+        rows = list(map(json.loads, result.stdout.splitlines()))
+        if result.returncode != code or not rows or any(scratch.iterdir()):
+            raise ValueError("문서 검색 상태 또는 임시 경로 정리 오류")
+        end = rows.pop()
+        if end["complete"] != (code != 2) or (code == 2 and not end.get("error")):
+            raise ValueError(end)
+        if [r["matchedText"] for r in rows] != ([query] if code == 0 else []):
+            raise ValueError(rows)
+        return end
+
+    for path in (sample, docx, pdf):
+        check(0, "평가", path)
+        check(1, "미적중", path)
+    if check(2, "평가", sample, "--isolate", "--max-extract-bytes", "1")["error"] != "Limit":
+        raise ValueError("추출 상한 진단 오류")
+    pdf.write_bytes(b"%PDF-1.4\ninvalid")
+    check(2, "평가", pdf, "--isolate")
+
+
 def main():
     version = workspace_version()
     if os.getenv("VERSION") and os.environ["VERSION"] != version:
@@ -46,6 +123,10 @@ def main():
     target = next(line.split()[1] for line in output("rustc", "-vV").splitlines()
                   if line.startswith("host:"))
     binary = "kfind-documents" + (".exe" if os.name == "nt" else "")
+    print(platform.platform(), platform.machine(), target, output("git", "log", "-1", "--format=%H %T"))
+    cpu = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
+    if target.split("-")[0] != cpu:
+        raise ValueError("실행 환경과 패키지 대상 CPU가 다릅니다")
     path = Path(f"dist/kfind-documents-{target}-{version}.tar.gz")
     path.parent.mkdir(exist_ok=True)
     with tarfile.open(path, "w:gz") as archive:
@@ -56,12 +137,22 @@ def main():
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     path.with_suffix(".gz.sha256").write_bytes(f"{sha}  {path.name}\n".encode())
     with tempfile.TemporaryDirectory() as tmp:
+        if path.with_suffix(".gz.sha256").read_text().split() != [
+            hashlib.sha256(path.read_bytes()).hexdigest(), path.name
+        ]:
+            raise ValueError("패키지 체크섬 오류")
         with tarfile.open(path) as archive:
+            print(archive.getnames())
+            for name in (f"bin/{binary}", "LICENSE", "LICENSES.md", "data/enriched/NOTICE.md"):
+                if not archive.getmember(name).isfile():
+                    raise ValueError(name)
             archive.extractall(tmp, filter="data")
         installed = Path(tmp) / "bin" / binary
+        if not os.access(installed, os.X_OK):
+            raise PermissionError(installed)
         if output(installed, "--version") != f"kfind-documents {version}":
             raise ValueError("설치한 문서 CLI의 버전이 다릅니다")
-        sample = Path(tmp) / "sample.hwpx"
+        sample = Path(tmp) / "문서 검사.hwpx"
         with zipfile.ZipFile(sample, "w") as doc:
             doc.writestr("mimetype", "application/hwp+zip")
             doc.writestr("Contents/content.hpf",
@@ -71,6 +162,7 @@ def main():
         match, end = map(json.loads, output(installed, "--literal", "평가", sample).splitlines())
         if match["matchedText"] != "평가" or not end["complete"]:
             raise ValueError("설치한 문서 CLI의 검색 결과가 다릅니다")
+        verify_install(Path(tmp), installed, sample)
     print(path, path.stat().st_size, sha)
 
 

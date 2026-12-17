@@ -1,5 +1,6 @@
 name: Document CLI
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/documents.yml
@@ -29,10 +30,11 @@ jobs:
           ref: ${{ inputs.revision || github.sha }}
       - run: rustup toolchain install 1.97.0 --profile minimal
       - run: rustup default 1.97.0
-      - run: cargo build --locked --release -p kfind-documents
+      - run: cargo build --locked --release -p kfind-documents -p kfind-cli --bin kfind-documents --bin kfind
       - shell: bash
         env:
           VERSION: ${{ inputs.version }}
+          PYTHONUTF8: "1"
         run: python3 tools/release/documents.py
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
