@@ -8,15 +8,28 @@ use unicode_normalization::char::compose;
 pub(super) fn compose_tail(text: &str) -> std::borrow::Cow<'_, str> {
     let mut result = String::new();
     let mut last = 0;
-    let mut start = 0;
-    while start < text.len() {
-        let (end, ch, part) = syllable(text.as_bytes(), start).expect("valid UTF-8");
-        if part.is_some() {
+    let mut chars = text.char_indices().peekable();
+    while let Some((start, mut ch)) = chars.next() {
+        if !matches!(ch, '가'..='힣' | '\u{1100}'..='\u{1112}') {
+            continue;
+        }
+        let mut end = start;
+        while let Some(&(at, part @ ('\u{1161}'..='\u{1175}' | '\u{11a8}'..='\u{11c2}'))) =
+            chars.peek()
+            && let Some(composed) = compose(ch, part)
+        {
+            ch = composed;
+            end = at + part.len_utf8();
+            chars.next();
+        }
+        if end != start {
+            if last == 0 {
+                result.reserve(text.len());
+            }
             result.push_str(&text[last..start]);
             result.push(ch);
             last = end;
         }
-        start = end;
     }
     if last == 0 {
         return std::borrow::Cow::Borrowed(text);
@@ -42,6 +55,53 @@ pub(super) fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Optio
     Some((next, ch, last))
 }
 
+/// Two necessary byte alternatives for the start of every anchor. A syllable
+/// can start as L+V(+T), LV+T or a single scalar. Check all three spellings
+/// before allowing a prefix to be skipped by both scans.
+#[derive(Debug)]
+pub(super) struct StartBytes {
+    syllable: u8,
+    leading_jamo: u8,
+}
+
+impl StartBytes {
+    pub(super) fn from_anchors(anchors: &[&[u8]]) -> Option<Self> {
+        let mut required = None;
+        for anchor in anchors {
+            // Composition cannot remove an ASCII separator within an anchor.
+            if anchor.iter().any(u8::is_ascii) {
+                return None;
+            }
+            let (_, first) = next_character_with_end(anchor, 0)?;
+            if ('\u{1100}'..='\u{1112}').contains(&first) {
+                continue;
+            }
+            let parts = kfind_morph::decompose_syllable(first)?;
+            let lv = kfind_morph::drop_final(first).unwrap_or(first);
+            // Modern leading jamo U+1100..U+1112 encode as E1 84 80..92.
+            let bytes = (anchor[1], 0x80 + parts.choseong);
+            if lv.encode_utf8(&mut [0; 4]).as_bytes()[1] != bytes.0
+                || *required.get_or_insert(bytes) != bytes
+            {
+                return None;
+            }
+        }
+        let (syllable, leading_jamo) = required?;
+        if anchors.iter().any(|a| a[0] == 0xe1 && a[2] != leading_jamo) {
+            return None;
+        }
+        Some(Self {
+            syllable,
+            leading_jamo,
+        })
+    }
+
+    fn skip(&self, bytes: &[u8]) -> usize {
+        memchr::memchr2(self.syllable, self.leading_jamo, bytes)
+            .map_or(bytes.len(), |i| i.saturating_sub(2))
+    }
+}
+
 /// Merge additional mixed anchors in end order with the native NFC/NFD scan.
 pub(super) struct CanonicalHits<'m, 't> {
     raw: Peekable<AnchorHits<'m, 't>>,
@@ -60,6 +120,14 @@ impl MorphMatcher {
 
 impl<'m, 't> CanonicalHits<'m, 't> {
     pub(super) fn new(matcher: &'m MorphMatcher, bytes: &'t [u8], at: usize) -> Self {
+        let at = match (&matcher.mixed_start, bytes.get(at..)) {
+            (Some(start), Some(rest))
+                if matcher.canonical() && rest.len() > matcher.max_anchor_end_from_token_start =>
+            {
+                at + start.skip(rest)
+            }
+            _ => at,
+        };
         Self {
             raw: matcher.anchor_engine.hits(bytes, at).peekable(),
             matcher,
@@ -169,7 +237,24 @@ impl Iterator for CanonicalHits<'_, '_> {
                 self.cursor = limit;
                 break;
             };
-            self.scan(self.cursor + i);
+            let jamo = self.cursor + i;
+            if let Some(start) = &self.matcher.mixed_start {
+                // Include the overlap: an earlier syllable may start an anchor
+                // whose final jamo belongs to this block.
+                let base = self
+                    .at
+                    .max(jamo.saturating_sub(self.matcher.max_anchor_end_from_token_start));
+                let base = self.bytes[base..jamo]
+                    .iter()
+                    .rposition(u8::is_ascii)
+                    .map_or(base, |i| base + i + 1);
+                let candidate = base + start.skip(&self.bytes[base..limit]);
+                if candidate > jamo {
+                    self.cursor = candidate;
+                    continue;
+                }
+            }
+            self.scan(jamo);
         }
         if self
             .pending
