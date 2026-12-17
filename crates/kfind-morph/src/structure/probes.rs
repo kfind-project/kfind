@@ -2317,7 +2317,7 @@ impl ConstraintResolver {
         let overlaps_particle = prefix.char_indices().skip(1).any(|(start, _)| {
             let (host, following) = text.split_at(start);
             particles.has_initial_case_crossing(host, following, anchor.start - start)
-                && complete_nominal_host(&self.resource, host)
+                && super::lexical::case_particle_host(&self.resource, host)
         });
         overlaps_particle
             && !complete_connective_path(&self.resource, prefix)

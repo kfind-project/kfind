@@ -2404,6 +2404,9 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 #[test]
 fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
     let entries = [
+        atomic("제", "XPN"),
+        atomic("조", "NNBC"),
+        atomic("항", "NNG"),
         atomic("리듬", "NNG"),
         atomic("체조", "NNG"),
         atomic("단원", "NNG"),
@@ -2421,6 +2424,12 @@ fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
         ("리듬체조로서도", "리듬체조로", true),
         ("단원으로서도", "단원으로", true),
         ("학교에서도", "학교에", true),
+        ("GPU에서는", "GPU에", true),
+        ("2D에서도", "2D에", true),
+        ("제2조제3항에서는", "제2조제3항에", true),
+        ("12항에서도", "12항에", true),
+        ("CPU에서도는", "CPU에", false),
+        ("2D들어서도", "2D들어", false),
         ("단원로서도", "단원로", false),
         ("학교에서도", "학교", false),
         ("학교에서도는", "학교에", false),
