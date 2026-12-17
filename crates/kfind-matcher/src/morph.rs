@@ -77,6 +77,7 @@ const ADNOMINAL_RULE_IDS: [&str; 4] = [
 pub struct MorphMatcher {
     plan: Arc<QueryPlan>,
     anchor_engine: AnchorEngine,
+    mixed_start: Option<mixed::StartBytes>,
     anchor_programs: AnchorPrograms,
     pub(crate) projection_anchors: Option<crate::structured::ProjectionAnchors>,
     fused_copula_anchor: Option<usize>,
@@ -201,6 +202,7 @@ impl MorphMatcher {
                 PreparedExactTokenGraphs::build(&plan, anchor_engine.memory_usage())
             });
         Ok(Self {
+            mixed_start: mixed::StartBytes::from_anchors(&anchors),
             plan,
             anchor_engine,
             anchor_programs,

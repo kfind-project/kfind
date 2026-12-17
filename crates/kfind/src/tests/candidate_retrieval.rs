@@ -11,6 +11,58 @@ use kfind_data::{
 use super::component_resource;
 
 #[test]
+fn mixed_prefix_filter_preserves_spellings_and_chunk_boundaries() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for (query, forms) in [
+        ("v:걷다", ["걸었다", "걸었다", "걸었다", "걸었다"]),
+        ("v:읽다", ["읽었다", "읽었다", "읽었다", "읽었다"]),
+    ] {
+        let matcher = engine.compile(query, Default::default()).unwrap();
+        for form in forms {
+            for width in [0, 35, 36, 37, 127, 128, 129, 255, 256, 257, 8192] {
+                let prefix = format!("{}{} ", "길을".repeat(width / 12), "x".repeat(width % 12));
+                let text = format!("{prefix}{form}\r\n");
+                let result = matcher.search(&text, raw);
+                assert_eq!(result.matches.len(), 1, "{query} {form} {width}");
+                let hit = &result.matches[0];
+                assert_eq!(
+                    hit.routed.matched.span,
+                    prefix.len()..prefix.len() + form.len()
+                );
+                if width <= 37 {
+                    for cut in text.char_indices().map(|(i, _)| i).chain([text.len()]) {
+                        let mut session = matcher.session(raw, 1024 * 1024);
+                        let mut found = Vec::new();
+                        for (chunk, eof) in [(&text[..cut], false), (&text[cut..], true)] {
+                            session
+                                .push(chunk, eof, |offset, _, m| {
+                                    assert_eq!(offset, 0);
+                                    found.push(m);
+                                    true
+                                })
+                                .unwrap();
+                        }
+                        assert_eq!(found, result.matches);
+                        assert_eq!(session.progress(), result.progress);
+                    }
+                }
+            }
+        }
+        for text in ["", "길을", "거 ᆯ었다", "ᄀᆯ", "🙂e\u{301}\u{300}ᄀ"] {
+            assert!(
+                matcher.search(text, raw).matches.is_empty(),
+                "{query} {text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn mixed_blocks_preserve_offsets_across_overlap_and_long_anchors() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let raw = SourceOptions {
