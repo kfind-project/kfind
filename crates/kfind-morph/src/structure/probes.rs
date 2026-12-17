@@ -2766,6 +2766,17 @@ impl ConstraintResolver {
             return false;
         }
         let mut derived = self.has_inflected_derivational_suffix(tail, ['하', '해']);
+        // 표준국어대사전 474134의 -적은 명사나 명사구에 붙는다.
+        // 별도 어절의 의존 명사 적(478505)은 이 경계에 포함되지 않는다.
+        if host.get(core_end..) == Some("기")
+            && let Some(rest) = tail.strip_prefix('적')
+            && self.has_source_nominal_suffix("적")
+            && self.has_exact_common_noun_surface(host)
+        {
+            derived |= rest.is_empty()
+                || has_grammatical_particle_chain("적", rest)
+                || verify_copula_surface_after_nominal('적', rest);
+        }
         // -고·-지는 지정사의 체언이나 -어 드리다의 모음 연결형이 될 수 없다.
         if matches!(host.get(core_end..), Some("고" | "지")) {
             derived |= (DOEDA_HOSTS.binary_search(&host).is_ok()
@@ -3954,7 +3965,7 @@ impl ConstraintResolver {
 
     /// 관형형을 받는 보조 용언과 명사에서 파생된 서술어는 수식 경계를 열어 둔다.
     #[must_use]
-    pub fn closes_clause_after_past_modifier(&self, text: &str) -> bool {
+    pub fn closes_clause_after_modifier(&self, text: &str) -> bool {
         self.has_final_predicate_without_nominal_head(text)
             && !self.has_adnominal_auxiliary_tail(text, false, true)
             && !exact_analysis_starts_with_pos(&self.resource, text, |pos| {
@@ -3963,7 +3974,12 @@ impl ConstraintResolver {
             && !text.char_indices().skip(1).any(|(split, _)| {
                 let (host, ending) = text.split_at(split);
                 if has_exact_sequence(&self.resource, host, &[StructuralPos::NNB])
-                    && self.has_exact_ending_surface(ending)
+                    && (self.has_exact_ending_surface(ending)
+                        // 표준국어대사전 393238·390852의 거(것)는 관형절 뒤
+                        // 지정사 축약형이다. 단위·열거 의존 명사에는 이 분절을 적용하지 않는다.
+                        || host == "거" && complete_inflected_ending(&self.resource, text, split, &[], |pos| {
+                            pos == StructuralPos::EF
+                        }))
                 {
                     return true;
                 }

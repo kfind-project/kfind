@@ -216,6 +216,33 @@ fn report_clause_extent(
     }
 }
 
+// 표준국어대사전 129953. 오른쪽 체언에 붙은 조사를 공유하는 병렬 명사구.
+pub(super) fn nominal_coordination(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+    particles: &kfind_morph::ParticleVerifier,
+) -> Option<Range<usize>> {
+    let (middle, conjunction) = context::next_word_on_line(haystack, span.end)?;
+    if conjunction != "및" {
+        return None;
+    }
+    let (end, right) = context::next_word_on_line(haystack, middle)?;
+    let left = context::normalized_token(haystack, span.clone())?;
+    let phrase = std::str::from_utf8(&haystack[span.end..end]).ok()?;
+    (!phrase.contains(is_syntax_line_break)
+        && resolver.has_exact_common_noun_surface(&left)
+        && right.char_indices().skip(1).any(|(at, _)| {
+            let (noun, case) = right.split_at(at);
+            matches!(case, "을" | "를" | "에" | "에서" | "이" | "가")
+                && resolver.has_exact_common_noun_surface(noun)
+                && particles.verify_exact(noun, case).is_some()
+        })
+        && !resolver.ends_in_predicate_adnominal(&right)
+        && !resolver.has_complete_connective_path(&right))
+    .then_some(span.start..end)
+}
+
 pub(super) fn observe_nominal_head(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
@@ -235,26 +262,43 @@ pub(super) fn observe_nominal_head(
                 .or_else(|| origin.rule_path.last())
                 .is_some_and(|rule| ADNOMINAL_RULE_IDS.contains(&rule.as_str()))
         });
-    if !(genitive || adnominal)
+    let present = candidate.verified.token == *span
+        && candidate.verified.core.start == span.start
+        && candidate.verified.core.end < span.end
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.present-adnominal" | "structural.ending-path"
+            )
+        })
+        && context::normalized_token(haystack, candidate.verified.core.end..span.end)
+            .is_some_and(|ending| ending == "는");
+    if !(genitive || adnominal || present)
         || !is_boundary_before(haystack, span.start)
         || !is_boundary_after(haystack, span.end)
-        || !context::normalized_token(haystack, span.clone())
-            .is_some_and(|word| resolver.has_exact_adverb_surface(&word))
+        || !context::normalized_token(haystack, span.clone()).is_some_and(|word| {
+            if present {
+                resolver.has_topic_marked_nominal(&word)
+            } else {
+                resolver.has_exact_adverb_surface(&word)
+            }
+        })
     {
         return CompetitionAssessment::Unresolved;
     }
     let Some((end, word)) = context::next_word_on_line(haystack, span.end) else {
         return CompetitionAssessment::Unresolved;
     };
-    if adnominal
-        && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")
+    if (present
+        || adnominal
+            && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal"))
         && matches!(
             next_character_with_end(haystack, end),
             Some((_, '.' | '?' | '!' | '。' | '？' | '！'))
         )
         && std::str::from_utf8(&haystack[span.end..end])
             .is_ok_and(|part| !part.contains(is_syntax_line_break))
-        && resolver.closes_clause_after_past_modifier(&word)
+        && resolver.closes_clause_after_modifier(&word)
     {
         return CompetitionAssessment::Violated(CompetitionViolation {
             constraint: LocalConstraint::AdnominalClauseAttachment,

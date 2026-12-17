@@ -3523,6 +3523,21 @@ fn nominal_before_deurida_does_not_license_an_arbitrary_connective() {
 }
 
 #[test]
+fn nominal_suffix_requires_a_noun_before_the_particle() {
+    let entries = [atomic("주기", "NNG"), atomic("적", "XSN")];
+    let verbs = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    let check = |resolver: &ConstraintResolver, text: &str| {
+        resolver.has_nominal_attachment_after_connective(text, "주".len(), "주기".len(), verbs)
+    };
+    let resolver = resolver_from_entries(entries);
+    assert!(check(&resolver, "주기적으로"));
+    assert!(!check(&resolver, "주기적로"));
+    assert!(!check(&resolver, "주기 위해"));
+    let verb_only = resolver_from_entries([atomic("주기", "VV+ETN"), atomic("적", "XSN")]);
+    assert!(!check(&verb_only, "주기적으로"));
+}
+
+#[test]
 fn nominal_derivation_across_a_connective_preserves_declared_compounds() {
     let entries = [atomic("신고", "NNG"), atomic("한", "XSV+ETM")];
     let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
