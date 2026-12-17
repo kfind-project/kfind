@@ -412,6 +412,19 @@ impl MorphMatcher {
                         return None;
                     }
                     let ending_path = || {
+                        // 표준국어대사전 406228. -고 뒤에는 -기를 바로 이을 수 없다.
+                        if suffix.starts_with('기')
+                            && !branch.origins.is_empty()
+                            && branch.origins.iter().all(|o| {
+                                o.rule_path
+                                    .last()
+                                    .is_some_and(|r| r.as_str() == "ending.connective-go")
+                            })
+                            && resolver
+                                .has_attested_nominal_with_verified_particles(&normalized_token)
+                        {
+                            return false;
+                        }
                         branch.consumption.allows_structural_suffix(suffix)
                             && (*base_state != kfind_morph::ContinuationState::AOrEo
                                 || verify_predicate_continuation(
@@ -939,6 +952,10 @@ fn stem_accepts_ending(
     }
     // The dictionary suffix path must retain the past prefinal required by this ending.
     if suffix == "던들" && base_state != kfind_morph::ContinuationState::Past {
+        return false;
+    }
+    // 표준국어대사전 104657. 높임을 포함하는 시로되는 별도 연쇄다.
+    if suffix == "로되" && pos != kfind_morph::PredicatePos::Copula && anchor != "아니" {
         return false;
     }
     if matches!(

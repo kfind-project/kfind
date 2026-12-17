@@ -52,6 +52,7 @@ pub(super) fn attached_particle(
                 | "서도"
                 | "세요"
                 | "가"
+                | "가요"
                 | "까지"
                 | "보다"
                 | "나"
@@ -82,6 +83,15 @@ pub(super) fn attached_particle(
         "가" | "만" if prefix.ends_with('기') && resolver.has_verb_nominalized_subject(&prefix) => {
             !resolver.has_vowel_connective_host(&prefix)
                 && !resolver.has_exact_non_copula_predicate_surface(&word)
+        }
+        // 표준국어대사전 403618. -시-에 붙은 -ㄴ가의 뒤 음절은 동사 어간이 아니다.
+        "가" | "가요"
+            if prefix.ends_with('신')
+                && resolver.ends_in_predicate_adnominal(&prefix)
+                && resolver.has_attested_predicate_ending_path(&word)
+                && !resolver.has_vowel_connective_host(&prefix) =>
+        {
+            true
         }
         "가" => {
             (prefix.ends_with("까") && resolver.has_attested_predicate_ending_path(&prefix))
@@ -142,8 +152,15 @@ pub(super) fn attached_particle(
                         && prefix[..index].ends_with(['어', '아', '여', '해'])
                         && resolver.has_exact_ending_surface(&form)))
         }),
+        "마는" => {
+            prefix.ends_with("니다") && resolver.has_attested_predicate_ending_path(&prefix)
+        }
         "만" => {
             (prefix.ends_with("니다") && resolver.has_attested_predicate_ending_path(&prefix))
+                || (["아서", "어서", "여서", "해서"]
+                    .iter()
+                    .any(|s| prefix.ends_with(s))
+                    && resolver.has_complete_connective_path(&prefix))
                 || resolver.has_interrogative_ji_ending(&prefix)
                 || (prefix.ends_with('고')
                     || prefix.ends_with("여야")
@@ -238,6 +255,7 @@ pub(super) fn truncated(
             r.as_str(),
             "ending.future-adnominal"
                 | "ending.intentive-ryeo"
+                | "ending.connective-go"
                 | "ending.adverbial-ge"
                 | "ending.nominalizer-gi"
                 | "ending.connective-ji"
@@ -345,6 +363,29 @@ pub(super) fn truncated(
         && !resolver.has_vowel_connective_host(&prefix)
     {
         return Some(token);
+    }
+    if form.chars().count() == 2
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.connective-go" | "ending.nominalizer-gi"
+            )
+        })
+        && !resolver.has_vowel_connective_host(&prefix)
+        && !resolver.has_exact_non_copula_predicate_surface(&prefix)
+        && !resolver.has_exact_ending_surface(&tail)
+        && !resolver.has_attested_predicate_ending_path(&word)
+    {
+        let split = prefix.len() + form.chars().next()?.len_utf8();
+        let (left, right) = word.split_at_checked(split)?;
+        if resolver.has_exact_common_noun_surface(left)
+            && (resolver.has_attested_nominal_with_verified_particles(right)
+                || resolver.has_compound_noun_surface(right))
+            && !resolver.has_attested_predicate_ending_path(&tail)
+            && !tail.starts_with(['않', '못', '말', '마'])
+        {
+            return Some(token);
+        }
     }
     if form.chars().count() != 2
         || resolver.has_vowel_connective_host(&prefix)
