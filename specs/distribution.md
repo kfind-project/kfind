@@ -467,12 +467,15 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   `scripts/build-wasm-profiles.sh core`와 `scripts/build-wasm-profiles.sh contextual`은
   각각 browser bundler와 Node.js binding을 별도로 생성한다. Core는 기본 검색 API를
   제공하고 Contextual은 같은 API에 통사 검색과 선택적 용언 문형 검색을 더한다.
-  두 프로필은 같은 Rust 구현을 사용한다. Contextual만 `contextual-evidence`를 켠다.
+  두 프로필의 일반 검색은 Precise와 Fuzzy를 위해 `kfind/contextual-evidence`와
+  `kfind/robust`를 사용한다. Contextual만 WASM 바인딩의 `contextual-evidence`를 켠다.
   실행 정책은 Contextual 안에서 선택하며 문형 bytes는 호출자가 별도로 제공한다.
 - 빌드별 `profile.json`에는 Git revision, 적용된 Cargo 기능, 도구 버전, 각 target의
   공개 export, 산출물 크기와 SHA-256, 외부 리소스의 호환 형식을 기록한다. 프로필
   검사는 실제 release WASM 및 binding의 공개 export와 외부 리소스 내장 여부를
-  확인한다. 기존 npm 빌드는 Core만 생성한다.
+  확인한다. JS와 WASM 파일에는 gzip과 Brotli 크기도 기록한다.
+  `KFIND_WASM_BASELINE`에 같은 프로필의 이전 보고서 경로를 지정하면
+  `delta`에 파일별 바이트 차이와 증감률을 기록한다. 기존 npm 빌드는 Core만 생성한다.
 - Contextual 엔진은 `@kfind/contextual`의 독립 npm 산출물로 구성한다.
   기본 검색과 문맥 검색은 이 패키지의 한 WASM 인스턴스에서 실행할 수 있다.
   공통 사전과 문형 파일은 호출자가 필요에 따라 같은 엔진 버전에서 사용할
