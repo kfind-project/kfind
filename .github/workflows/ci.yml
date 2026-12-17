@@ -157,6 +157,8 @@ jobs:
             --all-targets --locked -- -D warnings
       - name: Check reviewed compound verbs
         run: python3 tools/nikl-lexicon/compound_table.py --check
+      - name: Check original Hangul coordinates
+        run: python3 tools/morph-compare/predicates/grammar/test_locations.py
       - name: Test the NIKL importer
         if: env.FULL_CI == 'true'
         run: >-

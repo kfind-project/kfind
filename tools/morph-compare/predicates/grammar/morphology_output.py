@@ -9,7 +9,10 @@ import sys
 
 from freeze import read
 
-binary, audit, baseline, controls, output, *reference = map(Path, sys.argv[1:])
+identical = sys.argv[-1] == "--identical"
+binary, audit, baseline, controls, output, *reference = map(Path, sys.argv[1:-1] if identical else sys.argv[1:])
+if identical and len(reference) != 1:
+    raise ValueError("--identical 비교에는 기준 실행 파일이 필요합니다")
 output.mkdir()
 data = audit / "pred-data"
 
@@ -30,10 +33,13 @@ def search(query, texts=None, source=None):
     results = defaultdict(list)
     counts = Counter()
     previous = None
-    if reference and source:
+    if reference and (source or identical):
         original = subprocess.run([reference[0], *args[1:], "--morphology"], input=body, capture_output=True)
         assert original.returncode == plain.returncode and original.stderr == plain.stderr
-        previous = iter(original.stdout.splitlines())
+        if identical and original.stdout != extra.stdout:
+            raise ValueError(("형태 상세 출력 차이", source, query))
+        if source:
+            previous = iter(original.stdout.splitlines())
     for left, right in zip(plain.stdout.splitlines(), extra.stdout.splitlines(), strict=True):
         row = json.loads(right)
         if previous is not None:
