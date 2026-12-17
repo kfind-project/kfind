@@ -1741,6 +1741,36 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn overlaps_attached_vowel_auxiliary(&self, host: &str, tail: &str, lemma: &str) -> bool {
+        const COMPONENTS: &[(&str, &str)] =
+            include!("../../../../data/rules/stdict-rieul-components.rs");
+        let Some(stem) = lemma.strip_suffix('다') else {
+            return false;
+        };
+        if !stem.ends_with(crate::hangul::has_rieul_final)
+            || !ends_in_vowel_connective_surface(host)
+            || COMPONENTS.contains(&(host, lemma))
+            || !self.has_complete_connective_path(host)
+            || VOWEL_AUXILIARIES.iter().any(|entry| entry.0 == lemma)
+        {
+            return false;
+        }
+        let Some(open) = crate::hangul::drop_last_final(stem) else {
+            return false;
+        };
+        Self::has_matching_vowel_auxiliary_inflection(
+            tail,
+            PredicatePos::Verb,
+            |aux| aux.strip_suffix('다') == Some(&open),
+            |_| true,
+        ) && !has_exact_sequence(
+            &self.resource,
+            &format!("{host}{stem}"),
+            &[StructuralPos::VV],
+        )
+    }
+
+    #[must_use]
     pub fn has_vowel_auxiliary_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
         Self::has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
     }

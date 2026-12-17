@@ -521,10 +521,14 @@ pub(super) fn assess(
         && candidate.consumed.start == candidate.verified.core.start
         && !is_boundary_before(haystack, candidate.verified.core.start)
         && (has_separate_ending
+            || candidate.uses_ending(branch, |r| {
+                matches!(
+                    r.as_str(),
+                    "ending.future-adnominal" | "ending.past-adnominal"
+                )
+            })
             || has_lemma(branch, atom, "되다")
-            || has_lemma(branch, atom, "드리다")
-            || (ends_token
-                && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past-adnominal")))
+            || has_lemma(branch, atom, "드리다"))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
             candidate.consumed.clone(),
@@ -537,6 +541,23 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                let lemma = &atom.analyses[usize::from(origin.analysis_index)].lemma;
+                resolver.overlaps_attached_vowel_auxiliary(&prefix, &word[prefix.len()..], lemma)
+            })
+            && !resolver.has_declared_compound_predicate_component(
+                &word,
+                core.clone(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::UnlicensedFusedConnective,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         const COLLECTIVES: &[&str] = include!("../../../../../data/rules/stdict-collective-jin.rs");
         if ends_token
             && ((word.get(core.clone()) == Some("진")
