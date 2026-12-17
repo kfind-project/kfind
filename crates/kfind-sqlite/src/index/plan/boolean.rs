@@ -28,6 +28,32 @@ enum Node {
     },
 }
 
+pub(super) fn flat_disjunction(
+    plan: &CandidatePlan<'_>,
+    children: &[usize],
+    max_bytes: usize,
+) -> Option<String> {
+    let mut seen = HashSet::new();
+    let mut output = String::new();
+    for &child in children {
+        let CandidateExpr::Contains(anchor) = plan.nodes()[child] else {
+            return None;
+        };
+        let gram = grams::probe(anchor)?;
+        if !seen.insert(gram.clone()) {
+            continue;
+        }
+        if !output.is_empty() {
+            output.push_str(" OR ");
+        }
+        output.push_str(&gram);
+        if output.len() > max_bytes {
+            return None;
+        }
+    }
+    (!output.is_empty()).then_some(output)
+}
+
 pub(super) fn expression(
     plan: &CandidatePlan<'_>,
     max_bytes: usize,

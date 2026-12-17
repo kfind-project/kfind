@@ -41,10 +41,12 @@ pub(super) fn find(matcher: &MorphMatcher, haystack: &[u8]) -> Option<LineMatchK
 
 fn first_anchor(matcher: &MorphMatcher, haystack: &[u8]) -> Option<LineMatchKind> {
     if matcher.is_line_local && matcher.fused_copula_anchor.is_none() {
-        return matcher
-            .anchor_engine
-            .first_line_local_start(haystack)
-            .map(LineMatchKind::Candidate);
+        let first = matcher.anchor_engine.first_line_local_start(haystack);
+        if !matcher.canonical()
+            || memchr(0xe1, &haystack[..first.unwrap_or(haystack.len())]).is_none()
+        {
+            return first.map(LineMatchKind::Candidate);
+        }
     }
     matcher
         .anchor_hits(haystack, 0)

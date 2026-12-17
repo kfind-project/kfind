@@ -11,6 +11,48 @@ use kfind_data::{
 use super::component_resource;
 
 #[test]
+fn canonical_mixed_anchors_retain_cores_and_ending_paths() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        details: true,
+        ..Default::default()
+    };
+    for (query, text, core) in [
+        ("v:걷다", "걸었다", "걸"),
+        ("v:걷다", "걸었다", "걸"),
+        ("v:걷다", "걸었다", "걸"),
+        ("v:잘리다", "잘리고", "잘리"),
+        ("n:사용자", "사용자들에게", "사용자"),
+    ] {
+        let matcher = engine.compile(query, Default::default()).unwrap();
+        assert!(matcher.candidate_plan(raw).accepts(text.as_bytes()));
+        let result = matcher.search(text, raw);
+        assert_eq!(result.matches.len(), 1, "{text}");
+        let atom = &result.matches[0].routed.matched.atoms[0];
+        assert_eq!(atom.token, 0..text.len());
+        assert_eq!(atom.core, 0..core.len());
+        if query == "v:걷다" {
+            assert!(
+                atom.origins
+                    .iter()
+                    .any(|o| o.rule_path.iter().any(|r| r.as_str() == "ending.past"))
+            );
+        }
+    }
+    let literal = engine
+        .compile(
+            "걸었다",
+            SearchQueryOptions {
+                mode: SearchMode::Literal,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert!(literal.search("걸었다", raw).matches.is_empty());
+}
+
+#[test]
 fn embedded_auto_predicates_retain_token_ranges_and_retrieval_anchors() {
     let engine = Engine::new().unwrap();
     let exact = SearchQueryOptions {

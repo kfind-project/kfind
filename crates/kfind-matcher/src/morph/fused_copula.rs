@@ -10,13 +10,14 @@ use kfind_morph::{
 use kfind_query::{NormalizationMode, is_coda_initial_ending};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
+use super::mixed::CanonicalHits;
+use crate::AnchorHit;
 use crate::boundary::{is_boundary_before, is_token_character, next_character_with_end};
-use crate::{AnchorHit, AnchorHits};
 
 use super::{MAX_CONSUMPTION_BYTES, MorphMatcher};
 
 pub(super) struct MorphAnchorHits<'matcher, 'text> {
-    literal: Peekable<AnchorHits<'matcher, 'text>>,
+    literal: Peekable<CanonicalHits<'matcher, 'text>>,
     fused: Option<FusedCopulaHits<'text>>,
 }
 
@@ -35,7 +36,7 @@ impl MorphMatcher {
         at: usize,
     ) -> MorphAnchorHits<'matcher, 'text> {
         MorphAnchorHits {
-            literal: self.anchor_engine.hits(haystack, at).peekable(),
+            literal: CanonicalHits::new(self, haystack, at).peekable(),
             fused: self
                 .fused_copula_anchor
                 .map(|anchor_index| FusedCopulaHits {

@@ -172,7 +172,8 @@ message 전송은 배치마다 문서 앞부분을 다시 검사할 수 있다.
 
 Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exact`,
 `broad`, `literal` 모드와 파생형, 구 간격 설정으로 `SearchMatcher`를 만든다. 기본 형태
-검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
+검색은 NFC·NFD 앵커를 함께 사용한다. 현대 한글은 두 표기가 섞이거나 받침만
+분리되어도 원문의 음절 전체를 기준으로 좌표를 반환한다. 단일 호출은 `Engine::search` 또는
 `engine.search`에서 같은 컴파일·검색 경로를 사용한다.
 기본 npm 배포물은 같은 준비 인터페이스에서 탐색 복구 `fuzzy`와 통사 정밀도 `precise`를
 지원한다. Rust에서는 `fuzzy`에 `robust`, `precise`에 `robust`와 `contextual-evidence`
@@ -522,5 +523,6 @@ SQLite 중단은 오류로 전달한다. 검색 결과에는 실제 검증에서
 결과 수 제한은 형태 검증 이후에 적용한다. 조회와 검증에 동일한 snapshot을 사용한다.
 
 SQLite planner는 gram 집합을 단순한 FTS Boolean 조건으로 표현할 수 있을 때
-한 번의 MATCH로 실행한다. 깊게 중첩된 계획은 CTE 집합 연산으로 공유하며
+한 번의 MATCH로 실행한다. 깊게 중첩된 계획은 같은 단계의 gram 대안을
+하나의 MATCH로 묶고 상위 조건을 CTE 집합 연산으로 공유하며
 바인딩과 SQL 한도에 맞춰 조건을 완화할 수 있다.

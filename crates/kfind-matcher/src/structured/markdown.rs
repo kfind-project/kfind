@@ -55,6 +55,7 @@ impl ProjectionAnchors {
             return true;
         }
         self.0.into_iter().flatten().any(|ch| source.contains(ch))
+            || memchr::memchr(0xe1, source.as_bytes()).is_some()
     }
 }
 

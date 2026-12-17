@@ -159,6 +159,8 @@ fn indexed_results_match_the_original_bytes_under_all_fallbacks() {
         (6, "🦀𐐷é é ￿"),
         (7, "길을 걷고 사과를 먼저 먹자."),
         (8, ""),
+        (9, "사과를 먹었다."),
+        (10, "길을 걸었다."),
     ];
     {
         let store = IndexedStore::create(&mut db).unwrap();

@@ -57,7 +57,7 @@ Verbs and adjectives use different final, connective, and [adnominal ending](/re
 
 ## Normalization, phrase distance, and alternatives [#normalization-and-phrase]
 
-Morphological search finds equivalent Hangul written in NFC or NFD. Returned ranges address the original text.
+Morphological search matches modern Hangul even when a word mixes NFC and NFD or only the final consonant is decomposed. Returned ranges refer to the original text.
 
 Phrase atoms are matched independently and joined in source order. `--max-gap` limits the Unicode scalars between adjacent token spans and defaults to 24. Add a POS tag to any atom whose part of speech you want to narrow.
 

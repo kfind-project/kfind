@@ -83,7 +83,7 @@ impl MorphMatcher {
         let branch = &atom.programs[program.program_index];
         let boundary = atom.boundary;
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
-        let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
+        let core = mapped_core(&hit.span, branch, anchor)?;
         let (consumed_bytes, suffix_rules) = match &branch.consumption {
             CandidateConsumption::Anchor
             | CandidateConsumption::CopulaHostEndingCompose
@@ -123,20 +123,24 @@ impl MorphMatcher {
                 {
                     return None;
                 }
-                let following = structural_cache.consumption_prefix(&haystack[hit.span.end..]);
-                let (consumption_anchor, consumption_following) =
-                    normalized_consumption_text(anchor, following);
-                let original_offset = |offset| match &consumption_following {
+                let consumption_anchor = context::normalize_token(anchor);
+                let (following, consumption_following) = structural_cache.consumption.text(
+                    &haystack[hit.span.end..],
+                    self.canonical(),
+                    matches!(consumption_anchor, Cow::Borrowed(_)),
+                );
+                let original_offset = |offset| match consumption_following {
                     Cow::Borrowed(_) => Some(offset),
                     Cow::Owned(normalized) => map_normalized_prefix(following, normalized, offset),
                 };
-                if let Cow::Owned(normalized_anchor) = &consumption_anchor
-                    && ends_inside_normalized_syllable(normalized_anchor, &consumption_following)
+                if (self.canonical() || matches!(consumption_anchor, Cow::Owned(_)))
+                    && following.as_bytes().first() == Some(&0xe1)
+                    && ends_inside_normalized_syllable(&consumption_anchor, following)
                 {
                     return None;
                 }
                 let verification_tail = kfind_morph::predicate::without_unfinished_wrapped_context(
-                    &consumption_following,
+                    consumption_following,
                     || is_boundary_after(haystack, hit.span.end + following.len()),
                 );
                 let matched = verify_predicate_continuation_with_prefinal_context(
@@ -205,7 +209,7 @@ impl MorphMatcher {
                         *pos,
                         &consumption_anchor,
                         hit.span.end + consumed,
-                        structural_cache,
+                        &mut structural_cache.vowel_topic,
                     )
                 {
                     normalized_consumed += particle.consumed_bytes;
@@ -529,11 +533,15 @@ impl MorphMatcher {
             | CandidateConsumption::NominalCopulaEndingChain {
                 allowed_rule_ids, ..
             } => 'nominal: {
-                let following = structural_cache.consumption_prefix(&haystack[hit.span.end..]);
-                let (consumption_anchor, consumption_following) =
-                    normalized_consumption_text(anchor, following);
-                if let Cow::Owned(normalized_anchor) = &consumption_anchor
-                    && ends_inside_normalized_syllable(normalized_anchor, &consumption_following)
+                let consumption_anchor = context::normalize_token(anchor);
+                let (following, consumption_following) = structural_cache.consumption.text(
+                    &haystack[hit.span.end..],
+                    self.canonical(),
+                    matches!(consumption_anchor, Cow::Borrowed(_)),
+                );
+                if (self.canonical() || matches!(consumption_anchor, Cow::Owned(_)))
+                    && following.as_bytes().first() == Some(&0xe1)
+                    && ends_inside_normalized_syllable(&consumption_anchor, following)
                 {
                     return None;
                 }
@@ -557,7 +565,7 @@ impl MorphMatcher {
                     if !verify_copula_surface_after_nominal(host, &format!("인{tail}")) {
                         return None;
                     }
-                    let consumed_bytes = match &consumption_following {
+                    let consumed_bytes = match consumption_following {
                         Cow::Borrowed(_) => tail.len(),
                         Cow::Owned(normalized) => {
                             map_normalized_prefix(following, normalized, tail.len())?
@@ -579,7 +587,7 @@ impl MorphMatcher {
                         .next_back()
                         .is_some_and(|host| verify_copula_surface_after_nominal(host, suffix))
                 {
-                    let consumed_bytes = match &consumption_following {
+                    let consumed_bytes = match consumption_following {
                         Cow::Borrowed(_) => suffix.len(),
                         Cow::Owned(normalized) => {
                             map_normalized_prefix(following, normalized, suffix.len())?
@@ -639,7 +647,7 @@ impl MorphMatcher {
                 };
                 let mut matched = if adverb_host {
                     self.particle_verifier
-                        .verify_non_nominal_prefix(&consumption_anchor, &consumption_following)
+                        .verify_non_nominal_prefix(&consumption_anchor, consumption_following)
                 } else if branch.decision.is_structural()
                     && matches!(
                         branch.consumption,
@@ -648,12 +656,12 @@ impl MorphMatcher {
                 {
                     self.particle_verifier.verify_structural_nominal_prefix(
                         &consumption_anchor,
-                        &consumption_following,
+                        consumption_following,
                         verifies_short_source_host,
                     )
                 } else {
                     self.particle_verifier
-                        .verify_prefix(&consumption_anchor, &consumption_following)
+                        .verify_prefix(&consumption_anchor, consumption_following)
                 };
                 let mut consumed_name_suffix = false;
                 if !adverb_host
@@ -825,7 +833,7 @@ impl MorphMatcher {
                     matched.consumed_bytes = subject_offset;
                     matched.rule_path.pop();
                 }
-                let consumed_bytes = match &consumption_following {
+                let consumed_bytes = match consumption_following {
                     Cow::Borrowed(_) => matched.consumed_bytes,
                     Cow::Owned(normalized) => {
                         map_normalized_prefix(following, normalized, matched.consumed_bytes)?
@@ -946,7 +954,7 @@ impl MorphMatcher {
         pos: PredicatePos,
         connective: &str,
         topic_end: usize,
-        structural_cache: &'cache mut StructuralCache<'_>,
+        cached: &'cache mut Option<context::VowelTopic>,
     ) -> Option<&'cache ParticleMatch> {
         if !is_boundary_before(haystack, hit.span.start) {
             return None;
@@ -956,7 +964,8 @@ impl MorphMatcher {
         if !resolver.has_vowel_auxiliary_inflection(&auxiliary, pos) {
             return None;
         }
-        let topic = structural_cache.vowel_topic(resolver, &self.particle_verifier, connective)?;
+        let topic =
+            StructuralCache::vowel_topic(cached, resolver, &self.particle_verifier, connective)?;
         if topic.independent_nominal_head
             && context::previous_word_with_start(haystack, hit.span.start).is_some_and(
                 |(start, previous)| {
@@ -1081,19 +1090,6 @@ fn is_plain_present_neun_suffix(suffix: &str) -> bool {
         || ["는데", "는지", "는걸", "는군", "는구나", "는구려", "는구먼"]
             .iter()
             .any(|prefix| suffix.starts_with(prefix))
-}
-
-fn normalized_consumption_text<'a>(
-    anchor: &'a str,
-    following: &'a str,
-) -> (Cow<'a, str>, Cow<'a, str>) {
-    if is_nfc(anchor) {
-        return (Cow::Borrowed(anchor), Cow::Borrowed(following));
-    }
-    (
-        Cow::Owned(anchor.nfc().collect()),
-        Cow::Owned(following.nfc().collect()),
-    )
 }
 
 fn ends_inside_normalized_syllable(anchor: &str, following: &str) -> bool {
@@ -1233,11 +1229,14 @@ fn accepts_contracted_after_vowel(left: &str, uncontracted_prefix: &str) -> bool
 
 fn mapped_core(
     anchor_span: &Range<usize>,
-    mapping: CoreMapping,
+    branch: &CandidateProgram,
     anchor: &str,
 ) -> Option<Range<usize>> {
-    let length = match mapping {
+    let length = match branch.core_mapping {
         CoreMapping::WholeAnchor => anchor.len(),
+        CoreMapping::PrefixBytes(length) if branch.anchor.len() != anchor.len() => {
+            map_normalized_prefix(anchor, std::str::from_utf8(&branch.anchor).ok()?, length)?
+        }
         CoreMapping::PrefixBytes(length) => length,
     };
     if length == 0 || length > anchor.len() || !anchor.is_char_boundary(length) {
