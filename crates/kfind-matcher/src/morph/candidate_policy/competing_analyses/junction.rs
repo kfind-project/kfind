@@ -1,6 +1,6 @@
 use super::{
-    CandidateConsumption, CandidateProgram, ConstraintResolver, ExecutedCandidate,
-    MAX_CONSUMPTION_BYTES, Range, bounded_surrounding_token_span, context,
+    CandidateConsumption, CandidateProgram, CompetitionViolation, ConstraintResolver,
+    ExecutedCandidate, MAX_CONSUMPTION_BYTES, Range, bounded_surrounding_token_span, context,
 };
 
 // A noun tag alone cannot separate an intentional -려 followed by 하다
@@ -442,4 +442,124 @@ pub(super) fn truncated(
             || resolver.has_compound_noun_surface(left))
         && !resolver.has_attested_predicate_ending_path(&word))
     .then_some(token)
+}
+
+pub(super) fn boundary_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+    ends_token: bool,
+) -> Option<CompetitionViolation> {
+    use super::*;
+    let end = candidate.consumed.end;
+    let has_separate_ending = candidate.verified.core.end < end;
+    let core = &candidate.verified.core;
+    if core.start == candidate.consumed.start
+        && !ends_token
+        && let Some(evidence) = junction::truncated(haystack, candidate, branch, resolver)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::DerivationalSuffixBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if core.start == candidate.consumed.start
+        && ends_token
+        && !is_boundary_before(haystack, core.start)
+        && let Some(evidence) = junction::attached_particle(haystack, candidate, branch, resolver)
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::BoundCaseParticleBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence,
+        });
+    }
+    if ends_token
+        && has_separate_ending
+        && core.start == candidate.consumed.start
+        && haystack
+            .get(core.end..end)
+            .is_some_and(|tail| tail.ends_with("람".as_bytes()) || tail.ends_with("ᆷ".as_bytes()))
+        && candidate.uses_ending(branch, |rule| {
+            matches!(
+                rule.as_str(),
+                "ending.directive-ram" | "structural.ending-path"
+            )
+        })
+        && is_boundary_before(haystack, core.start)
+        && let Some(ending) = context::normalized_token(haystack, core.end..end)
+        && matches!(ending.as_ref(), "람" | "으람" | "시람" | "으시람")
+        && let Some(word) = context::normalized_token(haystack, candidate.consumed.clone())
+        && resolver.has_exact_nominal_surface(&word)
+        && let Some((start, modifier)) = context::previous_word_on_line(haystack, core.start)
+        && (resolver.ends_in_predicate_adnominal(&modifier)
+            || resolver.has_derived_predicate_adnominal_surface(&modifier))
+        && !modifier.strip_suffix(['은', '는']).is_some_and(|host| {
+            resolver.has_exact_pronoun_surface(host) && resolver.has_topic_marked_nominal(&modifier)
+        })
+        && let Some(argument) =
+            modifier::directive_modifier_start(haystack, start, &modifier, resolver)
+        && std::str::from_utf8(&haystack[argument..core.start])
+            .is_ok_and(|phrase| !phrase.contains(kfind_morph::is_syntax_line_break))
+    {
+        return Some(CompetitionViolation {
+            constraint: LocalConstraint::DirectiveInNominalPhrase,
+            analysis: candidate.consumed.clone(),
+            evidence: argument..core.start,
+        });
+    }
+    if !ends_token
+        && core.start == candidate.consumed.start
+        && !is_boundary_before(haystack, core.start)
+        && let Some(violation) =
+            internal_connective_derivation_violation(haystack, candidate, branch, resolver)
+    {
+        return Some(violation);
+    }
+    if !ends_token
+        && candidate.consumed.start == candidate.verified.core.start
+        && is_boundary_before(haystack, candidate.consumed.start)
+        && let CandidateConsumption::PredicateContinuation {
+            source_positions, ..
+        } = branch.consumption
+    {
+        let requires_word_boundary = |rule: &kfind_morph::RuleId| {
+            matches!(
+                rule.as_str(),
+                "ending.connective-ji"
+                    | "ending.connective-go"
+                    | "ending.conditional"
+                    | "ending.nominalizer-gi"
+                    | "ending.future-adnominal"
+            )
+        };
+        if candidate.uses_ending(branch, requires_word_boundary)
+            && let Ok(token) = bounded_surrounding_token_span(
+                haystack,
+                candidate.consumed.clone(),
+                MAX_CONSUMPTION_BYTES,
+            )
+            && let [Some(core), Some(inflection), Some(word)] = [
+                candidate.verified.core.clone(),
+                candidate.consumed.clone(),
+                token.clone(),
+            ]
+            .map(|span| context::normalized_token(haystack, span))
+            && resolver.has_nominal_attachment_after_connective(
+                &word,
+                core.len(),
+                inflection.len(),
+                source_positions,
+            )
+        {
+            return Some(CompetitionViolation {
+                constraint: LocalConstraint::DerivationalSuffixBoundary,
+                analysis: candidate.consumed.clone(),
+                evidence: end..token.end,
+            });
+        }
+    }
+    None
 }
