@@ -537,6 +537,33 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        const COLLECTIVES: &[&str] = include!("../../../../../data/rules/stdict-collective-jin.rs");
+        if ends_token
+            && ((word.get(core.clone()) == Some("진")
+                && candidate.uses_ending(branch, |r| r.as_str() == "ending.past-adnominal")
+                && COLLECTIVES.contains(&word.as_ref())
+                && resolver.has_exact_common_noun_surface(&prefix))
+                || (has_separate_ending
+                    && matches!(word.get(core.end..), Some("어" | "아"))
+                    && resolver.has_exact_adverb_surface(&word)
+                    && prefix.ends_with(|c| {
+                        kfind_morph::decompose_syllable(c).is_some_and(|s| s.jongseong != 0)
+                    })
+                    && resolver.has_exact_non_copula_predicate_surface(&prefix)
+                    && !resolver.has_exact_non_copula_predicate_surface(&stem)))
+            && !resolver.has_vowel_connective_host(&prefix)
+            && !resolver.has_declared_compound_predicate_component(
+                &word,
+                core.clone(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BareStemJunction,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if has_separate_ending
             && ends_token
             && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.present-adnominal")
