@@ -53,10 +53,11 @@ pub(super) fn dependent_noun_phrase(
         return None;
     }
     let (start, modifier) = context::previous_word_on_line(haystack, span.start)?;
-    let (object, host) = context::previous_word_on_line(haystack, start)?;
-    let phrase = std::str::from_utf8(&haystack[object..span.start]).ok()?;
+    let (argument, host) = context::previous_word_on_line(haystack, start)?;
+    let phrase = std::str::from_utf8(&haystack[argument..span.start]).ok()?;
     if phrase.contains(is_syntax_line_break)
-        || !resolver.has_object_marked_nominal(&host)
+        || !(resolver.has_object_marked_nominal(&host)
+            || resolver.has_subject_marked_nominal(&host))
         || resolver.has_nominal_with_optional_particles(&modifier)
         || resolver.has_complete_connective_path(&modifier)
     {
@@ -64,7 +65,7 @@ pub(super) fn dependent_noun_phrase(
     }
     (resolver.ends_in_predicate_adnominal(&modifier)
         || resolver.has_derived_predicate_adnominal_surface(&modifier))
-    .then_some(object..span.end)
+    .then_some(argument..span.end)
 }
 
 #[inline(never)]

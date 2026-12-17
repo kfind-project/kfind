@@ -5340,6 +5340,60 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
 }
 
 #[test]
+fn subject_and_derived_modifiers_require_a_nominal_head() {
+    let resource = component_resource_from_entries([
+        component_entry("학식", "NNG"),
+        component_entry("물", "NNG"),
+        component_entry("증액", "NNG"),
+        component_entry("기업", "NNG"),
+        component_entry("설립", "NNG"),
+        component_entry("이", "JKS"),
+        component_entry("을", "JKO"),
+        component_entry("있는", "VA+ETM"),
+        component_entry("흐르는", "VV+ETM"),
+        component_entry("된", "VV+ETM"),
+        component_entry("한", "XSV+ETM"),
+        component_entry("사", "VV"),
+        component_entry("가", "VV"),
+        component_entry("람", "EF"),
+        component_entry("사람", "NNG"),
+        component_entry("가람", "NNG"),
+        component_entry("겁니다", "NNB+VCP+EF"),
+        component_entry("겁니다", "VV+EF"),
+    ]);
+    for (lemma, left, token) in [
+        ("사다", "학식이 있는", "사람"),
+        ("살다", "기업을 설립한", "사람"),
+        ("가다", "물이 흐르는", "가람"),
+        ("걸다", "증액이 된", "겁니다"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (prefix, word) in [
+            (left.to_owned(), token.to_owned()),
+            (left.nfd().collect(), token.nfd().collect()),
+        ] {
+            let text = format!("{prefix} {word}");
+            assert!(
+                matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                "{text}"
+            );
+            let separated = format!("{prefix}\n{word}");
+            let hits = matcher.find_all_with_meta(separated.as_bytes());
+            assert_eq!(hits.len(), 1, "{separated}");
+            assert_eq!(hits[0].span, prefix.len() + 1..separated.len());
+        }
+    }
+}
+
+#[test]
 fn structural_honorifics_require_a_following_ending() {
     let resource = component_resource_from_entries([
         component_entry("메", "VV"),
