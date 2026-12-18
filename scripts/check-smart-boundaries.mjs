@@ -90,7 +90,7 @@ for (const [query, prefix, surface] of [
   }
 }
 // 같은 표면의 독립 동사와 보조 동사 출처를 구별하고 두 모드의 전체 범위를 확인한다.
-for (const [lemma, host, verb, auxiliary] of [
+for (const [lemma, host, verb, auxiliary, supported = auxiliary] of [
   ["하다", "숙제를", "했다", false],
   ["하다", "일을", "하고", false],
   ["주다", "선물을", "주었다", false],
@@ -106,6 +106,15 @@ for (const [lemma, host, verb, auxiliary] of [
   ["하다", "읽기는", "했다", true],
   ["주다", "읽어", "주었다", true],
   ["보다", "읽어", "봤다", true],
+  ["보다", "설명해", "봤다", true],
+  ["보다", "공부해", "봤다", true],
+  ["보다", "설명해", "보았다", true],
+  ["보다", "설명을", "봤다", false],
+  ["주다", "설명해", "줬다", true],
+  ["주다", "조사해", "줬다", true],
+  ["보다", "건강해", "봤다", true, false],
+  ["보다", "설명해 그걸", "봤다", true, false],
+  ["보다", "설명해.", "봤다", true, false],
   ["드리다", "보여", "드렸다", true],
 ]) {
   for (const form of ["NFC", "NFD", "mixed"]) {
@@ -124,9 +133,9 @@ for (const [lemma, host, verb, auxiliary] of [
       assert(roles.has("verb"), input);
       assert.equal(roles.has("auxiliary-verb"), auxiliary, input);
       if (mode.length && auxiliary && host !== "읽기를") {
-        assert(spans[0].precision.alternatives.some(a =>
+        assert.equal(spans[0].precision.alternatives.some(a =>
           a.predicate === lemma && a.predicate_pos === "VX" && a.supports_query_origin
-        ), input);
+        ), supported, input);
       }
     }
   }
