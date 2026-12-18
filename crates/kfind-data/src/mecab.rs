@@ -42,10 +42,12 @@ pub fn corrected_mecab_predicate_pos<'a>(surface: &str, source_pos: &'a str) -> 
 /// Whether the source identifies this apparent stem as a form of another predicate.
 #[must_use]
 pub fn is_mecab_inflected_predicate_alias(surface: &str, pos: DataFinePos) -> bool {
-    INFLECTED_PREDICATE_ALIAS_ROWS.iter().any(|row| {
-        let mut fields = row.split(',');
-        fields.next() == Some(surface) && fields.nth(3).and_then(DataFinePos::parse) == Some(pos)
-    })
+    let rows = INFLECTED_PREDICATE_ALIAS_ROWS;
+    let start = rows.partition_point(|row| row.split_once(',').unwrap().0 < surface);
+    rows[start..]
+        .iter()
+        .take_while(|row| row.split_once(',').unwrap().0 == surface)
+        .any(|row| row.split(',').nth(4).and_then(DataFinePos::parse) == Some(pos))
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
