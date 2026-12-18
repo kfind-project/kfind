@@ -837,6 +837,8 @@ impl RobustMatcher {
                             if anchor.end < window.normalized().len()
                                 && (anchor.start == 0
                                     || (component.is_some()
+                                        // A vowel connective cannot end in a coda.
+                                        && !window.normalized()[..anchor.start].ends_with(kfind_morph::has_final)
                                         && matcher.plan().atoms[0].analyses.iter().any(
                                             |analysis| {
                                                 analysis.fine_pos
