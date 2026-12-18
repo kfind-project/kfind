@@ -851,13 +851,16 @@ mod tests {
     }
 
     #[test]
-    fn directional_alternatives_use_the_final_sound_of_the_particle() {
+    fn alternatives_use_the_final_sound_of_the_case_particle() {
         let verifier = ParticleVerifier::default();
         for (host, case) in [
             ("쪽", "으로"),
             ("방법", "으로"),
             ("길", "로"),
             ("경로", "로"),
+            ("집", "에서"),
+            ("학교", "에서"),
+            ("학교", "서"),
         ] {
             for tail in ["든", "든지"] {
                 assert!(
@@ -865,7 +868,7 @@ mod tests {
                         .verify_exact(host, &format!("{case}{tail}"))
                         .is_some()
                 );
-                // 로 뒤에 받침용 이형태를 붙이면 두 번째 조사를 거절해야 한다.
+                // 모음으로 끝난 조사 뒤에 받침용 이형태를 붙이면 두 번째 조사를 거절한다.
                 assert!(
                     verifier
                         .verify_exact(host, &format!("{case}이{tail}"))
