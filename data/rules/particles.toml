@@ -199,6 +199,15 @@ next = ["particle.genitive", "particle.topic", "particle.additive", "particle.on
 terminal = true
 
 [[particle]]
+id = "particle.limit.ggaji.nominal-initial"
+role = "auxiliary"
+hosts = ["nominal"]
+forms = []
+selection = "literal"
+next = ["particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.even.jocha", "particle.even.majeo", "particle.subject", "particle.object"]
+terminal = true
+
+[[particle]]
 id = "particle.even.jocha"
 role = "auxiliary"
 hosts = ["nominal", "adverb", "predicate-ending"]
@@ -267,7 +276,7 @@ role = "auxiliary"
 hosts = ["nominal"]
 forms = ["만큼"]
 selection = "literal"
-next = ["particle.topic", "particle.additive", "particle.only"]
+next = ["particle.topic", "particle.additive", "particle.only", "particle.alternative.ina-na", "particle.genitive"]
 terminal = true
 
 [[particle]]
