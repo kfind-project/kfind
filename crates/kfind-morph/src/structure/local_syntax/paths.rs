@@ -304,6 +304,17 @@ impl LocalSyntaxPath<'_> {
         Some((unaligned.then_some(surface), pos, origins))
     }
 
+    pub(super) fn has_fused_ha_connective(&self, text: &str) -> bool {
+        let [(_, root), (suffix, record)] = self.records.as_slice() else {
+            return false;
+        };
+        self.role == LocalSyntaxRole::Connective
+            && matches!(root.positions(), [Pos::NNG | Pos::XR])
+            && matches!(record.positions(), [Pos::XSV | Pos::XSA, Pos::EC])
+            && suffix.end == self.token.end
+            && text.get(suffix.clone()) == Some("해")
+    }
+
     /// A recognized `-하다` realization on an independently segmented root.
     #[must_use]
     pub fn ha_derivation_root<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {

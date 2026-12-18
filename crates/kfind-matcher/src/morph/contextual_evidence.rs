@@ -1298,10 +1298,13 @@ fn collect_alternatives(
                             && window.original_span(path.token.clone()).as_ref()
                                 == Some(&matched.token)
                             && stem.is_none()
-                            && syntax.supports_auxiliary_host(
+                            && syntax.supports_auxiliary_host_with_derivation(
                                 window.normalized(),
                                 index,
                                 &analysis.lemma,
+                                |host| {
+                                    predicate_identity(host, window.normalized(), frames).is_some()
+                                },
                             )))
                 })
             })

@@ -128,6 +128,17 @@ impl LocalSyntax<'_> {
     /// Checks the host of a complete, query-verified VX form on this token.
     #[must_use]
     pub fn supports_auxiliary_host(&self, text: &str, index: usize, lemma: &str) -> bool {
+        self.supports_auxiliary_host_with_derivation(text, index, lemma, |_| false)
+    }
+
+    /// A fused derivational ending also needs an independently attested host lemma and POS.
+    pub fn supports_auxiliary_host_with_derivation(
+        &self,
+        text: &str,
+        index: usize,
+        lemma: &str,
+        attested: impl Fn(&LocalSyntaxPath<'_>) -> bool,
+    ) -> bool {
         let Some(path) = self
             .paths
             .get(index)
@@ -163,11 +174,22 @@ impl LocalSyntax<'_> {
         path.generated_auxiliary
             && self.relations.iter().any(|edge| {
                 edge.right == index
-                    && edge.evidence == LocalSyntaxEvidence::MorphologySupported
                     && matches!(
                         edge.relation,
                         SyntaxRelation::VowelAuxiliary | SyntaxRelation::ResultStateAuxiliary
                     )
+                    && (edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                        || (edge.evidence == LocalSyntaxEvidence::UnresolvedConnectiveEnding
+                            && self.paths[edge.left].has_fused_ha_connective(text)
+                            && text
+                                .get(self.paths[edge.left].token.end..path.token.start)
+                                .is_some_and(|gap| {
+                                    !gap.is_empty()
+                                        && gap.chars().all(|ch| {
+                                            ch.is_whitespace() && !is_syntax_line_break(ch)
+                                        })
+                                })
+                            && attested(&self.paths[edge.left])))
                     && self.paths[edge.left].predicate_pos().is_some_and(|host| {
                         ConstraintResolver::has_matching_vowel_auxiliary_inflection(
                             word,
