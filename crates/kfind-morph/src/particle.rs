@@ -679,6 +679,23 @@ mod tests {
     }
 
     #[test]
+    fn choice_follows_the_final_vowel_of_the_source_marker() {
+        let verifier = ParticleVerifier::default();
+        for marker in ["에게서", "한테서", "부터"] {
+            for tail in ["든", "든지"] {
+                let text = format!("{marker}{tail}");
+                let found = verifier.verify_exact("사람", &text).unwrap();
+                assert_eq!(found.rule_path.len(), 2);
+                assert!(
+                    verifier
+                        .verify_exact("사람", &format!("{marker}이{tail}"))
+                        .is_none()
+                );
+            }
+        }
+    }
+
+    #[test]
     fn contracted_limit_and_start_preserve_licensed_topic_transitions() {
         let verifier = ParticleVerifier::default();
         for (noun, short, full) in [

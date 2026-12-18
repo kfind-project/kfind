@@ -1246,8 +1246,32 @@ fn formal_concessive_keeps_the_verified_particle() {
 }
 
 #[test]
-fn connective_topic_returns_the_complete_ending_and_particle() {
+fn particle_chains_and_connective_topics_reach_the_token_end() {
     for (query, pos, text, surface) in [
+        (
+            "친구",
+            CoarsePos::Noun,
+            "어느 친구에게서든지 배울 수 있다.",
+            "친구에게서든지",
+        ),
+        (
+            "친구",
+            CoarsePos::Noun,
+            "어느 친구한테서든 받을 수 있다.",
+            "친구한테서든",
+        ),
+        (
+            "학생",
+            CoarsePos::Noun,
+            "어느 학생에게서든 받을 수 있다.",
+            "학생에게서든",
+        ),
+        (
+            "내일",
+            CoarsePos::Noun,
+            "오늘부터든지 내일부터든지 시작하자.",
+            "내일부터든지",
+        ),
         ("대박", CoarsePos::Noun, "대박까진 아니다.", "대박까진"),
         ("오늘", CoarsePos::Noun, "오늘까진 쉰다.", "오늘까진"),
         ("내일", CoarsePos::Noun, "내일부턴 걷는다.", "내일부턴"),
