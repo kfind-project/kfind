@@ -728,6 +728,18 @@ fn action_present_declarative_and_copula_past_are_compiled() {
 }
 
 #[test]
+fn enumerative_copula_uses_the_separator_without_consuming_it() {
+    for separator in [" ", ", ", "\t", "\u{3000}"] {
+        assert!(super::verifies_enumerative_copula("이요", separator));
+    }
+    // Missing and cross-line separators do not license this connective.
+    for separator in ["", ",", ".", "\r", "\n", ",\n"] {
+        assert!(!super::verifies_enumerative_copula("이요", separator));
+    }
+    assert!(!super::verifies_enumerative_copula("이에요", " "));
+}
+
+#[test]
 fn complete_copula_surface_requires_an_exact_generated_inflection() {
     for surface in [
         "이다",
