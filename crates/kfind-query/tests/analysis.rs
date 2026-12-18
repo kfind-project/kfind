@@ -126,11 +126,7 @@ fn negative_auxiliary_lexicon_retains_pos_provenance_in_query_programs() {
             CoarsePos::Adjective,
             &[FinePos::AuxiliaryAdjective][..],
         ),
-        (
-            "않다",
-            CoarsePos::Verb,
-            &[FinePos::Verb, FinePos::AuxiliaryVerb][..],
-        ),
+        ("않다", CoarsePos::Verb, &[FinePos::Verb][..]),
         (
             "아니하다",
             CoarsePos::Adjective,

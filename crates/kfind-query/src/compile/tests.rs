@@ -196,7 +196,7 @@ fn global_pos_forces_an_untagged_atom() {
 }
 
 #[test]
-fn forced_verb_preserves_main_and_auxiliary_fine_positions() {
+fn forced_verb_compiles_only_main_verb_positions() {
     let plan = compile_query(
         "가다",
         &CompileOptions {
@@ -212,13 +212,7 @@ fn forced_verb_preserves_main_and_auxiliary_fine_positions() {
         .map(|analysis| analysis.fine_pos)
         .collect::<BTreeSet<_>>();
 
-    assert_eq!(
-        fine_positions,
-        BTreeSet::from([
-            kfind_morph::FinePos::Verb,
-            kfind_morph::FinePos::AuxiliaryVerb,
-        ])
-    );
+    assert_eq!(fine_positions, BTreeSet::from([kfind_morph::FinePos::Verb]));
     assert!(plan.atoms[0].programs.iter().any(|program| {
         let CandidateConsumption::PredicateContinuation {
             pos,
@@ -230,14 +224,39 @@ fn forced_verb_preserves_main_and_auxiliary_fine_positions() {
         };
         pos == kfind_morph::PredicatePos::Verb
             && source_positions.contains(kfind_morph::PredicatePos::Verb)
-            && source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
+            && !source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
             && program
                 .origins
                 .iter()
                 .map(|origin| origin.analysis_index)
                 .collect::<BTreeSet<_>>()
-                == BTreeSet::from([0, 1])
+                == BTreeSet::from([0])
     }));
+    for query in ["v:말다", "v:않다", "v:달다", "v:연구하다", "v:가꾸다"] {
+        let plan = compile_query(query, &CompileOptions::default(), &analyzer()).unwrap();
+        let atom = &plan.atoms[0];
+        assert!(!atom.analyses.is_empty(), "{query}");
+        assert!(
+            atom.analyses
+                .iter()
+                .all(|a| a.fine_pos == kfind_morph::FinePos::Verb),
+            "{query}"
+        );
+        for program in &atom.programs {
+            if let CandidateConsumption::PredicateContinuation {
+                source_positions, ..
+            }
+            | CandidateConsumption::StructuralPredicateEnding {
+                source_positions, ..
+            } = program.consumption
+            {
+                assert!(
+                    !source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb),
+                    "{query}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

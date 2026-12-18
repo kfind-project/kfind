@@ -2286,13 +2286,7 @@ fn smart_vowel_connective_topic_requires_an_adjacent_complete_auxiliary() {
 
 #[test]
 fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
-    let matcher = compile_with_full_pos(
-        "지다",
-        CompileOptions {
-            global_pos: Some(CoarsePos::Verb),
-            ..CompileOptions::default()
-        },
-    );
+    let matcher = compile_with_full_pos("지다", CompileOptions::default());
 
     for text in [
         "수입으로 메꾸어졌다.",
@@ -2350,7 +2344,7 @@ fn split_auxiliary_needs_a_terminal_ending() {
 }
 
 #[test]
-fn forced_main_verb_query_preserves_a_source_backed_auxiliary_path() {
+fn forced_main_verb_cannot_borrow_an_auxiliary_only_source_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("먹어가", "VV+EC+VX", "먹/VV/*+어/EC/*+가/VX/*"),
         component_entry("사과", "NNG"),
@@ -2364,7 +2358,7 @@ fn forced_main_verb_query_preserves_a_source_backed_auxiliary_path() {
         resource,
     );
 
-    assert!(matcher.find_at_with_meta("먹어가".as_bytes(), 0).is_some());
+    assert!(matcher.find_at_with_meta("먹어가".as_bytes(), 0).is_none());
     assert!(matcher.find_at_with_meta("사과".as_bytes(), 0).is_none());
 }
 
@@ -2552,14 +2546,7 @@ fn smart_auxiliary_query_accepts_an_unaligned_whole_source_path() {
         ),
         component_entry("사진", "NNG"),
     ]);
-    let matcher = compile_with_full_pos_and_resource(
-        "지다",
-        CompileOptions {
-            global_pos: Some(CoarsePos::Verb),
-            ..CompileOptions::default()
-        },
-        resource,
-    );
+    let matcher = compile_with_full_pos_and_resource("지다", CompileOptions::default(), resource);
 
     for text in ["빨라져", "알려진", "뚜렷해졌다"] {
         assert!(
@@ -2578,14 +2565,7 @@ fn smart_auxiliary_query_accepts_a_split_derivational_source_path() {
         component_entry("다", "EF"),
         component_entry("사진", "NNG"),
     ]);
-    let matcher = compile_with_full_pos_and_resource(
-        "지다",
-        CompileOptions {
-            global_pos: Some(CoarsePos::Verb),
-            ..CompileOptions::default()
-        },
-        resource,
-    );
+    let matcher = compile_with_full_pos_and_resource("지다", CompileOptions::default(), resource);
 
     assert!(
         matcher
@@ -5241,6 +5221,7 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
     };
     let adjective = compile("adj:않다");
     let verb = compile("v:않다");
+    let automatic = compile("않다");
     for (input, surface, adj, aux_verb) in [
         ("곰탕이 끓지 않고 식었다.", "않고", false, true),
         (
@@ -5290,9 +5271,15 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
             );
             let matches = verb.find_all_with_meta(source.as_bytes());
             assert_eq!(matches[0].span, expected, "{source}");
+            assert!(matches[0].atoms[0].origins.iter().all(|origin| {
+                verb.plan().atoms[0].analyses[usize::from(origin.analysis_index)].fine_pos
+                    == kfind_morph::FinePos::Verb
+            }));
+            let matches = automatic.find_all_with_meta(source.as_bytes());
+            assert_eq!(matches[0].span, expected, "{source}");
             assert_eq!(
                 matches[0].atoms[0].origins.iter().any(|origin| matches!(
-                    verb.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
+                    automatic.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
                     kfind_query::Morphology::Predicate(ref predicate)
                         if predicate.pos == kfind_morph::PredicatePos::AuxiliaryVerb
                 )),
@@ -5304,15 +5291,31 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
 }
 
 #[test]
+fn verb_tag_does_not_generate_the_auxiliary_imperative() {
+    let text = "하지 마라. 그림을 말았다.";
+    for (query, expected) in [("v:말다", vec!["말았다"]), ("말다", vec!["마라", "말았다"])]
+    {
+        let matcher = compile(query, CompileOptions::default());
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        assert_eq!(
+            hits.iter()
+                .map(|hit| &text[hit.span.clone()])
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+}
+
+#[test]
 fn malda_preserves_auxiliary_origins_with_possible_hosts() {
     let options = CompileOptions {
         normalization: NormalizationMode::Canonical,
         ..CompileOptions::default()
     };
     let matchers = [
-        compile("v:말다", options.clone()),
+        compile("말다", options.clone()),
         compile_embedded_with_resource(
-            "v:말다",
+            "말다",
             options,
             component_resource_from_entries([component_entry("걷", "VV")]),
         ),

@@ -2581,7 +2581,7 @@ regression.proper-name.partial-connective	몰다	verb	no-match	0	6	모나코 조
 regression.proper-name.partial-adnominal	사다	verb	no-match	10	13	해외 자산 가치가 올랐다.
 regression.proper-name.partial-rieul-drop	줄다	verb	no-match	4	10	킹 주니어 기념관을 찾았다.
 regression.proper-name.locative-particle	서다	verb	no-match	17	20	그 범위 안에서 해결할 일이다.
-regression.proper-name.attached-auxiliary	지다	verb	smart-only-exact	19	22	눈으로 만들어진 인형이다.
+regression.proper-name.attached-auxiliary	지다	verb	smart-only-exact	19	22	눈으로 만들어진 인형이다.	vv-only	no-match
 regression.proper-name.complete-negative	박다	verb	smart-only-exact	7	13	못을 박지 마세요.
 regression.proper-name.complete-final	길다	adjective	smart-only-exact	11	17	이 줄은 기네.
 regression.proper-name.complete-connective	몰다	verb	smart-only-exact	10	16	택시를 모나 손님은 적다.
@@ -4235,13 +4235,13 @@ regression.attached-auxiliary-proof.original-predicate	고치다	verb	smart-only
 regression.attached-auxiliary-proof.compound-past	걷다	verb	smart-only-exact	17	35	그는 소매를 걷어붙였으며 일할 준비를 마쳤다.
 regression.attached-auxiliary-proof.compound-head	몰다	verb	smart-only-exact	36	51	경찰이 용의자를 범인으로 몰아붙였다.
 regression.attached-auxiliary-proof.derived-host	하다	verb	smart-only-exact	26	35	경비원이 상황을 말해줬다.
-regression.derived-auxiliary-tail.give-present	주다	verb	smart-only-exact	30	36	꼭 필요한 정보를 말해준다.
-regression.derived-auxiliary-tail.give-past	주다	verb	smart-only-exact	29	35	경비원이 상황을 말해줬다.
-regression.derived-auxiliary-tail.give-adnominal	주다	verb	smart-only-exact	13	16	그가 말해준 정보는 맞았다.
+regression.derived-auxiliary-tail.give-present	주다	verb	smart-only-exact	30	36	꼭 필요한 정보를 말해준다.	vv-only	no-match
+regression.derived-auxiliary-tail.give-past	주다	verb	smart-only-exact	29	35	경비원이 상황을 말해줬다.	vv-only	no-match
+regression.derived-auxiliary-tail.give-adnominal	주다	verb	smart-only-exact	13	16	그가 말해준 정보는 맞았다.	vv-only	no-match
 regression.derived-auxiliary-tail.another-host	주다	verb	smart-only-exact	36	42	직원이 필요한 자료를 전해준다.
-regression.derived-auxiliary-tail.another-auxiliary	보다	verb	smart-only-exact	13	19	직접 일해봤다.
-regression.derived-auxiliary-tail.auxiliary-connective	보다	verb	smart-only-exact	20	26	그 소식을 말해보고 정하자.
-regression.derived-auxiliary-tail.auxiliary-completion	버리다	verb	smart-only-exact	30	39	그가 예약 취소를 말해버렸다.
+regression.derived-auxiliary-tail.another-auxiliary	보다	verb	smart-only-exact	13	19	직접 일해봤다.	vv-only	no-match
+regression.derived-auxiliary-tail.auxiliary-connective	보다	verb	smart-only-exact	20	26	그 소식을 말해보고 정하자.	vv-only	no-match
+regression.derived-auxiliary-tail.auxiliary-completion	버리다	verb	smart-only-exact	30	39	그가 예약 취소를 말해버렸다.	vv-only	no-match
 regression.derived-auxiliary-tail.auxiliary-storage	두다	verb	smart-only-exact	20	29	그는 답을 전해두었다.
 regression.derived-auxiliary-tail.independent-verb	주다	verb	smart-only-exact	31	34	그가 그 소식을 말하고 준 선물을 포장했다.
 regression.derived-auxiliary-tail.lexical-host	주다	verb	smart-only-exact	33	39	그는 매일 그림책을 읽어준다.
@@ -5041,7 +5041,7 @@ regression.predicate-nominal-component.attested-derivation	멋	noun	smart-only-e
 regression.predicate-nominal-component.attested-derivation-adnominal	값	noun	smart-only-exact	0	3	값진 경험을 했다.
 regression.predicate-nominal-component.attested-compound	숨	noun	smart-only-exact	24	27	사고로 두 사람이 숨지고 한 사람이 다쳤다.
 regression.predicate-nominal-component.bound-root	속	noun	no-match	28	31	두 팀은 같은 부류에 속하며 함께 활동했다.
-regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.	vv-only	smart-only-exact
 regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.
-regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.	vv-only	smart-only-exact
 regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.
