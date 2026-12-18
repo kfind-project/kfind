@@ -593,6 +593,7 @@ macro_rules! goseo_endings {
             suffix(concat!($prefix, "고서"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
+            suffix(concat!($prefix, "고선"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
         ]
     };
 }
@@ -3145,11 +3146,16 @@ fn verify_simple_continuation(
         }
         ContinuationState::AOrEo if following.starts_with(['서', '선']) => A_OR_EO_SEO_SUFFIXES,
         ContinuationState::StemEnding
-            if following.starts_with("고서") && (pos.is_action() || anchor == "아니") =>
+            if (following.starts_with("고서") || following.starts_with("고선"))
+                && (pos.is_action() || anchor == "아니") =>
         {
             GOSEO
         }
-        ContinuationState::Eu if following.starts_with("시고서") => HONORIFIC_GOSEO,
+        ContinuationState::Eu
+            if following.starts_with("시고서") || following.starts_with("시고선") =>
+        {
+            HONORIFIC_GOSEO
+        }
         ContinuationState::StemEnding if anchor.ends_with('시') && following.starts_with('러') => {
             &[PURPOSE_REO]
         }

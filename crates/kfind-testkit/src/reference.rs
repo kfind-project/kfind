@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use kfind_data::{
     COPULA_RA_SUFFIXES, COPULA_REPORTING_AND_RO_ENDINGS, COPULA_STEM_ENDINGS,
-    EndingSurface as ReferenceSuffix,
+    EndingSurface as ReferenceSuffix, ParticleTransitionRule,
 };
 use kfind_morph::{ContinuationState, PredicatePos, RuleId, has_final, has_rieul_final};
 use kfind_query::{
@@ -315,7 +315,7 @@ impl ReferenceMatcher {
             let Some(form) = self.longest_reference_particle(
                 &following[consumed..],
                 previous,
-                rules.last(),
+                &rules,
                 ReferenceParticleRole::Any,
             ) else {
                 break;
@@ -331,7 +331,7 @@ impl ReferenceMatcher {
         &self,
         following: &str,
         previous: Option<char>,
-        previous_rule: Option<&RuleId>,
+        path: &[RuleId],
         role: ReferenceParticleRole,
     ) -> Option<&'static ReferenceParticle> {
         let previous = previous?;
@@ -341,15 +341,27 @@ impl ReferenceMatcher {
                 (role == ReferenceParticleRole::Any || form.role == role)
                     && following.starts_with(form.surface)
                     && form.condition.accepts(previous)
-                    && self.reference_transition_allows(previous_rule, form.rule_id)
+                    && self.reference_transition_allows(path, form.rule_id)
             })
             .max_by_key(|form| form.surface.len())
     }
 
-    fn reference_transition_allows(&self, previous: Option<&RuleId>, next: &str) -> bool {
-        let Some(previous) = previous else {
+    fn reference_transition_allows(&self, path: &[RuleId], next: &str) -> bool {
+        let Some((previous, prefix)) = path.split_last() else {
             return true;
         };
+        let transitions = &self.plan.particle_transitions;
+        if (prefix.is_empty() || matches!(prefix, [rule] if rule.as_str() == "particle.plural"))
+            && let Some(initial) = transitions.iter().find(|entry| {
+                entry
+                    .rule_id
+                    .as_str()
+                    .strip_suffix(ParticleTransitionRule::NOMINAL_INITIAL_SUFFIX)
+                    == Some(previous.as_str())
+            })
+        {
+            return initial.next.iter().any(|rule| rule.as_str() == next);
+        }
         self.plan
             .particle_transitions
             .iter()
@@ -586,6 +598,36 @@ const REFERENCE_PARTICLES: &[ReferenceParticle] = &[
         "particle.dative",
         ReferenceParticleRole::Case,
         ReferenceFinalCondition::Any,
+    ),
+    reference_particle(
+        "서",
+        "particle.source",
+        ReferenceParticleRole::Case,
+        ReferenceFinalCondition::Any,
+    ),
+    reference_particle(
+        "이든",
+        "particle.alternative.ideun-deun",
+        ReferenceParticleRole::Auxiliary,
+        ReferenceFinalCondition::Consonant,
+    ),
+    reference_particle(
+        "든",
+        "particle.alternative.ideun-deun",
+        ReferenceParticleRole::Auxiliary,
+        ReferenceFinalCondition::Vowel,
+    ),
+    reference_particle(
+        "이든지",
+        "particle.alternative.ideunji-deunji",
+        ReferenceParticleRole::Auxiliary,
+        ReferenceFinalCondition::Consonant,
+    ),
+    reference_particle(
+        "든지",
+        "particle.alternative.ideunji-deunji",
+        ReferenceParticleRole::Auxiliary,
+        ReferenceFinalCondition::Vowel,
     ),
     reference_particle(
         "에서",
@@ -1116,6 +1158,8 @@ fn reference_simple_continuation(
         reference_suffix("가고", &["ending.auxiliary-gada", "ending.connective-go"]),
         reference_suffix("가야", &["ending.auxiliary-gada", "ending.connective-ya"]),
         reference_suffix("서도", &["ending.aoeo-seo", "particle.additive"]),
+        reference_suffix("서는", &["ending.aoeo-seo", "particle.topic"]),
+        reference_suffix("선", &["ending.aoeo-seo", "particle.topic"]),
         reference_suffix("서", &["ending.aoeo-seo"]),
         reference_suffix("서야", &["ending.aoeo-seoya"]),
         reference_suffix("도", &["ending.connective-do"]),
@@ -1496,6 +1540,19 @@ fn reference_simple_continuation(
         reference_suffix("시는", &["ending.honorific", "ending.present-adnominal"]),
         reference_suffix("시고", &["ending.honorific", "ending.connective-go"]),
         reference_suffix("시면", &["ending.honorific", "ending.conditional"]),
+        reference_suffix(
+            "시어선",
+            &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
+        ),
+        reference_suffix(
+            "셔선",
+            &[
+                "ending.honorific",
+                "contraction.i-eo",
+                "ending.aoeo-seo",
+                "particle.topic",
+            ],
+        ),
         reference_suffix(
             "시어서는",
             &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
@@ -3319,26 +3376,40 @@ fn reference_simple_continuation(
             HONORIFIC_JIYO
         }
         ContinuationState::StemEnding
-            if (pos.is_action() || anchor == "아니") && following.starts_with("고서") =>
+            if (pos.is_action() || anchor == "아니")
+                && (following.starts_with("고서") || following.starts_with("고선")) =>
         {
             &[
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
                 reference_suffix("고서는", &["ending.connective-goseo", "particle.topic"]),
+                reference_suffix("고선", &["ending.connective-goseo", "particle.topic"]),
             ]
         }
-        ContinuationState::Eu if following.starts_with("시고서") => &[
-            reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
-            reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
-            reference_suffix(
-                "시고서는",
-                &[
-                    "ending.honorific",
-                    "ending.connective-goseo",
-                    "particle.topic",
-                ],
-            ),
-        ],
+        ContinuationState::Eu
+            if following.starts_with("시고서") || following.starts_with("시고선") =>
+        {
+            &[
+                reference_suffix(
+                    "시고선",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.topic",
+                    ],
+                ),
+                reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix(
+                    "시고서는",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.topic",
+                    ],
+                ),
+            ]
+        }
         ContinuationState::Past | ContinuationState::Future if following.starts_with("다오") => {
             &[reference_suffix("다오", &["ending.hao-reporting-dao"])]
         }
@@ -4507,6 +4578,71 @@ mod tests {
             });
             assert_eq!(optimized, expected, "{stem}{following}");
             assert_eq!(reference, expected, "{stem}{following}");
+        }
+    }
+
+    #[test]
+    fn nominal_and_connective_paths_match_at_token_boundaries() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let options = CompileOptions {
+            boundary: BoundaryPolicy::Token,
+            ..CompileOptions::default()
+        };
+        for (query, text) in [
+            ("n:학교", "학교에서든지 학교서든지"),
+            ("n:집", "집에서든"),
+            ("n:중반", "중반까지가"),
+            ("n:역사", "역사까지를"),
+            ("n:원작", "원작만큼의"),
+            ("n:고통", "고통만큼이나"),
+            ("n:학생", "학생들까지가"),
+            ("v:걷다", "걸어서는 걸어선"),
+            ("v:가다", "가셔선"),
+            ("v:먹다", "먹으시어선 먹고선 먹고서는 먹으시고선"),
+        ] {
+            let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
+            let optimized = MorphMatcher::new(Arc::clone(&plan)).unwrap();
+            let reference = ReferenceMatcher::new(plan).unwrap();
+            if query == "n:학교" {
+                for (tail, consumed, ids) in [
+                    (
+                        "에서든지",
+                        "에서든지",
+                        &["particle.source", "particle.alternative.ideunji-deunji"][..],
+                    ),
+                    (
+                        "들까지가",
+                        "들까지가",
+                        &[
+                            "particle.plural",
+                            "particle.limit.ggaji",
+                            "particle.subject",
+                        ],
+                    ),
+                    (
+                        "에서까지가",
+                        "에서까지",
+                        &["particle.source", "particle.limit.ggaji"],
+                    ),
+                    ("까지이", "까지", &["particle.limit.ggaji"]),
+                    ("까지을", "까지", &["particle.limit.ggaji"]),
+                    ("만큼나", "만큼", &["particle.extent.mankeum"]),
+                ] {
+                    let (bytes, rules) = reference.reference_particles("학교", tail);
+                    assert_eq!(bytes, consumed.len(), "{tail}");
+                    assert!(
+                        rules.iter().map(RuleId::as_str).eq(ids.iter().copied()),
+                        "{tail}: {rules:?}"
+                    );
+                }
+            }
+            let actual = optimized.find_all_with_meta(text.as_bytes());
+            assert_eq!(actual.len(), text.split_whitespace().count(), "{text}");
+            assert_eq!(
+                actual,
+                reference.find_all_with_meta(text).unwrap(),
+                "{text}"
+            );
         }
     }
 
