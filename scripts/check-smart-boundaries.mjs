@@ -2,6 +2,61 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+for (const [host, tail, lemma, auxiliary] of [
+  ["먹어", "보았다", "보다", true], ["읽어", "주었다", "주다", true],
+  ["기뻐", "했다", "하다", true], ["어려워", "했다", "하다", true],
+  ["좋아", "했다", "하다", true], ["싫어", "했다", "하다", true],
+  ["무서워", "했다", "하다", true], ["조용해", "졌다", "지다", true],
+  ["읽어", "드렸다", "드리다", true], ["말씀을 ", "드렸다", "드리다", false],
+  ["숙제를 ", "했다", "하다", false], ["책을 ", "봤다", "보다", false],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const left = host.normalize(form === "NFD" ? "NFD" : "NFC");
+    const input = left + tail.normalize(form === "NFC" ? "NFC" : "NFD");
+    const result = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, "v:" + lemma], {
+      input, encoding: "utf8",
+    });
+    assert.equal(result.status, 0, input + result.stderr);
+    const { spans } = JSON.parse(result.stdout);
+    assert.deepEqual(spans.map(s => s.token), [
+      { start: Buffer.byteLength(left), end: Buffer.byteLength(input) },
+    ], input);
+    assert.equal(spans[0].precision.alternatives.some(a =>
+      a.role === "auxiliary" && a.predicate === lemma && a.predicate_pos === "VX" && a.supports_query_origin
+    ), auxiliary, input);
+  }
+}
+// 융합된 어미를 원래 질의의 활용과 같은 범위에서 대조한다.
+for (const [lemma, prefix, word] of [
+  ["기뻐하다", "", "기뻐했다"], ["어려워하다", "", "어려워했다"],
+  ["좋아하다", "", "좋아했다"], ["싫어하다", "", "싫어했다"],
+  ["드리다", "말씀을 ", "드렸다"],
+  ["지다", "해가 ", "졌다"],
+  ["던지다", "공을 ", "던졌다"],
+  ["마시다", "물을 ", "마셨다"],
+  ["보이다", "산이 ", "보인다"],
+  ["움직이다", "기차가 ", "움직인다"],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const left = prefix.normalize(form === "NFD" ? "NFD" : "NFC");
+    const input = left + word.normalize(form === "NFC" ? "NFC" : "NFD");
+    for (const query of [lemma, "v:" + lemma]) {
+      const result = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, query], {
+        input, encoding: "utf8",
+      });
+      assert.equal(result.status, 0, input + query + result.stderr);
+      const { spans } = JSON.parse(result.stdout);
+      assert.deepEqual(spans.map(s => s.token), [
+        { start: Buffer.byteLength(left), end: Buffer.byteLength(input) },
+      ], input);
+      const supported = spans[0].precision.alternatives.filter(a =>
+        a.predicate === lemma && a.supports_query_origin
+      );
+      assert(supported.some(a => a.role === "final" && a.predicate_pos === "VV"), input + query);
+      assert(!supported.some(a => a.predicate_pos === "VX"), input + query);
+    }
+  }
+}
 // 조사와 표면이 같은 파생 접사·연결 어미의 완결 경로를 확인한다.
 for (const [noun, wrongParticle] of [
   ["시작", "를"], ["겨냥", "를"], ["맹신", "를"], ["제공", "를"],

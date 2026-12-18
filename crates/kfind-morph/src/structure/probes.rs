@@ -1881,6 +1881,58 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn supports_attached_vowel_auxiliary(
+        &self,
+        host: &str,
+        tail: &str,
+        lemma: &str,
+        derived: impl Fn(&str, PredicatePos) -> bool,
+    ) -> bool {
+        if !ends_in_vowel_connective_surface(host) {
+            return false;
+        }
+        [
+            (PredicatePos::Verb, StructuralPos::VV),
+            (PredicatePos::Adjective, StructuralPos::VA),
+        ]
+        .into_iter()
+        .any(|(pos, tag)| {
+            if !Self::has_matching_vowel_auxiliary_inflection(tail, pos, |l| l == lemma, |_| true) {
+                return false;
+            }
+            if let Some(root) = host.strip_suffix('해')
+                && self.has_derived_predicate_connective_surface(host, PredicatePosSet::one(pos))
+                && derived(root, pos)
+            {
+                return true;
+            }
+            let generates = |stem: &str, alternation| {
+                has_exact_sequence(&self.resource, stem, &[tag])
+                    && crate::predicate::has_vowel_connective_surface(
+                        &crate::PredicateEntry::new(format!("{stem}다"), pos, alternation),
+                        host,
+                    )
+            };
+            if let Some(stem) = host.strip_suffix(['아', '어'])
+                && has_exact_sequence(&self.resource, &host[stem.len()..], &[StructuralPos::EC])
+                && generates(stem, LexicalAlternation::Regular)
+            {
+                return true;
+            }
+            // 으 탈락과 ㅂ 불규칙은 융합된 연결형과 같은 품사의 어간을 대조한다.
+            if !has_exact_sequence(&self.resource, host, &[tag, StructuralPos::EC]) {
+                return false;
+            }
+            if let Some(base) = host.strip_suffix('워') {
+                return crate::hangul::add_final(base, crate::hangul::JONG_BIEUP)
+                    .is_some_and(|stem| generates(&stem, LexicalAlternation::BToWo));
+            }
+            replace_last_vowel(host, crate::hangul::JUNG_EU)
+                .is_some_and(|stem| generates(&stem, LexicalAlternation::Regular))
+        })
+    }
+
+    #[must_use]
     pub fn has_attached_derived_vowel_auxiliary(
         &self,
         host: &str,
