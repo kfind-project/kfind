@@ -736,6 +736,24 @@ mod tests {
     }
 
     #[test]
+    fn extent_and_limit_select_the_next_marker_from_their_own_final_sound() {
+        let verifier = ParticleVerifier::default();
+        for core in ["집", "학교"] {
+            for suffix in ["까지가", "까지를", "까지도", "만큼이나", "만큼의"] {
+                let found = verifier.verify_exact(core, suffix).unwrap();
+                assert_eq!(found.rule_path.len(), 2, "{core}{suffix}");
+            }
+            // 잘못된 이형태와 선행 격조사가 있는 연쇄는 전체 일치할 수 없다.
+            for suffix in ["까지이", "까지을", "만큼나", "을까지를", "를까지를"] {
+                assert!(
+                    verifier.verify_exact(core, suffix).is_none(),
+                    "{core}{suffix}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn topic_does_not_stack_on_subject_object_or_genitive_markers() {
         let verifier = ParticleVerifier::default();
         for suffix in ["이는", "을은", "의는"] {
