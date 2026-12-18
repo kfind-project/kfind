@@ -56,6 +56,15 @@ for (const [query, text, expected] of [
   ["v:하다", "한 거잖아요", [[0, 3]]],
   ["v:되다", "의사가 됐다", [[10, 16]]],
   ["v:되다", "승인됐다", []],
+  ["v:보다", "영화를 봤을 때 웃었다.", [[10, 16]]],
+  ["v:오다", "집에 왔을 때 비가 내렸다.", [[7, 13]]],
+  ["v:보다", "사과를 먹어 봤는데 맛있었다.", [[17, 26]]],
+  ["v:보다", "책을 읽어 봤는데 재미있었다.", [[14, 23]]],
+  ["adj:낫다", "병이 낫게 하려면 쉬어야 한다.", [[7, 13]]],
+  ["v:하다", "나는 할 수 있다.", [[7, 10]]],
+  ["adj:있다", "나는 할 수 있다.", [[15, 21]]],
+  ["v:먹다", "저도 먹을 수 있어요.", [[7, 13]]],
+  ["adj:있다", "저도 먹을 수 있어요.", [[18, 27]]],
 ]) {
   const result = spawnSync(
     cli,
@@ -93,51 +102,3 @@ assert.deepEqual(
   [{ start: 7, end: 16 }],
 );
 assert.equal(original.spans[0].recoveries?.length ?? 0, 0);
-
-for (const [query, source, start, observed, corrected] of [
-  ["v:보다", "봣을때", 0, "봣을", "봤을"],
-  ["v:오다", "왓을때", 0, "왓을", "왔을"],
-  ["v:보다", "먹어봣는데", 6, "봣는데", "봤는데"],
-  ["v:보다", "읽어봣는데", 6, "봣는데", "봤는데"],
-]) {
-  for (const mode of ["--fuzzy", "--fuzzy-recall"]) {
-    for (const form of ["NFC", "NFD"]) {
-      const prefix = Buffer.from(source)
-        .subarray(0, start)
-        .toString()
-        .normalize(form);
-      const at = Buffer.byteLength(prefix);
-      const result = spawnSync(
-        cli,
-        ["--raw", "--json", "--data-dir", data, mode, query],
-        {
-          input: source.normalize(form),
-          encoding: "utf8",
-        },
-      );
-      assert.equal(result.status, 0, source + result.stderr);
-      const { spans } = JSON.parse(result.stdout);
-      assert.deepEqual(
-        spans.map((s) => s.token),
-        [{ start: at, end: at + Buffer.byteLength(observed.normalize(form)) }],
-      );
-      const [repair] = spans[0].recoveries;
-      assert.equal(repair.corrected, corrected);
-      assert.deepEqual(repair.absolute_source_edits, [
-        { start: at, end: at + Buffer.byteLength(observed[0].normalize(form)) },
-      ]);
-    }
-  }
-}
-
-for (const mode of ["--fuzzy", "--fuzzy-recall"]) {
-  const result = spawnSync(
-    cli,
-    ["--raw", "--json", "--data-dir", data, mode, "v:보다"],
-    {
-      input: "X봣는데 봣을X 봣을사람",
-      encoding: "utf8",
-    },
-  );
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-}

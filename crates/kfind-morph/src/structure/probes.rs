@@ -1833,24 +1833,6 @@ impl ConstraintResolver {
         )
     }
 
-    /// Checks the verb host and the requested auxiliary at the same split.
-    #[must_use]
-    pub fn has_verb_auxiliary_pair(&self, host: &str, tail: &str, lemma: &str) -> bool {
-        ends_in_vowel_connective_surface(host)
-            && Self::has_matching_vowel_auxiliary_inflection(
-                tail,
-                PredicatePos::Verb,
-                |candidate| candidate == lemma,
-                |_| true,
-            )
-            && predicate_inflected_path(
-                &self.resource,
-                host,
-                |pos| pos == StructuralPos::VV,
-                |pos| pos == StructuralPos::EC,
-            )
-    }
-
     #[must_use]
     pub fn has_vowel_auxiliary_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
         Self::has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
