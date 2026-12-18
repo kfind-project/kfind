@@ -1,9 +1,8 @@
 export { matchOccurrences, visitOccurrences } from "./bin/occurrences.js";
-import * as bindings from "./generated/kfind.js";
 import { browserEngine } from "./bin/browser-engine.js";
 
-export function createKfind({ resourceProfile } = {}) {
-  return browserEngine(bindings, resourceProfile);
+export async function createKfind({ resourceProfile } = {}) {
+  return browserEngine(await import("./generated/kfind.js"), resourceProfile);
 }
 export {
   mysqlSearch,

@@ -7,10 +7,11 @@ import subprocess
 
 root = Path(__file__).resolve().parents[3]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("probe", choices=("upgrade", "resume"))
+parser.add_argument("probe", choices=("upgrade", "resume", "cost"))
 parser.add_argument("checkout", type=Path, nargs="?", default=root)
 args = parser.parse_args()
 source = {
+    "cost": Path(__file__).with_name("cost.rs"),
     "upgrade": Path(__file__).with_name("upgrade.rs"),
     "resume": root / "tools/database/resume.rs",
 }[args.probe]

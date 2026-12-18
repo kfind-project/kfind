@@ -116,7 +116,6 @@ impl<'a> StructuralCache<'a> {
         &mut self,
         haystack: &'a [u8],
         window: &Range<usize>,
-        core: Range<usize>,
         preparation: StructuralPreparation<'_>,
     ) -> Option<&PreparedStructuralContextAnalysis<'a>> {
         let structural = self
@@ -135,7 +134,7 @@ impl<'a> StructuralCache<'a> {
             .or_insert_with(|| {
                 PreparedStructuralContextAnalysis::extract(
                     haystack,
-                    core,
+                    window.clone(),
                     preparation,
                     &mut structural.prepared_contexts,
                 )
@@ -238,7 +237,7 @@ pub(super) struct StructuralPreparation<'a> {
 impl<'a> PreparedStructuralContextAnalysis<'a> {
     fn extract(
         haystack: &'a [u8],
-        candidate: Range<usize>,
+        current_span: Range<usize>,
         preparation: StructuralPreparation<'_>,
         prepared_cache: &mut PreparedStructuralContextCache,
     ) -> Option<Self> {
@@ -249,12 +248,11 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
             include_nominal_derivation_predicate,
             prepared_exact_tokens,
         } = preparation;
-        let current_span = AnalysisWindowRef::extract_raw_span(
-            haystack,
-            candidate,
-            DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
-        )
-        .ok()?;
+        // The caller has already found both token boundaries. A decomposed
+        // syllable may need three jamo before the normalized budget applies.
+        if current_span.len() > DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes() {
+            return None;
+        }
         let previous_span = adjacent_token_span(
             haystack,
             current_span.start,

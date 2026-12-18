@@ -1,7 +1,29 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import { browserEngine } from "../packages/kfind/bin/browser-engine.js";
 import * as bindings from "../packages/kfind/node/kfind.js";
+
+// Worker-only consumers must be able to import the entry point before the
+// main-thread WASM module is available. Only createKfind should request it.
+const unavailable = new Error("main-thread WASM unavailable");
+const mainModule = new URL(
+  "../packages/kfind/generated/kfind.js",
+  import.meta.url,
+);
+const hooks = registerHooks({
+  load(url, context, nextLoad) {
+    if (url === mainModule.href) throw unavailable;
+    return nextLoad(url, context);
+  },
+});
+try {
+  const browser = await import("../packages/kfind/browser.js");
+  assert.equal(typeof browser.compileAsync, "function");
+  await assert.rejects(browser.createKfind(), (error) => error === unavailable);
+} finally {
+  hooks.deregister();
+}
 
 const original = globalThis.fetch;
 for (const failure of ["cache", "network", "missing"]) {

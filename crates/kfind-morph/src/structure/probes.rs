@@ -1833,6 +1833,24 @@ impl ConstraintResolver {
         )
     }
 
+    /// Checks the verb host and the requested auxiliary at the same split.
+    #[must_use]
+    pub fn has_verb_auxiliary_pair(&self, host: &str, tail: &str, lemma: &str) -> bool {
+        ends_in_vowel_connective_surface(host)
+            && Self::has_matching_vowel_auxiliary_inflection(
+                tail,
+                PredicatePos::Verb,
+                |candidate| candidate == lemma,
+                |_| true,
+            )
+            && predicate_inflected_path(
+                &self.resource,
+                host,
+                |pos| pos == StructuralPos::VV,
+                |pos| pos == StructuralPos::EC,
+            )
+    }
+
     #[must_use]
     pub fn has_vowel_auxiliary_inflection(&self, text: &str, host_pos: PredicatePos) -> bool {
         Self::has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
@@ -2065,7 +2083,15 @@ impl ConstraintResolver {
     #[cfg(any(test, feature = "syntax-diagnostics"))]
     #[must_use]
     pub(super) fn has_go_auxiliary_form(&self, text: &str) -> bool {
-        matches_predicate_inflection(text, go_auxiliary_inflections())
+        let Some(initial) = text.chars().next() else {
+            return false;
+        };
+        let forms = go_auxiliary_inflections();
+        let start = forms.partition_point(|form| form.anchor.chars().next() < Some(initial));
+        forms[start..]
+            .iter()
+            .take_while(|form| form.anchor.starts_with(initial))
+            .any(|form| matches_predicate_branch(text, form))
     }
 
     #[must_use]

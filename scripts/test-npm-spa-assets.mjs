@@ -9,7 +9,12 @@ const distDirectory = process.argv[2];
 const enrichedSourcePath = process.argv[3];
 const componentChecksumPath = process.argv[4];
 const fullPosChecksumPath = process.argv[5];
-if (!distDirectory || !enrichedSourcePath || !componentChecksumPath || !fullPosChecksumPath) {
+if (
+  !distDirectory ||
+  !enrichedSourcePath ||
+  !componentChecksumPath ||
+  !fullPosChecksumPath
+) {
   throw new Error(
     "usage: test-npm-spa-assets.mjs DIST_DIRECTORY ENRICHED_SOURCE COMPONENT_CHECKSUM FULL_POS_CHECKSUM",
   );
@@ -38,18 +43,24 @@ const entryScript = exactlyOne(
   "SPA entry script",
 );
 const fullPosAsset = exactlyOne(
-  assetNames.filter((name) => name.startsWith("full-pos-") && name.endsWith(".bin")),
+  assetNames.filter(
+    (name) => name.startsWith("full-pos-") && name.endsWith(".bin"),
+  ),
   "bundled full POS asset",
 );
 assert.equal(
-  createHash("sha256").update(await readFile(resolve(assetsDirectory, fullPosAsset))).digest("hex"),
+  createHash("sha256")
+    .update(await readFile(resolve(assetsDirectory, fullPosAsset)))
+    .digest("hex"),
   (await readFile(fullPosChecksumPath, "utf8")).trim(),
 );
 
 const componentAssetPath = resolve(assetsDirectory, componentAsset);
 const enrichedAssetPath = resolve(assetsDirectory, enrichedAsset);
 const componentResourceSize = (await stat(componentAssetPath)).size;
-const componentChecksum = (await readFile(componentChecksumPath, "utf8")).trim();
+const componentChecksum = (
+  await readFile(componentChecksumPath, "utf8")
+).trim();
 
 const entrySource = await readFile(
   resolve(assetsDirectory, entryScript),
@@ -58,7 +69,24 @@ const entrySource = await readFile(
 assert(entrySource.includes(componentAsset));
 assert(entrySource.includes(enrichedAsset));
 assert(entrySource.includes(fullPosAsset));
-assert(entrySource.includes("__wbindgen_start"), "bundler removed WASM initialization");
+// The fixture also imports the synchronous expert API. Its initialization
+// must be reachable statically, even if Vite shares it with createKfind().
+const manifest = JSON.parse(
+  await readFile(resolve(absoluteDistDirectory, ".vite/manifest.json"), "utf8"),
+);
+assert.equal(manifest["index.html"].file, "assets/" + entryScript);
+const imports = new Set(["index.html"]);
+const initializers = [];
+for (const key of imports) {
+  const chunk = manifest[key];
+  for (const dependency of chunk.imports ?? []) imports.add(dependency);
+  const source = await readFile(
+    resolve(absoluteDistDirectory, chunk.file),
+    "utf8",
+  );
+  if (source.includes("__wbindgen_start")) initializers.push(chunk.file);
+}
+exactlyOne(initializers, "static WASM initialization chunk");
 
 const routes = new Map([
   [
