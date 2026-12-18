@@ -27,6 +27,7 @@
 - `data/rules/stdict-initial-noun-compound-origins.rs`의 합성어 첫 성분 기원
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
+- `data/rules/opendict-change-nominals.rs`의 우리말샘 일반어 명사와 `-화(化)` 분절
 - `data/rules/stdict-ha-roots.rs`의 표준국어대사전 어근 정의와 일반어 파생 용언의 분절
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
 - `crates/kfind-query/src/lexicons.rs`의 자동 질의용 용언 표와 배포 바이너리에

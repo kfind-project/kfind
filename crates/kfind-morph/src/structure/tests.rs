@@ -5378,6 +5378,12 @@ fn structural_ending_paths_do_not_join_independent_word_final_endings() {
 #[test]
 fn derived_action_predicate_can_continue_through_attached_progressive() {
     let resolver = resolver_from_entries([
+        atomic("해서", "XSV+EC"),
+        atomic("해", "XSV+EC"),
+        atomic("지", "JX"),
+        atomic("면", "JX"),
+        atomic("도", "JX"),
+        atomic("를", "JKO"),
         atomic("일", "NNG"),
         atomic("연구", "NNG"),
         atomic("하", "XSV"),
@@ -5387,6 +5393,11 @@ fn derived_action_predicate_can_continue_through_attached_progressive() {
     for (host, tail, supported) in [
         ("일", "하고있는", true),
         ("연구", "하고있었다", true),
+        ("연구", "해서도", true),
+        ("일", "하고도", true),
+        ("연구", "해서를", false),
+        // 지 and 면 have separate JX entries but do not form an auxiliary particle chain.
+        ("연구", "해지면", false),
         ("일", "하고있", false),
         ("일", "하며있는", false),
     ] {
@@ -5399,6 +5410,46 @@ fn derived_action_predicate_can_continue_through_attached_progressive() {
             ),
             supported,
             "{text}",
+        );
+    }
+}
+
+#[test]
+fn change_of_state_derivation_requires_a_nominal_base() {
+    let resolver = resolver_from_entries([
+        atomic("초기", "NNG"),
+        atomic("직렬", "NNG"),
+        atomic("비", "XPN"),
+        atomic("활성", "NNG"),
+        atomic("화", "XSN"),
+        atomic("하", "XSV"),
+        atomic("되", "XSV"),
+        atomic("다", "EF"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, expected) in [
+        ("초기화", true),
+        ("직렬화", true),
+        ("비활성화", true),
+        ("인스턴스화", true),
+        ("탈알킬화", true),
+        ("미등록화", false),
+        ("화", false),
+    ] {
+        let anchor = host.len()..host.len() + "하".len();
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &format!("{host}하다"),
+                anchor.clone(),
+                verb,
+            ),
+            expected,
+            "{host}하다"
+        );
+        assert_eq!(
+            resolver.has_conflicting_doeda_suffix(&format!("{host}되다"), anchor),
+            expected,
+            "{host}되다"
         );
     }
 }

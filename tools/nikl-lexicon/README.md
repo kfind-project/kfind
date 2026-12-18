@@ -258,6 +258,12 @@ ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식�
 개보수의 결합 용례는 인천연구원 자료에서 확인합니다.
 [인천연구원 인천의 근대 체육사](https://www.ii.re.kr/base/board/read?boardManagementNo=18&boardNo=1329)
 
+`audit_change_nominals.py`는 우리말샘에서 마지막 원어 성분이 化이고 어기와
+`-화`의 분절이 명시된 일반어 명사를 추출합니다. `--opendict`에 고정 ZIP,
+`--cache-dir`에 사전 캐시, `--mecab`에 원본 CSV 디렉터리를 지정합니다.
+어기나 전체 명사가 MeCab의 NNG·NNP인 경우를 제외하고
+[`opendict-change-nominals.rs`](../../data/rules/opendict-change-nominals.rs)에 대응하는 목록을 출력합니다.
+
 `audit_ha_roots.py`는 표준국어대사전에서 어근 정의가 가리키는 표제어와
 일반어 용언의 `-하다` 분절이 일치하는 어근을 추출합니다. `--stdict`에 고정 ZIP,
 `--cache-dir`에 사전 캐시, `--mecab`에 원본 CSV 디렉터리를 지정합니다.

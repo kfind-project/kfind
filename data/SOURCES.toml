@@ -108,6 +108,13 @@ license = "CC-BY-SA-2.0-KR"
 generator_command = "python3 tools/nikl-lexicon/audit_doeda_hosts.py --stdict <stdict> --opendict <opendict> --cache-dir <cache>"
 
 [[artifact]]
+path = "rules/opendict-change-nominals.rs"
+artifact_sha256 = "3dcaca731a0e26a74d6d25c1e0a9baa17c00aaa77dc6587d7bda169715a96aa6"
+sources = ["opendict", "mecab-ko-dic"]
+license = "CC-BY-SA-2.0-KR"
+generator_command = "python3 tools/nikl-lexicon/audit_change_nominals.py --opendict <opendict> --cache-dir <cache> --mecab <mecab>"
+
+[[artifact]]
 path = "rules/stdict-ha-roots.rs"
 artifact_sha256 = "b9daf874eccefb1453a9e05887446297c9ead078c4b33d21d821602aaa5fc36f"
 sources = ["stdict", "mecab-ko-dic"]

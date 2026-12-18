@@ -299,7 +299,11 @@ impl Lexicons {
                 matches!(
                     analysis.source,
                     AnalysisSource::BuiltinLexicon | AnalysisSource::EnrichedLexicon
-                ) && if pos.is_predicate() {
+                ) && if pos == DataFinePos::Vx
+                    && kfind_morph::ConstraintResolver::requires_predicate_host(lemma)
+                {
+                    analysis.fine_pos == fine_pos
+                } else if pos.is_predicate() {
                     analysis.coarse_pos == fine_pos.coarse() && !is_surface_only_analysis(analysis)
                 } else {
                     analysis.fine_pos == fine_pos

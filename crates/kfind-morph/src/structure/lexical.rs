@@ -69,6 +69,12 @@ pub(super) fn has_grammatical_particle_chain(host: &str, particle: &str) -> bool
     PARTICLE_VERIFIER.verify_exact(host, particle).is_some()
 }
 
+pub(super) fn has_auxiliary_particle_chain(host: &str, particle: &str) -> bool {
+    PARTICLE_VERIFIER
+        .verify_auxiliary_exact(host, particle)
+        .is_some()
+}
+
 #[cfg(any(test, feature = "syntax-diagnostics"))]
 pub(super) fn has_verified_genitive(host: &str, tail: &str) -> bool {
     PARTICLE_VERIFIER.verify_exact(host, tail).is_some_and(|matched| {

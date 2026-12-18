@@ -1062,6 +1062,12 @@ impl ConstraintResolver {
         has_complete_object_phrase(&self.resource, text)
     }
 
+    /// A bare accusative nominal cannot serve as the connective of this VX.
+    #[must_use]
+    pub fn requires_predicate_host(lemma: &str) -> bool {
+        CONNECTIVE_AUXILIARY_VERBS.contains(&lemma)
+    }
+
     #[must_use]
     pub fn has_subject_marked_nominal(&self, text: &str) -> bool {
         has_exact_sequence(
@@ -3136,7 +3142,7 @@ impl ConstraintResolver {
         }
         // The attached auxiliary -어하다 needs a vowel connective (stdict 363685).
         // An arbitrary EC, such as conditional -면, does not license this join.
-        HA_ROOTS.binary_search(&host).is_ok()
+        (HA_ROOTS.binary_search(&host).is_ok() || self.has_change_of_state_nominal(host))
             && !(ends_in_vowel_connective_surface(host)
                 && complete_connective_path(&self.resource, host))
     }
@@ -3165,6 +3171,21 @@ impl ConstraintResolver {
             && !self.has_compound_head(host, text, "드리")
     }
 
+    // 표준국어대사전 379257의 -화(化). 접두사와 명사 어기가 모두 정렬되어야 한다.
+    fn has_change_of_state_nominal(&self, host: &str) -> bool {
+        let Some(base) = host.strip_suffix('화').filter(|base| !base.is_empty()) else {
+            return false;
+        };
+        let noun =
+            |s| self.has_exact_common_noun_surface(s) || self.has_exact_proper_name_surface(s);
+        self.has_source_nominal_suffix("화")
+            && (noun(base)
+                || derivation::CHANGE_NOMINALS.binary_search(&host).is_ok()
+                || base.char_indices().skip(1).any(|(split, _)| {
+                    self.has_source_nominal_prefix(&base[..split]) && noun(&base[split..])
+                }))
+    }
+
     /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).
     #[must_use]
     pub fn has_conflicting_doeda_suffix(&self, text: &str, anchor: Range<usize>) -> bool {
@@ -3175,7 +3196,7 @@ impl ConstraintResolver {
             || host
                 .strip_suffix(['도', '야'])
                 .is_some_and(ends_in_vowel_connective_surface);
-        if DOEDA_HOSTS.binary_search(&host).is_err()
+        if (DOEDA_HOSTS.binary_search(&host).is_err() && !self.has_change_of_state_nominal(host))
             || !self.has_inflected_derivational_suffix(suffix, ['되', '돼'])
             || (licenses_independent_verb
                 && host
@@ -3301,8 +3322,22 @@ impl ConstraintResolver {
                         &tail[..end + split],
                         end,
                         endings,
-                        |pos| pos == StructuralPos::ETN,
-                    ) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
+                        |pos| match pos {
+                            StructuralPos::ETN => complete_suffix(
+                                &self.resource,
+                                particles,
+                                StructuralPos::is_particle,
+                            ),
+                            StructuralPos::EC => {
+                                self.has_nominal_focus_particle_tail(particles)
+                                    && super::lexical::has_auxiliary_particle_chain(
+                                        &tail[..end + split],
+                                        particles,
+                                    )
+                            }
+                            _ => false,
+                        },
+                    )
                 }) || (*derivation == StructuralPos::XSV
                     && remaining.char_indices().any(|(split, _)| {
                         let auxiliary = &remaining[split..];

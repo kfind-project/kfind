@@ -2,6 +2,48 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 같은 표면의 독립 동사와 보조 동사 출처를 구별하고 두 모드의 전체 범위를 확인한다.
+for (const [lemma, host, verb, auxiliary] of [
+  ["하다", "숙제를", "했다", false],
+  ["하다", "일을", "하고", false],
+  ["주다", "선물을", "주었다", false],
+  ["드리다", "말씀을", "드렸다", false],
+  ["보다", "책을", "봤다", false],
+  ["하다", "읽기를", "했다", true],
+  ["하다", "읽어야", "한다", true],
+  ["하다", "가고자", "한다", true],
+  ["하다", "가려고", "했다", true],
+  ["하다", "웃게", "했다", true],
+  ["하다", "먹어야만", "했다", true],
+  ["되다", "읽어야", "된다", true],
+  ["하다", "읽기는", "했다", true],
+  ["주다", "읽어", "주었다", true],
+  ["보다", "읽어", "봤다", true],
+  ["드리다", "보여", "드렸다", true],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const prefix = host.normalize(form === "NFC" ? "NFC" : "NFD") + " ";
+    const input = prefix + verb.normalize(form === "NFD" ? "NFD" : "NFC");
+    for (const mode of [[], ["--precise"]]) {
+      const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "v:" + lemma], {
+        input, encoding: "utf8",
+      });
+      assert.equal(result.status, 0, input + result.stderr);
+      const { spans } = JSON.parse(result.stdout);
+      assert.deepEqual(spans.map(s => s.token), [
+        { start: Buffer.byteLength(prefix), end: Buffer.byteLength(input) },
+      ], input);
+      const roles = new Set(spans[0].origins.map(o => o.fine_pos));
+      assert(roles.has("verb"), input);
+      assert.equal(roles.has("auxiliary-verb"), auxiliary, input);
+      if (mode.length && auxiliary && host !== "읽기를") {
+        assert(spans[0].precision.alternatives.some(a =>
+          a.predicate === lemma && a.predicate_pos === "VX" && a.supports_query_origin
+        ), input);
+      }
+    }
+  }
+}
 // '건'의 선행 관형형 검증은 이웃의 정규화 길이에 따라 완료 여부를 결정한다.
 for (const length of [28, 29, 64, 65]) {
   for (const form of ["NFC", "NFD"]) {
@@ -125,6 +167,24 @@ for (const [query, text, expected] of [
       JSON.parse(line).spans.map(({ token }) => [token.start, token.end]),
     );
   assert.deepEqual(spans, expected, query + " " + text);
+}
+
+// 자동 품사는 원천 VX를 보존하며, 목적격 체언만 있는 문장에서는 독립 동사를 찾는다.
+for (const [query, text, auxiliary] of [
+  ["하다", "숙제를 했다", false],
+  ["하다", "읽어야 한다", true],
+  ["보다", "읽어 봤다", true],
+  ["되다", "읽어야 된다", true],
+]) {
+  const p = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, query], {
+    input: text, encoding: "utf8",
+  });
+  assert.equal(p.status, 0, p.stderr);
+  const { spans } = JSON.parse(p.stdout);
+  assert.deepEqual(spans.map(s => s.token), [
+    { start: Buffer.byteLength(text.split(" ")[0]) + 1, end: Buffer.byteLength(text) },
+  ]);
+  assert.equal(spans[0].origins.some(o => o.fine_pos === "auxiliary-verb"), auxiliary, text);
 }
 
 const fuzzy = spawnSync(
