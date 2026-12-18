@@ -2779,12 +2779,13 @@ fn reference_simple_continuation(
             if pos.is_action()
                 && (following.starts_with("자며")
                     || following.starts_with("자면")
-                    || following.starts_with("자니까")) =>
+                    || following.starts_with("자니")) =>
         {
             &[
                 reference_suffix("자며", &["ending.propositive-quotation"]),
                 reference_suffix("자면서", &["ending.propositive-quotation"]),
                 reference_suffix("자니까", &["ending.propositive-quotation"]),
+                reference_suffix("자니", &["ending.propositive-quotation"]),
                 reference_suffix("자면", &["ending.propositive-conditional"]),
             ]
         }
@@ -4624,6 +4625,8 @@ mod tests {
             ("n:고통", "고통만큼이나"),
             ("n:학생", "학생들까지가"),
             ("v:걷다", "걸어서는 걸어선"),
+            ("v:읽다", "읽자니 읽자니까"),
+            ("v:따라가다", "따라가자니"),
             ("v:가다", "가셔선"),
             ("v:먹다", "먹으시어선 먹고선 먹고서는 먹으시고선"),
         ] {

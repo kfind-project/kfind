@@ -2433,12 +2433,13 @@ fn verify_simple_continuation(
             if pos.is_action()
                 && (following.starts_with("자며")
                     || following.starts_with("자면")
-                    || following.starts_with("자니까")) =>
+                    || following.starts_with("자니")) =>
         {
             &[
                 suffix("자며", &["ending.propositive-quotation"]),
                 suffix("자면서", &["ending.propositive-quotation"]),
                 suffix("자니까", &["ending.propositive-quotation"]),
+                suffix("자니", &["ending.propositive-quotation"]),
                 suffix("자면", &["ending.propositive-conditional"]),
             ]
         }
