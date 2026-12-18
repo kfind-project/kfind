@@ -125,6 +125,60 @@ impl LocalSyntax<'_> {
         self.case_projection.is_some()
     }
 
+    /// Checks the host of a complete, query-verified VX form on this token.
+    #[must_use]
+    pub fn supports_auxiliary_host(&self, text: &str, index: usize, lemma: &str) -> bool {
+        let Some(path) = self
+            .paths
+            .get(index)
+            .filter(|path| path.role == LocalSyntaxRole::Auxiliary)
+        else {
+            return false;
+        };
+        let Some(word) = text.get(path.token.clone()) else {
+            return false;
+        };
+        for &(auxiliary, endings, action_only) in super::probes::SHARED_CONNECTIVE_FRAMES {
+            if auxiliary == lemma
+                && self.paths.iter().any(|host| {
+                    host.role == LocalSyntaxRole::Connective
+                        && host.token.end < path.token.start
+                        && text
+                            .get(host.token.end..path.token.start)
+                            .is_some_and(|gap| {
+                                gap.chars()
+                                    .all(|ch| ch.is_whitespace() && !is_syntax_line_break(ch))
+                            })
+                        && host
+                            .predicate_pos()
+                            .is_some_and(|pos| !action_only || pos.is_action())
+                        && host
+                            .connective_ending(text)
+                            .is_some_and(|ending| endings.contains(&ending))
+                })
+            {
+                return true;
+            }
+        }
+        path.generated_auxiliary
+            && self.relations.iter().any(|edge| {
+                edge.right == index
+                    && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                    && matches!(
+                        edge.relation,
+                        SyntaxRelation::VowelAuxiliary | SyntaxRelation::ResultStateAuxiliary
+                    )
+                    && self.paths[edge.left].predicate_pos().is_some_and(|host| {
+                        ConstraintResolver::has_matching_vowel_auxiliary_inflection(
+                            word,
+                            host,
+                            |candidate| candidate == lemma,
+                            |_| true,
+                        )
+                    })
+            })
+    }
+
     /// Whether the analyzed suffix still allows testing an adnominal head requirement.
     #[must_use]
     pub fn can_test_adnominal_head(&self, target_end: usize) -> bool {

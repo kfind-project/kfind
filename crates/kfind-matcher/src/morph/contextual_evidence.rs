@@ -1286,16 +1286,26 @@ fn collect_alternatives(
             nonfinal_path_at_target = true;
             continue;
         }
-        let predicate = path
-            .aligned_auxiliary_stem(window.normalized())
-            .and_then(|stem| {
+        let stem = path.aligned_auxiliary_stem(window.normalized());
+        let predicate = (path.role == LocalSyntaxRole::Auxiliary)
+            .then(|| {
                 origin_analyses().find(|analysis| {
                     matches!(
                         analysis.fine_pos,
                         FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective
-                    ) && analysis.lemma.strip_suffix('다') == Some(stem)
+                    ) && (stem.is_some_and(|s| analysis.lemma.strip_suffix('다') == Some(s))
+                        || (analysis.fine_pos == FinePos::AuxiliaryVerb
+                            && window.original_span(path.token.clone()).as_ref()
+                                == Some(&matched.token)
+                            && stem.is_none()
+                            && syntax.supports_auxiliary_host(
+                                window.normalized(),
+                                index,
+                                &analysis.lemma,
+                            )))
                 })
             })
+            .flatten()
             .map(|analysis| PredicateIdentity {
                 lemma: analysis.lemma.clone(),
                 pos: DataFinePos::Vx,

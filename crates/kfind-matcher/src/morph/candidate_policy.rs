@@ -284,6 +284,31 @@ impl MorphMatcher {
             && (source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
                 || source_positions.contains(kfind_morph::PredicatePos::AuxiliaryAdjective))
         {
+            // A single accusative noun cannot supply a predicate connective.
+            // Keep nominalizations and incomplete or intervening contexts open.
+            let auxiliary = |origin: &Origin| {
+                let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+                analysis.fine_pos == kfind_morph::FinePos::AuxiliaryVerb
+                    && ConstraintResolver::requires_predicate_host(&analysis.lemma)
+            };
+            if source_positions.contains(kfind_morph::PredicatePos::Verb)
+                && source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
+                && candidate.verified.origins.iter().any(auxiliary)
+                && let Some(resolver) = self.constraint_resolver.as_ref()
+                && let Some(span) =
+                    competing_analyses::preceding_clause(haystack, candidate.consumed.start)
+                && let Some(prefix) = context::normalized_token(haystack, span)
+                && let Some(noun) = prefix.trim().strip_suffix(['을', '를'])
+                && !noun.ends_with(['기', '음'])
+                && noun.chars().all(crate::is_token_character)
+                && resolver.has_object_marked_nominal(prefix.trim())
+                && !candidate.verified.origins.iter().all(auxiliary)
+            {
+                candidate
+                    .verified
+                    .origins
+                    .retain(|origin| !auxiliary(origin));
+            }
             let requires_connective = |origin: &kfind_query::Origin| {
                 let analysis = &atom.analyses[usize::from(origin.analysis_index)];
                 matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)

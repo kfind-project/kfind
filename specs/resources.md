@@ -42,6 +42,9 @@
   full POS 용언을 억제하고, 동일한 분석은 중복하지 않는다. user lexicon의 append는 full POS
   후보를 보존하며 `replace = true`는 해당 morphology category의 core, enriched와 full POS
   후보를 모두 대체한다.
+  보조 동사의 결합 문형이 별도로 확인된 경우에는 같은 표제어의 본동사가 있어도
+  full POS의 VX 출처를 함께 보존한다. 본동사와 보조 동사는 같은 활용을 공유해도
+  앞말에 요구하는 연결형이 다르다. 사용자 사전의 대체 설정을 우선한다.
 - 명시한 coarse 품사와 일치하는 사전 분석이 없으면 해당 coarse 품사가 지원하는 세부 품사를
   모두 fallback 분석으로 만든다. `noun`은 보통명사·고유명사·의존명사를 보존하며 하나의
   보통명사 분석으로 축소하지 않는다. 같은 anchor·verifier를 만드는 분석은 branch를 합치되

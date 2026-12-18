@@ -1062,6 +1062,12 @@ impl ConstraintResolver {
         has_complete_object_phrase(&self.resource, text)
     }
 
+    /// A bare accusative nominal cannot serve as the connective of this VX.
+    #[must_use]
+    pub fn requires_predicate_host(lemma: &str) -> bool {
+        CONNECTIVE_AUXILIARY_VERBS.contains(&lemma)
+    }
+
     #[must_use]
     pub fn has_subject_marked_nominal(&self, text: &str) -> bool {
         has_exact_sequence(

@@ -243,7 +243,7 @@ pub(super) fn negative_connective_violation(
     host_requirement: Option<NegativeHostRequirement<'_>>,
 ) -> Option<CompetitionViolation> {
     let start = candidate.consumed.start;
-    let evidence = negative_context(haystack, start)?;
+    let evidence = preceding_clause(haystack, start)?;
     let prefix = context::normalized_token(haystack, evidence.clone())?;
     if !contains_negative_marker(&prefix) {
         return prefix
@@ -279,7 +279,7 @@ pub(super) fn negative_connective_violation(
     })
 }
 
-fn negative_context(haystack: &[u8], start: usize) -> Option<Range<usize>> {
+pub(super) fn preceding_clause(haystack: &[u8], start: usize) -> Option<Range<usize>> {
     if !previous_character(haystack, start).is_some_and(char::is_whitespace) {
         return None;
     }
