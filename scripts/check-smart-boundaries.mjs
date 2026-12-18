@@ -2,6 +2,29 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 접미사 -경과 후속 조사·지정사의 완결 여부를 단위의 원문 좌표와 함께 확인한다.
+for (const [number, unit, ending] of [
+  ["5", "세기", "경"], ["7", "세기", "경이고"], ["3", "세기", "경이다"],
+  ["11", "세기", "경부터"], ["9", "시", "경이었다"], ["4", "월", "경입니다"],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const word = unit.normalize(form === "NFC" ? "NFC" : "NFD");
+    const tail = ending.normalize(form === "NFD" ? "NFD" : "NFC");
+    const lines = ["", " "].map(gap => number + gap + word + tail);
+    if (form === "mixed") lines.push(number + word + ending.replace("경", "경"));
+    for (const mode of [[], ["--precise"]]) {
+      for (const query of [unit, "n:" + unit]) {
+        const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query],
+          { input: lines.join("\n"), encoding: "utf8" });
+        assert.equal(result.status, 0, lines + result.stderr);
+        const rows = result.stdout.trim().split("\n").map(JSON.parse);
+        assert.deepEqual(rows.map(r => r.spans.map(s => s.token)), lines.map((_, i) => [
+          { start: number.length + i % 2, end: number.length + i % 2 + Buffer.byteLength(word) },
+        ]), lines + query);
+      }
+    }
+  }
+}
 for (const [host, tail, lemma, auxiliary] of [
   ["먹어", "보았다", "보다", true], ["읽어", "주었다", "주다", true],
   ["기뻐", "했다", "하다", true], ["어려워", "했다", "하다", true],
