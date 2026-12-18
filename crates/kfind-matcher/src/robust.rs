@@ -834,17 +834,8 @@ impl RobustMatcher {
                             }
                         }
                         RecoveryBranch::ShortPast(syllable) => {
-                            if anchor.end < window.normalized().len()
-                                && (anchor.start == 0
-                                    || (component.is_some()
-                                        // A vowel connective cannot end in a coda.
-                                        && !window.normalized()[..anchor.start].ends_with(kfind_morph::has_final)
-                                        && matcher.plan().atoms[0].analyses.iter().any(
-                                            |analysis| {
-                                                analysis.fine_pos
-                                                    == kfind_morph::FinePos::AuxiliaryVerb
-                                            },
-                                        )))
+                            if anchor.start == 0
+                                && anchor.end < window.normalized().len()
                                 && !has_source_competitor()
                             {
                                 verify(
@@ -852,7 +843,7 @@ impl RobustMatcher {
                                     syllable.encode_utf8(&mut [0; 4]),
                                     RecoveryRule::ReplaceJamo,
                                     None,
-                                    EditTarget::ShortPast,
+                                    EditTarget::Match,
                                 );
                             }
                         }
@@ -1387,7 +1378,6 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum EditTarget {
-    ShortPast,
     JoinedParticle,
     Conjunction,
     CopulaEnding { stem_end: usize },
@@ -1440,38 +1430,6 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
-            (EditTarget::ShortPast, _) if edit.start > 0 => {
-                span == &(edit.start..repair.analysis().len())
-                    && analysis_match.atoms.iter().any(|atom| {
-                        atom.core == edit
-                            && atom.origins.iter().any(|origin| {
-                                let analysis = &matcher.plan().atoms[0].analyses
-                                    [usize::from(origin.analysis_index)];
-                                analysis.fine_pos == kfind_morph::FinePos::AuxiliaryVerb
-                                    && site.resolver.is_some_and(|resolver| {
-                                        resolver.has_verb_auxiliary_pair(
-                                            &repair.analysis()[..span.start],
-                                            &repair.analysis()[span.clone()],
-                                            &analysis.lemma,
-                                        )
-                                    })
-                            })
-                    })
-            }
-            (EditTarget::ShortPast, _) if span.end < repair.analysis().len() => {
-                span.start == 0
-                    && edit.end < span.end
-                    && site.resolver.is_some_and(|resolver| {
-                        matches!(
-                            WordBreak::new(resolver, repair.analysis(), span.end, false),
-                            Some(WordBreak::AfterAdnominal)
-                        ) && WordBreak::AfterAdnominal.supports(
-                            matcher.plan(),
-                            analysis_match,
-                            &(span.end..span.end),
-                        )
-                    })
-            }
             (EditTarget::JoinedParticle, _) => {
                 span == &(0..repair.analysis().len())
                     && analysis_match
