@@ -255,7 +255,7 @@ impl CommonPathFacts {
                         predicate_boundaries[edge.span.end] = PredicateBoundary::Connective;
                         predicate_path[edge.span.end] |= AFTER_CONNECTIVE;
                         let tail = &text[edge.span.end..];
-                        if tail.starts_with('서')
+                        if tail.starts_with(['서', '선'])
                             && ends_in_vowel_connective_surface(surface)
                             && matches!(
                                 positions,
