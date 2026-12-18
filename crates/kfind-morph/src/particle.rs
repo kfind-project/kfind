@@ -8,6 +8,8 @@ use crate::hangul::{JONG_RIEUL, decompose_syllable};
 use crate::{Judgment, RuleId, Uncertainty};
 
 const CONTRACTED_CASE_TOPICS: &[(&str, &str, &str)] = &[
+    ("까진", "까지", "particle.limit.ggaji"),
+    ("부턴", "부터", "particle.from"),
     ("에겐", "에게", "particle.dative"),
     ("한텐", "한테", "particle.dative"),
     ("껜", "께", "particle.dative"),
@@ -674,6 +676,45 @@ mod tests {
         assert_eq!(matched.consumed_bytes, '엔'.len_utf8());
         verifier.model.max_rules = 1;
         assert!(verifier.verify_exact("학교", "엔").is_none());
+    }
+
+    #[test]
+    fn choice_follows_the_final_vowel_of_the_source_marker() {
+        let verifier = ParticleVerifier::default();
+        for marker in ["에게서", "한테서", "부터"] {
+            for tail in ["든", "든지"] {
+                let text = format!("{marker}{tail}");
+                let found = verifier.verify_exact("사람", &text).unwrap();
+                assert_eq!(found.rule_path.len(), 2);
+                assert!(
+                    verifier
+                        .verify_exact("사람", &format!("{marker}이{tail}"))
+                        .is_none()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn contracted_limit_and_start_preserve_licensed_topic_transitions() {
+        let verifier = ParticleVerifier::default();
+        for (noun, short, full) in [
+            ("대박", "까진", "까지는"),
+            ("오늘", "까진", "까지는"),
+            ("내일", "부턴", "부터는"),
+            ("학생", "들까진", "들까지는"),
+            ("학교", "에서부턴", "에서부터는"),
+        ] {
+            let matched = verifier.verify_exact(noun, short).expect(short);
+            assert_eq!(matched.consumed_bytes, short.len());
+            assert_eq!(
+                matched.rule_path,
+                verifier.verify_exact(noun, full).expect(full).rule_path
+            );
+        }
+        for tail in ["까진을", "부턴이", "의까진", "까진는"] {
+            assert!(verifier.verify_exact("학교", tail).is_none(), "{tail}");
+        }
     }
 
     #[test]

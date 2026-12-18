@@ -2,6 +2,18 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// '건'의 선행 관형형 검증은 이웃의 정규화 길이에 따라 완료 여부를 결정한다.
+for (const length of [28, 29, 64, 65]) {
+  for (const form of ["NFC", "NFD"]) {
+    const input = "각".repeat(length).normalize(form) + " 건 좋다.";
+    const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, "n:것"], {
+      input, encoding: "utf8",
+    });
+    assert.equal(result.stdout, "");
+    assert.equal(result.status, length > 64 ? 2 : 1, form + length);
+    if (length > 64) assert.match(result.stderr, /: partial\s*$/);
+  }
+}
 // 완성형과 자모 분해형의 어절 전체가 같은 정규화 예산에 들어간다.
 for (const form of ["NFC", "NFD"]) {
   for (const length of [39, 64, 65]) {
@@ -77,6 +89,15 @@ for (const [query, text, expected] of [
   ["n:원작", "원작만큼의 감동을 받았다.", [[0, 15]]],
   ["v:관하다", "그 일에 관해선 아는 게 없다.", [[11, 20]]],
   ["v:받다", "받아선 안 된다.", [[0, 9]]],
+  ["pro:나", "나와선 안 된다.", []],
+  ["pro:나", "나와선 안 된다.".normalize("NFD"), []],
+  ["pro:나", "나와" + "선".normalize("NFD") + " 안 된다.", []],
+  ["n:나", "나와선 안 된다.", []],
+  ["n:돌아", "돌아와선 안 된다.", []],
+  ["v:나오다", "나와선 안 된다.", [[0, 9]]],
+  ["v:돌아오다", "돌아와선 안 된다.", [[0, 12]]],
+  ["pro:나", "나와 선을 그었다.", [[0, 6]]],
+  ["pro:나", "나와는 다르다.", [[0, 9]]],
   ["v:걷다", "걸어선 안 된다.", [[0, 9]]],
   ["v:먹다", "먹선으로 그렸다. 먹어선 안 된다.", [[24, 33]]],
   ["v:서다", "앞에 나선 사람을 봤다.", [[10, 13]]],

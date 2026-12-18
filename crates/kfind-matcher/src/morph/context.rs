@@ -537,25 +537,73 @@ pub(crate) fn adjacent_token_span(
     direction: Direction,
     max_raw_bytes: usize,
 ) -> Result<Option<Range<usize>>, ()> {
-    match checked_adjacent_token_span(bytes, at, direction, max_raw_bytes) {
+    match structural_neighbor(bytes, at, direction, max_raw_bytes) {
         Ok(span) => Ok(span),
         Err(crate::AnalysisWindowError::RawBytes { .. }) => Ok(None),
         Err(_) => Err(()),
     }
 }
 
+// A decomposed Hangul syllable can occupy six more bytes than its NFC form.
+// Include one UTF-8 separator to confirm the far boundary.
+pub(super) const NEIGHBOR_EXTRA: usize = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars
+    * (2 * '\u{1100}'.len_utf8())
+    + char::MAX.len_utf8();
+
+fn structural_neighbor(
+    bytes: &[u8],
+    at: usize,
+    direction: Direction,
+    budget: usize,
+) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
+    let Some(span) = scan_neighbor::<true>(bytes, at, direction, budget)? else {
+        return Ok(None);
+    };
+    let gap = match direction {
+        Direction::Previous => at - span.end,
+        Direction::Next => span.start - at,
+    };
+    if gap + span.len() > budget {
+        let word = std::str::from_utf8(&bytes[span.clone()])
+            .map_err(|_| crate::AnalysisWindowError::InvalidUtf8)?;
+        let length = gap + word.nfc().map(char::len_utf8).sum::<usize>();
+        if length > budget {
+            return Err(crate::AnalysisWindowError::RawBytes {
+                minimum: length,
+                limit: budget,
+            });
+        }
+    }
+    Ok(Some(span))
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 pub(crate) fn checked_adjacent_token_span(
     bytes: &[u8],
     at: usize,
     direction: Direction,
     max_raw_bytes: usize,
 ) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
+    scan_neighbor::<false>(bytes, at, direction, max_raw_bytes)
+}
+
+fn scan_neighbor<const STRUCTURAL: bool>(
+    bytes: &[u8],
+    at: usize,
+    direction: Direction,
+    max_raw_bytes: usize,
+) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
     use crate::AnalysisWindowError;
-    let within_limit = |length| {
-        if length > max_raw_bytes {
+    let within_limit = |length, decomposed| {
+        let limit = if STRUCTURAL && decomposed {
+            max_raw_bytes.saturating_add(NEIGHBOR_EXTRA)
+        } else {
+            max_raw_bytes
+        };
+        if length > limit {
             Err(AnalysisWindowError::RawBytes {
                 minimum: length,
-                limit: max_raw_bytes,
+                limit,
             })
         } else {
             Ok(())
@@ -570,18 +618,23 @@ pub(crate) fn checked_adjacent_token_span(
                 if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
-                within_limit(at.saturating_sub(start))?;
+                within_limit(at.saturating_sub(start), false)?;
                 if is_token_character(character) {
                     break;
                 }
                 end = start;
             }
             let mut start = end;
+            let mut decomposed = false;
             while let Some((previous, character)) =
                 previous_character(bytes, start).map_err(|()| AnalysisWindowError::InvalidUtf8)?
             {
-                within_limit(at.saturating_sub(previous))?;
-                if !is_token_character(character) {
+                if STRUCTURAL && !is_token_character(character) {
+                    break;
+                }
+                decomposed |= matches!(character, '\u{1100}'..='\u{11ff}');
+                within_limit(at.saturating_sub(previous), decomposed)?;
+                if !STRUCTURAL && !is_token_character(character) {
                     break;
                 }
                 start = previous;
@@ -596,18 +649,23 @@ pub(crate) fn checked_adjacent_token_span(
                 if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
-                within_limit(end.saturating_sub(at))?;
+                within_limit(end.saturating_sub(at), false)?;
                 if is_token_character(character) {
                     break;
                 }
                 start = end;
             }
             let mut end = start;
+            let mut decomposed = false;
             while let Some((next, character)) =
                 next_character(bytes, end).map_err(|()| AnalysisWindowError::InvalidUtf8)?
             {
-                within_limit(next.saturating_sub(at))?;
-                if !is_token_character(character) {
+                if STRUCTURAL && !is_token_character(character) {
+                    break;
+                }
+                decomposed |= matches!(character, '\u{1100}'..='\u{11ff}');
+                within_limit(next.saturating_sub(at), decomposed)?;
+                if !STRUCTURAL && !is_token_character(character) {
                     break;
                 }
                 end = next;
@@ -637,7 +695,7 @@ pub(super) fn checked_previous_word_with_start(
     bytes: &[u8],
     at: usize,
 ) -> Result<Option<(usize, Cow<'_, str>)>, crate::AnalysisWindowError> {
-    let Some(span) = checked_adjacent_token_span(
+    let Some(span) = structural_neighbor(
         bytes,
         at,
         Direction::Previous,
@@ -652,7 +710,15 @@ pub(super) fn checked_previous_word_with_start(
         return Ok(None);
     }
     let start = span.start;
-    Ok(normalized_token(bytes, span).map(|word| (start, word)))
+    let word = normalized_token(bytes, span).ok_or(crate::AnalysisWindowError::InvalidUtf8)?;
+    let limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars;
+    if word.len() > limit
+        && let actual = word.chars().count()
+        && actual > limit
+    {
+        return Err(crate::AnalysisWindowError::NormalizedScalars { actual, limit });
+    }
+    Ok(Some((start, word)))
 }
 
 pub(super) fn next_word(bytes: &[u8], at: usize) -> Option<Cow<'_, str>> {
@@ -879,6 +945,32 @@ mod tests {
             cache.connective_endings.len(),
             super::MAX_PREPARED_CONTEXT_CACHE_ENTRIES
         );
+    }
+
+    #[test]
+    fn neighbors_keep_raw_coordinates_across_normalization() {
+        use unicode_normalization::UnicodeNormalization;
+        for count in [28, 29, 64] {
+            let word = "각".repeat(count);
+            for raw in [
+                word.clone(),
+                word.nfd().collect(),
+                format!("각{}", word[3..].nfd().collect::<String>()),
+            ] {
+                for gap in [" ", ", "] {
+                    let text = format!("!{raw}{gap}건{gap}{raw}!");
+                    let left = 1 + raw.len() + gap.len();
+                    let right = left + "건".len();
+                    let previous =
+                        adjacent_token_span(text.as_bytes(), left, Direction::Previous, 256)
+                            .unwrap();
+                    let next =
+                        adjacent_token_span(text.as_bytes(), right, Direction::Next, 256).unwrap();
+                    assert_eq!(previous, Some(1..1 + raw.len()));
+                    assert_eq!(next, Some(right + gap.len()..text.len() - 1));
+                }
+            }
+        }
     }
 
     #[test]

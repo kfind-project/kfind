@@ -576,6 +576,23 @@ include!("../../../../data/rules/stdict-attested-nominal-suffix-usages.rs");
 include!("../../../../data/rules/stdict-bound-si-hosts.rs");
 
 impl ConstraintResolver {
+    /// Checks the complete connective before a topic or additive particle.
+    #[must_use]
+    pub fn has_seo_connective_tail(&self, token: &str, tail: &str) -> bool {
+        if crate::predicate::a_or_eo_seo_suffix(tail) != Some(tail) {
+            return false;
+        }
+        let Some(stem) = token.strip_suffix(tail) else {
+            return false;
+        };
+        if tail == "선" {
+            return self.has_complete_connective_path(&format!("{stem}서"));
+        }
+        tail.starts_with('서')
+            && matches!(&tail["서".len()..], "" | "도" | "는")
+            && self.has_complete_connective_path(&token[..stem.len() + "서".len()])
+    }
+
     #[must_use]
     pub fn has_complete_connective_path(&self, text: &str) -> bool {
         complete_connective_path(&self.resource, text)

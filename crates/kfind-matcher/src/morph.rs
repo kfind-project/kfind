@@ -232,6 +232,7 @@ impl MorphMatcher {
             + MAX_CONSUMPTION_BYTES
             + crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes()
             + crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
+            + context::NEIGHBOR_EXTRA
     }
 
     pub(crate) fn has_source_anchor(&self, source: &[u8]) -> bool {

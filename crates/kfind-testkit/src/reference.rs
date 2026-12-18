@@ -312,6 +312,27 @@ impl ReferenceMatcher {
             rules.push(RuleId::from("particle.plural"));
         }
         while rules.len() < 4 {
+            let tail = &following[consumed..];
+            if rules.len() <= 2
+                && let Some((short, full)) = [("까진", "까지"), ("부턴", "부터")]
+                    .into_iter()
+                    .find(|(short, _)| tail.starts_with(short))
+                && let Some(form) = self.longest_reference_particle(
+                    full,
+                    previous,
+                    &rules,
+                    ReferenceParticleRole::Any,
+                )
+                && form.surface == full
+            {
+                rules.push(RuleId::from(form.rule_id));
+                if self.reference_transition_allows(&rules, "particle.topic") {
+                    consumed += short.len();
+                    rules.push(RuleId::from("particle.topic"));
+                    break;
+                }
+                rules.pop();
+            }
             let Some(form) = self.longest_reference_particle(
                 &following[consumed..],
                 previous,
@@ -4589,8 +4610,10 @@ mod tests {
             ..CompileOptions::default()
         };
         for (query, text) in [
-            ("n:학교", "학교에서든지 학교서든지"),
+            ("n:학교", "학교에서든지 학교서든지 학교에서부턴 학교까진"),
             ("n:집", "집에서든"),
+            ("n:친구", "친구에게서든지 친구한테서든"),
+            ("n:내일", "내일부터든지"),
             ("n:중반", "중반까지가"),
             ("n:역사", "역사까지를"),
             ("n:원작", "원작만큼의"),
