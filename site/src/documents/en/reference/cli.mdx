@@ -59,6 +59,7 @@ Plain text without presentation markers keeps its line boundaries regardless of 
 
 The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
 `--quiet` and `--files-with-matches` can stop once unread input cannot change a match's presentation or morphological context.
+`--files-with-matches` prints each matching path once. A successful search exits with status 0 if any file matches or 1 if none match. If verification reaches a limit, the CLI prints confirmed paths, writes a diagnostic to stderr, and exits with status 2.
 Basic Raw count counts a confirmed matching line and advances to the next line boundary.
 A Raw summary with no match advances as far as candidate context and compound ranges can be verified.
 Auto and Text use the same candidate frontier within plain prefixes whose presentation preserves the source text.

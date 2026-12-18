@@ -241,6 +241,7 @@ where
 
     let explicit_inputs: std::collections::HashSet<_> = args.paths.iter().collect();
     let config = search_config(args, paths);
+    let stop_after_first_match = config.input.stop_after_first_match;
     let mut record_limited = false;
     let mut first_output_flushed = false;
     let summary = execute_search_with_stdin(matcher, config, stdin, |event| {
@@ -271,7 +272,9 @@ where
                 if result.skipped_binary {
                     return Ok(());
                 }
-                if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
+                if result.progress.enumeration == SearchEnumeration::Limited
+                    && !(stop_after_first_match && result.has_match())
+                {
                     record_limited = true;
                     stderr.write_all(b"kfind: ")?;
                     write_safe_path(stderr, &result.path)?;
