@@ -2,6 +2,44 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 같은 열거에서 명사와 지정사 질의는 겹치지 않는 원문 범위를 가리킨다.
+for (const [noun, next] of [["연장", "확대다"], ["자화상", "기록이다"], ["학생", "선수다"]]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const host = noun.normalize(form === "NFD" ? "NFD" : "NFC");
+    const ending = "이요".normalize(form === "NFC" ? "NFC" : "NFD");
+    const n = Buffer.byteLength(host);
+    const stop = n + Buffer.byteLength(ending);
+    for (const mode of [[], ["--precise"]]) {
+      for (const query of [noun, "n:" + noun, "adj:이다"]) {
+        for (const gap of [" ", ", "]) {
+          const input = host + ending + gap + next;
+          const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+            input, encoding: "utf8",
+          });
+          assert.equal(result.status, 0, input + query + result.stderr);
+          const spans = JSON.parse(result.stdout).spans.filter(s => s.token.start < stop);
+          const copula = query === "adj:이다";
+          assert.deepEqual(spans.map(s => s.token), [copula ? { start: n, end: stop } : { start: 0, end: n }], input);
+          assert.equal(spans[0].origins.some(o => o.rules.includes("particle.subject")), false);
+          if (copula) assert(spans[0].origins.some(o => o.rules.includes("ending.copula-enumerative-yo")));
+        }
+      }
+      // 줄바꿈이나 어절 안쪽의 요는 열거 연결형의 오른쪽 경계가 아니다.
+      const control = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "adj:이다"], {
+        input: host + ending + "\n" + host + ending + "금표", encoding: "utf8",
+      });
+      assert.equal(control.status, 1, control.stdout + control.stderr);
+      assert.equal(control.stdout, "");
+      const subject = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "n:" + noun], {
+        input: host + "이 필요하다.", encoding: "utf8",
+      });
+      assert.equal(subject.status, 0, subject.stderr);
+      const spans = JSON.parse(subject.stdout).spans;
+      assert.deepEqual(spans.map(s => s.token), [{ start: 0, end: n + 3 }]);
+      assert(spans[0].origins.some(o => o.rules.includes("particle.subject")));
+    }
+  }
+}
 // 뒤 어절의 일부만 의존 명사와 겹치면 앞 명사 전체도 보존한다.
 for (const [left, noun, right] of [
   ["아니면, ", "파일", "시스템"],

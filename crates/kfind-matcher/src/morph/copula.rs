@@ -10,6 +10,26 @@ use crate::boundary::{is_sentence_end_after, surrounding_token_span};
 
 use super::{ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula};
 
+pub(super) fn nominal_copula_at(
+    preceding: char,
+    surface: &str,
+    haystack: &[u8],
+    end: usize,
+) -> bool {
+    if verify_copula_surface_after_nominal(preceding, surface) {
+        return true;
+    }
+    if !surface.ends_with('요') {
+        return false;
+    }
+    let at = end + usize::from(haystack.get(end) == Some(&b','));
+    crate::boundary::next_character_with_end(haystack, at)
+        .and_then(|(stop, _)| std::str::from_utf8(&haystack[end..stop]).ok())
+        .is_some_and(|separator| {
+            kfind_morph::predicate::verifies_enumerative_copula(surface, separator)
+        })
+}
+
 impl MorphMatcher {
     pub(super) fn accepts_product_copula_frame(
         &self,
@@ -499,7 +519,7 @@ impl MorphMatcher {
             .and_then(|bytes| std::str::from_utf8(bytes).ok())
             .and_then(|consumed| consumed.nfc().last());
         if !preceding.is_some_and(|preceding| {
-            verify_copula_surface_after_nominal(preceding, &suffix)
+            nominal_copula_at(preceding, &suffix, haystack, whole.end)
                 || suffix
                     .strip_suffix('요')
                     .filter(|form| form.ends_with("니다"))

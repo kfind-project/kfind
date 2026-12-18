@@ -344,11 +344,24 @@ fn compile_stem(
 /// whole input, and productive branches must also consume their complete continuation.
 #[must_use]
 fn verify_complete_copula_surface(surface: &str) -> bool {
-    verify_complete_copula_surface_matching(surface, |_| true)
+    verify_complete_copula_surface_matching(surface, surface.len(), |_| true)
+}
+
+/// The separator is evidence for the connective, outside the copula span.
+#[must_use]
+pub fn verifies_enumerative_copula(surface: &str, separator: &str) -> bool {
+    surface.starts_with('이')
+        && surface.ends_with('요')
+        && verify_complete_copula_surface_matching(
+            &format!("{surface}{separator}"),
+            surface.len(),
+            |ending| ending.is_some_and(|rule| rule.as_str() == "ending.copula-enumerative-yo"),
+        )
 }
 
 fn verify_complete_copula_surface_matching(
     surface: &str,
+    token_end: usize,
     accepts_ending: impl Fn(Option<&RuleId>) -> bool,
 ) -> bool {
     static BRANCHES: OnceLock<Box<[SurfaceBranchSpec]>> = OnceLock::new();
@@ -376,7 +389,7 @@ fn verify_complete_copula_surface_matching(
                     )
                 })
                 .is_some_and(|matched| {
-                    matched.token_end == surface.len()
+                    matched.token_end == token_end
                         && (branch.continuation == ContinuationState::Terminal
                             || !matched.rule_path.is_empty()
                             || matched.consumed_bytes > 0)
@@ -408,7 +421,7 @@ pub fn verify_copula_ending_after_nominal(
 ) -> bool {
     (!(is_contracted_copula_surface(surface) || is_omitted_copula_ending(surface))
         || preceding_allows_copula_contraction(preceding))
-        && verify_complete_copula_surface_matching(surface, |ending| {
+        && verify_complete_copula_surface_matching(surface, surface.len(), |ending| {
             ending.is_some_and(&accepts_ending)
         })
 }

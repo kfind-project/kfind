@@ -827,7 +827,7 @@ impl MorphMatcher {
                                         resolver,
                                     )
                                 }))
-                                && verify_copula_surface_after_nominal(preceding, ending)
+                                && super::copula::nominal_copula_at(preceding, ending, haystack, whole.end)
                         })
                 {
                     matched.consumed_bytes = subject_offset;
