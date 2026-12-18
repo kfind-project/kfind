@@ -185,3 +185,41 @@ core와 허용 분석이 함께 맞은 비율이다. error_retrieval은 원문 �
 micro는 전체 건수를 더해 계산한다. macro는 질의 ID별 문서 지표가 정의되는
 질의만 동일 가중으로 평균하고 각 분모를 남긴다. 미지원과 미판정은 별도 집계한다.
 검증 미완료는 현재까지의 반환을 보존하며 성공에서 제외한다.
+
+## 신규 검토 자료
+
+Python 3.11 이상에서 아래 순서로 실행한다. `history`에는 이전 평가의 원문·교정문을
+담은 JSONL 파일을 사용 순서대로 전달한다. 각 실행은 새 디렉터리에 원문과 질의
+(`blind.jsonl`), 자동 판정 후보(`key.jsonl`), 사용 이력과 출력 해시(`manifest.json`)를 쓴다.
+
+```bash
+n=tools/morph-compare/natural
+history=(target/gold.jsonl target/diversity.jsonl)
+python3 "$n/reserve.py" target/reserve "${history[@]}"
+history+=(target/reserve/blind.jsonl)
+python3 "$n/panel.py" source target/source "${history[@]}"
+history+=(target/source/blind.jsonl)
+swiftc "$n/roundtrip.swift" -o target/roundtrip
+python3 "$n/panel.py" pdf target/pdf "${history[@]}"
+history+=(target/pdf/blind.jsonl)
+python3 "$n/panel.py" spacing target/spacing "${history[@]}"
+```
+
+예시의 이력 파일 목록은 실행한 평가에 맞춰 확장한다. 이전 문서 ID와 정규화한
+문장, 문자 5개 단위 집합의 Jaccard 유사도 0.8 이상을 제외한다. 같은 저자,
+출처, 표제어와 어휘 계열은 겹칠 수 있다. KLUE의 GUID는 문장 쌍 단위이고
+원래 게시물 전체의 식별자는 아니다. 문학은 작품, 번역 문서는 PO 파일,
+리뷰는 리뷰 ID, 뉴스는 기사 URL을 기준으로 묶는다.
+
+원문은 Python 문서 한국어 번역, Typerlude의 한국어 고전 작품, KLUE STS·NLI,
+NSMC와 YNAT에서 가져온다. 주소와 SHA256은 `panel.py`와 `sources.json`에 있다.
+조사·어미와 대조 어휘를 이용해 만든 정답 후보는 검토 대기 상태다.
+검토자는 검색 결과와 자동 판정 후보를 가린 상태에서 문장 전체의 표기, 질의에
+맞는 모든 UTF-8 반열림 범위, 성분과 품사, 경쟁 분석 및 유보 사유를 기록한다.
+원문과 교정문을 별도로 판정하고 판정 파일의 해시를 고정한 뒤 결과와 결합한다.
+
+PDF 시험은 macOS AppKit으로 제목을 좁은 지면에 조판하고 PDFKit으로 추출한다.
+공백을 제외한 문자 순서가 같고 어절 경계가 달라진 쌍만 남긴다. 시스템 글꼴과
+운영체제에 따라 줄바꿈이 달라질 수 있다. 조판 실험의 오류율과 실제 배포 문서의
+오류율은 구분한다. 비표준 입력과 PDF 판본은 교정문과 같은 표적을 공유하므로
+두 판본을 합쳐 독립 표본 수를 계산하지 않는다.

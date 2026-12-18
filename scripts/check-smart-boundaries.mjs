@@ -2,6 +2,31 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 뒤 어절의 일부만 의존 명사와 겹치면 앞 명사 전체도 보존한다.
+for (const [left, noun, right] of [
+  ["아니면, ", "파일", "시스템"],
+  ["아니라 ", "과일", "자료"],
+  ["아니면 ", "할인", "내용"],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const prefix = left.normalize(form === "NFC" ? "NFC" : "NFD");
+    const word = noun.normalize(form === "NFD" ? "NFD" : "NFC");
+    const text = prefix + word + " " + right.normalize(form === "NFC" ? "NFC" : "NFD");
+    for (const query of [noun, "n:" + noun, "(n:" + noun + " | n:도서관) n:" + right]) {
+      for (const mode of [[], ["--precise"]]) {
+        const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+          input: text, encoding: "utf8",
+        });
+        assert.equal(result.status, 0, text + query + result.stderr);
+        const { spans } = JSON.parse(result.stdout);
+        const end = Buffer.byteLength(prefix + word);
+        const expected = [{ start: Buffer.byteLength(prefix), end }];
+        if (query.startsWith("(")) expected.push({ start: end + 1, end: Buffer.byteLength(text) });
+        assert.deepEqual(spans.map(s => s.token), expected, text + query);
+      }
+    }
+  }
+}
 for (const [query, prefix, surface] of [
   ["adj:아니다", "답이 ", "아니었던가요"],
   ["adj:좋다", "날씨가 ", "좋았던가요"],

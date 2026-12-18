@@ -762,3 +762,21 @@ fn starts_with_pos(
     });
     matched
 }
+
+pub(super) fn complete_dependent_phrase(resource: &ComponentResource, text: &str) -> bool {
+    let mut matched = false;
+    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
+        if let [StructuralPos::NNB | StructuralPos::NNBC, particles @ ..] = positions {
+            let (host, tail) = text.split_at(length);
+            // A resource may encode the dependent noun and particles in one edge.
+            matched |= particles.iter().all(|pos| pos.is_particle())
+                && (tail.is_empty()
+                    || if particles.is_empty() {
+                        has_grammatical_particle_chain(host, tail)
+                    } else {
+                        has_auxiliary_particle_chain(host, tail)
+                    });
+        }
+    });
+    matched
+}
