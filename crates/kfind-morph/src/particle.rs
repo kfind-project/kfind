@@ -704,6 +704,10 @@ mod tests {
             ("내일", "부턴", "부터는"),
             ("학생", "들까진", "들까지는"),
             ("학교", "에서부턴", "에서부터는"),
+            ("학교", "까진커녕", "까지는커녕"),
+            ("오늘", "부턴커녕", "부터는커녕"),
+            ("학생", "들까진커녕", "들까지는커녕"),
+            ("학교", "에서부턴커녕", "에서부터는커녕"),
         ] {
             let matched = verifier.verify_exact(noun, short).expect(short);
             assert_eq!(matched.consumed_bytes, short.len());
@@ -712,7 +716,18 @@ mod tests {
                 verifier.verify_exact(noun, full).expect(full).rule_path
             );
         }
-        for tail in ["까진을", "부턴이", "의까진", "까진는"] {
+        for (tail, prefix) in [
+            ("까진을", "까진"),
+            ("부턴이", "부턴"),
+            ("들에서부턴커녕", "들에서부턴"),
+        ] {
+            assert_eq!(
+                verifier.verify_prefix("학교", tail).consumed_bytes,
+                prefix.len()
+            );
+            assert!(verifier.verify_exact("학교", tail).is_none());
+        }
+        for tail in ["의까진", "까진는"] {
             assert!(verifier.verify_exact("학교", tail).is_none(), "{tail}");
         }
     }

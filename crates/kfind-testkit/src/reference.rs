@@ -329,7 +329,8 @@ impl ReferenceMatcher {
                 if self.reference_transition_allows(&rules, "particle.topic") {
                     consumed += short.len();
                     rules.push(RuleId::from("particle.topic"));
-                    break;
+                    previous = short.chars().next_back();
+                    continue;
                 }
                 rules.pop();
             }
@@ -4611,6 +4612,9 @@ mod tests {
         };
         for (query, text) in [
             ("n:학교", "학교에서든지 학교서든지 학교에서부턴 학교까진"),
+            ("n:학교", "학교까지는커녕 학교까진커녕 학교에서부턴커녕"),
+            ("n:오늘", "오늘부터는커녕 오늘부턴커녕"),
+            ("n:학생", "학생들까진커녕"),
             ("n:집", "집에서든"),
             ("n:친구", "친구에게서든지 친구한테서든"),
             ("n:내일", "내일부터든지"),
@@ -4649,6 +4653,40 @@ mod tests {
                     ),
                     ("까지이", "까지", &["particle.limit.ggaji"]),
                     ("까지을", "까지", &["particle.limit.ggaji"]),
+                    (
+                        "까진커녕",
+                        "까진커녕",
+                        &[
+                            "particle.limit.ggaji",
+                            "particle.topic",
+                            "particle.contrast.keonyeong",
+                        ],
+                    ),
+                    (
+                        "부턴커녕",
+                        "부턴커녕",
+                        &[
+                            "particle.from",
+                            "particle.topic",
+                            "particle.contrast.keonyeong",
+                        ],
+                    ),
+                    (
+                        "까진을",
+                        "까진",
+                        &["particle.limit.ggaji", "particle.topic"],
+                    ),
+                    ("부턴이", "부턴", &["particle.from", "particle.topic"]),
+                    (
+                        "들에서부턴커녕",
+                        "들에서부턴",
+                        &[
+                            "particle.plural",
+                            "particle.source",
+                            "particle.from",
+                            "particle.topic",
+                        ],
+                    ),
                     ("만큼나", "만큼", &["particle.extent.mankeum"]),
                 ] {
                     let (bytes, rules) = reference.reference_particles("학교", tail);
