@@ -848,7 +848,7 @@ initial = "other"
 forms = ["던가", "던감"]
 required = []
 forbidden = []
-next = []
+next = ["ending.polite-yo"]
 terminal = true
 
 [[ending]]
