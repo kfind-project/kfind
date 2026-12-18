@@ -2,13 +2,31 @@ import unittest
 
 from corpus import Leakage
 from diversity import candidates
-from freeze import atom, case, corrections
+from freeze import atom, case, corrections, noun_cases
 from gold import validate
 from score import compare, matrix
 from observe import common
 
 
 class NaturalTests(unittest.TestCase):
+    def test_noun_candidates_require_particle_agreement(self):
+        for word in ("음악가", "사업가", "영화과"):
+            self.assertEqual(noun_cases(word, 0), [])
+        # A suffix on the second word must not become a particle in a phrase.
+        for index, kind in enumerate(("phrase", "group")):
+            rows = noun_cases("한국 음악가", index)
+            self.assertEqual(rows[0]["query"], "한국")
+            self.assertFalse(any(row["kind"] == kind for row in rows))
+            rows = noun_cases("한국 영화가", index)
+            phrase = next(row for row in rows if row["kind"] == kind)
+            self.assertEqual(phrase["gold"][0]["span"], [0, len("한국 영화가".encode())])
+        self.assertEqual(noun_cases("음악가 음악이", 0), [])
+        for word, noun in [("음악이", "음악"), ("영화가", "영화"),
+                           ("서울로", "서울"), ("한국으로", "한국"), ("학교로", "학교")]:
+            row = noun_cases(word, 0)[0]
+            self.assertEqual(row["query"], noun)
+            self.assertEqual(row["gold"][0]["span"], [0, len(word.encode())])
+
     def test_diversity_boundaries(self):
         self.assertFalse(list(candidates("이상 그날 내일")))
         self.assertFalse(list(candidates("감독 는")))

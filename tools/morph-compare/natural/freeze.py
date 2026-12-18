@@ -59,8 +59,17 @@ def case(query, kind, atoms, reason, derived=False):
                                             for a in atoms], review="pending")
 
 
+def agrees(noun, particle):
+    coda = (ord(noun[-1]) - 0xac00) % 28
+    if particle in ("로", "으로"):
+        return (particle == "로") == (coda in (0, 8))
+    if particle in ("은", "이", "을", "과"):
+        return bool(coda)
+    return not coda or particle not in ("는", "가", "를", "와")
+
+
 def noun_cases(text, index):
-    matches = list(NOUN.finditer(text))
+    matches = [m for m in NOUN.finditer(text) if agrees(m[1], m[2])]
     for match in matches:
         noun = match[1]
         negative = CONTROLS[noun]
