@@ -124,6 +124,8 @@ UTF-8과 UTF-16LE/BE를 선택하고 BOM이 없으면 UTF-8로 읽는다. CP949�
 ### 비동기 일치 전달
 
 JavaScript의 `compileAsync(query, options, signal)`는 전용 Worker에서 질의를 준비한다.
+브라우저에서 메인 스레드용 WASM은 `createKfind()`를 호출할 때 불러온다.
+Worker 검색만 사용할 때는 Worker가 직접 WASM을 초기화한다.
 `await createAsyncKfind({ workers, maxPendingRequests, maxPendingBytes })`는 Worker를
 필요할 때 만들고 각 Worker의 WASM 인스턴스와 사전을 재사용한다. 양의 정수로 지정한
 Worker 수까지 `engine.compile(query, options, signal)`이 매처를 독점 배정받는다.

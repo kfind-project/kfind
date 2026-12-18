@@ -95,6 +95,8 @@ await Promise.all(["평가", "권한", "자료"].map(query =>
 
 Worker마다 WASM과 필요한 사전을 유지합니다. 대기 중 취소하면 해당 요청을 제거하고
 실행 중 취소하면 해당 Worker를 종료합니다. 종료할 때 `await engine.free()`를 호출합니다.
+브라우저에서 Worker 검색만 사용하면 메인 스레드의 WASM 초기화 비용을 아낄 수 있습니다.
+메인 스레드용 엔진은 `createKfind()`를 호출할 때 불러옵니다.
 
 `compileAsync`는 질의마다 Worker와 WASM을 준비합니다. 여러 문서를 한 매처에서
 순차 처리하면 초기화 비용을 공유합니다. 브라우저는 모듈 Worker를 사용합니다.
