@@ -1428,7 +1428,7 @@ fn compile_copula(
             rules,
         );
     }
-    for suffix in continuation::YAJI_ENDINGS {
+    for suffix in continuation::COPULA_NECESSITY_ENDINGS {
         let rules = [rule("lexical.copula"), rule("ending.aoeo")]
             .into_iter()
             .chain(suffix.rules.iter().map(|id| rule(id)))

@@ -45,7 +45,10 @@ pub struct PredicateContinuationMatch {
 const YAJI: Suffix = suffix("야지", &["ending.necessity-yaji"]);
 const YAJI_POLITE: Suffix = suffix("야지요", &["ending.necessity-yaji-polite"]);
 const YAJI_CONTRACTED: Suffix = suffix("야죠", &["ending.necessity-yaji-polite"]);
-pub(super) const YAJI_ENDINGS: &[Suffix] = &[YAJI, YAJI_POLITE, YAJI_CONTRACTED];
+const YA: Suffix = suffix("야", &["ending.connective-ya"]);
+const YAMAN: Suffix = suffix("야만", &["ending.necessity-yaman"]);
+pub(super) const COPULA_NECESSITY_ENDINGS: &[Suffix] =
+    &[YAJI, YAJI_POLITE, YAJI_CONTRACTED, YA, YAMAN];
 // The abbreviated adnominal also participates in omission and particle competition.
 
 const GO_YO: Suffix = suffix("고요", &["ending.connective-go"]);
@@ -182,7 +185,7 @@ const A_OR_EO_SUFFIXES: &[Suffix] = &[
         &["ending.auxiliary-gada", "ending.simultaneous-myeonseo"],
     ),
     suffix("도", &["ending.connective-do"]),
-    suffix("야", &["ending.connective-ya"]),
+    YA,
     suffix("요", &["ending.polite-yo"]),
     suffix("라", &["ending.imperative-ra"]),
 ];
@@ -2642,9 +2645,7 @@ fn verify_simple_continuation(
                 &["ending.honorific", "ending.formal-intention-statement"],
             ),
         ],
-        ContinuationState::AOrEo if following.starts_with("야만") => {
-            &[suffix("야만", &["ending.necessity-yaman"])]
-        }
+        ContinuationState::AOrEo if following.starts_with("야만") => &[YAMAN],
         ContinuationState::Past if following.starts_with("어야만") => {
             &[suffix("어야만", &["ending.aoeo", "ending.necessity-yaman"])]
         }

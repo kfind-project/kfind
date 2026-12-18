@@ -2,6 +2,51 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 지정사의 축약과 앞 체언을 서로 다른 범위로 검증한다.
+for (const host of ["선두주자", "종교", "친구", "학생"]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const left = host.normalize(form === "NFD" ? "NFD" : "NFC");
+    const endings = ["여야", "여야만", "이어야", "이어야만", "여야지"]
+      .map(s => s.normalize(form === "NFC" ? "NFC" : "NFD"));
+    const input = endings.map(s => left + s).join("\n");
+    for (const mode of [[], ["--precise"]]) {
+      for (const query of ["adj:이다", "n:" + host]) {
+        const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+          input, encoding: "utf8",
+        });
+        assert.equal(result.status, 0, result.stderr);
+        const rows = result.stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
+        const start = Buffer.byteLength(left);
+        const expected = endings.flatMap((suffix, i) => {
+          // 받침 뒤 축약은 배제하되 명사 여야와 결합한 기존 명사 범위는 보존한다.
+          if (host === "학생" && suffix.normalize().startsWith("여") &&
+              (query === "adj:이다" || suffix.normalize() === "여야만")) return [];
+          return [[i + 1, query === "adj:이다" ?
+            {start, end: start + Buffer.byteLength(suffix)} : {start: 0, end: start}]];
+        });
+        assert.deepEqual(rows.flatMap(r => r.spans.map(s => [r.line, s.token])), expected, input + query);
+      }
+    }
+  }
+}
+// 동사 활용의 전체 범위와 받침 뒤의 잘못된 지정사 축약을 구별한다.
+for (const mode of [[], ["--precise"]]) {
+  for (const [query, input, expected] of [
+    ["adj:이다", "기울여야\n받아들여야", []],
+    ["adj:이다", "등급은 하여야 한다.", ["여야"]],
+    ["v:하다", "판단을 하여야", ["하여야"]],
+    ["v:제공하다", "비용을 제공하여야만", ["제공하여야만"]],
+    ["v:기울이다", "기울여야", ["기울여야"]],
+    ["v:받아들이다", "받아들여야", ["받아들여야"]],
+  ]) {
+    const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+      input, encoding: "utf8",
+    });
+    assert.equal(result.status, expected.length ? 0 : 1, result.stderr);
+    const rows = result.stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
+    assert.deepEqual(rows.flatMap(r => r.spans.map(s => s.surface)), expected, input + query);
+  }
+}
 // 접미사 -경과 후속 조사·지정사의 완결 여부를 단위의 원문 좌표와 함께 확인한다.
 for (const [number, unit, ending] of [
   ["5", "세기", "경"], ["7", "세기", "경이고"], ["3", "세기", "경이다"],
