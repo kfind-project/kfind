@@ -123,7 +123,7 @@ role = "case"
 hosts = ["nominal"]
 forms = ["에서", "서"]
 selection = "literal"
-next = ["particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
+next = ["particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
 terminal = true
 
 [[particle]]
