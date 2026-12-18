@@ -510,16 +510,15 @@ fn verify_span_cases(
                 }
                 ("no-match", raw.clone(), *text)
             }
-            (
-                raw_kind @ ("smart-exact" | "smart-only-exact" | "exact" | "only-exact"),
-                ["auxiliary-adjective"],
-            ) if pos == FixturePos::Adjective => {
-                let excluded = if raw_kind.starts_with("smart-") {
-                    "no-match"
-                } else {
-                    "no-match-both"
-                };
-                (excluded, raw.clone(), *text)
+            ("smart-exact" | "smart-only-exact", ["auxiliary-adjective", "no-match"])
+                if pos == FixturePos::Adjective =>
+            {
+                ("no-match", raw.clone(), *text)
+            }
+            ("exact" | "only-exact", ["auxiliary-adjective", "no-match-both"])
+                if pos == FixturePos::Adjective =>
+            {
+                ("no-match-both", raw.clone(), *text)
             }
             ("no-match", ["vv-only", "smart-only-exact"]) if pos == FixturePos::Verb => {
                 // Forced regular VV forms do not require a compatible VX host.
@@ -627,7 +626,7 @@ fn verify_span_cases(
             };
             let found = if matches!(
                 *contract_review,
-                ["attached-vx", "no-match"] | ["auxiliary-adjective"]
+                ["attached-vx", "no-match"] | ["auxiliary-adjective", "no-match" | "no-match-both"]
             ) {
                 !matches.is_empty()
             } else if only_span {
