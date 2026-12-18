@@ -248,6 +248,49 @@ fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
 }
 
 #[test]
+fn file_names_stop_at_a_match_and_preserve_verification_limits() {
+    let resources = component_fixture();
+    let file = tempfile::NamedTempFile::new().unwrap();
+    for (text, status) in [
+        ("사용자가 검증할 입력입니다. 검증한다.".to_owned(), 0),
+        ("확인할 입력입니다.".to_owned(), 1),
+        // A long clause reaches the verification limit before the first match is reported.
+        ("사용자가 검증할 입력 ".repeat(4_000), 2),
+    ] {
+        std::fs::write(file.path(), text).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .arg("--data-dir")
+            .arg(resources.path())
+            .args([
+                "--embedded",
+                "--raw",
+                "--files-with-matches",
+                "--precise",
+                "v:검증하다",
+            ])
+            .arg(file.path())
+            .output()
+            .unwrap();
+        let diagnostics = String::from_utf8(product_stderr(&out.stderr)).unwrap();
+        assert_eq!(out.status.code(), Some(status), "{diagnostics}");
+        if status == 1 {
+            assert!(out.stdout.is_empty());
+        } else {
+            assert_eq!(
+                String::from_utf8(out.stdout).unwrap().trim_end(),
+                file.path().to_str().unwrap()
+            );
+        }
+        if status == 2 {
+            assert!(diagnostics.trim_end().ends_with(": verification-limit"));
+            assert!(!diagnostics.contains(": limited"));
+        } else {
+            assert!(diagnostics.is_empty(), "{diagnostics}");
+        }
+    }
+}
+
+#[test]
 fn precise_count_keeps_only_the_diagnostics_of_complete_source_lines() {
     let resources = component_fixture();
     let file = tempfile::NamedTempFile::new().unwrap();
