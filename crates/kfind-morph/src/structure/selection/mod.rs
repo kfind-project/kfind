@@ -39,6 +39,7 @@ pub(in crate::structure) enum StructureSelection {
     CopularFrame {
         nominal: Range<usize>,
         copula: Range<usize>,
+        allow_whole_nominal: bool,
     },
     NumericUnit {
         unit: Range<usize>,
@@ -420,8 +421,13 @@ impl StructureSelection {
                         && spans.core == *selected
                         && spans.consumed.end == spans.token.end)
             }
-            Self::CopularFrame { nominal, copula } => {
-                (spans.core == *nominal && pattern.fine_pos.is_nominal())
+            Self::CopularFrame {
+                nominal,
+                copula,
+                allow_whole_nominal,
+            } => {
+                ((spans.core == *nominal || (*allow_whole_nominal && spans.core == spans.token))
+                    && pattern.fine_pos.is_nominal())
                     || (spans.core == *copula && pattern.fine_pos == DataFinePos::Vcp)
             }
             Self::NumericUnit { unit } => {
@@ -599,7 +605,14 @@ pub(in crate::structure) fn select_structure(
         };
     }
     if let Some((nominal, copula)) = copular_frame(resource, context) {
-        return StructureSelection::CopularFrame { nominal, copula };
+        let allow_whole_nominal = !context.next.is_some_and(|next| {
+            crate::structure::lexical::complete_dependent_phrase(resource, next)
+        });
+        return StructureSelection::CopularFrame {
+            nominal,
+            copula,
+            allow_whole_nominal,
+        };
     }
     if evidence.has_whole(DataFinePos::Mag)
         && particle_host.is_none()
