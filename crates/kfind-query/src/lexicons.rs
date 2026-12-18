@@ -146,46 +146,36 @@ impl Lexicons {
             .get(surface)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let accepts = |pos| requested.is_none_or(|wanted| wanted == pos);
+        let selected = materialized
+            .iter()
+            .filter(|a| requested.is_none_or(|pos| a.fine_pos == pos));
         let candidates = self
             .full_pos
             .as_ref()
             .filter(|_| materialized.is_empty() || !self.has_curated_pos(surface))
             .map(|lexicon| lexicon.lookup_fine_pos(surface))
             .filter(|entries| entries.len() != 0);
-        let Some(candidates) = candidates else {
-            return if requested.is_some() {
-                Cow::Owned(
-                    materialized
-                        .iter()
-                        .filter(|a| accepts(a.fine_pos))
-                        .cloned()
-                        .collect(),
-                )
-            } else {
-                Cow::Borrowed(materialized)
-            };
-        };
-        let mut analyses = materialized
-            .iter()
-            .filter(|analysis| {
-                accepts(analysis.fine_pos) && analysis.source != AnalysisSource::UserLexicon
-            })
-            .cloned()
-            .collect::<Vec<_>>();
-        self.append_full_pos_analyses(
-            surface,
-            candidates.filter(|&p| accepts(data_fine_pos(p))),
-            &mut analyses,
-        );
-        analyses.extend(
-            materialized
-                .iter()
-                .filter(|analysis| {
-                    accepts(analysis.fine_pos) && analysis.source == AnalysisSource::UserLexicon
-                })
-                .cloned(),
-        );
+        if candidates.is_none() && requested.is_none() {
+            return Cow::Borrowed(materialized);
+        }
+        let mut analyses = Vec::new();
+        for analysis in selected.clone() {
+            if candidates.is_none() || analysis.source != AnalysisSource::UserLexicon {
+                analyses.push(analysis.clone());
+            }
+        }
+        if let Some(candidates) = candidates {
+            self.append_full_pos_analyses(
+                surface,
+                candidates.filter(|&p| requested.is_none_or(|pos| data_fine_pos(p) == pos)),
+                &mut analyses,
+            );
+            for analysis in selected {
+                if analysis.source == AnalysisSource::UserLexicon {
+                    analyses.push(analysis.clone());
+                }
+            }
+        }
         Cow::Owned(analyses)
     }
 
