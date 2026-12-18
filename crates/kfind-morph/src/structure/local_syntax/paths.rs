@@ -304,17 +304,6 @@ impl LocalSyntaxPath<'_> {
         Some((unaligned.then_some(surface), pos, origins))
     }
 
-    pub(super) fn has_fused_ha_connective(&self, text: &str) -> bool {
-        let [(_, root), (suffix, record)] = self.records.as_slice() else {
-            return false;
-        };
-        self.role == LocalSyntaxRole::Connective
-            && matches!(root.positions(), [Pos::NNG | Pos::XR])
-            && matches!(record.positions(), [Pos::XSV | Pos::XSA, Pos::EC])
-            && suffix.end == self.token.end
-            && text.get(suffix.clone()) == Some("해")
-    }
-
     /// A recognized `-하다` realization on an independently segmented root.
     #[must_use]
     pub fn ha_derivation_root<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {
@@ -425,14 +414,13 @@ impl ConstraintResolver {
         use LocalSyntaxRole as Role;
         let initial = paths.len();
         let mut observed = 0;
-        let mut add = |role, records, generated_auxiliary, nominal_predicate| {
+        let mut add = |role, records, nominal_predicate| {
             observed += 1;
             if paths.len() < limit {
                 paths.push(LocalSyntaxPath {
                     token: span.clone(),
                     role,
                     records,
-                    generated_auxiliary,
                     generated_connective: None,
                     nominal_predicate,
                     nominal_hypothesis: false,
@@ -551,7 +539,7 @@ impl ConstraintResolver {
             let end = head.span.end;
             if end == word.len() {
                 if let Some(found) = role(head.positions, end) {
-                    add(found, vec![original_record(head)], false, false);
+                    add(found, vec![original_record(head)], false);
                 }
                 continue;
             }
@@ -581,7 +569,6 @@ impl ConstraintResolver {
                             Role::Adnominal,
                             vec![original_record(head), original_record(suffix)],
                             false,
-                            false,
                         );
                     }
                     if !last.is_particle() {
@@ -593,7 +580,6 @@ impl ConstraintResolver {
                         add(
                             found,
                             vec![original_record(head), original_record(suffix)],
-                            false,
                             false,
                         );
                     }
@@ -620,7 +606,7 @@ impl ConstraintResolver {
                             records.push(original_record(edge));
                             at = edge.span.end;
                         }
-                        add(found, records, false, false);
+                        add(found, records, false);
                     }
                 }
             }
@@ -636,7 +622,7 @@ impl ConstraintResolver {
                         .chain(rest.iter().copied())
                         .map(original_record)
                         .collect();
-                    add(role, records, false, pos == Pos::VCP && root.is_some());
+                    add(role, records, pos == Pos::VCP && root.is_some());
                 };
                 if stem.span.end == word.len() {
                     if let Some(found) =
@@ -753,13 +739,13 @@ impl ConstraintResolver {
             } else {
                 found
             };
-            add(found, records, false, false);
+            add(found, records, false);
         }
         if self.has_go_auxiliary_form(word)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
         {
-            add(Role::Auxiliary, Vec::new(), true, false);
+            add(Role::Auxiliary, Vec::new(), false);
         }
         if initial + observed > limit {
             return Err(ConstraintUnavailable::NodeLimit {
@@ -806,7 +792,6 @@ impl ConstraintResolver {
                     token: span.clone(),
                     role: Role::Connective,
                     records: Vec::new(),
-                    generated_auxiliary: false,
                     generated_connective: Some(origin),
                     nominal_predicate: false,
                     nominal_hypothesis: false,
@@ -847,7 +832,6 @@ impl ConstraintResolver {
                     token: span,
                     role: Role::Nominal,
                     records,
-                    generated_auxiliary: false,
                     generated_connective: None,
                     nominal_predicate: false,
                     nominal_hypothesis: true,

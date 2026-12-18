@@ -2285,7 +2285,7 @@ fn smart_vowel_connective_topic_requires_an_adjacent_complete_auxiliary() {
 }
 
 #[test]
-fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
+fn independent_verb_does_not_use_a_complete_attached_source_path() {
     let matcher = compile_with_full_pos("지다", CompileOptions::default());
 
     for text in [
@@ -2295,8 +2295,8 @@ fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
         "사정이 달라졌다.",
     ] {
         assert!(
-            matcher.find_at_with_meta(text.as_bytes(), 0).is_some(),
-            "attached auxiliary source path was rejected for {text}"
+            matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+            "attached VX became a query target for {text}"
         );
     }
     assert!(
@@ -2535,7 +2535,7 @@ fn compound_predicate_tail_rejects_a_terminal_adnominal_prefix() {
 }
 
 #[test]
-fn smart_auxiliary_query_accepts_an_unaligned_whole_source_path() {
+fn independent_verb_does_not_use_an_unaligned_whole_source_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("빨라져", "VA+EC+VX+EC", "빠르/VA/*+아/EC/*+지/VX/*+어/EC/*"),
         component_expression_entry("알려진", "VV+EC+VX+ETM", "알리/VV/*+어/EC/*+지/VX/*+ᆫ/ETM/*"),
@@ -2550,15 +2550,15 @@ fn smart_auxiliary_query_accepts_an_unaligned_whole_source_path() {
 
     for text in ["빨라져", "알려진", "뚜렷해졌다"] {
         assert!(
-            matcher.find_at_with_meta(text.as_bytes(), 0).is_some(),
-            "unaligned attached auxiliary source path was rejected for {text}"
+            matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+            "attached VX became a query target for {text}"
         );
     }
     assert!(matcher.find_at_with_meta("사진".as_bytes(), 0).is_none());
 }
 
 #[test]
-fn smart_auxiliary_query_accepts_a_split_derivational_source_path() {
+fn independent_verb_does_not_use_a_split_derivational_source_path() {
     let resource = component_resource_from_entries([
         component_entry("뚜렷", "XR"),
         component_expression_entry("해졌", "XSA+EC+VX+EP", "하/XSA/*+어/EC/*+지/VX/*+었/EP/*"),
@@ -2570,7 +2570,7 @@ fn smart_auxiliary_query_accepts_a_split_derivational_source_path() {
     assert!(
         matcher
             .find_at_with_meta("뚜렷해졌다".as_bytes(), 0)
-            .is_some()
+            .is_none()
     );
     assert!(matcher.find_at_with_meta("사진".as_bytes(), 0).is_none());
 }
@@ -4921,7 +4921,7 @@ fn speculative_auxiliary_requires_a_predicate_host() {
 }
 
 #[test]
-fn negative_auxiliary_requires_a_possible_preceding_connective() {
+fn negative_auxiliary_is_excluded_even_with_a_possible_host() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
         component_entry("깊", "VA"),
@@ -4942,16 +4942,12 @@ fn negative_auxiliary_requires_a_possible_preceding_connective() {
         ("v:않다", "나는 ‘지금’ 말을 않고 떠났다.", Some("않고")),
         ("adj:않다", "나는 (친구 앞에서) 말을 않고 있었다.", None),
         ("adj:않다", "그는 \"질문\"을 않고 돌아갔다.", None),
-        (
-            "adj:않다",
-            "그는 “물이 깊지 않았다”라고 말했다.",
-            Some("않았다"),
-        ),
-        ("adj:않다", "물이 깊지 않았다.", Some("않았다")),
-        ("adj:않다", "예전과 같진 결코 않다.", Some("않다")),
-        ("adj:아니하다", "물이 깊지 아니하다.", Some("아니하다")),
+        ("adj:않다", "그는 “물이 깊지 않았다”라고 말했다.", None),
+        ("adj:않다", "물이 깊지 않았다.", None),
+        ("adj:않다", "예전과 같진 결코 않다.", None),
+        ("adj:아니하다", "물이 깊지 아니하다.", None),
         ("adj:못하다", "성적은 예전만 못하다.", Some("못하다")),
-        ("adj:않다", incomplete.as_str(), Some("않고")),
+        ("adj:않다", incomplete.as_str(), None),
     ] {
         let matcher = compile_embedded_with_resource(
             query,
@@ -5197,7 +5193,7 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
-fn negative_auxiliary_preserves_only_licensed_host_origins() {
+fn negative_verb_keeps_its_independent_forms_across_hosts() {
     let options = CompileOptions {
         normalization: NormalizationMode::Canonical,
         ..CompileOptions::default()
@@ -5222,32 +5218,22 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
     let adjective = compile("adj:않다");
     let verb = compile("v:않다");
     let automatic = compile("않다");
-    for (input, surface, adj, aux_verb) in [
-        ("곰탕이 끓지 않고 식었다.", "않고", false, true),
-        (
-            "장지갑이 옆에 있어도 곰탕이 끓지 않고 식었다.",
-            "않고",
-            false,
-            true,
-        ),
-        (
-            "오징어를 넣었지만 우물이 깊지 않았다.",
-            "않았다",
-            true,
-            true,
-        ),
-        ("흑진주를 건진 우물이 깊지 않았다.", "않았다", true, true),
-        ("흑진주가 든 우물이 깊지 않았다.", "않았다", true, false),
-        ("익진 곰탕이 끓지 않고 식었다.", "않고", true, true),
-        ("곰탕은 끓지도 않았다.", "않았다", false, true),
-        ("곰탕은 끓진 않았다.", "않았다", false, true),
-        ("곰탕은 끓질 않았다.", "않았다", false, true),
-        ("우물이 깊지 않고 좁다.", "않고", true, false),
-        ("비가 적지 않았다.", "않았다", true, true),
-        ("울지 않고 떠났다.", "않고", true, true),
-        ("울진 않고 떠났다.", "않고", true, true),
-        ("음식이 익지 않았다.", "않았다", true, true),
-        ("끓지. 우물이 깊지 않았다.", "않았다", true, false),
+    for (input, surface) in [
+        ("곰탕이 끓지 않고 식었다.", "않고"),
+        ("장지갑이 옆에 있어도 곰탕이 끓지 않고 식었다.", "않고"),
+        ("오징어를 넣었지만 우물이 깊지 않았다.", "않았다"),
+        ("흑진주를 건진 우물이 깊지 않았다.", "않았다"),
+        ("흑진주가 든 우물이 깊지 않았다.", "않았다"),
+        ("익진 곰탕이 끓지 않고 식었다.", "않고"),
+        ("곰탕은 끓지도 않았다.", "않았다"),
+        ("곰탕은 끓진 않았다.", "않았다"),
+        ("곰탕은 끓질 않았다.", "않았다"),
+        ("우물이 깊지 않고 좁다.", "않고"),
+        ("비가 적지 않았다.", "않았다"),
+        ("울지 않고 떠났다.", "않고"),
+        ("울진 않고 떠났다.", "않고"),
+        ("음식이 익지 않았다.", "않았다"),
+        ("끓지. 우물이 깊지 않았다.", "않았다"),
     ] {
         let decomposed: String = input.nfd().collect();
         for source in [input, &decomposed] {
@@ -5258,15 +5244,8 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
             };
             let start = source.find(&needle).unwrap();
             let expected = start..start + needle.len();
-            let matches = adjective.find_all_with_meta(source.as_bytes());
-            assert_eq!(
-                matches
-                    .into_iter()
-                    .map(|matched| matched.span)
-                    .collect::<Vec<_>>(),
-                adj.then_some(expected.clone())
-                    .into_iter()
-                    .collect::<Vec<_>>(),
+            assert!(
+                adjective.find_all_with_meta(source.as_bytes()).is_empty(),
                 "{source}"
             );
             let matches = verb.find_all_with_meta(source.as_bytes());
@@ -5277,13 +5256,12 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
             }));
             let matches = automatic.find_all_with_meta(source.as_bytes());
             assert_eq!(matches[0].span, expected, "{source}");
-            assert_eq!(
-                matches[0].atoms[0].origins.iter().any(|origin| matches!(
+            assert!(
+                !matches[0].atoms[0].origins.iter().any(|origin| matches!(
                     automatic.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
                     kfind_query::Morphology::Predicate(ref predicate)
                         if predicate.pos == kfind_morph::PredicatePos::AuxiliaryVerb
                 )),
-                aux_verb,
                 "{source}"
             );
         }
@@ -5293,8 +5271,11 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
 #[test]
 fn verb_tag_does_not_generate_the_auxiliary_imperative() {
     let text = "하지 마라. 그림을 말았다.";
-    for (query, expected) in [("v:말다", vec!["말았다"]), ("말다", vec!["마라", "말았다"])]
-    {
+    for (query, expected) in [
+        ("v:말다", vec!["말았다"]),
+        ("말다", vec!["말았다"]),
+        ("lit:마라", vec!["마라"]),
+    ] {
         let matcher = compile(query, CompileOptions::default());
         let hits = matcher.find_all_with_meta(text.as_bytes());
         assert_eq!(
@@ -5307,7 +5288,7 @@ fn verb_tag_does_not_generate_the_auxiliary_imperative() {
 }
 
 #[test]
-fn malda_preserves_auxiliary_origins_with_possible_hosts() {
+fn malda_uses_only_main_verb_origins_with_possible_hosts() {
     let options = CompileOptions {
         normalization: NormalizationMode::Canonical,
         ..CompileOptions::default()
@@ -5325,17 +5306,14 @@ fn malda_preserves_auxiliary_origins_with_possible_hosts() {
         "기록 ".repeat(kfind_matcher::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes)
     );
     for (input, expected) in [
-        ("걱정 마.", Some(("마", false))),
-        ("바닥이 미끄러우니 걷지 마요.", Some(("마요", true))),
-        ("걷지는 마.", Some(("마", true))),
-        ("그 파일은 건드리진 마요.", Some(("마요", true))),
-        ("그는 끝내 웃고 말았다.", Some(("말았다", true))),
-        (
-            "이번만큼은 꼭 성공하고야 말겠어요.",
-            Some(("말겠어요", true)),
-        ),
-        ("그림을 말았다.", Some(("말았다", false))),
-        (incomplete.as_str(), Some(("마", true))),
+        ("걱정 마.", Some("마")),
+        ("바닥이 미끄러우니 걷지 마요.", Some("마요")),
+        ("걷지는 마.", Some("마")),
+        ("그 파일은 건드리진 마요.", Some("마요")),
+        ("그는 끝내 웃고 말았다.", Some("말았다")),
+        ("이번만큼은 꼭 성공하고야 말겠어요.", Some("말겠어요")),
+        ("그림을 말았다.", Some("말았다")),
+        (incomplete.as_str(), Some("마")),
         ("이건 마요네즈다.", None),
     ] {
         let decomposed: String = input.nfd().collect();
@@ -5354,7 +5332,7 @@ fn malda_preserves_auxiliary_origins_with_possible_hosts() {
                         (surface, auxiliary)
                     })
                     .collect::<Vec<_>>();
-                let expected = expected.map(|(surface, auxiliary)| (surface.to_owned(), auxiliary));
+                let expected = expected.map(|surface| (surface.to_owned(), false));
                 assert_eq!(
                     spans_and_origins,
                     expected.into_iter().collect::<Vec<_>>(),
@@ -5366,7 +5344,7 @@ fn malda_preserves_auxiliary_origins_with_possible_hosts() {
 }
 
 #[test]
-fn negative_auxiliary_preserves_its_daga_construction() {
+fn main_adjective_forms_survive_daga_constructions() {
     let matcher = compile_embedded_with_resource(
         "adj:못하다",
         CompileOptions {
@@ -5375,13 +5353,13 @@ fn negative_auxiliary_preserves_its_daga_construction() {
         },
         component_resource_from_entries([component_entry("붉", "VA")]),
     );
-    for (input, surface, auxiliary) in [
-        ("피는 붉다 못해 검은빛을 띠었다.", "못해", true),
-        ("견디다 못한 그는 결국 사실을 털어놓았다.", "못한", true),
-        ("더위에 참다가 못해 창문을 열었다.", "못해", true),
-        ("사람이 성실하지 못하다.", "못하다", true),
-        ("실력이 예전만 못하다.", "못하다", false),
-        ("다 먹었다. 실력이 예전만 못하다.", "못하다", false),
+    for (input, surface) in [
+        ("피는 붉다 못해 검은빛을 띠었다.", "못해"),
+        ("견디다 못한 그는 결국 사실을 털어놓았다.", "못한"),
+        ("더위에 참다가 못해 창문을 열었다.", "못해"),
+        ("사람이 성실하지 못하다.", "못하다"),
+        ("실력이 예전만 못하다.", "못하다"),
+        ("다 먹었다. 실력이 예전만 못하다.", "못하다"),
     ] {
         let decomposed: String = input.nfd().collect();
         for source in [input, &decomposed] {
@@ -5392,13 +5370,12 @@ fn negative_auxiliary_preserves_its_daga_construction() {
                 source[matched.span.clone()].nfc().collect::<String>(),
                 surface
             );
-            assert_eq!(
-                matched.atoms[0].origins.iter().any(|origin| matches!(
+            assert!(
+                !matched.atoms[0].origins.iter().any(|origin| matches!(
                     matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
                     kfind_query::Morphology::Predicate(ref predicate)
                         if predicate.pos == kfind_morph::PredicatePos::AuxiliaryAdjective
                 )),
-                auxiliary,
                 "{source}"
             );
         }

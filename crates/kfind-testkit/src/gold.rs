@@ -32,6 +32,19 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "그런 일은 다시 하지 마라.",
         spans: &[],
     },
+    // The curated adjective entries are exclusively VX.
+    ContractSpanReview {
+        query: "싶다",
+        pos: FixturePos::Adjective,
+        text: "기차를 타고 싶은데 시간이 맞을까요?",
+        spans: &[],
+    },
+    ContractSpanReview {
+        query: "싶다",
+        pos: FixturePos::Adjective,
+        text: "비가 그쳤나 싶었다.",
+        spans: &[],
+    },
     // NIKL answer 315739 licenses a particle after an embedded -느냐 question.
     // The clause 무엇을 했느냐 is the subject here, with additive 도.
     ContractSpanReview {
@@ -427,7 +440,14 @@ mod tests {
             } else {
                 &harness
             };
-            if case.feature == "suppletive" {
+            if case.feature == "suppletive" && case.query == "말다" {
+                assert!(
+                    selected
+                        .find_all(&case.query, &case.text)
+                        .unwrap()
+                        .is_empty()
+                );
+            } else if case.feature == "suppletive" {
                 assert!(selected.evaluate_auto(case).unwrap().matches_expectation());
             }
             if let Some(review) = component_harness.evaluate_reviewed_spans(case).unwrap() {

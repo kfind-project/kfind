@@ -260,6 +260,89 @@ fn forced_verb_compiles_only_main_verb_positions() {
 }
 
 #[test]
+fn auxiliary_entries_are_dictionary_evidence_only() {
+    use kfind_morph::FinePos;
+    let analyzer = analyzer();
+    for (lemma, expected) in [
+        ("말다", vec![FinePos::Verb, FinePos::AuxiliaryVerb]),
+        ("싶다", vec![FinePos::AuxiliaryAdjective]),
+        (
+            "아니하다",
+            vec![FinePos::AuxiliaryVerb, FinePos::AuxiliaryAdjective],
+        ),
+        (
+            "못하다",
+            vec![
+                FinePos::Verb,
+                FinePos::Adjective,
+                FinePos::AuxiliaryVerb,
+                FinePos::AuxiliaryAdjective,
+            ],
+        ),
+    ] {
+        let raw = analyzer.lexicons().lookup(lemma);
+        assert_eq!(raw.iter().map(|a| a.fine_pos).collect::<Vec<_>>(), expected);
+    }
+    for query in [
+        "하다",
+        "말다",
+        "못하다",
+        "adj:못하다",
+        "않다",
+        "먹다 싶다",
+        "(adj:싶다|말다)",
+        "아니하다",
+        "싶다",
+        "v:아니하다",
+        "adj:아니하다",
+        "v:싶다",
+    ] {
+        let plan = compile_query(query, &CompileOptions::default(), &analyzer).unwrap();
+        if matches!(query, "아니하다" | "싶다") {
+            assert!(matches!(&plan.atoms[0].analyses[..], [a] if a.fine_pos == FinePos::Literal));
+        } else if matches!(query, "v:아니하다" | "adj:아니하다" | "v:싶다") {
+            assert!(plan.atoms[0].programs.is_empty());
+        } else if query == "(adj:싶다|말다)" {
+            assert!(plan.atoms[0].programs.is_empty());
+            assert!(!plan.atoms[1].programs.is_empty());
+        } else {
+            assert!(plan.atoms.iter().all(|a| !a.programs.is_empty()), "{query}");
+        }
+        for atom in plan.atoms {
+            assert!(
+                atom.analyses.iter().all(|a| !matches!(
+                    a.fine_pos,
+                    FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective
+                )),
+                "{query}"
+            );
+            for program in atom.programs {
+                assert!(
+                    program
+                        .origins
+                        .iter()
+                        .all(|o| usize::from(o.analysis_index) < atom.analyses.len())
+                );
+                if let CandidateConsumption::PredicateContinuation {
+                    source_positions, ..
+                }
+                | CandidateConsumption::StructuralPredicateEnding {
+                    source_positions, ..
+                } = program.consumption
+                {
+                    for pos in [
+                        PredicatePos::AuxiliaryVerb,
+                        PredicatePos::AuxiliaryAdjective,
+                    ] {
+                        assert!(!source_positions.contains(pos), "{query}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn forced_noun_fallback_preserves_supported_fine_positions() {
     let options = CompileOptions {
         global_pos: Some(CoarsePos::Noun),

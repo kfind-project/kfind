@@ -781,13 +781,13 @@ fn contextual_auxiliary_identity_requires_an_aligned_auxiliary_path() {
                 .as_ref()
                 .is_none_or(|predicate| predicate.lemma.as_ref() == "않다")
         }));
-        for (role, pos) in [
-            (LocalSyntaxRole::Final, DataFinePos::Vv),
-            (LocalSyntaxRole::Auxiliary, DataFinePos::Vx),
+        for (role, pos, supports) in [
+            (LocalSyntaxRole::Final, DataFinePos::Vv, true),
+            (LocalSyntaxRole::Auxiliary, DataFinePos::Vx, false),
         ] {
             assert!(alternatives.iter().any(|alternative| {
                 alternative.role == role
-                    && alternative.supports_query_origin == Some(true)
+                    && alternative.supports_query_origin == Some(supports)
                     && alternative.predicate.as_ref().is_some_and(|predicate| {
                         predicate.lemma.as_ref() == "않다" && predicate.pos == pos
                     })

@@ -39,7 +39,13 @@
   decoded byte 상한 검증도 유지한다. Encoded full POS resource는 128 MiB를 초과할 수 없으며,
   decoder는 entry 저장 공간을 예약하기 전에 이 상한을 검사한다.
 - 지연 조회에서도 기존 우선순위를 보존한다. core와 enriched 용언은 같은 표제어·coarse 품사의
-  full POS 용언을 억제하고, 동일한 분석은 중복하지 않는다. user lexicon의 append는 full POS
+  full POS 용언을 억제한다. 검색용 VV는 본동사끼리 우선순위를 적용한다.
+  예를 들어 내장 사전의 `아니하다`는 VX만 있고 full POS에는 독립 VV도 있다.
+  MeCab의 어간 행과 `Inflect.csv`의 앞 8개 필드가 같으면 복원 어간과 세부 품사를
+  사전의 활용 정보와 대조한다. 다른 어간의 활용으로 확인된 행은 독립 표제어에서 제외한다.
+  `진 밥`의 `진`은 `질다`의 활용이다. `만들어진`의 `진`은 피동 구성의 일부다.
+  내장 보조 형용사 표지는 같은 coarse 품사의 full POS 분석보다 우선한다.
+  동일한 분석은 중복하지 않는다. user lexicon의 append는 full POS
   후보를 보존하며 `replace = true`는 해당 morphology category의 core, enriched와 full POS
   후보를 모두 대체한다.
   보조 동사의 결합 문형이 별도로 확인된 경우에는 같은 표제어의 본동사가 있어도
@@ -53,9 +59,10 @@
   의존명사 fallback을 합집합으로 보존한다. full POS의 단일 세부 품사가 명시적 coarse 품사의
   다른 component 근거를 억제하지 않으며, user lexicon의 `replace = true`는 이 합집합보다
   우선한다.
-- 명시한 `verb`는 내장·확장·full POS·사용자 사전에서 VV만 가져온다. 생산적 접미사와
-  미등재 표제어의 규칙 활용도 VV로 컴파일한다. 품사 미지정 검색은 사전의 VX와
-  `용언 + 연결 어미 + VX + 선택적 어미`의 완성 경로를 함께 검토한다.
+- 일반 질의는 내장·확장·full POS·사용자 사전에서 보조 동사와 보조 형용사(VX)를
+  활용 전개 전에 제외한다. 원천 사전 조회와 후행 문법 검증에는 VX를 보존한다.
+  VX만 등재되면 자동 질의는 입력 문자열을 그대로 찾고 명시한 용언 품사는 일치하지 않는다.
+  미등록어에는 생산적 접미사와 명시 품사의 규칙 활용을 적용한다.
 - core lexicon은 전체 표제어 목록이 아니라 불규칙 활용, 품사 중의성, 기능어, 표면형 override를 담는 예외 계층이다. embedded workflow의 검증된 주요 불규칙은 core에 유지한다. 자동 승격 기준을
   충족하지 못한 review 항목은 표준국어대사전과 우리말샘의 고정 snapshot이 같은 진단형을
   지지하고 충돌하는 규칙형 record가 없으며 독립 fixture가 활용과 오활용을 함께 검증한 경우에만

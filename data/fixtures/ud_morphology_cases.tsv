@@ -482,7 +482,7 @@ corpus.ud-gsd.test.test-s336.adjective.많다	많다	adjective	smart-exact	17	23
 corpus.ud-gsd.test.test-s162.verb.대다	대다	verb	no-match	109	112	연초부터 중동•북아프리카 사태가 터지면서 유가가 폭등했고, 3월에는 일본에서 대지진이 발생, 세계 경제가 큰 타격을 받으면서부터다.
 corpus.ud-gsd.test.test-s353.adjective.같다	같다	adjective	exact	59	65	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
 corpus.ud-gsd.test.test-s353.verb.않다	않다	verb	no-match	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
-corpus.ud-gsd.test.test-s353.adjective.않다	않다	adjective	smart-only-exact	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
+corpus.ud-gsd.test.test-s353.adjective.않다	않다	adjective	smart-only-exact	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요	auxiliary-adjective
 corpus.ud-gsd.test.test-s365.verb.받다	받다	verb	match	7	19	전화 받으시는 목소리가 매우 친절합니다.
 corpus.ud-gsd.test.test-s366.verb.전하다	전하다	verb	exact	120	132	같은 날 후쿠시마현 재해대책본부를 방문하여 보도진에게 「방사능의 리스크가 정확하게 전해지지 않고 있으나, 지금의 수준이라면 요드제의 투여는 불필요하다」라고 강조했다.
 corpus.ud-gsd.test.test-s468.adjective.무관하다	무관하다	adjective	match	355	364	삼성 관계자는 "이 회장의 신년사를 보면 '누구와도 손잡을 수 있어야 하고 모자라는 부분은 기꺼이 협력하는 용기와 결단이 필요하다'고 지적하면서 창의성과 스피드를 강하게 주문했다"며 "이 같은 당부가 제대로 이행되지 않고 있다는 생각을 하는 것도 정기 출근과 무관치 않을 수 있다"고 전했다.
@@ -729,7 +729,7 @@ regression.adnominal-bound-head.elapsed-verb	가다	verb	smart-only-exact	30	36	
 regression.adnominal-bound-head.elapsed-locative-topic	가	noun	no-match	16	22	연습실까지 가는 데에 시간이 걸렸다.
 regression.adnominal-bound-head.elapsed-locative	데	noun	smart-only-exact	23	29	연습실까지 가는 데에 시간이 걸렸다.
 regression.bound-background-ending.source-noun	데	noun	smart-only-exact	37	43	신세계 백화점 대전에 있는 데를 가고 싶은데 어떻게 가면 되지?
-regression.bound-background-ending.source-adjective	싶다	adjective	smart-only-exact	51	60	신세계 백화점 대전에 있는 데를 가고 싶은데 어떻게 가면 되지?
+regression.bound-background-ending.source-adjective	싶다	adjective	smart-only-exact	51	60	신세계 백화점 대전에 있는 데를 가고 싶은데 어떻게 가면 되지?	auxiliary-adjective
 regression.bound-background-ending.derived-verb-noun	데	noun	no-match	19	22	나는 공부하는데 동생은 논다.
 regression.bound-background-ending.derived-verb	공부하다	verb	smart-only-exact	7	22	나는 공부하는데 동생은 논다.
 regression.bound-background-ending.duration-noun	데	noun	smart-only-exact	14	17	집에 가는 데 두 시간 걸리는데 택시를 탈까?
@@ -852,7 +852,7 @@ corpus.ud-gsd.test.test-s274.verb.다져주다	다져주다	verb	exact	54	72	적
 corpus.ud-gsd.test.test-s403.verb.제출하다	제출하다	verb	exact	264	279	앞서 한나라당 유승민 의원은 현재 실행 중인 복무기간 단축 계획을 조정, 22개월로 늘리고 정부가 재량으로 조정할 수 있는 복무기간을 기존 '6개월 이내'에서 '2개월 이내'로 줄이는 병역법 개정안을 제출했었다.
 corpus.ud-gsd.test.test-s563.verb.하다	하다	verb	exact	75	90	그렇다면 심증적으로 요미우리가 없는 얘기를 지어내서 했겠느냐는 점에 많은 사람들이 귀를 기울이고 있다는 점을 똑바로 봐야 할 것이다.
 corpus.ud-gsd.test.test-s637.verb.떨어지다	떨어지다	verb	exact	43	58	음식은 맛있는데 소스나 김치가 떨어졌어도 돌아보질 않아요
-corpus.ud-gsd.test.test-s853.adjective.싶다	싶다	adjective	exact	27	42	설렁탕이 정말 먹고 싶었었는데 정말 국물도 진국이고 애들이 정말 좋아하는 것 같아요.
+corpus.ud-gsd.test.test-s853.adjective.싶다	싶다	adjective	exact	27	42	설렁탕이 정말 먹고 싶었었는데 정말 국물도 진국이고 애들이 정말 좋아하는 것 같아요.	auxiliary-adjective
 corpus.ud-gsd.test.test-s884.verb.하다	하다	verb	exact	49	64	저희 어머니께서 편찮으셔서 입원을 하셨었는데 간호사분들과 의사 선생님 모두가 친절하셨어요.
 corpus.ud-gsd.test.test-s941.verb.오다	오다	verb	exact	68	77	아침이 되어 저와 남편의 학창 시절 때 수학여행을 왔었던 불국사로 향하였습니다.
 corpus.ud-gsd.test.test-s982.verb.오다	오다	verb	exact	77	89	주문 후 1시간이 다 되도록 소식이 없어 전화해 보니 이미 왔었는데 주소를 못 찾았다고 하시네요.
@@ -1438,7 +1438,7 @@ regression.rieulsae.determiner	읽다	verb	only-exact	0	6	읽을 새 책을 샀�
 regression.rieuljaksimyeon.irregular	듣다	verb	only-exact	7	22	말을 들을작시면 안타깝다.
 regression.rieuljaksimyeon.separate	듣다	verb	only-exact	0	6	들을 작시면 씨의 말을 기다렸다.
 regression.rieuljindaeneun.past	타다	verb	only-exact	0	15	탔을진대는 서로 도와야지.
-regression.rieuljindaen.adjective	싶다	adjective	only-exact	0	12	싶을진댄 말해 보아라.
+regression.rieuljindaen.adjective	싶다	adjective	only-exact	0	12	싶을진댄 말해 보아라.	auxiliary-adjective
 regression.rieuljindae.separate	읽다	verb	only-exact	0	6	읽을 진대법 자료를 골랐다.
 regression.rieulsemaliji.honorific	하다	verb	only-exact	0	18	하실세말이지.
 regression.rieulsemaliji.irregular	듣다	verb	only-exact	0	18	들을세말이지.
@@ -2167,7 +2167,7 @@ regression.ni-token.dig-place-name	파다	verb	no-match	10	28	군대가 파이�
 regression.ni-token.respectful-connective	가다	verb	smart-only-exact	7	16	먼저 가오니 뒤따라오시오.
 regression.ni-token.respectful-long-connective	가다	verb	smart-only-exact	14	26	제가 먼저 가오니까 기다리시오.
 regression.ni-token.respectful-condition	가다	verb	smart-only-exact	7	16	미리 가오면 연락하시오.
-regression.ni-token.archaic-adjective	않다	adjective	smart-only-exact	14	26	길이 멀지 않으니라.
+regression.ni-token.archaic-adjective	않다	adjective	smart-only-exact	14	26	길이 멀지 않으니라.	auxiliary-adjective
 regression.quotative-nyamyeo.negative-copula	아니다	adjective	smart-only-exact	17	29	그는 사실이 아니냐며 따져 물었다.
 regression.quotative-nyamyeo.explicit-copula	이다	adjective	smart-only-exact	26	35	말하는 사람이 학생이냐며 따져 물었다.
 regression.quotative-nyamyeo.vowel-verb	가다	verb	smart-only-exact	10	19	기차로 가냐며 동생이 물었다.
@@ -2207,7 +2207,7 @@ regression.quotative-nikka.honorific	오다	verb	smart-exact	27	42	어머니가 
 regression.quotative-nikka.past	읽다	verb	smart-exact	15	30	그 책 내가 읽었다니까.
 regression.quotative-nikka.topic	읽다	verb	smart-exact	18	36	나는 그 책을 읽는다니까는.
 regression.quotative-nikka.polite	오다	verb	smart-exact	14	32	그분은 곧 오신다니까요.
-regression.quotative-nikka.auxiliary-adjective	않다	adjective	smart-exact	84	96	그래도 착한 사람들이 성공하는 걸 보면 옛말이 하나도 틀리지 않다니까.
+regression.quotative-nikka.auxiliary-adjective	않다	adjective	smart-exact	84	96	그래도 착한 사람들이 성공하는 걸 보면 옛말이 하나도 틀리지 않다니까.	auxiliary-adjective
 regression.quotative-na.open-stem	가다	verb	smart-exact	0	9	간다나 봐.
 regression.quotative-na.closed-stem	읽다	verb	smart-exact	0	12	읽는다나?
 regression.quotative-na.adjective	같다	adjective	smart-exact	0	9	같다나?
@@ -2425,7 +2425,7 @@ regression.final-ending.propositive	먹다	verb	smart-only-exact	20	26	오랜만
 regression.final-ending.propositive-concessive	먹다	verb	smart-only-exact	17	23	밥은 나중에 먹자마는 허기는 달래야 하겠다.
 regression.final-ending.immediate	먹다	verb	smart-only-exact	10	22	밥부터 먹자마자 출발했다.
 regression.final-ending.directive-quotative	오다	verb	smart-only-exact	20	29	먼저 정문으로 오라고 했다.
-regression.final-ending.adjective-reporting	않다	adjective	smart-only-exact	30	42	옛말이 하나도 틀리지 않다니까.
+regression.final-ending.adjective-reporting	않다	adjective	smart-only-exact	30	42	옛말이 하나도 틀리지 않다니까.	auxiliary-adjective
 regression.final-ending.adjective-reporting-no-verb	않다	verb	no-match	30	42	옛말이 하나도 틀리지 않다니까.
 regression.final-ending.verb-reporting	않다	verb	smart-only-exact	17	32	열매를 먹지 않는다니까.
 regression.final-ending.compound-component	오다	verb	smart-only-exact	16	19	손님이 올라온 뒤에 문을 닫았다.
@@ -2581,7 +2581,7 @@ regression.proper-name.partial-connective	몰다	verb	no-match	0	6	모나코 조
 regression.proper-name.partial-adnominal	사다	verb	no-match	10	13	해외 자산 가치가 올랐다.
 regression.proper-name.partial-rieul-drop	줄다	verb	no-match	4	10	킹 주니어 기념관을 찾았다.
 regression.proper-name.locative-particle	서다	verb	no-match	17	20	그 범위 안에서 해결할 일이다.
-regression.proper-name.attached-auxiliary	지다	verb	smart-only-exact	19	22	눈으로 만들어진 인형이다.	vv-only	no-match
+regression.proper-name.attached-auxiliary	지다	verb	smart-only-exact	19	22	눈으로 만들어진 인형이다.	attached-vx	no-match
 regression.proper-name.complete-negative	박다	verb	smart-only-exact	7	13	못을 박지 마세요.
 regression.proper-name.complete-final	길다	adjective	smart-only-exact	11	17	이 줄은 기네.
 regression.proper-name.complete-connective	몰다	verb	smart-only-exact	10	16	택시를 모나 손님은 적다.
@@ -4105,23 +4105,23 @@ regression.occurrence-final.verb	나다	verb	smart-only-exact	34	37	장치를 �
 regression.occurrence-final.mixed	남	noun	smart-only-exact	10	16	이웃은 남을 도왔음. 복도에서 소리가 남.
 regression.occurrence-final.punctuation	남	noun	smart-only-exact	28	31	대조할 단어는 소리, 남.
 regression.occurrence-final.noun-object	남	noun	smart-only-exact	23	29	시끄러운 소리가 남을 괴롭혔다.
-regression.auxiliary-adjective-pos.desire	싶다	adjective	only-exact	17	26	기차를 타고 싶은데 시간이 맞을까요?
+regression.auxiliary-adjective-pos.desire	싶다	adjective	only-exact	17	26	기차를 타고 싶은데 시간이 맞을까요?	auxiliary-adjective
 regression.auxiliary-adjective-pos.desire-verb	싶다	verb	no-match-both	0	50	기차를 타고 싶은데 시간이 맞을까요?
-regression.auxiliary-adjective-pos.conjecture	싶다	adjective	only-exact	17	26	비가 그쳤나 싶었다.
+regression.auxiliary-adjective-pos.conjecture	싶다	adjective	only-exact	17	26	비가 그쳤나 싶었다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.conjecture-verb	싶다	verb	no-match-both	0	27	비가 그쳤나 싶었다.
-regression.auxiliary-adjective-pos.hope	싶다	adjective	only-exact	37	43	다시는 그런 일이 없었으면 싶다.
+regression.auxiliary-adjective-pos.hope	싶다	adjective	only-exact	37	43	다시는 그런 일이 없었으면 싶다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.hope-verb	싶다	verb	no-match-both	0	44	다시는 그런 일이 없었으면 싶다.
-regression.auxiliary-adjective-pos.worth	만하다	adjective	only-exact	24	33	끝까지 기다려 볼 만하다.
+regression.auxiliary-adjective-pos.worth	만하다	adjective	only-exact	24	33	끝까지 기다려 볼 만하다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.worth-verb	만하다	verb	no-match-both	0	34	끝까지 기다려 볼 만하다.
-regression.auxiliary-adjective-pos.probable	법하다	adjective	only-exact	18	27	소식이 곧 올 법하다.
+regression.auxiliary-adjective-pos.probable	법하다	adjective	only-exact	18	27	소식이 곧 올 법하다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.probable-verb	법하다	verb	no-match-both	0	28	소식이 곧 올 법하다.
-regression.auxiliary-adjective-pos.expectation	성부르다	adjective	only-exact	27	39	오늘은 날씨가 풀릴 성부르다.
+regression.auxiliary-adjective-pos.expectation	성부르다	adjective	only-exact	27	39	오늘은 날씨가 풀릴 성부르다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.expectation-verb	성부르다	verb	no-match-both	0	40	오늘은 날씨가 풀릴 성부르다.
-regression.auxiliary-adjective-pos.supposition	성싶다	adjective	only-exact	24	33	지금 나서면 늦을 성싶다.
+regression.auxiliary-adjective-pos.supposition	성싶다	adjective	only-exact	24	33	지금 나서면 늦을 성싶다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.supposition-verb	성싶다	verb	no-match-both	0	34	지금 나서면 늦을 성싶다.
-regression.auxiliary-adjective-pos.appearance	듯하다	adjective	only-exact	31	40	아직 버스가 오지 않은 듯하다.
+regression.auxiliary-adjective-pos.appearance	듯하다	adjective	only-exact	31	40	아직 버스가 오지 않은 듯하다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.appearance-verb	듯하다	verb	no-match-both	0	41	아직 버스가 오지 않은 듯하다.
-regression.auxiliary-adjective-pos.inference	듯싶다	adjective	only-exact	31	40	아직 버스가 오지 않은 듯싶다.
+regression.auxiliary-adjective-pos.inference	듯싶다	adjective	only-exact	31	40	아직 버스가 오지 않은 듯싶다.	auxiliary-adjective
 regression.auxiliary-adjective-pos.inference-verb	듯싶다	verb	no-match-both	0	41	아직 버스가 오지 않은 듯싶다.
 regression.auxiliary-adjective-pos.homograph-verb	성하다	verb	smart-only-exact	27	36	요즘 바다에 멸치가 성한다.
 regression.auxiliary-adjective-pos.homograph-adjective	성하다	adjective	smart-only-exact	14	23	옷이 아직 성하다.
@@ -4235,13 +4235,13 @@ regression.attached-auxiliary-proof.original-predicate	고치다	verb	smart-only
 regression.attached-auxiliary-proof.compound-past	걷다	verb	smart-only-exact	17	35	그는 소매를 걷어붙였으며 일할 준비를 마쳤다.
 regression.attached-auxiliary-proof.compound-head	몰다	verb	smart-only-exact	36	51	경찰이 용의자를 범인으로 몰아붙였다.
 regression.attached-auxiliary-proof.derived-host	하다	verb	smart-only-exact	26	35	경비원이 상황을 말해줬다.
-regression.derived-auxiliary-tail.give-present	주다	verb	smart-only-exact	30	36	꼭 필요한 정보를 말해준다.	vv-only	no-match
-regression.derived-auxiliary-tail.give-past	주다	verb	smart-only-exact	29	35	경비원이 상황을 말해줬다.	vv-only	no-match
-regression.derived-auxiliary-tail.give-adnominal	주다	verb	smart-only-exact	13	16	그가 말해준 정보는 맞았다.	vv-only	no-match
+regression.derived-auxiliary-tail.give-present	주다	verb	smart-only-exact	30	36	꼭 필요한 정보를 말해준다.	attached-vx	no-match
+regression.derived-auxiliary-tail.give-past	주다	verb	smart-only-exact	29	35	경비원이 상황을 말해줬다.	attached-vx	no-match
+regression.derived-auxiliary-tail.give-adnominal	주다	verb	smart-only-exact	13	16	그가 말해준 정보는 맞았다.	attached-vx	no-match
 regression.derived-auxiliary-tail.another-host	주다	verb	smart-only-exact	36	42	직원이 필요한 자료를 전해준다.
-regression.derived-auxiliary-tail.another-auxiliary	보다	verb	smart-only-exact	13	19	직접 일해봤다.	vv-only	no-match
-regression.derived-auxiliary-tail.auxiliary-connective	보다	verb	smart-only-exact	20	26	그 소식을 말해보고 정하자.	vv-only	no-match
-regression.derived-auxiliary-tail.auxiliary-completion	버리다	verb	smart-only-exact	30	39	그가 예약 취소를 말해버렸다.	vv-only	no-match
+regression.derived-auxiliary-tail.another-auxiliary	보다	verb	smart-only-exact	13	19	직접 일해봤다.	attached-vx	no-match
+regression.derived-auxiliary-tail.auxiliary-connective	보다	verb	smart-only-exact	20	26	그 소식을 말해보고 정하자.	attached-vx	no-match
+regression.derived-auxiliary-tail.auxiliary-completion	버리다	verb	smart-only-exact	30	39	그가 예약 취소를 말해버렸다.	attached-vx	no-match
 regression.derived-auxiliary-tail.auxiliary-storage	두다	verb	smart-only-exact	20	29	그는 답을 전해두었다.
 regression.derived-auxiliary-tail.independent-verb	주다	verb	smart-only-exact	31	34	그가 그 소식을 말하고 준 선물을 포장했다.
 regression.derived-auxiliary-tail.lexical-host	주다	verb	smart-only-exact	33	39	그는 매일 그림책을 읽어준다.
@@ -4372,7 +4372,7 @@ regression.neun-ending-family.background-verb	못하다	verb	smart-only-exact	20
 regression.neun-ending-family.background-adjective	못하다	adjective	no-match	20	32	학생이 계산을 못하는데 선생님이 도왔다.
 regression.neun-ending-family.question-adjective	않다	adjective	no-match	7	16	걷지 않는지 물어봤다.
 regression.neun-ending-family.explanation-adjective	않다	adjective	no-match	7	16	걷지 않는걸 어떻게 알았니?
-regression.neun-ending-family.past-prefinal	않다	adjective	smart-only-exact	14	26	길이 멀지 않았는데 차를 탔다.
+regression.neun-ending-family.past-prefinal	않다	adjective	smart-only-exact	14	26	길이 멀지 않았는데 차를 탔다.	auxiliary-adjective
 regression.neun-ending-family.existential	맛있다	adjective	smart-only-exact	7	19	빵이 맛있는지 물어봤다.
 regression.neun-ending-family.attached-auxiliary	예쁘다	adjective	smart-only-exact	10	25	색깔이 예뻐지는데 더 기다리자.
 regression.negative-auxiliary-pos.simple-action-adjective	않다	adjective	no-match	24	30	아이는 책을 읽지 않고 대답했다.
@@ -4380,54 +4380,54 @@ regression.negative-auxiliary-pos.attested-action-host	않다	adjective	no-match
 regression.negative-auxiliary-pos.attested-action-host-verb	않다	verb	only-exact	17	23	곰탕이 끓지 않고 식었다.
 regression.negative-auxiliary-pos.attested-action-host-particle	않다	adjective	no-match	20	29	곰탕은 끓지도 않았다.
 regression.negative-auxiliary-pos.simple-state-verb	않다	verb	no-match	14	20	물이 깊지 않고 맑았다.
-regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.
+regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.	auxiliary-adjective
 regression.negative-auxiliary-pos.derived-action-verb	않다	verb	smart-only-exact	23	29	요구가 이행되지 않고 기한이 끝났다.
 regression.negative-auxiliary-pos.derived-action-adjective	않다	adjective	no-match	23	29	요구가 이행되지 않고 기한이 끝났다.
 regression.negative-auxiliary-pos.particle-contraction-action-verb	않다	verb	smart-only-exact	31	40	학생은 아직 책을 읽진 않았다.
 regression.negative-auxiliary-pos.particle-contraction-action-adjective	않다	adjective	no-match	31	40	학생은 아직 책을 읽진 않았다.
 regression.negative-auxiliary-pos.particle-state-verb	않다	verb	no-match	27	33	저 길이 가파르지도 않다.
-regression.negative-auxiliary-pos.particle-state-adjective	않다	adjective	smart-only-exact	27	33	저 길이 가파르지도 않다.
+regression.negative-auxiliary-pos.particle-state-adjective	않다	adjective	smart-only-exact	27	33	저 길이 가파르지도 않다.	auxiliary-adjective
 regression.negative-auxiliary-pos.same-spelled-host-verb	않다	verb	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.
-regression.negative-auxiliary-pos.same-spelled-host-adjective	않다	adjective	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.
+regression.negative-auxiliary-pos.same-spelled-host-adjective	않다	adjective	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.	auxiliary-adjective
 regression.negative-auxiliary-pos.standalone-action-verb	않다	verb	smart-only-exact	20	26	꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.standalone-action-not-adjective	않다	adjective	no-match	20	26	꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.previous-statement-action	않다	verb	smart-only-exact	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
 regression.negative-auxiliary-pos.previous-statement-not-adjective	않다	adjective	no-match	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
 regression.negative-auxiliary-pos.previous-question-action	않다	verb	smart-only-exact	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.previous-question-not-adjective	않다	adjective	no-match	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
-regression.negative-auxiliary-pos.current-sentence-adjective	않다	adjective	smart-only-exact	49	58	나는 그 소식을 들었지. 바다는 깊지 않았다.
+regression.negative-auxiliary-pos.current-sentence-adjective	않다	adjective	smart-only-exact	49	58	나는 그 소식을 들었지. 바다는 깊지 않았다.	auxiliary-adjective
 regression.negative-auxiliary-pos.word-initial-ji-not-adjective	않다	adjective	no-match	17	23	지금은 말을 않고 집에 갔다.
 regression.negative-auxiliary-pos.word-initial-ji-action	않다	verb	smart-only-exact	17	23	지금은 말을 않고 집에 갔다.
 regression.negative-auxiliary-pos.word-initial-jin-not-adjective	않다	adjective	no-match	27	33	진작 꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.word-initial-jil-not-adjective	않다	adjective	no-match	23	29	질문에는 대답을 않고 웃었다.
 regression.negative-auxiliary-pos.quoted-initial-ji-not-adjective	않다	adjective	no-match	27	33	나는 ‘지금’ 말을 않고 떠났다.
 regression.negative-auxiliary-pos.quoted-initial-ji-action	않다	verb	smart-only-exact	27	33	나는 ‘지금’ 말을 않고 떠났다.
-regression.negative-auxiliary-pos.word-initial-ji-with-connective	않다	adjective	smart-only-exact	24	33	지금은 물이 깊지 않았다.
+regression.negative-auxiliary-pos.word-initial-ji-with-connective	않다	adjective	smart-only-exact	24	33	지금은 물이 깊지 않았다.	auxiliary-adjective
 regression.negative-auxiliary-pos.cannot-action-verb	못하다	verb	smart-only-exact	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.cannot-action-adjective	못하다	adjective	no-match	30	39	사람들이 안내를 듣지 못하고 지나갔다.
-regression.negative-auxiliary-pos.mixed-clause-adjective	않다	adjective	smart-only-exact	60	66	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
+regression.negative-auxiliary-pos.mixed-clause-adjective	않다	adjective	smart-only-exact	60	66	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.	auxiliary-adjective
 regression.negative-auxiliary-pos.mixed-clause-verb	않다	verb	smart-only-exact	23	29	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
-regression.negative-auxiliary-pos.aspirated-state-adjective	않다	adjective	smart-only-exact	27	33	이런 이름은 흔치도 않다.
+regression.negative-auxiliary-pos.aspirated-state-adjective	않다	adjective	smart-only-exact	27	33	이런 이름은 흔치도 않다.	auxiliary-adjective
 regression.negative-auxiliary-pos.aspirated-state-verb	않다	verb	no-match	27	33	이런 이름은 흔치도 않다.
-regression.negative-auxiliary-pos.aspirated-topic-adjective	않다	adjective	smart-only-exact	24	30	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-topic-adjective	않다	adjective	smart-only-exact	24	30	이런 이름은 흔친 않다.	auxiliary-adjective
 regression.negative-auxiliary-pos.aspirated-topic-verb	않다	verb	no-match	24	30	이런 이름은 흔친 않다.
 regression.negative-auxiliary-pos.aspirated-main-additive	흔하다	adjective	smart-only-exact	17	26	이런 이름은 흔치도 않다.
 regression.negative-auxiliary-pos.aspirated-main-topic	흔하다	adjective	smart-only-exact	17	23	이런 이름은 흔친 않다.
 regression.negative-auxiliary-pos.aspirated-main-verb	정하다	verb	smart-only-exact	7	16	아직 정치도 않았다.
 regression.negative-auxiliary-pos.aspirated-nominal-control	정하다	verb	no-match	0	9	정치도 참여 대상이다.
-regression.negative-auxiliary-pos.deleted-ha-adjective	않다	adjective	smart-only-exact	20	26	그릇이 깨끗지 않아 다시 씻었다.
+regression.negative-auxiliary-pos.deleted-ha-adjective	않다	adjective	smart-only-exact	20	26	그릇이 깨끗지 않아 다시 씻었다.	auxiliary-adjective
 regression.negative-auxiliary-pos.deleted-ha-verb	않다	verb	no-match	20	26	그릇이 깨끗지 않아 다시 씻었다.
 regression.negative-auxiliary-pos.aspirated-action-verb	않다	verb	smart-only-exact	14	20	그는 원치 않는 일을 맡았다.
 regression.negative-auxiliary-pos.aspirated-action-adjective	않다	adjective	no-match	14	20	그는 원치 않는 일을 맡았다.
-regression.negative-auxiliary-pos.long-form-adjective	않다	adjective	smart-only-exact	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.
+regression.negative-auxiliary-pos.long-form-adjective	않다	adjective	smart-only-exact	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.	auxiliary-adjective
 regression.negative-auxiliary-pos.long-form-not-action	않다	verb	no-match	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.
 regression.negative-auxiliary-pos.cannot-state-adjective	못하다	adjective	smart-only-exact	24	30	그는 생각이 깊지 못한 사람이다.
 regression.negative-auxiliary-pos.cannot-state-not-verb	못하다	verb	no-match	24	30	그는 생각이 깊지 못한 사람이다.
-regression.negative-auxiliary-pos.corrected-ha-adjective	않다	adjective	smart-only-exact	26	32	기본기에 충실하지 않고 다시 연습했다.
+regression.negative-auxiliary-pos.corrected-ha-adjective	않다	adjective	smart-only-exact	26	32	기본기에 충실하지 않고 다시 연습했다.	auxiliary-adjective
 regression.negative-auxiliary-pos.corrected-ha-adjective-not-verb	않다	verb	no-match	26	32	기본기에 충실하지 않고 다시 연습했다.
-regression.negative-auxiliary-pos.corrected-ha-contraction	않다	adjective	smart-only-exact	36	42	보고서의 내용이 충실치도 않다.
+regression.negative-auxiliary-pos.corrected-ha-contraction	않다	adjective	smart-only-exact	36	42	보고서의 내용이 충실치도 않다.	auxiliary-adjective
 regression.negative-auxiliary-pos.corrected-ha-contraction-not-verb	않다	verb	no-match	36	42	보고서의 내용이 충실치도 않다.
-regression.negative-auxiliary-pos.corrected-stem-contraction	않다	adjective	smart-only-exact	32	41	특별히 더 좋은 것 같진 않네요.
+regression.negative-auxiliary-pos.corrected-stem-contraction	않다	adjective	smart-only-exact	32	41	특별히 더 좋은 것 같진 않네요.	auxiliary-adjective
 regression.negative-auxiliary-pos.corrected-stem-contraction-not-verb	않다	verb	no-match	32	41	특별히 더 좋은 것 같진 않네요.
 regression.source-predicate-pos.clean-adjective	깨끗하다	adjective	smart-only-exact	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
 regression.source-predicate-pos.clean-not-verb	깨끗하다	verb	no-match	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
@@ -4435,12 +4435,12 @@ regression.source-predicate-pos.faithful-adjective	충실하다	adjective	smart-
 regression.source-predicate-pos.faithful-not-verb	충실하다	verb	no-match	31	43	두 원고의 설명은 모두 충실했다.
 regression.source-predicate-pos.read-verb	읽다	verb	smart-only-exact	14	23	그는 책을 읽었다.
 regression.source-predicate-pos.read-not-adjective	읽다	adjective	no-match	14	23	그는 책을 읽었다.
-regression.negative-auxiliary-pos.adjective-homographic-noun	않다	adjective	smart-only-exact	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
+regression.negative-auxiliary-pos.adjective-homographic-noun	않다	adjective	smart-only-exact	34	40	아이가 먹을 만큼 맵지도 않고 달았다.	auxiliary-adjective
 regression.negative-auxiliary-pos.adjective-homographic-noun-not-verb	않다	verb	no-match	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
 regression.negative-auxiliary-pos.verb-homographic-noun	않다	verb	smart-only-exact	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
 regression.negative-auxiliary-pos.verb-homographic-noun-not-adjective	않다	adjective	no-match	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
 regression.negative-auxiliary-pos.dual-pos-late-verb	않다	verb	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
-regression.negative-auxiliary-pos.dual-pos-late-adjective	않다	adjective	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
+regression.negative-auxiliary-pos.dual-pos-late-adjective	않다	adjective	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.	auxiliary-adjective
 regression.negative-auxiliary-uncontracted.verb-topic	읽다	verb	only-exact	7	16	책을 읽지는 아니하였다.
 regression.negative-auxiliary-uncontracted.verb-object	먹다	verb	only-exact	17	26	그는 음식을 먹지를 아니했다.
 regression.negative-auxiliary-uncontracted.adjective-additive	깊다	adjective	only-exact	7	16	물이 깊지도 아니하다.
@@ -5042,6 +5042,6 @@ regression.predicate-nominal-component.attested-derivation-adnominal	값	noun	sm
 regression.predicate-nominal-component.attested-compound	숨	noun	smart-only-exact	24	27	사고로 두 사람이 숨지고 한 사람이 다쳤다.
 regression.predicate-nominal-component.bound-root	속	noun	no-match	28	31	두 팀은 같은 부류에 속하며 함께 활동했다.
 regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.	vv-only	smart-only-exact
-regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.	auxiliary-adjective
 regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.	vv-only	smart-only-exact
-regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.	auxiliary-adjective

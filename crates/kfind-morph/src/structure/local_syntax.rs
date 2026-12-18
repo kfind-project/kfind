@@ -40,7 +40,6 @@ pub struct LocalSyntaxPath<'a> {
     pub token: Range<usize>,
     pub role: LocalSyntaxRole,
     pub records: Vec<(Range<usize>, ComponentAnalysisRef<'a>)>,
-    pub generated_auxiliary: bool,
     pub generated_connective: Option<&'static LocalVowelConnective>,
     nominal_predicate: bool,
     nominal_hypothesis: bool,
@@ -123,82 +122,6 @@ impl LocalSyntax<'_> {
     #[must_use]
     pub fn is_case_projection(&self) -> bool {
         self.case_projection.is_some()
-    }
-
-    /// Checks the host of a complete, query-verified VX form on this token.
-    #[must_use]
-    pub fn supports_auxiliary_host(&self, text: &str, index: usize, lemma: &str) -> bool {
-        self.supports_auxiliary_host_with_derivation(text, index, lemma, |_| false)
-    }
-
-    /// A fused derivational ending also needs an independently attested host lemma and POS.
-    pub fn supports_auxiliary_host_with_derivation(
-        &self,
-        text: &str,
-        index: usize,
-        lemma: &str,
-        attested: impl Fn(&LocalSyntaxPath<'_>) -> bool,
-    ) -> bool {
-        let Some(path) = self
-            .paths
-            .get(index)
-            .filter(|path| path.role == LocalSyntaxRole::Auxiliary)
-        else {
-            return false;
-        };
-        let Some(word) = text.get(path.token.clone()) else {
-            return false;
-        };
-        for &(auxiliary, endings, action_only) in super::probes::SHARED_CONNECTIVE_FRAMES {
-            if auxiliary == lemma
-                && self.paths.iter().any(|host| {
-                    host.role == LocalSyntaxRole::Connective
-                        && host.token.end < path.token.start
-                        && text
-                            .get(host.token.end..path.token.start)
-                            .is_some_and(|gap| {
-                                gap.chars()
-                                    .all(|ch| ch.is_whitespace() && !is_syntax_line_break(ch))
-                            })
-                        && host
-                            .predicate_pos()
-                            .is_some_and(|pos| !action_only || pos.is_action())
-                        && host
-                            .connective_ending(text)
-                            .is_some_and(|ending| endings.contains(&ending))
-                })
-            {
-                return true;
-            }
-        }
-        path.generated_auxiliary
-            && self.relations.iter().any(|edge| {
-                edge.right == index
-                    && matches!(
-                        edge.relation,
-                        SyntaxRelation::VowelAuxiliary | SyntaxRelation::ResultStateAuxiliary
-                    )
-                    && (edge.evidence == LocalSyntaxEvidence::MorphologySupported
-                        || (edge.evidence == LocalSyntaxEvidence::UnresolvedConnectiveEnding
-                            && self.paths[edge.left].has_fused_ha_connective(text)
-                            && text
-                                .get(self.paths[edge.left].token.end..path.token.start)
-                                .is_some_and(|gap| {
-                                    !gap.is_empty()
-                                        && gap.chars().all(|ch| {
-                                            ch.is_whitespace() && !is_syntax_line_break(ch)
-                                        })
-                                })
-                            && attested(&self.paths[edge.left])))
-                    && self.paths[edge.left].predicate_pos().is_some_and(|host| {
-                        ConstraintResolver::has_matching_vowel_auxiliary_inflection(
-                            word,
-                            host,
-                            |candidate| candidate == lemma,
-                            |_| true,
-                        )
-                    })
-            })
     }
 
     /// Whether the analyzed suffix still allows testing an adnominal head requirement.

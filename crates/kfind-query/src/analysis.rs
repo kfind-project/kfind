@@ -351,8 +351,8 @@ impl LexiconQueryAnalyzer {
             return self.analyze_forced(&atom.raw, forced_pos, options);
         }
 
-        let mut exact = self.lexicons.lookup_with_surface_fallback(&atom.raw);
-        if !exact.is_empty() {
+        let (mut exact, auxiliary) = self.lexicons.lookup_inflections(&atom.raw, None);
+        if auxiliary || !exact.is_empty() {
             exact.retain(|analysis| analysis.coarse_pos != CoarsePos::Particle);
             if exact.is_empty() {
                 exact.push(exact_analysis(
@@ -406,11 +406,7 @@ impl LexiconQueryAnalyzer {
         forced_pos: CoarsePos,
         options: &CompileOptions,
     ) -> Result<Vec<Analysis>, AnalyzeError> {
-        let mut matching = self.lexicons.lookup_inflections(
-            lemma,
-            (forced_pos == CoarsePos::Verb).then_some(FinePos::Verb),
-        );
-        matching.retain(|a| a.coarse_pos == forced_pos);
+        let (mut matching, auxiliary) = self.lexicons.lookup_inflections(lemma, Some(forced_pos));
         if !matching.is_empty() {
             let includes_full_pos = matching
                 .iter()
@@ -423,7 +419,10 @@ impl LexiconQueryAnalyzer {
             }
             return Ok(matching);
         }
-        if options.expand != ExpandMode::Literal && self.lexicons.has_curated_pos(lemma) {
+        if options.expand != ExpandMode::Literal
+            && (self.lexicons.has_curated_pos(lemma)
+                || (auxiliary && matches!(forced_pos, CoarsePos::Verb | CoarsePos::Adjective)))
+        {
             return Ok(Vec::new());
         }
 

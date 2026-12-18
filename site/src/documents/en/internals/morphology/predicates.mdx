@@ -26,10 +26,10 @@ If source structure cannot distinguish copular `이` from the subject particle, 
 
 ## Main predicate and auxiliary boundaries [#attached-auxiliary]
 
-In `설명해 봤다`, the derived verb `설명하다` ends in `해`, which combines a derivational suffix and a connective ending. The query `v:하다` does not match this suffix as a standalone verb. Precise checks the part of speech of `설명하다` against the predicate frames for the same segmentation. If `봤다` also matches the inflection of the auxiliary `보다`, the details for `보다` show the auxiliary evidence alongside any valid main verb analysis.
+In `설명해 봤다`, the derived verb `설명하다` ends in `해`, which combines a derivational suffix and a connective ending. The query `v:하다` does not match this suffix as a standalone verb. The following `봤다` matches a form of the main verb `보다`. Auxiliary relations in the details describe how the two words combine.
 
 For `v:드리다` in `말씀을 드렸다`, Precise checks whether `드리다` can produce `드려`. When the part of speech and the full token span including the past ending agree, the details show the main verb `드리다`.
 
-For `보다` in `먹어보았다`, Precise checks the host part of speech and the auxiliary inflection at the boundary between `먹어` and `보았다`. In `좋아했다`, searching for the full verb `좋아하다` and for the auxiliary `하다` shows the lemma and role of each match.
+In `먹어보았다`, a search for `먹다` verifies the connective `먹어` and the attached auxiliary inflection, then returns the entire token. Search for `좋아하다` to match the whole verb in `좋아했다`.
 
 Within a joined token, an analysis beginning at an internal stem competes with the connective from the beginning of the token. When the longer main predicate and its auxiliary cover the token, the internal analysis requires an independent preceding constituent or aligned compound evidence. [Source audit and timing](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-attached-auxiliary-host-competition.md)
