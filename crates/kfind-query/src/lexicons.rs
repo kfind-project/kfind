@@ -185,11 +185,16 @@ impl Lexicons {
             }
         }
         if let Some(candidates) = candidates {
+            let replace_predicates = self.replaced_full_predicates.contains(surface);
+            let replace_nominals = self.replaced_full_nominals.contains(surface);
             self.append_full_pos_analyses(
                 surface,
                 materialized,
                 query,
-                candidates.filter(|&p| select(data_fine_pos(p))),
+                candidates.filter(|&p| {
+                    !(replace_predicates && p.is_predicate() || replace_nominals && p.is_nominal())
+                        && select(data_fine_pos(p))
+                }),
                 &mut analyses,
             );
             for analysis in materialized {
@@ -335,9 +340,6 @@ impl Lexicons {
                 continue;
             }
             let fine_pos = data_fine_pos(pos);
-            let suppressed_by_user = (pos.is_predicate()
-                && self.replaced_full_predicates.contains(lemma))
-                || (pos.is_nominal() && self.replaced_full_nominals.contains(lemma));
             // Resolve precedence against the original records. VV lookup uses the
             // main verb alone, including when the atom has no explicit tag.
             let suppressed_by_curated = materialized.iter().any(|analysis| {
@@ -356,7 +358,7 @@ impl Lexicons {
                     analysis.fine_pos == fine_pos
                 }
             });
-            if suppressed_by_user || suppressed_by_curated {
+            if suppressed_by_curated {
                 continue;
             }
             let analysis = self.full_pos_analysis(lemma, pos);

@@ -675,6 +675,26 @@ fn user_replace_suppresses_lazy_full_pos_category() {
         Morphology::Predicate(predicate)
             if predicate.alternation == LexicalAlternation::DToL
     ));
+
+    // The replaced full POS verb cannot license fallback after a VX-only replacement.
+    let mut lexicons = Lexicons::embedded_with(Some(&binary), None).unwrap();
+    let auxiliary = parse_user_lexicon_toml(
+        "user.toml",
+        r#"[[predicate]]
+lemma = "달리다"
+pos = "auxiliary-verb"
+alternation = "Regular"
+replace = true
+"#,
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&auxiliary);
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    for query in ["adj:달리다", "v:달리다"] {
+        let plan = compile_query(query, &CompileOptions::default(), &analyzer).unwrap();
+        assert!(plan.atoms[0].programs.is_empty(), "{query}");
+    }
 }
 
 #[test]
