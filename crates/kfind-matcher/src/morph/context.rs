@@ -556,9 +556,7 @@ fn structural_neighbor(
     direction: Direction,
     budget: usize,
 ) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
-    let Some(span) =
-        checked_adjacent_token_span(bytes, at, direction, budget.saturating_add(NEIGHBOR_EXTRA))?
-    else {
+    let Some(span) = scan_neighbor::<true>(bytes, at, direction, budget)? else {
         return Ok(None);
     };
     let gap = match direction {
@@ -579,18 +577,33 @@ fn structural_neighbor(
     Ok(Some(span))
 }
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 pub(crate) fn checked_adjacent_token_span(
     bytes: &[u8],
     at: usize,
     direction: Direction,
     max_raw_bytes: usize,
 ) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
+    scan_neighbor::<false>(bytes, at, direction, max_raw_bytes)
+}
+
+fn scan_neighbor<const STRUCTURAL: bool>(
+    bytes: &[u8],
+    at: usize,
+    direction: Direction,
+    max_raw_bytes: usize,
+) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
     use crate::AnalysisWindowError;
-    let within_limit = |length| {
-        if length > max_raw_bytes {
+    let within_limit = |length, decomposed| {
+        let limit = if STRUCTURAL && decomposed {
+            max_raw_bytes.saturating_add(NEIGHBOR_EXTRA)
+        } else {
+            max_raw_bytes
+        };
+        if length > limit {
             Err(AnalysisWindowError::RawBytes {
                 minimum: length,
-                limit: max_raw_bytes,
+                limit,
             })
         } else {
             Ok(())
@@ -605,18 +618,23 @@ pub(crate) fn checked_adjacent_token_span(
                 if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
-                within_limit(at.saturating_sub(start))?;
+                within_limit(at.saturating_sub(start), false)?;
                 if is_token_character(character) {
                     break;
                 }
                 end = start;
             }
             let mut start = end;
+            let mut decomposed = false;
             while let Some((previous, character)) =
                 previous_character(bytes, start).map_err(|()| AnalysisWindowError::InvalidUtf8)?
             {
-                within_limit(at.saturating_sub(previous))?;
-                if !is_token_character(character) {
+                if STRUCTURAL && !is_token_character(character) {
+                    break;
+                }
+                decomposed |= matches!(character, '\u{1100}'..='\u{11ff}');
+                within_limit(at.saturating_sub(previous), decomposed)?;
+                if !STRUCTURAL && !is_token_character(character) {
                     break;
                 }
                 start = previous;
@@ -631,18 +649,23 @@ pub(crate) fn checked_adjacent_token_span(
                 if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
-                within_limit(end.saturating_sub(at))?;
+                within_limit(end.saturating_sub(at), false)?;
                 if is_token_character(character) {
                     break;
                 }
                 start = end;
             }
             let mut end = start;
+            let mut decomposed = false;
             while let Some((next, character)) =
                 next_character(bytes, end).map_err(|()| AnalysisWindowError::InvalidUtf8)?
             {
-                within_limit(next.saturating_sub(at))?;
-                if !is_token_character(character) {
+                if STRUCTURAL && !is_token_character(character) {
+                    break;
+                }
+                decomposed |= matches!(character, '\u{1100}'..='\u{11ff}');
+                within_limit(next.saturating_sub(at), decomposed)?;
+                if !STRUCTURAL && !is_token_character(character) {
                     break;
                 }
                 end = next;
