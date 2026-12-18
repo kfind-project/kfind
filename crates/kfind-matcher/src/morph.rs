@@ -230,7 +230,8 @@ impl MorphMatcher {
     pub(crate) fn source_boundary_halo(&self) -> usize {
         self.max_anchor_end_from_token_start
             + MAX_CONSUMPTION_BYTES
-            + 2 * crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
+            + crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes()
+            + crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
     }
 
     pub(crate) fn has_source_anchor(&self, source: &[u8]) -> bool {
@@ -1600,7 +1601,6 @@ impl MorphMatcher {
         let Some(context) = structural_cache.prepare(
             haystack,
             &whole,
-            candidate.verified.core.clone(),
             StructuralPreparation {
                 resolver,
                 node_limit: DEFAULT_LATTICE_NODE_LIMIT,

@@ -2,6 +2,23 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 완성형과 자모 분해형의 어절 전체가 같은 정규화 예산에 들어간다.
+for (const form of ["NFC", "NFD"]) {
+  for (const length of [39, 64, 65]) {
+    const text = ("각".repeat(length - 5) + "복지가족부").normalize(form);
+    const result = spawnSync(
+      cli,
+      ["--raw", "--json", "--data-dir", data, "v:가다"],
+      {
+        input: text,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.stdout, "");
+    assert.equal(result.status, length > 64 ? 2 : 1, form + length);
+    if (length > 64) assert.match(result.stderr, /: partial\s*$/);
+  }
+}
 for (const [query, text, expected] of [
   ["v:하다", "공부를 했다", [[10, 16]]],
   ["v:하다", "공부했다", []],

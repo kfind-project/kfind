@@ -396,6 +396,9 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   같은 종료 계약을 적용한다. 조기 종료 뒤의 미검색 구간에 대한 판정은 추측하지 않는다.
 - Window의 기본 제한은 원문 256 byte와 정규화 후 64 Unicode scalar이며 현재 token과
   필요한 인접 문맥에 적용한다. 입력 파일 전체의 길이 제한이 아니다.
+  구조 판정에서 현재 어절의 정준 분해 표기는 정규화 후 64자에 들어오는지
+  확인하기 위해 한 음절당 최대 세 자모(9바이트)까지 원문을 읽는다.
+  인접 어절과 Fuzzy 편집 창의 예산은 별도로 적용한다.
 - 구조 준비는 현재 token 자체에서 얻는 형태 graph와 앞뒤 token에 따른 구조 선택을 별도
   단계로 유지한다. Matcher는 전체 program이 8개 이하인 작은 plan에서 structural program의
   정규화된 anchor를 현재 token 후보로 최대 64개까지 matcher memory 상한 안에서 등록한다.
@@ -1370,7 +1373,8 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   현재 어절이 동사 관형형이면 경쟁하는 체언 말음 뒤의 지정사 활용을 확인한다.
   `이어 가는 일`과 `아이는 주는 대로`에서 `는`은 지정사 활용으로 성립하지
   않으므로 동사 관형형을 유지한다.
-- 한 window의 원문은 256 bytes, NFC 문자열은 64 Unicode scalar, graph는 중복
+- 한 window의 기본 원문은 256 bytes(구조 판정의 현재 어절은 정준 분해 시 최대
+  576 bytes), NFC 문자열은 64 Unicode scalar, graph는 중복
   제거 후 4,096 node로 제한한다. NFC 안정 경계는 원문 byte offset으로
   역매핑하고 안정되지 않은 경계는 candidate로 만들지 않는다. 원문 window가 이미
   NFC이면 normalized byte offset과 원문 상대 offset의 identity mapping을 사용하고,
