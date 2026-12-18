@@ -1067,10 +1067,80 @@ impl MorphMatcher {
                         );
                         structural_exclusions.insert(key, (matched.origins.clone(), disposition));
                     }
+                    if full_observation
+                        && !sentence.partial
+                        && let Some(frames) = frames
+                        && let Some(token) = sentence.window.normalized_span(matched.token.clone())
+                        && token.start > 0
+                    {
+                        append_attached_auxiliaries(
+                            &mut alternatives,
+                            sentence.window.normalized(),
+                            token,
+                            &matched.origins,
+                            query_analyses,
+                            resolver,
+                            frames,
+                        );
+                    }
                     let partial_span = sentence.partial.then(|| sentence.window.raw_span());
                     Ok((alternatives, disposition, partial_span, construction))
                 })
         })
+    }
+}
+
+fn append_attached_auxiliaries(
+    alternatives: &mut Vec<ContextualAlternative>,
+    text: &str,
+    token: Range<usize>,
+    origins: &[Origin],
+    query_analyses: &[Analysis],
+    resolver: &kfind_morph::ConstraintResolver,
+    frames: &PredicateFrames,
+) {
+    let whole = super::surrounding_token_span(text.as_bytes(), token.clone());
+    if whole.start < token.start && whole.end == token.end {
+        for origin in origins {
+            let Some(analysis) = query_analyses.get(usize::from(origin.analysis_index)) else {
+                continue;
+            };
+            if analysis.fine_pos != FinePos::AuxiliaryVerb
+                || alternatives.iter().any(|a| {
+                    a.role == LocalSyntaxRole::Auxiliary
+                        && a.predicate
+                            .as_ref()
+                            .is_some_and(|p| p.lemma == analysis.lemma && p.pos == DataFinePos::Vx)
+                })
+                || !resolver.supports_attached_vowel_auxiliary(
+                    &text[whole.start..token.start],
+                    &text[token.clone()],
+                    &analysis.lemma,
+                    |root, pos| {
+                        frame_predicate_pos(pos).is_some_and(|tag| {
+                            !frames.lookup(&format!("{root}하다"), tag).is_empty()
+                        })
+                    },
+                )
+            {
+                continue;
+            }
+            let predicate = PredicateIdentity {
+                lemma: analysis.lemma.clone(),
+                pos: DataFinePos::Vx,
+            };
+            alternatives.push(ContextualAlternative {
+                role: LocalSyntaxRole::Auxiliary,
+                frame_support: frame_support(Some(frames), Some(&predicate), false, false),
+                predicate: Some(predicate),
+                supports_query_origin: Some(true),
+                observed_subjects: Vec::new(),
+                observed_objects: Vec::new(),
+                relative_clauses: Vec::new(),
+                compound_predicates: Vec::new(),
+                clause_arguments: Vec::new(),
+            });
+        }
     }
 }
 
@@ -1449,10 +1519,56 @@ fn collect_alternatives(
                 }
             }
         }
+        // A query may own a regular contraction absent from the built-in stem table.
+        // Only project that origin on the same complete lexical predicate path.
+        let whole_query_token =
+            || window.original_span(path.token.clone()).as_ref() == Some(&matched.token);
+        if full_observation
+            && let Some(frames) = frames
+            && path.role == LocalSyntaxRole::Final
+            && let [(_, record)] = path.records.as_slice()
+            && record.positions() == [kfind_data::ComponentPos::VV, kfind_data::ComponentPos::EF]
+            && whole_query_token()
+        {
+            for origin in &matched.origins {
+                if let [rule] = origin.rule_path.as_slice()
+                    && rule.as_str() == "ending.declarative"
+                    && let Some(analysis) = query_analyses.get(usize::from(origin.analysis_index))
+                    && analysis.fine_pos == FinePos::Verb
+                    && !frames.lookup(&analysis.lemma, DataFinePos::Vv).is_empty()
+                {
+                    add_identity(PredicateIdentity {
+                        lemma: analysis.lemma.clone(),
+                        pos: DataFinePos::Vv,
+                    });
+                }
+            }
+        }
         if let Some((unaligned, predicate_pos, origins)) =
             path.past_vowel_analysis(window.normalized())
             && let Some(pos) = frame_predicate_pos(predicate_pos)
         {
+            if full_observation
+                && let Some(frames) = frames
+                && let Some(surface) = unaligned.as_deref()
+                && whole_query_token()
+            {
+                for analysis in origin_analyses() {
+                    if let kfind_query::Morphology::Predicate(entry) = &analysis.morphology
+                        && entry.pos == predicate_pos
+                        && !origins
+                            .iter()
+                            .any(|o| o.pos == entry.pos && o.lemma == entry.lemma)
+                        && kfind_morph::has_vowel_connective_surface(entry, surface)
+                        && !frames.lookup(&entry.lemma, pos).is_empty()
+                    {
+                        add_identity(PredicateIdentity {
+                            lemma: entry.lemma.clone(),
+                            pos,
+                        });
+                    }
+                }
+            }
             let regular = frames.zip(unaligned).and_then(|(frames, surface)| {
                 let lemma = format!("{surface}다").into_boxed_str();
                 if frames.lookup(&lemma, pos).is_empty() {
