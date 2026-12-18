@@ -2,6 +2,30 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+for (const [query, prefix, surface] of [
+  ["adj:아니다", "답이 ", "아니었던가요"],
+  ["adj:좋다", "날씨가 ", "좋았던가요"],
+  ["v:먹다", "밥을 ", "먹던가요"],
+  ["v:읽다", "책을 ", "읽으시던가요"],
+  ["adj:이다", "그때도 학생", "이던가요"],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const token = form === "mixed" ? surface.slice(0, -1).normalize("NFD") + "요" : surface.normalize(form);
+    const text = prefix + token;
+    for (const mode of [[], ["--precise"]]) {
+      const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+        input: text + "? " + text + "금표", encoding: "utf8",
+      });
+      assert.equal(result.status, 0, text + result.stderr);
+      const { spans } = JSON.parse(result.stdout);
+      assert.deepEqual(spans.map(s => s.token), [
+        { start: Buffer.byteLength(prefix), end: Buffer.byteLength(text) },
+      ], text);
+      assert(spans[0].origins.some(o => o.rules.slice(-2).join("/") ===
+        "ending.retrospective-question-deon/ending.polite-yo"), text);
+    }
+  }
+}
 // 같은 표면의 독립 동사와 보조 동사 출처를 구별하고 두 모드의 전체 범위를 확인한다.
 for (const [lemma, host, verb, auxiliary] of [
   ["하다", "숙제를", "했다", false],

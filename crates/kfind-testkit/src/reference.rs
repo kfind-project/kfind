@@ -1191,6 +1191,10 @@ fn reference_simple_continuation(
         reference_suffix("라", &["ending.imperative-ra"]),
     ];
     const DEON_RECOLLECTION: &[ReferenceSuffix] = &[
+        reference_suffix(
+            "던가요",
+            &["ending.retrospective-question-deon", "ending.polite-yo"],
+        ),
         reference_suffix("던가", &["ending.retrospective-question-deon"]),
         reference_suffix("던감", &["ending.retrospective-question-deon"]),
         reference_suffix("던지", &["ending.retrospective-connective-deon"]),
@@ -3623,6 +3627,14 @@ fn reference_simple_continuation(
                 &["ending.honorific", "ending.retrospective-adnominal"],
             ),
             reference_suffix(
+                "시던가요",
+                &[
+                    "ending.honorific",
+                    "ending.retrospective-question-deon",
+                    "ending.polite-yo",
+                ],
+            ),
+            reference_suffix(
                 "시던가",
                 &["ending.honorific", "ending.retrospective-question-deon"],
             ),
@@ -3637,6 +3649,10 @@ fn reference_simple_continuation(
         {
             &[
                 reference_suffix("던", &["ending.retrospective-adnominal"]),
+                reference_suffix(
+                    "던가요",
+                    &["ending.retrospective-question-deon", "ending.polite-yo"],
+                ),
                 reference_suffix("던가", &["ending.retrospective-question-deon"]),
                 reference_suffix("던감", &["ending.retrospective-question-deon"]),
                 reference_suffix("던지", &["ending.retrospective-connective-deon"]),
@@ -4572,6 +4588,20 @@ mod tests {
     #[test]
     fn copula_continuation_preserves_the_span_and_politeness_path() {
         for (pos, stem, following, consumed, expected) in [
+            (
+                PredicatePos::Copula,
+                "이",
+                "던가요?",
+                "던가요",
+                &["ending.retrospective-question-deon", "ending.polite-yo"][..],
+            ),
+            (
+                PredicatePos::Verb,
+                "먹",
+                "던가요?",
+                "던가요",
+                &["ending.retrospective-question-deon", "ending.polite-yo"][..],
+            ),
             (
                 PredicatePos::Copula,
                 "이",
