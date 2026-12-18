@@ -1771,19 +1771,20 @@ fn nominal_path_facts_match_direct_resource_traversal() {
 #[test]
 fn vowel_connective_extension_needs_a_matching_source_prefix() {
     let prefix = "키워";
-    let text = "키워서";
     let fused = &[StructuralPos::VV, StructuralPos::EC];
-    for extended in [None, Some(fused.as_slice())] {
-        let mut edges = vec![(0..prefix.len(), fused.as_slice())];
-        if let Some(extended) = extended {
-            edges.push((0..text.len(), extended));
+    for text in ["키워서", "키워선"] {
+        for extended in [None, Some(fused.as_slice())] {
+            let mut edges = vec![(0..prefix.len(), fused.as_slice())];
+            if let Some(extended) = extended {
+                edges.push((0..text.len(), extended));
+            }
+            let graph = EdgeGraph::from_test_edges(text.len(), edges);
+            let facts = CommonPathFacts::collect(text, &graph);
+            assert_eq!(
+                facts.terminal_ending_positions.contains(&prefix.len()),
+                extended.is_some()
+            );
         }
-        let graph = EdgeGraph::from_test_edges(text.len(), edges);
-        let facts = CommonPathFacts::collect(text, &graph);
-        assert_eq!(
-            facts.terminal_ending_positions.contains(&prefix.len()),
-            extended.is_some()
-        );
     }
 }
 

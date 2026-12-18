@@ -1248,6 +1248,26 @@ fn formal_concessive_keeps_the_verified_particle() {
 #[test]
 fn connective_topic_returns_the_complete_ending_and_particle() {
     for (query, pos, text, surface) in [
+        (
+            "위하다",
+            CoarsePos::Verb,
+            "성공하기 위해선 준비해야 한다.",
+            "위해선",
+        ),
+        (
+            "관하다",
+            CoarsePos::Verb,
+            "그 일에 관해선 모른다.",
+            "관해선",
+        ),
+        ("걷다", CoarsePos::Verb, "차도로 걸어선 안 된다.", "걸어선"),
+        ("가다", CoarsePos::Verb, "지금 가셔선 안 됩니다.", "가셔선"),
+        (
+            "먹다",
+            CoarsePos::Verb,
+            "드신 뒤에 또 먹으시어선 안 됩니다.",
+            "먹으시어선",
+        ),
         ("가다", CoarsePos::Verb, "가셔서는 안 됩니다.", "가셔서는"),
         (
             "먹다",
@@ -1274,16 +1294,31 @@ fn connective_topic_returns_the_complete_ending_and_particle() {
             "걸어서는",
         ),
     ] {
-        let matcher = compile_with_full_pos(
-            query,
-            CompileOptions {
-                global_pos: Some(pos),
-                ..CompileOptions::default()
-            },
-        );
-
-        let matched = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
-        assert_eq!(&text[matched.span], surface);
+        for (normalization, input, expected) in [
+            (
+                NormalizationMode::default(),
+                text.to_owned(),
+                surface.to_owned(),
+            ),
+            (
+                NormalizationMode::Canonical,
+                text.nfd().collect(),
+                surface.nfd().collect(),
+            ),
+        ] {
+            let matcher = compile_with_full_pos(
+                query,
+                CompileOptions {
+                    global_pos: Some(pos),
+                    normalization,
+                    ..CompileOptions::default()
+                },
+            );
+            let matched = matcher
+                .find_at_with_meta(input.as_bytes(), 0)
+                .unwrap_or_else(|| panic!("{query}: {input}"));
+            assert_eq!(&input[matched.span], expected);
+        }
     }
 
     let negative_connective = compile_with_full_pos(

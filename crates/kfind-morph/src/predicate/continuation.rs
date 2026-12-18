@@ -191,6 +191,7 @@ const EXCLAMATIVE_AOEO_RA: Suffix = suffix("라", &["ending.exclamative-aoeora"]
 const A_OR_EO_SEO_SUFFIXES: &[Suffix] = &[
     suffix("서도", &["ending.aoeo-seo", "particle.additive"]),
     suffix("서는", &["ending.aoeo-seo", "particle.topic"]),
+    suffix("선", &["ending.aoeo-seo", "particle.topic"]),
     suffix("서", &["ending.aoeo-seo"]),
     suffix("서야", &["ending.aoeo-seoya"]),
 ];
@@ -937,11 +938,24 @@ pub(super) const HONORIFIC_VOWEL_CONNECTIVES: &[Suffix] = &[
         &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
     ),
     suffix(
+        "시어선",
+        &["ending.honorific", "ending.aoeo-seo", "particle.topic"],
+    ),
+    suffix(
         "시어서도",
         &["ending.honorific", "ending.aoeo-seo", "particle.additive"],
     ),
     suffix(
         "셔서는",
+        &[
+            "ending.honorific",
+            "contraction.i-eo",
+            "ending.aoeo-seo",
+            "particle.topic",
+        ],
+    ),
+    suffix(
+        "셔선",
         &[
             "ending.honorific",
             "contraction.i-eo",
@@ -3129,7 +3143,7 @@ fn verify_simple_continuation(
         {
             HONORIFIC_GUN_ENDINGS
         }
-        ContinuationState::AOrEo if following.starts_with('서') => A_OR_EO_SEO_SUFFIXES,
+        ContinuationState::AOrEo if following.starts_with(['서', '선']) => A_OR_EO_SEO_SUFFIXES,
         ContinuationState::StemEnding
             if following.starts_with("고서") && (pos.is_action() || anchor == "아니") =>
         {
