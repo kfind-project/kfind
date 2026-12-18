@@ -341,7 +341,10 @@ impl StructureSelection {
                                     || spans.core.end == spans.token.end
                                     || (!has_whole_adverb_or_adjective_connective
                                         && !has_unverified_particle_suffix(
-                                            selected, text, evidence,
+                                            selected,
+                                            text,
+                                            evidence,
+                                            pattern.fine_pos,
                                         )
                                         && !has_verbal_go_after_closed_host(
                                             selected, text, evidence,
@@ -510,6 +513,7 @@ fn has_unverified_particle_suffix(
     host: &Range<usize>,
     text: &str,
     evidence: &TokenEvidence,
+    pos: DataFinePos,
 ) -> bool {
     let stem = &text[host.clone()];
     let suffix = &text[host.end..];
@@ -523,6 +527,13 @@ fn has_unverified_particle_suffix(
         && evidence.nominal_honorific_suffix_start != Some(host.end)
         && !has_grammatical_particle_chain(stem, suffix)
         && !has_nominal_copula_tail(text, host, text.len(), evidence)
+        // A particle reading does not invalidate a separate NNG + XSV/XSA + ending path.
+        && !(pos == DataFinePos::Nng
+            && stem.chars().nth(1).is_some()
+            && evidence.derived_base_ends.binary_search(&host.end).is_ok()
+            && evidence.units.starting_at(host.start).iter().any(|unit| {
+                unit.aligned_pos && unit.pos == pos && unit.span == *host
+            }))
 }
 
 fn has_verbal_go_after_closed_host(

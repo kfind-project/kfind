@@ -2,6 +2,33 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 조사와 표면이 같은 파생 접사·연결 어미의 완결 경로를 확인한다.
+for (const [noun, wrongParticle] of [
+  ["시작", "를"], ["겨냥", "를"], ["맹신", "를"], ["제공", "를"],
+  ["의미", "을"], ["생각", "를"], ["협동", "를"], ["사용", "를"],
+]) {
+  for (const form of ["NFC", "NFD", "mixed"]) {
+    const base = noun.normalize(form === "NFD" ? "NFD" : "NFC");
+    const tail = "하며".normalize(form === "NFC" ? "NFC" : "NFD");
+    for (const mode of [[], ["--precise"]]) {
+      for (const query of [noun, "n:" + noun, "v:" + noun + "하다"]) {
+        const input = base + tail;
+        const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+          input, encoding: "utf8",
+        });
+        assert.equal(result.status, 0, input + query + result.stderr);
+        const end = Buffer.byteLength(query.startsWith("v:") ? input : base);
+        assert.deepEqual(JSON.parse(result.stdout).spans.map(s => s.token), [{ start: 0, end }], input);
+      }
+      // 잘못된 목적격 이형태에는 파생 경로도 없다.
+      const invalid = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "n:" + noun], {
+        input: base + wrongParticle, encoding: "utf8",
+      });
+      assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+      assert.equal(invalid.stdout, "");
+    }
+  }
+}
 // 같은 열거에서 명사와 지정사 질의는 겹치지 않는 원문 범위를 가리킨다.
 for (const [noun, next] of [["연장", "확대다"], ["자화상", "기록이다"], ["학생", "선수다"]]) {
   for (const form of ["NFC", "NFD", "mixed"]) {

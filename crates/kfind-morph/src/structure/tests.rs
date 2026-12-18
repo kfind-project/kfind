@@ -3638,6 +3638,35 @@ fn split_ending_does_not_license_an_internal_predicate() {
 }
 
 #[test]
+fn unverified_particle_does_not_block_a_complete_derivation() {
+    for (ending, expected) in [
+        ("EC", ConstraintOutcome::Supported),
+        // An isolated prefinal ending cannot complete the alternative derivation.
+        ("EP", ConstraintOutcome::Contradicted),
+    ] {
+        let resolver = resolver_from_entries([
+            atomic("검토", "NNG"),
+            atomic("하며", "JC"),
+            atomic("하", "XSV"),
+            atomic("며", ending),
+        ]);
+        let core = 0.."검토".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current("검토하며"),
+            CandidateSpans {
+                anchor: core.clone(),
+                consumed: core.clone(),
+                core,
+                token: 0.."검토하며".len(),
+            },
+            &[nominal_pattern(DataFinePos::Nng, "검토")],
+            128,
+        );
+        assert_eq!(decision.outcome, expected, "{ending}");
+    }
+}
+
+#[test]
 fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
     let resolver = resolver_from_entries([
         atomic("문서", "NNG"),
