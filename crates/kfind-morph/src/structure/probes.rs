@@ -2065,7 +2065,15 @@ impl ConstraintResolver {
     #[cfg(any(test, feature = "syntax-diagnostics"))]
     #[must_use]
     pub(super) fn has_go_auxiliary_form(&self, text: &str) -> bool {
-        matches_predicate_inflection(text, go_auxiliary_inflections())
+        let Some(initial) = text.chars().next() else {
+            return false;
+        };
+        let forms = go_auxiliary_inflections();
+        let start = forms.partition_point(|form| form.anchor.chars().next() < Some(initial));
+        forms[start..]
+            .iter()
+            .take_while(|form| form.anchor.starts_with(initial))
+            .any(|form| matches_predicate_branch(text, form))
     }
 
     #[must_use]
