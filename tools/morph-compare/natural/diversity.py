@@ -6,7 +6,7 @@ import re
 from collections import Counter
 
 from corpus import Leakage, WORK, historical, sha256
-from freeze import CONTROLS, PRIVATE, atom, case, offset
+from freeze import CONTROLS, PRIVATE, agrees, atom, case, offset
 from gold import documents, validate
 
 NOUNS = set(CONTROLS) | set("""
@@ -94,15 +94,6 @@ INTERNAL = {"영화관": "영화", "영화제": "영화", "시청률": "시청",
             "완성도": "완성", "영상미": "영상", "연출력": "연출", "몰입도": "몰입",
             "여배우": "배우", "여주인공": "주인공", "등장인물": "인물", "집중력": "집중",
             "제작비": "제작", "예고편": "예고", "표현력": "표현", "줄거리": "거리"}
-
-
-def agrees(noun, particle):
-    coda = (ord(noun[-1]) - 0xac00) % 28
-    if particle in ("로", "으로"):
-        return (particle == "로") == (coda in (0, 8))
-    if particle in ("은", "이", "을", "과"):
-        return bool(coda)
-    return not coda or particle not in ("는", "가", "를", "와")
 
 
 def errors(text):
