@@ -137,32 +137,53 @@ impl Lexicons {
 
     #[must_use]
     pub fn lookup(&self, surface: &str) -> Cow<'_, [Analysis]> {
+        self.lookup_pos(surface, None)
+    }
+
+    fn lookup_pos(&self, surface: &str, requested: Option<FinePos>) -> Cow<'_, [Analysis]> {
         let materialized = self
             .materialized_entries
             .get(surface)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        if !materialized.is_empty() && self.has_curated_pos(surface) {
-            return Cow::Borrowed(materialized);
-        }
-        let Some(full_pos) = &self.full_pos else {
-            return Cow::Borrowed(materialized);
+        let accepts = |pos| requested.is_none_or(|wanted| wanted == pos);
+        let candidates = self
+            .full_pos
+            .as_ref()
+            .filter(|_| materialized.is_empty() || !self.has_curated_pos(surface))
+            .map(|lexicon| lexicon.lookup_fine_pos(surface))
+            .filter(|entries| entries.len() != 0);
+        let Some(candidates) = candidates else {
+            return if requested.is_some() {
+                Cow::Owned(
+                    materialized
+                        .iter()
+                        .filter(|a| accepts(a.fine_pos))
+                        .cloned()
+                        .collect(),
+                )
+            } else {
+                Cow::Borrowed(materialized)
+            };
         };
-        let candidates = full_pos.lookup_fine_pos(surface);
-        if candidates.len() == 0 {
-            return Cow::Borrowed(materialized);
-        }
-
         let mut analyses = materialized
             .iter()
-            .filter(|analysis| analysis.source != AnalysisSource::UserLexicon)
+            .filter(|analysis| {
+                accepts(analysis.fine_pos) && analysis.source != AnalysisSource::UserLexicon
+            })
             .cloned()
             .collect::<Vec<_>>();
-        self.append_full_pos_analyses(surface, candidates, &mut analyses);
+        self.append_full_pos_analyses(
+            surface,
+            candidates.filter(|&p| accepts(data_fine_pos(p))),
+            &mut analyses,
+        );
         analyses.extend(
             materialized
                 .iter()
-                .filter(|analysis| analysis.source == AnalysisSource::UserLexicon)
+                .filter(|analysis| {
+                    accepts(analysis.fine_pos) && analysis.source == AnalysisSource::UserLexicon
+                })
                 .cloned(),
         );
         Cow::Owned(analyses)
@@ -340,7 +361,15 @@ impl Lexicons {
     }
 
     pub(crate) fn lookup_with_surface_fallback(&self, lemma: &str) -> Vec<Analysis> {
-        let mut analyses = self.lookup(lemma).into_owned();
+        self.lookup_inflections(lemma, None)
+    }
+
+    pub(crate) fn lookup_inflections(
+        &self,
+        lemma: &str,
+        requested: Option<FinePos>,
+    ) -> Vec<Analysis> {
+        let mut analyses = self.lookup_pos(lemma, requested).into_owned();
         let surface_positions = analyses
             .iter()
             .filter_map(|analysis| match &analysis.morphology {

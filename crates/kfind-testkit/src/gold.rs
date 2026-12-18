@@ -25,6 +25,13 @@ struct ContractSpanReview {
 }
 
 const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
+    // The imperative 마라 uses the VX paradigm. The VV query has no such form.
+    ContractSpanReview {
+        query: "말다",
+        pos: FixturePos::Verb,
+        text: "그런 일은 다시 하지 마라.",
+        spans: &[],
+    },
     // NIKL answer 315739 licenses a particle after an embedded -느냐 question.
     // The clause 무엇을 했느냐 is the subject here, with additive 도.
     ContractSpanReview {
@@ -201,7 +208,7 @@ impl GoldHarness {
         case: &MorphologyCase,
     ) -> Result<Option<ReviewedGoldSpans>, GoldCaseError> {
         let Some(review) = CONTRACT_SPAN_REVIEWS.iter().find(|review| {
-            case.expected == ExpectedMatch::NoMatch
+            (case.expected == ExpectedMatch::Match) == review.spans.is_empty()
                 && case.pos == review.pos
                 && case.query == review.query
                 && case.text == review.text
@@ -420,6 +427,9 @@ mod tests {
             } else {
                 &harness
             };
+            if case.feature == "suppletive" {
+                assert!(selected.evaluate_auto(case).unwrap().matches_expectation());
+            }
             if let Some(review) = component_harness.evaluate_reviewed_spans(case).unwrap() {
                 matched_reviews += 1;
                 if review.actual != review.expected {

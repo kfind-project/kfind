@@ -12,6 +12,8 @@ An untagged atom uses lexical analyses from the dictionaries. If the dictionarie
 
 Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 
+`v:` searches for main verb (VV) forms. In `읽어야 한다`, the auxiliary `한다` shares a form with the main verb, so `v:하다` also matches it. To include auxiliary-only (VX) forms such as `마라` in `하지 마라`, search for `말다` without a tag.
+
 Use `lit:` for a literal atom inside a phrase or alternative. Use `--literal` to search for the entire query as a physical substring.
 
 ## POS ambiguity [#ambiguity]

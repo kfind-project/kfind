@@ -500,6 +500,18 @@ fn verify_span_cases(
         let mut reviewed_ranges = Vec::new();
         let (expectation, target_span, contract_text) = match (*raw_expectation, contract_review) {
             (expectation, []) => (expectation, raw.clone(), *text),
+            ("smart-only-exact", ["vv-only", "no-match"]) if pos == FixturePos::Verb => {
+                // An attached VX tail still has to be searchable without a POS constraint.
+                let auto = harness.find_all(query, text)?;
+                if auto != [raw.clone()] {
+                    failures.push(format!("{id}: expected auto span {raw:?}, got {auto:?}"));
+                }
+                ("no-match", raw.clone(), *text)
+            }
+            ("no-match", ["vv-only", "smart-only-exact"]) if pos == FixturePos::Verb => {
+                // Forced regular VV forms do not require a compatible VX host.
+                ("smart-only-exact", raw.clone(), *text)
+            }
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
                 ("smart-only-exact", raw.clone(), *text)
             }
@@ -600,7 +612,9 @@ fn verify_span_cases(
                     .iter()
                     .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
             };
-            let found = if only_span {
+            let found = if matches!(*contract_review, ["vv-only", "no-match"]) {
+                !matches.is_empty()
+            } else if only_span {
                 matches
                     .iter()
                     .map(|matched| &matched.span)
@@ -804,7 +818,32 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
         } else {
             &[]
         };
-        let contract_count = raw_count + reviewed.len();
+        // VX used to admit noun fragments in 걸음걸음, 발걸음, 잰걸음,
+        // 종종걸음, 헛걸음 and 걸음마 without an independent VV boundary.
+        let mut contract_count = raw_count + reviewed.len();
+        if query == "v:걷다" {
+            let fragments = [
+                82..91,
+                673..682,
+                2393..2402,
+                2409..2418,
+                2435..2444,
+                2448..2454,
+                2483..2489,
+            ];
+            for fragment in &fragments {
+                if !WALK_HANG_STRESS[fragment.clone()].starts_with("걸음")
+                    || ranges.contains(fragment)
+                {
+                    return Err(format!("unexpected walk/hang noun fragment {fragment:?}").into());
+                }
+            }
+            contract_count -= fragments.len();
+            println!(
+                "walk/hang stress query={query:?}: raw_expected_count={raw_count}, actual_count={}, noun_fragments={fragments:?}",
+                ranges.len()
+            );
+        }
         if ranges.len() != contract_count {
             return Err(format!(
                 "walk/hang stress query={query:?}: expected {contract_count} contract spans, got {}: {ranges:?}",

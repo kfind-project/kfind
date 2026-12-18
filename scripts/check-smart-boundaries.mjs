@@ -81,7 +81,7 @@ for (const [host, tail, lemma, auxiliary] of [
   for (const form of ["NFC", "NFD", "mixed"]) {
     const left = host.normalize(form === "NFD" ? "NFD" : "NFC");
     const input = left + tail.normalize(form === "NFC" ? "NFC" : "NFD");
-    const result = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, "v:" + lemma], {
+    const result = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, lemma], {
       input, encoding: "utf8",
     });
     assert.equal(result.status, 0, input + result.stderr);
@@ -271,7 +271,16 @@ for (const [lemma, host, verb, auxiliary, supported = auxiliary] of [
     const prefix = host.normalize(form === "NFC" ? "NFC" : "NFD") + " ";
     const input = prefix + verb.normalize(form === "NFD" ? "NFD" : "NFC");
     for (const mode of [[], ["--precise"]]) {
-      const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "v:" + lemma], {
+      const main = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, "v:" + lemma], {
+        input, encoding: "utf8",
+      });
+      assert.equal(main.status, 0, input + main.stderr);
+      const forced = JSON.parse(main.stdout).spans;
+      assert.deepEqual(forced.map(s => s.token), [
+        { start: Buffer.byteLength(prefix), end: Buffer.byteLength(input) },
+      ], input);
+      assert.deepEqual([...new Set(forced.flatMap(s => s.origins.map(o => o.fine_pos)))], ["verb"], input);
+      const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, lemma], {
         input, encoding: "utf8",
       });
       assert.equal(result.status, 0, input + result.stderr);

@@ -763,7 +763,6 @@ fn contextual_auxiliary_identity_requires_an_aligned_auxiliary_path() {
     let resolver = ConstraintResolver::new(Arc::clone(&resource));
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
     let options = CompileOptions {
-        global_pos: Some(CoarsePos::Verb),
         normalization: kfind_query::NormalizationMode::Canonical,
         ..CompileOptions::default()
     };
