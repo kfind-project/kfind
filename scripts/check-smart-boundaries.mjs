@@ -2,6 +2,18 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// '건'의 선행 관형형 검증은 이웃의 정규화 길이에 따라 완료 여부를 결정한다.
+for (const length of [28, 29, 64, 65]) {
+  for (const form of ["NFC", "NFD"]) {
+    const input = "각".repeat(length).normalize(form) + " 건 좋다.";
+    const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, "n:것"], {
+      input, encoding: "utf8",
+    });
+    assert.equal(result.stdout, "");
+    assert.equal(result.status, length > 64 ? 2 : 1, form + length);
+    if (length > 64) assert.match(result.stderr, /: partial\s*$/);
+  }
+}
 // 완성형과 자모 분해형의 어절 전체가 같은 정규화 예산에 들어간다.
 for (const form of ["NFC", "NFD"]) {
   for (const length of [39, 64, 65]) {
