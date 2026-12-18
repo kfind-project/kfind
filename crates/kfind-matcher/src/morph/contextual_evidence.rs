@@ -1067,80 +1067,10 @@ impl MorphMatcher {
                         );
                         structural_exclusions.insert(key, (matched.origins.clone(), disposition));
                     }
-                    if full_observation
-                        && !sentence.partial
-                        && let Some(frames) = frames
-                        && let Some(token) = sentence.window.normalized_span(matched.token.clone())
-                        && token.start > 0
-                    {
-                        append_attached_auxiliaries(
-                            &mut alternatives,
-                            sentence.window.normalized(),
-                            token,
-                            &matched.origins,
-                            query_analyses,
-                            resolver,
-                            frames,
-                        );
-                    }
                     let partial_span = sentence.partial.then(|| sentence.window.raw_span());
                     Ok((alternatives, disposition, partial_span, construction))
                 })
         })
-    }
-}
-
-fn append_attached_auxiliaries(
-    alternatives: &mut Vec<ContextualAlternative>,
-    text: &str,
-    token: Range<usize>,
-    origins: &[Origin],
-    query_analyses: &[Analysis],
-    resolver: &kfind_morph::ConstraintResolver,
-    frames: &PredicateFrames,
-) {
-    let whole = super::surrounding_token_span(text.as_bytes(), token.clone());
-    if whole.start < token.start && whole.end == token.end {
-        for origin in origins {
-            let Some(analysis) = query_analyses.get(usize::from(origin.analysis_index)) else {
-                continue;
-            };
-            if analysis.fine_pos != FinePos::AuxiliaryVerb
-                || alternatives.iter().any(|a| {
-                    a.role == LocalSyntaxRole::Auxiliary
-                        && a.predicate
-                            .as_ref()
-                            .is_some_and(|p| p.lemma == analysis.lemma && p.pos == DataFinePos::Vx)
-                })
-                || !resolver.supports_attached_vowel_auxiliary(
-                    &text[whole.start..token.start],
-                    &text[token.clone()],
-                    &analysis.lemma,
-                    |root, pos| {
-                        frame_predicate_pos(pos).is_some_and(|tag| {
-                            !frames.lookup(&format!("{root}하다"), tag).is_empty()
-                        })
-                    },
-                )
-            {
-                continue;
-            }
-            let predicate = PredicateIdentity {
-                lemma: analysis.lemma.clone(),
-                pos: DataFinePos::Vx,
-            };
-            alternatives.push(ContextualAlternative {
-                role: LocalSyntaxRole::Auxiliary,
-                frame_support: frame_support(Some(frames), Some(&predicate), false, false),
-                predicate: Some(predicate),
-                supports_query_origin: Some(true),
-                observed_subjects: Vec::new(),
-                observed_objects: Vec::new(),
-                relative_clauses: Vec::new(),
-                compound_predicates: Vec::new(),
-                clause_arguments: Vec::new(),
-            });
-        }
     }
 }
 
@@ -1339,12 +1269,7 @@ fn collect_alternatives(
             analysis.lemma == predicate.lemma
                 && matches!(
                     (analysis.fine_pos, predicate.pos),
-                    (FinePos::Verb, DataFinePos::Vv)
-                        | (FinePos::Adjective, DataFinePos::Va)
-                        | (
-                            FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective,
-                            DataFinePos::Vx
-                        )
+                    (FinePos::Verb, DataFinePos::Vv) | (FinePos::Adjective, DataFinePos::Va)
                 )
         })
     };
@@ -1356,29 +1281,9 @@ fn collect_alternatives(
             nonfinal_path_at_target = true;
             continue;
         }
-        let stem = path.aligned_auxiliary_stem(window.normalized());
-        let predicate = (path.role == LocalSyntaxRole::Auxiliary)
-            .then(|| {
-                origin_analyses().find(|analysis| {
-                    matches!(
-                        analysis.fine_pos,
-                        FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective
-                    ) && (stem.is_some_and(|s| analysis.lemma.strip_suffix('다') == Some(s))
-                        || (analysis.fine_pos == FinePos::AuxiliaryVerb
-                            && window.original_span(path.token.clone()).as_ref()
-                                == Some(&matched.token)
-                            && stem.is_none()
-                            && syntax.supports_auxiliary_host_with_derivation(
-                                window.normalized(),
-                                index,
-                                &analysis.lemma,
-                                |host| {
-                                    predicate_identity(host, window.normalized(), frames).is_some()
-                                },
-                            )))
-                })
-            })
-            .flatten()
+        let predicate = path
+            .aligned_auxiliary_stem(window.normalized())
+            .and_then(|stem| origin_analyses().find(|a| a.lemma.strip_suffix('다') == Some(stem)))
             .map(|analysis| PredicateIdentity {
                 lemma: analysis.lemma.clone(),
                 pos: DataFinePos::Vx,

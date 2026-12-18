@@ -6893,39 +6893,6 @@ fn time_approximation_checks_the_unit_and_the_entire_suffix() {
     }
 }
 
-#[test]
-fn attached_auxiliary_requires_the_same_host_pos_and_complete_inflection() {
-    let resolver = resolver_from_entries([
-        atomic("먹", "VV"),
-        atomic("읽", "VV"),
-        atomic("어", "EC"),
-        atomic("아", "EC"),
-        atomic("싫", "VA"),
-        atomic("기쁘", "VA"),
-        atomic("기뻐", "VA+EC"),
-        atomic("무서워", "VA+EC"),
-        atomic("조용", "XR"),
-        atomic("해", "XSA+EC"),
-    ]);
-    let accepts = |host, tail, lemma| {
-        resolver.supports_attached_vowel_auxiliary(host, tail, lemma, |root, pos| {
-            root == "조용" && pos == PredicatePos::Adjective
-        })
-    };
-    assert!(accepts("먹어", "보았다", "보다"));
-    assert!(accepts("읽어", "주었다", "주다"));
-    assert!(accepts("기뻐", "했다", "하다"));
-    assert!(accepts("싫어", "했다", "하다"));
-    assert!(accepts("조용해", "졌다", "지다"));
-    // 앞말 품사, 모음 조화, 융합형의 어간, 뒤 원형과 활용 끝을 하나씩 어긋나게 한다.
-    assert!(!accepts("먹어", "했다", "하다"));
-    assert!(!accepts("먹아", "보았다", "보다"));
-    assert!(!accepts("무서워", "했다", "하다"));
-    assert!(!accepts("읽어", "주었다", "드리다"));
-    assert!(!accepts("먹어", "보았다며글", "보다"));
-    assert!(!resolver.supports_attached_vowel_auxiliary("조용해", "졌다", "지다", |_, _| false));
-}
-
 fn resolver_from_entries(
     entries: impl IntoIterator<Item = MecabSourceMorphologyEntry>,
 ) -> ConstraintResolver {

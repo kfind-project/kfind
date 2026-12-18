@@ -82,7 +82,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut raw_differences = 0;
     let mut reviewed_differences = 0;
     for case in &cases {
-        let expected_auto_pos = case.pos != FixturePos::Particle;
+        // The curated 싶다 entries carry only the auxiliary adjective tag.
+        let expected_auto_pos = case.pos != FixturePos::Particle && case.query != "싶다";
         let actual_auto_pos = harness.auto_includes_expected_pos(case)?;
         if actual_auto_pos != expected_auto_pos {
             failures.push(format!(
@@ -500,13 +501,24 @@ fn verify_span_cases(
         let mut reviewed_ranges = Vec::new();
         let (expectation, target_span, contract_text) = match (*raw_expectation, contract_review) {
             (expectation, []) => (expectation, raw.clone(), *text),
-            ("smart-only-exact", ["vv-only", "no-match"]) if pos == FixturePos::Verb => {
-                // An attached VX tail still has to be searchable without a POS constraint.
+            ("smart-only-exact", ["attached-vx", "no-match"]) if pos == FixturePos::Verb => {
                 let auto = harness.find_all(query, text)?;
-                if auto != [raw.clone()] {
-                    failures.push(format!("{id}: expected auto span {raw:?}, got {auto:?}"));
+                if !auto.is_empty() {
+                    failures.push(format!(
+                        "{id}: unexpected attached VX {raw:?}, got {auto:?}"
+                    ));
                 }
                 ("no-match", raw.clone(), *text)
+            }
+            ("smart-exact" | "smart-only-exact", ["auxiliary-adjective", "no-match"])
+                if pos == FixturePos::Adjective =>
+            {
+                ("no-match", raw.clone(), *text)
+            }
+            ("exact" | "only-exact", ["auxiliary-adjective", "no-match-both"])
+                if pos == FixturePos::Adjective =>
+            {
+                ("no-match-both", raw.clone(), *text)
             }
             ("no-match", ["vv-only", "smart-only-exact"]) if pos == FixturePos::Verb => {
                 // Forced regular VV forms do not require a compatible VX host.
@@ -612,7 +624,10 @@ fn verify_span_cases(
                     .iter()
                     .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
             };
-            let found = if matches!(*contract_review, ["vv-only", "no-match"]) {
+            let found = if matches!(
+                *contract_review,
+                ["attached-vx", "no-match"] | ["auxiliary-adjective", "no-match" | "no-match-both"]
+            ) {
                 !matches.is_empty()
             } else if only_span {
                 matches

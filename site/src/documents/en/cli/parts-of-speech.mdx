@@ -12,7 +12,9 @@ An untagged atom uses lexical analyses from the dictionaries. If the dictionarie
 
 Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 
-`v:` searches for main verb (VV) forms. In `읽어야 한다`, the auxiliary `한다` shares a form with the main verb, so `v:하다` also matches it. To include auxiliary-only (VX) forms such as `마라` in `하지 마라`, search for `말다` without a tag.
+Untagged queries, `v:`, and `adj:` expand main predicates. In `읽어야 한다`, the auxiliary `한다` shares a form with the main verb, so both `하다` and `v:하다` match it. Use `lit:마라` to find `마라` in `하지 마라`.
+
+If the dictionary lists only auxiliary entries, an untagged query searches for the spelling you typed. For example, `싶다` matches `싶다` in `먹고 싶다`. The query `adj:싶다` has no matching analysis. Use `lit:싶었다` to find the second word in `먹고 싶었다`.
 
 Use `lit:` for a literal atom inside a phrase or alternative. Use `--literal` to search for the entire query as a physical substring.
 

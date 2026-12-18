@@ -1,4 +1,4 @@
-id	query	pos	expected	byte_start	byte_end	text
+id	query	pos	expected	byte_start	byte_end	text	contract_review
 goseo-1	읽다	verb	exact	11	20	책을 다 읽고서 표지를 덮었다.
 goseo-2	오다	verb	exact	7	19	봄이 오고서야 꽃이 피었다.
 goseo-3	오다	verb	exact	16	31	할머니께서 오시고서야 저녁을 먹었다.
@@ -24,7 +24,7 @@ krdict.아서야:2	돋다	verb	exact	56	68	아이들은 끝없는 이야기를 �
 krdict.아서야:3	막다	verb	exact	17	29	이렇게 길을 막아서야 지나갈 수가 있나.
 krdict.아서야:4	같다	adjective	exact	18	30	지금 내 마음 같아서야 나한테 있는 걸 네게 다 주고 싶어.
 krdict.아서야:5	작다	adjective	exact	23	35	말소리가 그렇게 작아서야 무슨 말인지 알아들을 수 있겠니?
-krdict.아서야:6	않다	adjective	exact	50	62	항해를 하면서 우리 위치가 정확하지 않아서야 될 일입니까?
+krdict.아서야:6	않다	adjective	exact	50	62	항해를 하면서 우리 위치가 정확하지 않아서야 될 일입니까?	auxiliary-adjective	no-match-both
 krdict.아서야:7	좁다	adjective	exact	50	62	지금이 어떤 세상인데 생각이 그렇게 좁아서야 되겠나?
 krdict.아서야:8	치닫다	verb	exact	48	63	경쟁에 눈이 어두워 옳지 않은 길로 치달아서야 되겠는가?
 krdict.아서야:9	놀다	verb	exact	48	60	시험 기간인데 공부는 안 하고 계속 놀아서야 되겠니.

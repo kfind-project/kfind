@@ -31,6 +31,7 @@ fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
         ("듣다", DataFinePos::Va, CoarsePos::Adjective),
         ("웃다", DataFinePos::Va, CoarsePos::Adjective),
         ("읽다", DataFinePos::Va, CoarsePos::Adjective),
+        ("지다", DataFinePos::Va, CoarsePos::Adjective),
     ];
     let old_data = LexiconData {
         predicates: corrected
@@ -64,6 +65,8 @@ fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
         for (lemma, pos) in [
             ("플러그인하다", CoarsePos::Verb),
             ("듣다", CoarsePos::Verb),
+            ("지다", CoarsePos::Verb),
+            ("질다", CoarsePos::Adjective),
             ("못하다", CoarsePos::Verb),
             ("못하다", CoarsePos::Adjective),
         ] {
@@ -118,25 +121,13 @@ fn embedded_lexicon_preserves_multiple_predicate_analyses() {
 }
 
 #[test]
-fn negative_auxiliary_lexicon_retains_pos_provenance_in_query_programs() {
+fn query_programs_only_keep_independent_predicates() {
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
     for (query, pos, expected) in [
-        (
-            "않다",
-            CoarsePos::Adjective,
-            &[FinePos::AuxiliaryAdjective][..],
-        ),
+        ("않다", CoarsePos::Adjective, &[][..]),
         ("않다", CoarsePos::Verb, &[FinePos::Verb][..]),
-        (
-            "아니하다",
-            CoarsePos::Adjective,
-            &[FinePos::AuxiliaryAdjective][..],
-        ),
-        (
-            "못하다",
-            CoarsePos::Adjective,
-            &[FinePos::Adjective, FinePos::AuxiliaryAdjective][..],
-        ),
+        ("아니하다", CoarsePos::Adjective, &[][..]),
+        ("못하다", CoarsePos::Adjective, &[FinePos::Adjective][..]),
     ] {
         let options = CompileOptions::resolve(CompileOptionOverrides {
             pos: Some(pos),
@@ -593,7 +584,7 @@ fn automatic_predicates_yield_to_loaded_analyses_in_either_order() {
                 .iter()
                 .filter(|a| a.source == AnalysisSource::FullPosLexicon)
                 .count(),
-            3
+            2
         );
         assert_eq!(
             combined
@@ -605,6 +596,44 @@ fn automatic_predicates_yield_to_loaded_analyses_in_either_order() {
         outcomes.push(combined);
     }
     assert_eq!(outcomes[0], outcomes[1]);
+}
+
+#[test]
+fn user_replacement_controls_predicate_fallback_before_inflection() {
+    for (tag, expected) in [
+        ("auxiliary-verb", FinePos::Literal),
+        ("auxiliary-adjective", FinePos::Literal),
+        ("verb", FinePos::Verb),
+        ("adjective", FinePos::Adjective),
+    ] {
+        let mut l = Lexicons::embedded().unwrap();
+        let user = parse_user_lexicon_toml(
+            "user.toml",
+            &format!(
+                r#"[[predicate]]
+lemma = "못하다"
+pos = "{tag}"
+alternation = "Ha"
+replace = true
+"#
+            ),
+            l.rules(),
+        )
+        .unwrap();
+        l.merge_user(&user);
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(l));
+        let analyses = analyzer.analyze(&atom("못하다")).unwrap();
+        assert!(
+            matches!(&analyses[..], [a] if a.fine_pos == expected),
+            "{tag}"
+        );
+        if expected == FinePos::Literal {
+            for query in ["v:못하다", "adj:못하다"] {
+                let plan = compile_query(query, &CompileOptions::default(), &analyzer).unwrap();
+                assert!(plan.atoms[0].programs.is_empty());
+            }
+        }
+    }
 }
 
 #[test]
@@ -646,6 +675,26 @@ fn user_replace_suppresses_lazy_full_pos_category() {
         Morphology::Predicate(predicate)
             if predicate.alternation == LexicalAlternation::DToL
     ));
+
+    // The replaced full POS verb cannot license fallback after a VX-only replacement.
+    let mut lexicons = Lexicons::embedded_with(Some(&binary), None).unwrap();
+    let auxiliary = parse_user_lexicon_toml(
+        "user.toml",
+        r#"[[predicate]]
+lemma = "달리다"
+pos = "auxiliary-verb"
+alternation = "Regular"
+replace = true
+"#,
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&auxiliary);
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    for query in ["adj:달리다", "v:달리다"] {
+        let plan = compile_query(query, &CompileOptions::default(), &analyzer).unwrap();
+        assert!(plan.atoms[0].programs.is_empty(), "{query}");
+    }
 }
 
 #[test]

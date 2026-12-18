@@ -5,7 +5,7 @@ use std::sync::{Arc, LazyLock};
 use kfind_data::{
     DataError, DataFinePos, DecodedPosLexicon, DerivationRule, EndingCategory, LexiconData,
     LexiconSources, RuleSet, UserLexicon, decode_pos_lexicon, has_superseded_mecab_predicate_pos,
-    parse_lexicons, parse_predicates_tsv, validate_predicates,
+    is_mecab_inflected_predicate_alias, parse_lexicons, parse_predicates_tsv, validate_predicates,
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation, PredicateEntry, PredicatePos, RuleId};
 
@@ -46,6 +46,12 @@ pub struct Lexicons {
     curated_pos: BTreeSet<Box<str>>,
     replaced_full_predicates: BTreeSet<Box<str>>,
     replaced_full_nominals: BTreeSet<Box<str>>,
+}
+
+#[derive(Clone, Copy)]
+enum Lookup {
+    Dictionary,
+    Query(Option<CoarsePos>),
 }
 
 impl Lexicons {
@@ -137,46 +143,72 @@ impl Lexicons {
 
     #[must_use]
     pub fn lookup(&self, surface: &str) -> Cow<'_, [Analysis]> {
-        self.lookup_pos(surface, None)
+        self.lookup_pos(surface, Lookup::Dictionary).0
     }
 
-    fn lookup_pos(&self, surface: &str, requested: Option<FinePos>) -> Cow<'_, [Analysis]> {
+    fn lookup_pos(&self, surface: &str, query: Lookup) -> (Cow<'_, [Analysis]>, bool) {
         let materialized = self
             .materialized_entries
             .get(surface)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let selected = materialized
-            .iter()
-            .filter(|a| requested.is_none_or(|pos| a.fine_pos == pos));
         let candidates = self
             .full_pos
             .as_ref()
             .filter(|_| materialized.is_empty() || !self.has_curated_pos(surface))
             .map(|lexicon| lexicon.lookup_fine_pos(surface))
             .filter(|entries| entries.len() != 0);
-        if candidates.is_none() && requested.is_none() {
-            return Cow::Borrowed(materialized);
+        if candidates.is_none() && matches!(query, Lookup::Dictionary) {
+            return (Cow::Borrowed(materialized), false);
         }
+        let mut auxiliary = false;
+        let mut auxiliary_for_pos = false;
+        let mut main_predicate = false;
+        let mut select = |pos: FinePos| {
+            let Lookup::Query(requested) = query else {
+                return true;
+            };
+            if matches!(pos, FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective) {
+                auxiliary = true;
+                auxiliary_for_pos |= requested.is_none_or(|p| p == pos.coarse());
+                return false;
+            }
+            main_predicate |= matches!(pos, FinePos::Verb | FinePos::Adjective | FinePos::Copula);
+            requested.is_none_or(|requested| requested == pos.coarse())
+        };
         let mut analyses = Vec::new();
-        for analysis in selected.clone() {
-            if candidates.is_none() || analysis.source != AnalysisSource::UserLexicon {
+        for analysis in materialized {
+            if (candidates.is_none() || analysis.source != AnalysisSource::UserLexicon)
+                && select(analysis.fine_pos)
+            {
                 analyses.push(analysis.clone());
             }
         }
         if let Some(candidates) = candidates {
+            let replace_predicates = self.replaced_full_predicates.contains(surface);
+            let replace_nominals = self.replaced_full_nominals.contains(surface);
             self.append_full_pos_analyses(
                 surface,
-                candidates.filter(|&p| requested.is_none_or(|pos| data_fine_pos(p) == pos)),
+                materialized,
+                query,
+                candidates.filter(|&p| {
+                    !(replace_predicates && p.is_predicate() || replace_nominals && p.is_nominal())
+                        && select(data_fine_pos(p))
+                }),
                 &mut analyses,
             );
-            for analysis in selected {
-                if analysis.source == AnalysisSource::UserLexicon {
+            for analysis in materialized {
+                if analysis.source == AnalysisSource::UserLexicon && select(analysis.fine_pos) {
                     analyses.push(analysis.clone());
                 }
             }
         }
-        Cow::Owned(analyses)
+        // A VV homonym with a VX verb does not settle an unrelated adjective
+        // request. A VX-only entry must never fall through to a guessed predicate.
+        (
+            Cow::Owned(analyses),
+            auxiliary_for_pos || (auxiliary && !main_predicate),
+        )
     }
 
     pub(crate) fn has_curated_pos(&self, lemma: &str) -> bool {
@@ -292,25 +324,31 @@ impl Lexicons {
     fn append_full_pos_analyses(
         &self,
         lemma: &str,
+        materialized: &[Analysis],
+        query: Lookup,
         candidates: impl Iterator<Item = DataFinePos>,
         analyses: &mut Vec<Analysis>,
     ) {
         let stem = lemma.strip_suffix('다');
         for pos in candidates {
             if matches!(pos, DataFinePos::Vv | DataFinePos::Va)
-                && stem.is_some_and(|stem| has_superseded_mecab_predicate_pos(stem, pos.as_str()))
+                && stem.is_some_and(|stem| {
+                    has_superseded_mecab_predicate_pos(stem, pos.as_str())
+                        || is_mecab_inflected_predicate_alias(stem, pos)
+                })
             {
                 continue;
             }
             let fine_pos = data_fine_pos(pos);
-            let suppressed_by_user = (pos.is_predicate()
-                && self.replaced_full_predicates.contains(lemma))
-                || (pos.is_nominal() && self.replaced_full_nominals.contains(lemma));
-            let suppressed_by_curated = analyses.iter().any(|analysis| {
+            // Resolve precedence against the original records. VV lookup uses the
+            // main verb alone, including when the atom has no explicit tag.
+            let suppressed_by_curated = materialized.iter().any(|analysis| {
                 matches!(
                     analysis.source,
                     AnalysisSource::BuiltinLexicon | AnalysisSource::EnrichedLexicon
-                ) && if pos == DataFinePos::Vx
+                ) && if matches!(query, Lookup::Query(_)) && pos == DataFinePos::Vv {
+                    analysis.fine_pos == FinePos::Verb && !is_surface_only_analysis(analysis)
+                } else if pos == DataFinePos::Vx
                     && kfind_morph::ConstraintResolver::requires_predicate_host(lemma)
                 {
                     analysis.fine_pos == fine_pos
@@ -320,7 +358,7 @@ impl Lexicons {
                     analysis.fine_pos == fine_pos
                 }
             });
-            if suppressed_by_user || suppressed_by_curated {
+            if suppressed_by_curated {
                 continue;
             }
             let analysis = self.full_pos_analysis(lemma, pos);
@@ -351,15 +389,16 @@ impl Lexicons {
     }
 
     pub(crate) fn lookup_with_surface_fallback(&self, lemma: &str) -> Vec<Analysis> {
-        self.lookup_inflections(lemma, None)
+        self.lookup_inflections(lemma, None).0
     }
 
     pub(crate) fn lookup_inflections(
         &self,
         lemma: &str,
-        requested: Option<FinePos>,
-    ) -> Vec<Analysis> {
-        let mut analyses = self.lookup_pos(lemma, requested).into_owned();
+        requested: Option<CoarsePos>,
+    ) -> (Vec<Analysis>, bool) {
+        let (entries, auxiliary) = self.lookup_pos(lemma, Lookup::Query(requested));
+        let mut analyses = entries.into_owned();
         let surface_positions = analyses
             .iter()
             .filter_map(|analysis| match &analysis.morphology {
@@ -400,7 +439,7 @@ impl Lexicons {
             fallback.source = AnalysisSource::EnrichedLexicon;
             analyses.push(fallback);
         }
-        analyses
+        (analyses, auxiliary)
     }
 
     fn insert_analysis(&mut self, key: Box<str>, analysis: Analysis, skip: bool) {

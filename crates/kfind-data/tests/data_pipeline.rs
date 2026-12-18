@@ -846,6 +846,11 @@ fn mecab_extractor_preserves_predicate_pos_candidates() {
 #[test]
 fn mecab_extractor_does_not_promote_reviewed_inflected_aliases() {
     let csv = concat!(
+        "지,1804,3571,8581,VA,*,F,지,*,*,*,*\n",
+        "지,1804,3571,8581,VA,*,F,지,Inflect,VA,VA,질/VA/*\n",
+        "질,1804,3572,6294,VA,*,T,질,*,*,*,*\n",
+        "지,2420,3577,5935,VV,*,F,지,*,*,*,*\n",
+        "지,2421,3579,4082,VX,*,F,지,*,*,*,*\n",
         "그,2420,3577,8137,VV,*,F,그,*,*,*,*\n",
         "그,2420,3577,8137,VV,*,F,그,Inflect,VV,VV,긋/VV/*\n",
         "그,1,1,0,NP,*,F,그,*,*,*,*\n",
@@ -860,6 +865,12 @@ fn mecab_extractor_does_not_promote_reviewed_inflected_aliases() {
         .into_pos_lexicon();
     let decoded = decode_pos_lexicon(&encode_pos_lexicon(&lexicon).unwrap()).unwrap();
 
+    assert!(
+        decoded
+            .lookup_fine_pos("지다")
+            .eq([DataFinePos::Vv, DataFinePos::Vx])
+    );
+    assert!(decoded.lookup_fine_pos("질다").eq([DataFinePos::Va]));
     assert!(decoded.lookup("그다").is_empty());
     assert!(decoded.lookup_fine_pos("그").eq([DataFinePos::Np]));
     assert!(decoded.lookup_fine_pos("긋다").eq([DataFinePos::Vv]));

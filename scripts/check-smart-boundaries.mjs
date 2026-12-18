@@ -70,13 +70,13 @@ for (const [number, unit, ending] of [
     }
   }
 }
-for (const [host, tail, lemma, auxiliary] of [
+for (const [host, tail, lemma, matched] of [
   ["먹어", "보았다", "보다", true], ["읽어", "주었다", "주다", true],
   ["기뻐", "했다", "하다", true], ["어려워", "했다", "하다", true],
   ["좋아", "했다", "하다", true], ["싫어", "했다", "하다", true],
-  ["무서워", "했다", "하다", true], ["조용해", "졌다", "지다", true],
-  ["읽어", "드렸다", "드리다", true], ["말씀을 ", "드렸다", "드리다", false],
-  ["숙제를 ", "했다", "하다", false], ["책을 ", "봤다", "보다", false],
+  ["무서워", "했다", "하다", true], ["조용해", "졌다", "지다", false],
+  ["읽어", "드렸다", "드리다", true], ["말씀을 ", "드렸다", "드리다", true],
+  ["숙제를 ", "했다", "하다", true], ["책을 ", "봤다", "보다", true],
 ]) {
   for (const form of ["NFC", "NFD", "mixed"]) {
     const left = host.normalize(form === "NFD" ? "NFD" : "NFC");
@@ -84,14 +84,16 @@ for (const [host, tail, lemma, auxiliary] of [
     const result = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, lemma], {
       input, encoding: "utf8",
     });
-    assert.equal(result.status, 0, input + result.stderr);
+    assert.equal(result.status, matched ? 0 : 1, input + result.stderr);
+    if (!matched) continue;
     const { spans } = JSON.parse(result.stdout);
     assert.deepEqual(spans.map(s => s.token), [
       { start: Buffer.byteLength(left), end: Buffer.byteLength(input) },
     ], input);
+    assert(spans[0].origins.every(o => !o.fine_pos.startsWith("auxiliary-")), input);
     assert.equal(spans[0].precision.alternatives.some(a =>
       a.role === "auxiliary" && a.predicate === lemma && a.predicate_pos === "VX" && a.supports_query_origin
-    ), auxiliary, input);
+    ), false, input);
   }
 }
 // 융합된 어미를 원래 질의의 활용과 같은 범위에서 대조한다.
@@ -239,33 +241,33 @@ for (const [query, prefix, surface] of [
     }
   }
 }
-// 같은 표면의 독립 동사와 보조 동사 출처를 구별하고 두 모드의 전체 범위를 확인한다.
-for (const [lemma, host, verb, auxiliary, supported = auxiliary] of [
-  ["하다", "숙제를", "했다", false],
-  ["하다", "일을", "하고", false],
-  ["주다", "선물을", "주었다", false],
-  ["드리다", "말씀을", "드렸다", false],
-  ["보다", "책을", "봤다", false],
-  ["하다", "읽기를", "했다", true],
-  ["하다", "읽어야", "한다", true],
-  ["하다", "가고자", "한다", true],
-  ["하다", "가려고", "했다", true],
-  ["하다", "웃게", "했다", true],
-  ["하다", "먹어야만", "했다", true],
-  ["되다", "읽어야", "된다", true],
-  ["하다", "읽기는", "했다", true],
-  ["주다", "읽어", "주었다", true],
-  ["보다", "읽어", "봤다", true],
-  ["보다", "설명해", "봤다", true],
-  ["보다", "공부해", "봤다", true],
-  ["보다", "설명해", "보았다", true],
-  ["보다", "설명을", "봤다", false],
-  ["주다", "설명해", "줬다", true],
-  ["주다", "조사해", "줬다", true],
-  ["보다", "건강해", "봤다", true, false],
-  ["보다", "설명해 그걸", "봤다", true, false],
-  ["보다", "설명해.", "봤다", true, false],
-  ["드리다", "보여", "드렸다", true],
+// 같은 표면의 본동사 활용과 두 모드의 전체 범위를 확인한다.
+for (const [lemma, host, verb] of [
+  ["하다", "숙제를", "했다"],
+  ["하다", "일을", "하고"],
+  ["주다", "선물을", "주었다"],
+  ["드리다", "말씀을", "드렸다"],
+  ["보다", "책을", "봤다"],
+  ["하다", "읽기를", "했다"],
+  ["하다", "읽어야", "한다"],
+  ["하다", "가고자", "한다"],
+  ["하다", "가려고", "했다"],
+  ["하다", "웃게", "했다"],
+  ["하다", "먹어야만", "했다"],
+  ["되다", "읽어야", "된다"],
+  ["하다", "읽기는", "했다"],
+  ["주다", "읽어", "주었다"],
+  ["보다", "읽어", "봤다"],
+  ["보다", "설명해", "봤다"],
+  ["보다", "공부해", "봤다"],
+  ["보다", "설명해", "보았다"],
+  ["보다", "설명을", "봤다"],
+  ["주다", "설명해", "줬다"],
+  ["주다", "조사해", "줬다"],
+  ["보다", "건강해", "봤다"],
+  ["보다", "설명해 그걸", "봤다"],
+  ["보다", "설명해.", "봤다"],
+  ["드리다", "보여", "드렸다"],
 ]) {
   for (const form of ["NFC", "NFD", "mixed"]) {
     const prefix = host.normalize(form === "NFC" ? "NFC" : "NFD") + " ";
@@ -290,11 +292,11 @@ for (const [lemma, host, verb, auxiliary, supported = auxiliary] of [
       ], input);
       const roles = new Set(spans[0].origins.map(o => o.fine_pos));
       assert(roles.has("verb"), input);
-      assert.equal(roles.has("auxiliary-verb"), auxiliary, input);
-      if (mode.length && auxiliary && host !== "읽기를") {
+      assert.equal(roles.has("auxiliary-verb"), false, input);
+      if (mode.length) {
         assert.equal(spans[0].precision.alternatives.some(a =>
           a.predicate === lemma && a.predicate_pos === "VX" && a.supports_query_origin
-        ), supported, input);
+        ), false, input);
       }
     }
   }
@@ -424,22 +426,57 @@ for (const [query, text, expected] of [
   assert.deepEqual(spans, expected, query + " " + text);
 }
 
-// 자동 품사는 원천 VX를 보존하며, 목적격 체언만 있는 문장에서는 독립 동사를 찾는다.
-for (const [query, text, auxiliary] of [
-  ["하다", "숙제를 했다", false],
-  ["하다", "읽어야 한다", true],
-  ["보다", "읽어 봤다", true],
-  ["되다", "읽어야 된다", true],
+// 지/VA는 질다의 ㄹ 탈락형이다. 피동 구성과 독립 동사, 형용사의 범위를 나누어 검사한다.
+for (const form of ["NFC", "NFD", "mixed"]) {
+  for (const [query, prefix, word, suffix, expected] of [
+    ["지다", "눈으로 ", "만들어진", " 인형이다.", false],
+    ["v:지다", "눈으로 ", "만들어진", " 인형이다.", false],
+    ["adj:지다", "눈으로 ", "만들어진", " 인형이다.", false],
+    ["만들다", "눈으로 ", "만들어진", " 인형이다.", true],
+    ["만들어지다", "눈으로 ", "만들어진", " 인형이다.", true],
+    // 지- + -어지다로도 생성되는 전체 어절은 유지한다.
+    ["지다", "새로 ", "지어진", " 집이다.", true],
+    ["지다", "이미 ", "주어진", " 조건이다.", false],
+    ["지다", "경기에서 ", "진", " 선수다.", true],
+    ["v:지다", "경기에서 ", "진", " 선수다.", true],
+    ["adj:질다", "오늘은 ", "진", " 밥을 먹었다.", true],
+    ["질다", "오늘은 ", "진", " 밥을 먹었다.", true],
+  ]) {
+    const left = prefix.normalize(form === "NFD" ? "NFD" : "NFC");
+    const token = form === "mixed" ? word[0].normalize("NFD") + word.slice(1) : word.normalize(form);
+    const input = left + token + suffix.normalize(form === "NFC" ? "NFC" : "NFD");
+    for (const mode of [[], ["--precise"]]) {
+      const p = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query], {
+        input, encoding: "utf8",
+      });
+      assert.equal(p.status, expected ? 0 : 1, input + query + p.stderr);
+      if (expected) {
+        assert.deepEqual(JSON.parse(p.stdout).spans.map(s => s.token), [
+          { start: Buffer.byteLength(left), end: Buffer.byteLength(left + token) },
+        ], input + query);
+      }
+    }
+  }
+}
+// 후행 보조 용언은 앞말의 범위와 문법 관계를 검증할 때 사용한다.
+for (const [query, text, surface] of [
+  ["먹다", "먹어보았다", "먹어보았다"],
+  ["하다", "하고 있다", "하고"],
+  ["읽다", "읽지 않았다", "읽지"],
+  ["먹다", "먹고 싶다", "먹고"],
+  ["싶다", "먹고 싶다. 먹고 싶었다.", "싶다"],
+  ["(adj:싶다|v:읽다)", "먹고 싶었다. 읽었다.", "읽었다"],
+  ["말다", "하지 마라. 그림을 말았다.", "말았다"],
+  ["lit:마라", "하지 마라. 그림을 말았다.", "마라"],
 ]) {
-  const p = spawnSync(cli, ["--raw", "--json", "--precise", "--data-dir", data, query], {
+  const p = spawnSync(cli, ["--raw", "--json", "--data-dir", data, query], {
     input: text, encoding: "utf8",
   });
-  assert.equal(p.status, 0, p.stderr);
-  const { spans } = JSON.parse(p.stdout);
-  assert.deepEqual(spans.map(s => s.token), [
-    { start: Buffer.byteLength(text.split(" ")[0]) + 1, end: Buffer.byteLength(text) },
-  ]);
-  assert.equal(spans[0].origins.some(o => o.fine_pos === "auxiliary-verb"), auxiliary, text);
+  assert.equal(p.status, 0, p.stderr + text);
+  const start = Buffer.byteLength(text.slice(0, text.indexOf(surface)));
+  assert.deepEqual(JSON.parse(p.stdout).spans.map(s => s.token), [
+    { start, end: start + Buffer.byteLength(surface) },
+  ], text);
 }
 
 const fuzzy = spawnSync(

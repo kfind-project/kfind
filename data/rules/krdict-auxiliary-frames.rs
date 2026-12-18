@@ -119,13 +119,6 @@ const PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES: &[(&str, PredicatePos)] = &[
 pub(super) const CONNECTIVE_AUXILIARY_VERBS: &[&str] =
     &["하다", "주다", "드리다", "보다", "있다", "되다"];
 
-// 연결 어미가 별도 성분으로 정렬된 경우의 문형. 위 하다·되다 항목 참조.
-pub(super) const SHARED_CONNECTIVE_FRAMES: &[(&str, &[&str], bool)] = &[
-    ("하다", &["게", "아야", "어야", "여야", "아야만", "어야만", "여야만"], false),
-    // 국립국어원 온라인가나다 309511. 동사 뒤의 긍정·강조 문형.
-    ("하다", &["고자", "려", "려고", "으려", "으려고", "기는", "기도", "기나", "고는", "곤"], true),
-    ("되다", &["게", "아야", "어야", "여야", "아도", "어도", "여도", "으면", "면"], false),
-];
 // 한국어기초사전의 '-어' 결합 주석 중 활용 전체가 허용되는 구성.
 // 일부 선행 용언 또는 특정 후행 어미로 범위가 제한된 뜻풀이는 포함하지 않는다.
 const ATTACHED_RESULTATIVE_LEMMA: &str = "지다";
