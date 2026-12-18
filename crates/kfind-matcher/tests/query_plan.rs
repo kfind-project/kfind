@@ -1248,6 +1248,23 @@ fn formal_concessive_keeps_the_verified_particle() {
 #[test]
 fn connective_topic_returns_the_complete_ending_and_particle() {
     for (query, pos, text, surface) in [
+        ("먹다", CoarsePos::Verb, "이것만 먹고선 부족하다.", "먹고선"),
+        (
+            "드시다",
+            CoarsePos::Verb,
+            "약을 드시고선 쉬셨다.",
+            "드시고선",
+        ),
+        (
+            "읽다",
+            CoarsePos::Verb,
+            "편지를 읽으시고선 우셨다.",
+            "읽으시고선",
+        ),
+        ("듣다", CoarsePos::Verb, "말만 듣고선 모른다.", "듣고선"),
+        ("보다", CoarsePos::Verb, "보고선 돌아섰다.", "보고선"),
+        ("보고서", CoarsePos::Noun, "보고서는 내일 낸다.", "보고서는"),
+        ("보다", CoarsePos::Verb, "보고서는 내일 낸다.", "보고서는"),
         (
             "위하다",
             CoarsePos::Verb,
@@ -1348,6 +1365,22 @@ fn connective_topic_returns_the_complete_ending_and_particle() {
 
         assert!(matcher.find_at_with_meta(text.as_bytes(), 0).is_none());
     }
+
+    // 띄어쓰기가 빠진 입력에서도 선반의 첫 글자를 보조사로 소비하지 않는다.
+    let matcher = compile_with_full_pos(
+        "먹다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            ..CompileOptions::default()
+        },
+    );
+    let text = "먹고선반을 옮겼다.";
+    let spans: Vec<_> = matcher
+        .find_all_with_meta(text.as_bytes())
+        .into_iter()
+        .map(|hit| hit.span)
+        .collect();
+    assert_eq!(spans, vec![0.."먹고".len()]);
 }
 
 #[test]

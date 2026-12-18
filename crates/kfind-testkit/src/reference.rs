@@ -3376,26 +3376,40 @@ fn reference_simple_continuation(
             HONORIFIC_JIYO
         }
         ContinuationState::StemEnding
-            if (pos.is_action() || anchor == "아니") && following.starts_with("고서") =>
+            if (pos.is_action() || anchor == "아니")
+                && (following.starts_with("고서") || following.starts_with("고선")) =>
         {
             &[
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
                 reference_suffix("고서는", &["ending.connective-goseo", "particle.topic"]),
+                reference_suffix("고선", &["ending.connective-goseo", "particle.topic"]),
             ]
         }
-        ContinuationState::Eu if following.starts_with("시고서") => &[
-            reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
-            reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
-            reference_suffix(
-                "시고서는",
-                &[
-                    "ending.honorific",
-                    "ending.connective-goseo",
-                    "particle.topic",
-                ],
-            ),
-        ],
+        ContinuationState::Eu
+            if following.starts_with("시고서") || following.starts_with("시고선") =>
+        {
+            &[
+                reference_suffix(
+                    "시고선",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.topic",
+                    ],
+                ),
+                reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix(
+                    "시고서는",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.topic",
+                    ],
+                ),
+            ]
+        }
         ContinuationState::Past | ContinuationState::Future if following.starts_with("다오") => {
             &[reference_suffix("다오", &["ending.hao-reporting-dao"])]
         }
@@ -4584,7 +4598,7 @@ mod tests {
             ("n:학생", "학생들까지가"),
             ("v:걷다", "걸어서는 걸어선"),
             ("v:가다", "가셔선"),
-            ("v:먹다", "먹으시어선"),
+            ("v:먹다", "먹으시어선 먹고선 먹고서는 먹으시고선"),
         ] {
             let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
             let optimized = MorphMatcher::new(Arc::clone(&plan)).unwrap();
