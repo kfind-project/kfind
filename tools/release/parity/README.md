@@ -39,6 +39,20 @@ scripts/benchmark-run.sh run --name cost -- "$A/target/cost" "$DA" < "$INPUT"
 
 ## 버전별 검색 대조
 
+아래 입력에서 판정할 영역을 먼저 골라 같은 JSONL을 두 단계에 사용한다.
+Full 설치본의 상세 결과를 UTF-8 위치로 바꾼 뒤 모드별 불일치와 판정 키를 출력한다.
+
+```sh
+node tools/release/parity/details.mjs "$CONSUMER/node_modules/@kfind/kfind/node.js" < "$INPUT" > target/details.jsonl
+python3 tools/release/parity/review_units.py "$INPUT" < target/details.jsonl > target/units.jsonl
+```
+
+`modes`는 각 관측의 검색 모드와 프로필이다. 문서·원문 해시·질의·기대 범위·반환 범위와
+해당 반환의 핵·조각·경로·상세 대안·완료 상태가 같을 때만 판정 키를 공유한다.
+겹침 대응은 검토 순서를 정한다. 같은 문장 안의 분할과 병합은 상세 결과 전체를 참조해
+실제 성분이 일치하는지 확인한다. 입력과 관측의 원문 해시가 다르거나 모드가 누락되면
+실행을 실패로 처리한다.
+
 비교할 두 체크아웃을 A와 B, 각 빌드의 검증된 Full 자료 디렉터리를 DA와 DB로
 지정합니다. `samples.py`에서 해시를 확인하는
 UD 2.18 두 원본을 CORPUS에 두고, 물레방아와 세계인권선언의 HTML을
