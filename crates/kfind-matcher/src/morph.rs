@@ -1335,7 +1335,12 @@ impl MorphMatcher {
             CandidateConsumption::NominalParticleChain { .. }
         ) && candidate.consumed == *core
             && haystack.get(core.end..whole.end).is_some_and(|tail| {
-                tail.starts_with("간".as_bytes()) || tail.starts_with("간".as_bytes())
+                tail.starts_with("간".as_bytes())
+                    || tail.starts_with("경".as_bytes())
+                    || tail.starts_with("간".as_bytes())
+                    || tail.starts_with("경".as_bytes())
+                    || tail.starts_with("간".as_bytes())
+                    || tail.starts_with("경".as_bytes())
             })
             && patterns.iter().any(|pattern| pattern.fine_pos.is_nominal())
             && let Some(unit) = context::normalized_token(haystack, core.clone())
@@ -1346,15 +1351,19 @@ impl MorphMatcher {
             } else {
                 context::normalized_token(haystack, whole.start..core.start)
             };
-            if resolver.has_duration_suffix_host(&unit, count.as_deref(), attached)
-                && context::normalized_token(haystack, core.end..whole.end).is_some_and(|tail| {
-                    tail.strip_prefix('간').is_some_and(|particles| {
-                        self.particle_verifier
+            if context::normalized_token(haystack, core.end..whole.end).is_some_and(|tail| {
+                if let Some(particles) = tail.strip_prefix('간') {
+                    resolver.has_duration_suffix_host(&unit, count.as_deref(), attached)
+                        && self
+                            .particle_verifier
                             .verify_exact("간", particles)
                             .is_some()
-                    })
-                })
-            {
+                } else {
+                    count
+                        .as_deref()
+                        .is_some_and(|number| resolver.has_time_approximation(&unit, number, &tail))
+                }
+            }) {
                 return true;
             }
         }

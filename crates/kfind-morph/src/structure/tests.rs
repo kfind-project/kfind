@@ -6869,6 +6869,31 @@ fn annotated_nominal_requires_explicit_alignment_to_exclude_a_component() {
 }
 
 #[test]
+fn time_approximation_checks_the_unit_and_the_entire_suffix() {
+    let resolver = resolver_from_entries([
+        atomic("경", "XSN"),
+        atomic("분", "NNBC"),
+        atomic("명", "NNBC"),
+    ]);
+    for (unit, count, tail) in [
+        ("세기", "16", "경"),
+        ("분", "30", "경에는"),
+        ("분", "45", "경이었다"),
+    ] {
+        assert!(resolver.has_time_approximation(unit, count, tail));
+    }
+    // 인원수, 불완전한 숫자, 조사 이형태 오류와 미완성 지정사를 각각 배제한다.
+    for (unit, count, tail) in [
+        ("명", "10", "경"),
+        ("분", "3a", "경"),
+        ("세기", "5", "경를"),
+        ("세기", "5", "경이었"),
+    ] {
+        assert!(!resolver.has_time_approximation(unit, count, tail));
+    }
+}
+
+#[test]
 fn attached_auxiliary_requires_the_same_host_pos_and_complete_inflection() {
     let resolver = resolver_from_entries([
         atomic("먹", "VV"),

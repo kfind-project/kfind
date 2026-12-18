@@ -3986,6 +3986,22 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_time_approximation(&self, unit: &str, count: &str, tail: &str) -> bool {
+        let Some(rest) = tail.strip_prefix('경') else {
+            return false;
+        };
+        // 한국어기초사전 72353. 시각과 날짜 단위에는 기간과 달리 시와 월도 쓰인다.
+        (DURATION_UNITS.contains(&unit) || matches!(unit, "시" | "월"))
+            && !count.is_empty()
+            && count.bytes().all(|b| b.is_ascii_digit())
+            && self.has_exact_numeric_unit(unit)
+            && self.has_source_nominal_suffix("경")
+            && (rest.is_empty()
+                || has_grammatical_particle_chain("경", rest)
+                || verify_copula_surface_after_nominal('경', rest))
+    }
+
+    #[must_use]
     pub fn has_duration_suffix_host(
         &self,
         unit: &str,
