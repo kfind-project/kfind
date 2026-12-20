@@ -951,7 +951,45 @@ fn declarative_following_endings() {
         ("v:안다", "안고서까지"),
         ("먹다", "먹고서까지"),
         ("먹다", "먹으시고서까지"),
+        ("두다", "두고서만"),
+        ("먹다", "먹고서만"),
+        ("읽다", "읽으시고서만"),
     ]);
+}
+
+#[test]
+fn connective_before_a_particle_checks_the_normalized_tail() {
+    let resource = component_resource_from_entries([
+        component_entry("두", "VV"),
+        component_entry("먹", "VV"),
+        component_entry("고", "EC"),
+        component_entry("고서", "EC"),
+        component_entry("만", "JX"),
+        component_entry("도", "JX"),
+        component_entry("까지", "JX"),
+    ]);
+    for lemma in ["두다", "먹다"] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let stem = lemma.strip_suffix('다').unwrap();
+        for tail in ["서만A", "서만_1", "서도2", "서까지가방"] {
+            let text = format!("{stem}고{tail}");
+            let mixed = format!("{stem}고{}", tail.nfd().collect::<String>());
+            for word in [text.clone(), text.nfd().collect(), mixed] {
+                assert!(
+                    matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                    "{word}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -6636,14 +6674,21 @@ fn compile_with_full_pos_and_resource(
 ) -> MorphMatcher {
     let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
     let full_data = LexiconData {
-        predicates: vec![PredicateRecord {
-            lemma: "지다".to_owned(),
-            pos: DataFinePos::Vx,
+        predicates: [
+            ("지다", DataFinePos::Vx),
+            ("두다", DataFinePos::Vv),
+            ("읽다", DataFinePos::Vv),
+        ]
+        .into_iter()
+        .map(|(lemma, pos)| PredicateRecord {
+            lemma: lemma.to_owned(),
+            pos,
             alternation: DataAlternation::Regular,
             flags: Default::default(),
             overrides: Vec::new(),
             derivations: Vec::new(),
-        }],
+        })
+        .collect(),
         nominals: vec![NominalRecord {
             lemma: "전체사전표식".to_owned(),
             pos: DataFinePos::Nng,
