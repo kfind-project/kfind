@@ -7,10 +7,11 @@ import subprocess
 
 root = Path(__file__).resolve().parents[3]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("probe", choices=("upgrade", "resume", "cost"))
+parser.add_argument("probe", choices=("upgrade", "resume", "cost", "origins"))
 parser.add_argument("checkout", type=Path, nargs="?", default=root)
 args = parser.parse_args()
 source = {
+    "origins": Path(__file__).with_name("origins.rs"),
     "cost": Path(__file__).with_name("cost.rs"),
     "upgrade": Path(__file__).with_name("upgrade.rs"),
     "resume": root / "tools/database/resume.rs",
@@ -25,6 +26,8 @@ build = subprocess.run(
     cwd=args.checkout, stdout=subprocess.PIPE, check=True,
 )
 libs = {}
+required = (("kfind_query", "kfind_data", "kfind_morph")
+            if args.probe == "origins" else ("kfind", "serde_json"))
 for line in build.stdout.splitlines():
     message = json.loads(line)
     if message["reason"] == "compiler-message":
@@ -32,17 +35,17 @@ for line in build.stdout.splitlines():
     if message["reason"] != "compiler-artifact":
         continue
     name = message["target"]["name"]
-    if name in ("kfind", "serde_json"):
+    if name in required:
         path, = [Path(p) for p in message["filenames"] if p.endswith(".rlib")]
         libs[name] = path
+dependency_dir, = {lib.parent for lib in libs.values() if lib.parent.name == "deps"}
 output = args.checkout.resolve() / "target" / args.probe
 output.parent.mkdir(exist_ok=True)
 subprocess.run(
     [
         "rustc", "--edition", "2024", "-O", source.resolve(),
-        "-L", f"dependency={libs['serde_json'].parent}",
-        "--extern", f"kfind={libs['kfind']}",
-        "--extern", f"serde_json={libs['serde_json']}",
+        "-L", f"dependency={dependency_dir}",
+        *[arg for name in required for arg in ("--extern", f"{name}={libs[name]}")],
         "-o", output,
     ],
     check=True,

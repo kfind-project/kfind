@@ -89,6 +89,18 @@ JSONL의 run 0은 예열이고 1~21은 기준·후보 순서를 교대합니다.
 ns 합계의 중앙값과 20번째 값을 사용합니다. total은 반환 수, input은 입력 해시입니다.
 Node의 sha256은 모드별 전체 출력 해시이고 Rust 상세 해시는 검증기에서 확인합니다.
 
+### 독립 보조 용언 검사
+
+467c54633의 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와
+고정 질의 993개를 자동·동사·형용사로 컴파일합니다. 네 사전 조합에서 분석과
+프로그램 출처를 확인하고 Full POS가 없는 두 조합의 기존 비정형 입력 오류 8건을 검사합니다.
+
+```sh
+test "$(shasum -a 256 "$OLD" | cut -d' ' -f1)" = 6bb7d24d2e8f4ccfb7bc152444d8827a16596eb9f91ceedddd32cd27308d91d5
+python3 tools/release/parity/build.py origins
+target/origins "$OLD" target/resources
+```
+
 ## 출력별 검색 비용
 
 아래 버전 대조용 입력을 질의순으로 전달합니다. Full 사전과 문형을 미리 읽고
