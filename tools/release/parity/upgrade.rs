@@ -22,11 +22,12 @@ fn main() {
             && engine.component_resource_loaded()
             && engine.enriched_predicates_loaded()
     );
-    let modes: &[bool] = match std::env::args().nth(2).as_deref() {
-        None => &[false, true],
+    let mode = std::env::args().nth(2);
+    let modes: &[bool] = match mode.as_deref() {
+        None | Some("audit") => &[false, true],
         Some("smart") => &[false],
         Some("precise") => &[true],
-        _ => panic!("expected smart or precise"),
+        _ => panic!("expected smart, precise or audit"),
     };
     let mut previous = None;
     for line in io::stdin().lock().lines() {
@@ -42,20 +43,40 @@ fn main() {
                 modes
                     .iter()
                     .map(|&precise| {
-                        engine
-                            .compile(
-                                q,
-                                SearchQueryOptions {
-                                    precise,
-                                    ..Default::default()
-                                },
-                            )
-                            .unwrap()
+                        engine.compile(
+                            q,
+                            SearchQueryOptions {
+                                precise,
+                                ..Default::default()
+                            },
+                        )
                     })
                     .collect::<Vec<_>>(),
             ));
         }
         for (&precise, m) in modes.iter().zip(&previous.as_ref().unwrap().1) {
+            let m = match m {
+                Ok(m) => m,
+                Err(kfind::SearchCompileError::Policy(
+                    kfind::SearchPolicyError::RequiresMorphology,
+                )) if precise && mode.as_deref() == Some("audit") => {
+                    println!(
+                        "{}",
+                        json!([
+                            row["index"],
+                            precise,
+                            "RequiresMorphology",
+                            null,
+                            null,
+                            null,
+                            [],
+                            0
+                        ])
+                    );
+                    continue;
+                }
+                Err(error) => panic!("{q}: {error:?}"),
+            };
             let start = Instant::now();
             let result = m.search(
                 text,
