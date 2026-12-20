@@ -182,6 +182,39 @@ python3 "$p/predicate_verify.py" target/input/compounds.jsonl target/upgrade tar
 node scripts/check-smart-boundaries.mjs target/release/kfind target/resources
 ```
 
+## 목록과 상세 재측정
+
+같은 바이너리와 입력을 사용한 독립 세션에서 표준 Rust Precise 목록 −0.2%,
+UD Node Smart 목록 −1.4%였다. 처음 관측한 표준 Rust Smart 목록 +3.6%는
+재현되지 않았다. UD Node Precise 목록은 두 번 모두 늘었다(+0.7%, +0.9%).
+Rust 상세는 3.07배로 2배까지 4.250 ms가 더 필요하다.
+
+| 입력 | 출력 | 모드 | 중앙값 | 증감 | p95 | RSS |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| standard-rust-repeatK | details | S | 3.969 → 3.961 | -0.2% | 4.421 → 4.227 | 83.0 → 82.9 |
+| standard-rust-repeatK | matches | S | 2.934 → 2.936 | +0.0% | 3.062 → 3.150 | 83.0 → 82.9 |
+| standard-rust-repeatK | first | S | 2.696 → 2.696 | -0.0% | 2.738 → 2.728 | 83.0 → 82.9 |
+| standard-rust-repeatK | count | S | 2.887 → 2.883 | -0.1% | 3.040 → 2.919 | 83.0 → 82.9 |
+| standard-rust-repeatK | new | S | 14.055 → 14.070 | +0.1% | 14.354 → 15.137 | 83.0 → 82.9 |
+| standard-rust-repeatK | details | P | 12.232 → 12.172 | -0.5% | 12.971 → 13.661 | 83.0 → 82.9 |
+| standard-rust-repeatK | matches | P | 4.029 → 4.020 | -0.2% | 4.358 → 4.599 | 83.0 → 82.9 |
+| standard-rust-repeatK | first | P | 4.005 → 3.993 | -0.3% | 4.513 → 4.641 | 83.0 → 82.9 |
+| standard-rust-repeatK | count | P | 4.051 → 4.039 | -0.3% | 4.553 → 4.688 | 83.0 → 82.9 |
+| standard-rust-repeatK | new | P | 15.215 → 15.256 | +0.3% | 15.541 → 16.595 | 83.0 → 82.9 |
+| ud-node-repeatK | details | S | 468.542 → 470.291 | +0.4% | 485.297 → 482.022 | 363.4 → 364.0 |
+| ud-node-repeatK | matches | S | 332.513 → 327.847 | -1.4% | 337.612 → 341.454 | 363.4 → 364.0 |
+| ud-node-repeatK | first | S | 309.244 → 312.289 | +1.0% | 321.131 → 325.299 | 363.4 → 364.0 |
+| ud-node-repeatK | count | S | 322.532 → 325.772 | +1.0% | 336.182 → 338.874 | 363.4 → 364.0 |
+| ud-node-repeatK | details | P | 1025.695 → 1033.209 | +0.7% | 1061.253 → 1113.412 | 363.4 → 364.0 |
+| ud-node-repeatK | matches | P | 393.067 → 396.585 | +0.9% | 405.218 → 413.689 | 363.4 → 364.0 |
+| ud-node-repeatK | first | P | 396.398 → 391.473 | -1.2% | 418.025 → 405.594 | 363.4 → 364.0 |
+| ud-node-repeatK | count | P | 387.429 → 389.381 | +0.5% | 411.616 → 403.725 | 363.4 → 364.0 |
+
+```text
+a935d6103c3c4a0a00fe82fa4eca2f4ec5c47628a813f53c13d5013feff6bcf9  standard-rust-repeatK.jsonl
+4c977605628fbbe6ec48af5d3da1018017144b7bfa4b68648e993b9035e0db29  ud-node-repeatK.jsonl
+```
+
 로컬 target/independent의 trace.diff는 시작본의 후보 실행, 구조 지지, 그래프 관측용이다.
 track.py, resolve.py, comparison.py는 각각 원래 질의·경쟁 질의·Literal 재생, 그룹화,
 남은 원천의 경쟁 질의 대조에 사용했다. 성능 빌드에는 계측 코드가 없다.
