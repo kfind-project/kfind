@@ -1,5 +1,29 @@
 use kfind::{Engine, InputScope, ResourceBundle, SearchQueryOptions, SourceOptions};
 use serde_json::Value;
+#[cfg(allocations)]
+mod measure {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    static BYTES: AtomicUsize = AtomicUsize::new(0);
+    struct Counter;
+    // SAFETY: forward every pointer and layout unchanged to the system allocator.
+    unsafe impl GlobalAlloc for Counter {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            CALLS.fetch_add(1, Relaxed);
+            BYTES.fetch_add(layout.size(), Relaxed);
+            unsafe { System.alloc(layout) }
+        }
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            unsafe { System.dealloc(ptr, layout) }
+        }
+    }
+    #[global_allocator]
+    static ALLOCATOR: Counter = Counter;
+    pub fn take() -> (usize, usize) {
+        (CALLS.swap(0, Relaxed), BYTES.swap(0, Relaxed))
+    }
+}
 use std::{
     fs,
     hint::black_box,
@@ -25,8 +49,10 @@ fn main() {
     for precise in [false, true] {
         for mode in ["details", "matches", "first", "count", "new"] {
             let mut previous = None;
-            let mut times = vec![];
+            let mut times = Vec::with_capacity(rows.len());
             let mut total = 0;
+            #[cfg(allocations)]
+            let mut allocation = (0, 0);
             for row in &rows {
                 let q = row["query"].as_str().unwrap();
                 let x = row["text"].as_str().unwrap();
@@ -36,6 +62,8 @@ fn main() {
                     ..Default::default()
                 };
                 let before = Instant::now();
+                #[cfg(allocations)]
+                measure::take();
                 if mode == "new"
                     || previous
                         .as_ref()
@@ -54,6 +82,10 @@ fn main() {
                     ));
                 }
                 let m = &previous.as_ref().unwrap().1;
+                #[cfg(allocations)]
+                if mode != "new" {
+                    measure::take();
+                }
                 let start = if mode == "new" {
                     before
                 } else {
@@ -72,10 +104,18 @@ fn main() {
                     _ => black_box(m.search(x, options)).matches.len(),
                 };
                 times.push(start.elapsed().as_nanos());
+                #[cfg(allocations)]
+                {
+                    let (calls, bytes) = measure::take();
+                    allocation.0 += calls;
+                    allocation.1 += bytes;
+                }
             }
             times.sort_unstable();
             let n = times.len();
             assert!(n > 0, "입력 행이 필요합니다");
+            #[cfg(allocations)]
+            eprintln!("{precise} {mode} {} {}", allocation.0, allocation.1);
             println!(
                 "{precise} {mode} {total} {} {} {}",
                 times.iter().sum::<u128>(),
