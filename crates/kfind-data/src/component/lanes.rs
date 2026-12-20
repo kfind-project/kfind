@@ -33,21 +33,21 @@ pub(super) fn unpack(source: &str, index: &mut [u8], groups: u32) -> Result<(), 
     let mut largest = 0;
     for block in index.chunks_mut(BLOCK) {
         let n = block.len() / 4;
-        scratch[..block.len()].copy_from_slice(block);
+        let lanes = &mut scratch[..block.len()];
+        lanes.copy_from_slice(block);
+        let (lo, hi) = lanes.split_at(2 * n);
+        let (a, b) = lo.split_at(n);
+        let (c, d) = hi.split_at(n);
         for (i, slot) in block.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let mut word = u32::from_le_bytes([
-                scratch[i],
-                scratch[n + i],
-                scratch[2 * n + i],
-                scratch[3 * n + i],
-            ]);
+            let mut word = u32::from_le_bytes([a[i], b[i], c[i], d[i]]);
             // Only leaf words advance the prefix sum. Branches on interleaved
             // leaf and transition slots are unpredictable in a dense trie.
             let flag = word >> 31;
             let mask = 0u32.wrapping_sub(flag);
             let diff = ((word & !LEAF) >> 1) ^ 0u32.wrapping_sub(word & 1);
-            last = last.wrapping_add(diff & mask) & !LEAF;
-            largest = largest.max(last);
+            // The high bit cannot affect any subsequent low 31 bits.
+            last = last.wrapping_add(diff & mask);
+            largest = largest.max(last & !LEAF);
             leaves += flag;
             word = (word & !mask) | ((LEAF | last) & mask);
             *slot = word.to_le_bytes();
