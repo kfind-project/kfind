@@ -37,7 +37,7 @@ pub(super) struct EncodedPayload {
 }
 
 pub(super) fn encode(
-    groups: &[(String, Vec<MecabSourceMorphologyEntry>)],
+    groups: &[(String, Vec<&MecabSourceMorphologyEntry>)],
     share: bool,
 ) -> Result<EncodedPayload, DataError> {
     let groups = groups

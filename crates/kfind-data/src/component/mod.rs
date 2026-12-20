@@ -390,7 +390,7 @@ fn encode_resource(
     entries: &[MecabSourceMorphologyEntry],
     roles: Option<&[u8]>,
 ) -> Result<Vec<u8>, DataError> {
-    let mut grouped = BTreeMap::<String, Vec<MecabSourceMorphologyEntry>>::new();
+    let mut grouped = BTreeMap::<String, Vec<&MecabSourceMorphologyEntry>>::new();
     for entry in entries {
         let surface = entry.surface.nfc().collect::<String>();
         if surface.is_empty() {
@@ -399,15 +399,12 @@ fn encode_resource(
         if crate::mecab::is_mistagged_saisiot_determiner(&surface, &entry.pos) {
             continue;
         }
-        grouped.entry(surface).or_default().push(entry.clone());
+        grouped.entry(surface).or_default().push(entry);
     }
     if grouped.is_empty() {
         return Err(build_error("component entries are empty"));
     }
-    for analyses in grouped.values_mut() {
-        analyses.sort_unstable();
-        analyses.dedup();
-    }
+    // Structural analysis sorts and deduplicates after alignment and POS correction.
     let groups = grouped.into_iter().collect::<Vec<_>>();
     let keys = groups
         .iter()
