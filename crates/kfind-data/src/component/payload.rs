@@ -309,7 +309,7 @@ impl StringLayout {
         Ok(layout)
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn get<'a>(&self, input: &'a [u8], id: u32) -> Option<&'a str> {
         if id >= self.count {
             return None;
@@ -367,7 +367,7 @@ impl ComponentPosLayout {
         })
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub(super) fn get(&self, id: u32) -> Option<&[ComponentPos]> {
         let index = usize::try_from(id).ok()?;
         let start = usize::try_from(*self.offsets.get(index)?).ok()?;
@@ -401,7 +401,7 @@ pub(super) struct ComponentPartIter<'a> {
 impl<'a> Iterator for ComponentPartIter<'a> {
     type Item = ComponentPart<'a>;
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn next(&mut self) -> Option<Self::Item> {
         if self.next >= self.end {
             return None;
@@ -537,7 +537,7 @@ impl PayloadLayout {
             .collect()
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn pos_id(&self, input: &[u8], record: u32) -> Option<u32> {
         read_u32_at(self.analysis_record(input, record)?, 0)
     }
@@ -560,7 +560,7 @@ impl PayloadLayout {
         }
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn analysis_components<'a>(
         &'a self,
         input: &'a [u8],
@@ -584,7 +584,7 @@ impl PayloadLayout {
         })
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn group_range(&self, input: &[u8], group: u32) -> Option<Range<u32>> {
         if group >= self.surface_count {
             return None;
@@ -713,7 +713,7 @@ impl PayloadLayout {
         }
         Ok(())
     }
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn analysis_record<'a>(&'a self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
         if let Some(pool) = &self.shared {
             let id = pool.ids.get(usize::try_from(index).ok()?)?;
@@ -728,7 +728,7 @@ impl PayloadLayout {
         input.get(offset..offset.checked_add(ANALYSIS_BYTES)?)
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn component_record<'a>(&'a self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
         if let Some(pool) = &self.shared {
             return Some(pool.parts.get(usize::try_from(index).ok()?)?);

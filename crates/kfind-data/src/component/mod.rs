@@ -82,7 +82,7 @@ impl<'a> ComponentAnalysisRef<'a> {
     }
 
     #[must_use]
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn positions(self) -> &'a [ComponentPos] {
         self.resource
             .layout
@@ -91,7 +91,7 @@ impl<'a> ComponentAnalysisRef<'a> {
             .expect("validated component analysis has typed POS positions")
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn components(self) -> impl ExactSizeIterator<Item = ComponentPart<'a>> + Clone + 'a {
         self.resource
             .analysis_components(self.record)
@@ -416,7 +416,7 @@ impl ComponentResource {
         }
     }
 
-    #[inline]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn analysis_components(
         &self,
         record: u32,
