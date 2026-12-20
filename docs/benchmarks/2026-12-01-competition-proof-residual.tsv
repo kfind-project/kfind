@@ -712,30 +712,30 @@ dao endings	audible-phenomenon	날다	verb	Smart	no-match	40..49	40..49	40..49 �
 dao endings	purchase-after-location	살다	verb	Smart	no-match	30..39	30..39	30..39 산다오	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	가족이 장터에서 쌀을 산다오.
 dao endings	purchase-formal	살다	verb	Smart	no-match	27..36	27..36	27..36 삽니다	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	그는 쌀을 장터에서 삽니다.
 dao endings	purchase-directive	살다	verb	Smart	no-match	20..29	20..29	20..29 사세요	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	시장에서 쌀을 사세요.
-jiyo endings	죠-copula-context	이다	adjective	Smart	no-match	43..49	43..49	43..49 시죠	7	형용사 시다와 모음으로 끝나는 명사 시 뒤의 서술격 조사 생략형이 겹친다. 정도 부사만으로 명사 서술을 배제할 근거가 부족하다.	본용언 품사와 명사형 성분의 검색 범위	이 귤은 잘 익은 것 같은데도 꽤 시죠?
-jiyo endings	지요-copula-context	이다	adjective	Smart	no-match	42..51	42..51	42..51 시지요	7	형용사 시다와 모음으로 끝나는 명사 시 뒤의 서술격 조사 생략형이 겹친다. 정도 부사만으로 명사 서술을 배제할 근거가 부족하다.	본용언 품사와 명사형 성분의 검색 범위	이 포도는 색이 진해도 아직 꽤 시지요?
+jiyo endings	죠-copula-context	이다	adjective	Smart	no-match	43..49	43..49	43..49 시죠	허용 동형	독립 명사 시(S201415) 뒤 모음 말음에서 서술격 조사가 생략되고 지요의 준말 죠가 종결한다. 화제와 정도 부사가 있는 명사 서술도 성립한다.	지요 계열 동형 검토	이 귤은 잘 익은 것 같은데도 꽤 시죠?
+jiyo endings	지요-copula-context	이다	adjective	Smart	no-match	42..51	42..51	42..51 시지요	허용 동형	독립 명사 시(S201415) 뒤 모음 말음에서 서술격 조사가 생략되고 지요가 종결한다. 화제와 정도 부사가 있는 명사 서술도 성립한다.	지요 계열 동형 검토	이 포도는 색이 진해도 아직 꽤 시지요?
 jiyo endings	sseu-jiyo-adj-context	쓰다	adjective	Smart	no-match	51..60	51..60	51..60 쓰지요	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 작가는 요즘 어린이를 위한 동화를 쓰지요.
 jiyo endings	sseu-jyo-adj-context	쓰다	adjective	Smart	no-match	51..57	51..57	51..57 쓰죠	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 작가는 요즘 어린이를 위한 동화를 쓰죠.
 jiyo endings	cha-jiyo-adj-context	차다	adjective	Smart	no-match	41..50	41..50	41..50 차지요	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 선수는 왼발로도 공을 힘껏 차지요.
 jiyo endings	cha-jyo-adj-context	차다	adjective	Smart	no-match	41..47	41..47	41..47 차죠	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 선수는 왼발로도 공을 힘껏 차죠.
 jiyo endings	sseu-jiyo-two-adverbs	쓰다	adjective	Smart	no-match	41..50	41..50	41..50 쓰지요	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 학생은 보고서를 직접 다시 쓰지요.
-jiyo endings	balg-jiyo-verb-context	밝다	verb	Smart	no-match	44..53	44..53	44..53 밝지요	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 휴대폰은 한낮에도 화면이 꽤 밝지요.
-jiyo endings	balg-jyo-verb-context	밝다	verb	Smart	no-match	44..50	44..50	44..50 밝죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 휴대폰은 한낮에도 화면이 꽤 밝죠.
-jiyo endings	keu-jiyo-verb-context	크다	verb	Smart	no-match	51..60	51..60	51..60 크지요	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 모니터는 제 책상에 두기에는 너무 크지요.
-jiyo endings	keu-jyo-verb-context	크다	verb	Smart	no-match	51..57	51..57	51..57 크죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 모니터는 제 책상에 두기에는 너무 크죠.
-jiyo endings	neuj-jiyo-verb-context	늦다	verb	Smart	no-match	50..59	50..59	50..59 늦지요	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	지금 다시 출발하기에는 시간이 너무 늦지요.
-jiyo endings	neuj-jiyo-adj-context	늦다	adjective	Smart	no-match	47..56	47..56	47..56 늦지요	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	민수는 모임이 있을 때마다 약속에 늦지요.
-jiyo endings	neuj-jyo-verb-context	늦다	verb	Smart	no-match	50..56	50..56	50..56 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	지금 다시 출발하기에는 시간이 너무 늦죠.
-jiyo endings	neuj-jyo-adj-context	늦다	adjective	Smart	no-match	47..53	47..53	47..53 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	민수는 모임이 있을 때마다 약속에 늦죠.
-jiyo endings	neuj-jyo-scheduled-time-adj	늦다	adjective	Smart	no-match	31..37	31..37	31..37 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 학생은 등교 시간에 늦죠.
-jiyo endings	late-scheduled-adjective	늦다	adjective	Smart	no-match	34..40	34..40	34..40 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	학생은 수업 시간에 자주 늦죠.
+jiyo endings	balg-jiyo-verb-context	밝다	verb	Smart	no-match	44..53	44..53	44..53 밝지요	허용 동형	밝다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 휴대폰은 한낮에도 화면이 꽤 밝지요.
+jiyo endings	balg-jyo-verb-context	밝다	verb	Smart	no-match	44..50	44..50	44..50 밝죠	허용 동형	밝다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 휴대폰은 한낮에도 화면이 꽤 밝죠.
+jiyo endings	keu-jiyo-verb-context	크다	verb	Smart	no-match	51..60	51..60	51..60 크지요	허용 동형	크다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 모니터는 제 책상에 두기에는 너무 크지요.
+jiyo endings	keu-jyo-verb-context	크다	verb	Smart	no-match	51..57	51..57	51..57 크죠	허용 동형	크다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 모니터는 제 책상에 두기에는 너무 크죠.
+jiyo endings	neuj-jiyo-verb-context	늦다	verb	Smart	no-match	50..59	50..59	50..59 늦지요	허용 동형	늦다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	지금 다시 출발하기에는 시간이 너무 늦지요.
+jiyo endings	neuj-jiyo-adj-context	늦다	adjective	Smart	no-match	47..56	47..56	47..56 늦지요	허용 동형	늦다의 두 본품사가 모두 성립하고 시간 부사어와 상태 형용사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	민수는 모임이 있을 때마다 약속에 늦지요.
+jiyo endings	neuj-jyo-verb-context	늦다	verb	Smart	no-match	50..56	50..56	50..56 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	지금 다시 출발하기에는 시간이 너무 늦죠.
+jiyo endings	neuj-jyo-adj-context	늦다	adjective	Smart	no-match	47..53	47..53	47..53 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 시간 부사어와 상태 형용사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	민수는 모임이 있을 때마다 약속에 늦죠.
+jiyo endings	neuj-jyo-scheduled-time-adj	늦다	adjective	Smart	no-match	31..37	31..37	31..37 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 시간 부사어와 상태 형용사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 학생은 등교 시간에 늦죠.
+jiyo endings	late-scheduled-adjective	늦다	adjective	Smart	no-match	34..40	34..40	34..40 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 시간 부사어와 상태 형용사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	학생은 수업 시간에 자주 늦죠.
 jiyo endings	iss-jiyo-verb-context	있다	verb	Smart	no-match	54..63	54..63	54..63 있지요	7	지요와 죠에 동사·형용사 어간 경로가 있다. 원문에 쓰인 존재 해석의 품사 분류를 활용 표면으로 확정할 수 없다.	별도 어미·논항 검사의 잔여 분류	그 마을에는 오래된 느티나무가 한 그루 있지요.
 jiyo endings	iss-jyo-verb-context	있다	verb	Smart	no-match	54..60	54..60	54..60 있죠	7	지요와 죠에 동사·형용사 어간 경로가 있다. 원문에 쓰인 존재 해석의 품사 분류를 활용 표면으로 확정할 수 없다.	별도 어미·논항 검사의 잔여 분류	그 마을에는 오래된 느티나무가 한 그루 있죠.
 jiyo endings	죠-adj-context	시다	adjective	Smart	no-match	11..17	11..17	11..17 시죠	7	시각 단위 명사 뒤 지정사와 형용사 시다의 활용이 겹친다. 수식어의 소속과 생략된 단위를 확인할 근거가 부족하다.	별도 어미·논항 검사의 잔여 분류	지금 몇 시죠?
 jiyo endings	지요-adj-context	시다	adjective	Smart	no-match	24..33	24..33	24..33 시지요	7	시각 단위 명사 뒤 지정사와 형용사 시다의 활용이 겹친다. 수식어의 소속과 생략된 단위를 확인할 근거가 부족하다.	별도 어미·논항 검사의 잔여 분류	방송이 끝나면 두 시지요?
-jiyo endings	physical-fit	크다	verb	Smart	no-match	48..57	48..57	48..57 크지요	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	그 프린터는 좁은 칸에 넣기엔 아주 크지요.
-jiyo endings	suitability-time	늦다	verb	Smart	no-match	33..39	33..39	33..39 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	전화하기엔 시각이 너무 늦죠.
-jiyo endings	suitability-time-with-adverb	늦다	verb	Smart	no-match	40..46	40..46	40..46 늦죠	3	형용사와 동사가 확인 어미 지요와 준말 죠에서 겹친다. 시간·크기·밝기를 상태로 읽을지 사건으로 읽을지는 논항과 어휘 의미를 확인해야 한다.	별도 어미·논항 검사의 잔여 분류	전화하기엔 지금 시각이 너무 늦죠.
+jiyo endings	physical-fit	크다	verb	Smart	no-match	48..57	48..57	48..57 크지요	허용 동형	크다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	그 프린터는 좁은 칸에 넣기엔 아주 크지요.
+jiyo endings	suitability-time	늦다	verb	Smart	no-match	33..39	33..39	33..39 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	전화하기엔 시각이 너무 늦죠.
+jiyo endings	suitability-time-with-adverb	늦다	verb	Smart	no-match	40..46	40..46	40..46 늦죠	허용 동형	늦다의 두 본품사가 모두 성립하고 주격 명사구와 변화 동사에 종결 어미 지요 또는 준말 죠가 결합한다.	지요 계열 동형 검토	전화하기엔 지금 시각이 너무 늦죠.
 jiyo endings	botanical-count	있다	verb	Smart	no-match	44..53	44..53	44..53 있지요	7	지요와 죠에 동사·형용사 어간 경로가 있다. 원문에 쓰인 존재 해석의 품사 분류를 활용 표면으로 확정할 수 없다.	별도 어미·논항 검사의 잔여 분류	뜰에는 작은 매화나무가 두 그루 있지요.
 humble endings	binaida-empty-context	비다	verb	Smart	no-match	36..48	36..48	36..48 비나이다	3	겸양 종결형의 동형 활용을 확인했다. 논항의 대상, 생략, 동사의 어휘 의미에 따라 원문의 해석이 달라진다.	잔여 사례 분류표의 읽는 법	일월성신께 백성의 안녕을 비나이다.
 humble endings	binaida-pray-context	빌다	verb	Smart	no-match	28..40	28..40	28..40 비나이다	3	겸양 종결형의 동형 활용을 확인했다. 논항의 대상, 생략, 동사의 어휘 의미에 따라 원문의 해석이 달라진다.	잔여 사례 분류표의 읽는 법	물이 새니 독이 자꾸 비나이다.
