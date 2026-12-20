@@ -14,8 +14,27 @@ const INFLECTED_PREDICATE_ALIAS_ROWS: &[&str] =
     include!("../../../data/rules/mecab-inflected-predicate-aliases.rs");
 const TRANSLITERATED_PLACE_ANALYSES: &[(&str, &str)] =
     include!("../../../data/rules/mecab-transliterated-place-boundaries.rs");
-const SUPERSEDED_PREDICATE_POS: &[(&str, &str, Option<&str>)] =
+struct PredicateCorrections {
+    verbs_to_adjectives: &'static [&'static str],
+    adjectives_to_verbs: &'static [&'static str],
+    other: &'static [(&'static str, &'static str, Option<&'static str>)],
+}
+const CORRECTIONS: PredicateCorrections =
     include!("../../../data/rules/mecab-predicate-pos-corrections.rs");
+
+#[test]
+fn predicate_evidence_has_unique_sorted_keys() {
+    for keys in [
+        CORRECTIONS.verbs_to_adjectives,
+        CORRECTIONS.adjectives_to_verbs,
+        INFLECTED_PREDICATE_ALIAS_ROWS,
+    ] {
+        assert!(keys.windows(2).all(|w| w[0] < w[1]));
+    }
+    for &(surface, pos, expected) in CORRECTIONS.other {
+        assert_eq!(corrected_mecab_predicate_pos(surface, pos), expected);
+    }
+}
 
 const SAISIOT_FORMS_MISTAGGED_AS_DETERMINERS: &[&str] =
     include!("../../../data/rules/mecab-saisiot-determiner-surfaces.rs");
@@ -33,7 +52,26 @@ pub fn has_superseded_mecab_predicate_pos(surface: &str, source_pos: &str) -> bo
 /// Applies standard dictionary evidence to an attested source tag.
 #[must_use]
 pub fn corrected_mecab_predicate_pos<'a>(surface: &str, source_pos: &'a str) -> Option<&'a str> {
-    SUPERSEDED_PREDICATE_POS
+    match source_pos {
+        "VV" if CORRECTIONS
+            .verbs_to_adjectives
+            .binary_search(&surface)
+            .is_ok() =>
+        {
+            return Some("VA");
+        }
+        "VA" if CORRECTIONS
+            .adjectives_to_verbs
+            .binary_search(&surface)
+            .is_ok() =>
+        {
+            return Some("VV");
+        }
+        "VV" | "VA" | "VV+EF" => {}
+        _ => return Some(source_pos),
+    }
+    CORRECTIONS
+        .other
         .iter()
         .find(|&&(stem, pos, _)| stem == surface && pos == source_pos)
         .map_or(Some(source_pos), |&(_, _, replacement)| replacement)

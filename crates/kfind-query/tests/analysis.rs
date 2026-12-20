@@ -32,6 +32,15 @@ fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
         ("웃다", DataFinePos::Va, CoarsePos::Adjective),
         ("읽다", DataFinePos::Va, CoarsePos::Adjective),
         ("지다", DataFinePos::Va, CoarsePos::Adjective),
+        ("나쁘다", DataFinePos::Vv, CoarsePos::Verb),
+        ("걷다", DataFinePos::Va, CoarsePos::Adjective),
+        ("피곤하다", DataFinePos::Vv, CoarsePos::Verb),
+        ("세련되다", DataFinePos::Vv, CoarsePos::Verb),
+        ("우울하다", DataFinePos::Vv, CoarsePos::Verb),
+        ("잘나다", DataFinePos::Va, CoarsePos::Adjective),
+        ("척하다", DataFinePos::Va, CoarsePos::Adjective),
+        ("재끼다", DataFinePos::Vv, CoarsePos::Verb),
+        ("아니하다", DataFinePos::Vv, CoarsePos::Verb),
     ];
     let old_data = LexiconData {
         predicates: corrected
@@ -56,7 +65,8 @@ fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
             forced.forced_pos = Some(pos);
             assert!(analyzer.analyze(&forced).unwrap().is_empty(), "{lemma}");
         }
-        for lemma in ["깨끗하다", "충실하다"] {
+        for lemma in ["깨끗하다", "충실하다", "피곤하다", "세련되다", "우울하다"]
+        {
             let analyses = analyzer.analyze(&atom(lemma)).unwrap();
             assert!(
                 matches!(analyses.as_slice(), [analysis] if analysis.fine_pos == FinePos::Adjective)
@@ -118,6 +128,71 @@ fn embedded_lexicon_preserves_multiple_predicate_analyses() {
         alternations,
         BTreeSet::from([LexicalAlternation::Regular, LexicalAlternation::DToL])
     );
+}
+
+#[test]
+fn auxiliary_only_lemmas_cannot_generate_predicates_with_or_without_old_tags() {
+    let words = [
+        "아니하다",
+        "척하다",
+        "재끼다",
+        "듯하다",
+        "성부르다",
+        "성싶다",
+        "싶다",
+    ];
+    let old = LexiconData {
+        predicates: words
+            .iter()
+            .flat_map(|&lemma| {
+                [DataFinePos::Vv, DataFinePos::Va, DataFinePos::Vx]
+                    .into_iter()
+                    .filter(move |&pos| match lemma {
+                        "아니하다" | "재끼다" => pos != DataFinePos::Va,
+                        "척하다" => pos != DataFinePos::Vv,
+                        _ => true,
+                    })
+                    .map(move |pos| PredicateRecord {
+                        lemma: lemma.into(),
+                        pos,
+                        alternation: DataAlternation::Regular,
+                        flags: BTreeSet::new(),
+                        overrides: Vec::new(),
+                        derivations: Vec::new(),
+                    })
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let data = encode_pos_lexicon(&collect_pos_entries(&old)).unwrap();
+    for full in [None, Some(data.as_slice())] {
+        let analyzer =
+            LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded_with(full, None).unwrap()));
+        for lemma in words {
+            let auto = analyzer.analyze(&atom(lemma)).unwrap();
+            assert!(
+                matches!(auto.as_slice(), [a] if a.fine_pos == FinePos::Literal),
+                "{lemma}"
+            );
+            for (tag, pos) in [("v:", CoarsePos::Verb), ("adj:", CoarsePos::Adjective)] {
+                for (q, global_pos) in [
+                    (format!("{tag}{lemma}"), None),
+                    (lemma.to_owned(), Some(pos)),
+                ] {
+                    let plan = compile_query(
+                        &q,
+                        &CompileOptions {
+                            global_pos,
+                            ..Default::default()
+                        },
+                        &analyzer,
+                    )
+                    .unwrap();
+                    assert!(plan.atoms[0].programs.is_empty(), "{q}");
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -237,7 +312,7 @@ fn full_pos_preserves_multiple_predicate_pos_candidates() {
     let full_data = LexiconData {
         predicates: vec![
             PredicateRecord {
-                lemma: "나쁘다".to_owned(),
+                lemma: "밝다".to_owned(),
                 pos: DataFinePos::Vv,
                 alternation: DataAlternation::Regular,
                 flags: BTreeSet::new(),
@@ -245,7 +320,7 @@ fn full_pos_preserves_multiple_predicate_pos_candidates() {
                 derivations: Vec::new(),
             },
             PredicateRecord {
-                lemma: "나쁘다".to_owned(),
+                lemma: "밝다".to_owned(),
                 pos: DataFinePos::Va,
                 alternation: DataAlternation::Regular,
                 flags: BTreeSet::new(),
@@ -259,7 +334,7 @@ fn full_pos_preserves_multiple_predicate_pos_candidates() {
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(
         Lexicons::embedded_with(Some(&binary), None).unwrap(),
     ));
-    let analyses = analyzer.analyze(&atom("나쁘다")).unwrap();
+    let analyses = analyzer.analyze(&atom("밝다")).unwrap();
 
     assert_eq!(analyses.len(), 2);
     assert!(analyses.iter().all(|analysis| {
@@ -528,8 +603,9 @@ fn core_predicate_analysis_suppresses_the_same_full_pos_coarse_pos() {
     let analyses = analyzer.analyze(&atom("걷다")).unwrap();
 
     assert!(analyses.iter().any(|analysis| {
-        analysis.source == AnalysisSource::FullPosLexicon && analysis.fine_pos == FinePos::Adjective
+        analysis.source == AnalysisSource::BuiltinLexicon && analysis.fine_pos == FinePos::Verb
     }));
+    assert!(analyses.iter().all(|a| a.fine_pos != FinePos::Adjective));
     assert!(!analyses.iter().any(|analysis| {
         analysis.source == AnalysisSource::FullPosLexicon
             && matches!(analysis.fine_pos, FinePos::Verb | FinePos::AuxiliaryVerb)
@@ -579,12 +655,13 @@ fn automatic_predicates_yield_to_loaded_analyses_in_either_order() {
             analyzer.load_full_pos(&binary).unwrap();
         }
         let combined = analyzer.analyze(&atom("없다")).unwrap();
+        assert!(combined.iter().all(|a| a.fine_pos == FinePos::Adjective));
         assert_eq!(
             combined
                 .iter()
                 .filter(|a| a.source == AnalysisSource::FullPosLexicon)
                 .count(),
-            2
+            1
         );
         assert_eq!(
             combined

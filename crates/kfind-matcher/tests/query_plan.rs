@@ -5269,6 +5269,70 @@ fn negative_verb_keeps_its_independent_forms_across_hosts() {
 }
 
 #[test]
+fn independent_predicates_keep_original_coordinates_and_exclude_auxiliary_inflections() {
+    let csv = concat!(
+        "읽,2420,3578,2127,VV,*,T,읽,*,*,*,*\n",
+        "잘나,1804,3571,3071,VA,*,F,잘나,*,*,*,*\n",
+        "너무하,1804,3571,4098,VA,*,F,너무하,*,*,*,*\n",
+    );
+    let full = kfind_data::extract_mecab_ko_dic("test.csv", std::io::Cursor::new(csv))
+        .unwrap()
+        .into_pos_lexicon();
+    let binary = encode_pos_lexicon(&full).unwrap();
+    let lexicons = Arc::new(Lexicons::embedded_with(Some(&binary), None).unwrap());
+    for (query, text, expected) in [
+        ("v:하다", "읽어야 한다", Some("한다")),
+        ("하다", "공부를 한다", Some("한다")),
+        ("보다", "영화를 보았다", Some("보았다")),
+        ("v:보다", "먹어 보았다", Some("보았다")),
+        ("v:지다", "경기에서 진 선수", Some("진")),
+        ("adj:질다", "진 밥", Some("진")),
+        ("먹다", "먹고 싶다", Some("먹고")),
+        ("싶다", "먹고 싶다", Some("싶다")),
+        ("읽다", "읽지 않았다", Some("읽지")),
+        ("너무하다", "너무하는 사람", Some("너무하는")),
+        ("잘나다", "잘난 사람", Some("잘난")),
+        ("아니하다", "아니하지 않았다", None),
+        ("척하다", "모르는 척했다", None),
+        ("재끼다", "해 재꼈다", None),
+        ("피곤하다", "피곤한 사람", Some("피곤한")),
+        ("우울하다", "우울한 사람", Some("우울한")),
+        ("세련되다", "세련된 옷", Some("세련된")),
+        ("v:잘나다", "잘난 사람", Some("잘난")),
+        ("v:잘나다", "잘났다.", Some("잘났다")),
+        ("adj:잘나다", "잘났다.", None),
+        ("adj:하다", "공부를 한다", None),
+        ("v:좋다", "좋은 날", None),
+    ] {
+        let matcher = compile_with_lexicons(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+            Arc::clone(&lexicons),
+        );
+        for input in [text.to_owned(), text.nfd().collect()] {
+            let wanted = expected.map(|s| {
+                let surface = if input == text {
+                    s.to_owned()
+                } else {
+                    s.nfd().collect()
+                };
+                let start = input.find(&surface).unwrap();
+                start..start + surface.len()
+            });
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|h| h.span).collect::<Vec<_>>(),
+                wanted.into_iter().collect::<Vec<_>>(),
+                "{query} {input}"
+            );
+        }
+    }
+}
+
+#[test]
 fn verb_tag_does_not_generate_the_auxiliary_imperative() {
     let text = "하지 마라. 그림을 말았다.";
     for (query, expected) in [
