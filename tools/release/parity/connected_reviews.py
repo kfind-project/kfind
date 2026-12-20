@@ -33,6 +33,17 @@ def main():
             if key in seen:
                 raise ValueError(key)
             seen.add(key)
+            # 교정문은 같은 문서의 두 방식에 공통 적용하고 결과는 각각 검토했다.
+            if key[0] == "VV.csv#1677":
+                _, i, _, _, mode = key
+                if i in (6811, 7001) or (i == 3245 and mode == "forced"):
+                    label = "표기 문제"
+                    reason = {6811: "사귀었습니다", 7001: "좋아했습니다",
+                              3245: "없을 것입니다"}[i] + " 교정 시 내부 VV 없음"
+                elif i == 8263:
+                    label, reason = "근거 부족", "입력불가습니다의 의도와 교정 범위 미확인"
+                elif i == 6453:
+                    label, reason = "표기 문제", "재있었습니다의 의도 미확인. 표준 사례에서 제외"
             digest = signature(routes)
             writer.writerow([*key, label, lemma, reason, boundary,
                              "/".join(r[1] + "@" + r[2] for r in routes),
@@ -154,14 +165,14 @@ def main():
                 record(key, "허용 동형", "사전 원형 확인", "Person-actor#6332",
                        "빨/용언+관형형 뒤 라·집 명사 연결")
                 continue
-            elif i == 3245:
+            elif i == 1664:
                 record(key, "표기 문제", "사전 원형 확인", "Person-actor#6332",
-                       "없을 것입니다로 띄어쓰기 교정")
+                       "직접 인용 부호로 라고를 분리하면 NNP 없음")
                 continue
             else:
                 evidence = "Person-actor#6332"
-                reason = ("직접 인용 경계 미표시" if right == "라고" else
-                          "ㅂ 융합형 앞 경계 미확인. 독립 종결 어미 시작점 없음")
+                reason = ("없을 것입니다로 띄어도 자동 NNP 유지. 왼쪽 경계 미확인"
+                          if i == 3245 else "ㅂ 융합형 앞 경계 미확인. 독립 종결 어미 시작점 없음")
             record(key, "근거 부족", "사전 원형 확인", evidence, reason)
         for row in read(directory / "2026-12-20-remaining.tsv"):
             source, mode, entry, rival, ids = row.values()
