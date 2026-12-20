@@ -43,4 +43,4 @@
   사용자가 VV로 등록하면 Full POS 원천의 승인 여부와 별개로 사용한다.
   Literal과 인용 문자열에는 독립 활용 승인을 적용하지 않는다.
 
-[원천별 대조 결과](../benchmarks/2026-12-20-lemma-review.md)
+[원천별 자동 승인 결과](../benchmarks/2026-12-20-auto-lemma.md)
