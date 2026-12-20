@@ -32,5 +32,11 @@ Full POS 생성 시 `review_predicates`가 본용언의 출처·표제어·세�
 증감(+ 또는 -), 출처, 표제어, VV 또는 VA, 독립 용례나 철회 근거 순입니다.
 검수표는 기준 집합과 현재 집합의 차이만 담습니다. 품사 변경은 이전 키 삭제와 새 키 추가로 기록합니다.
 
-`cargo run --locked -p kfind-data --example review_predicates -- data/generated/full-pos/lexicon.bin`으로
+`cargo run --locked -p kfind-data --example review_predicates -- data/generated/full-pos/lexicon.bin "$MECAB_DIR"`으로
 저장소 루트에서 검사할 수 있습니다. 같은 키 안에서의 활용 규칙 변경과 근거의 타당성은 별도로 검토합니다.
+
+등록을 유지하고 자동 활용 승인만 철회할 때는 [승인 조건](../../specs/query-language.md)을
+검증한 뒤 [자동 검수표](../rules/auto-predicate-reviews.tsv)에 기록합니다. 원천은
+`$MECAB_DIR`의 VV·VA CSV 1기준 행입니다. 대조행에서 I는 Inflect를 뜻합니다.
+검수기는 원천과 기존 교정·독립 근거를 대조하고 검토한 파일의 SHA-256을 확인합니다.
+배포 빌드는 품사별로 정렬한 표제어만 사용합니다.
