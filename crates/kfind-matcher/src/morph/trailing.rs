@@ -719,7 +719,7 @@ impl MorphMatcher {
         else {
             return true;
         };
-        let normalized = suffix.nfc().collect::<String>();
+        let normalized = context::normalize_token(suffix);
         let particle_shaped = self
             .particle_verifier
             .model()
@@ -758,10 +758,9 @@ impl MorphMatcher {
         if nominal_particle_transition {
             return false;
         }
-        let trailing = std::str::from_utf8(&haystack[consumed.end..whole.end]).unwrap_or_default();
-        trailing.char_indices().skip(1).any(|(offset, _)| {
-            let split = consumed.end + offset;
-            let remainder = trailing.get(offset..).unwrap_or_default();
+        // Particle surfaces and split offsets must use the same NFC suffix.
+        normalized.char_indices().skip(1).any(|(offset, _)| {
+            let remainder = &normalized[offset..];
             let particle_remainder = self
                 .particle_verifier
                 .model()
@@ -774,20 +773,21 @@ impl MorphMatcher {
             if !particle_remainder {
                 return false;
             }
-            let Some(prefix) = haystack
-                .get(candidate.verified.core.start..split)
-                .and_then(|bytes| std::str::from_utf8(bytes).ok())
+            let Some(host) =
+                context::normalized_token(haystack, candidate.verified.core.start..consumed.end)
             else {
                 return false;
             };
-            let normalized_prefix = prefix.nfc().collect::<String>();
+            let mut normalized_prefix = String::with_capacity(host.len() + offset);
+            normalized_prefix.push_str(&host);
+            normalized_prefix.push_str(&normalized[..offset]);
             let Some(core) = haystack
                 .get(candidate.verified.core.clone())
                 .and_then(|bytes| std::str::from_utf8(bytes).ok())
             else {
                 return false;
             };
-            let normalized_core_len = core.nfc().collect::<String>().len();
+            let normalized_core_len = core.nfc().map(char::len_utf8).sum();
             source_positions.iter().any(|source_pos| {
                 resolver.supports_predicate_ending_path(
                     &normalized_prefix,
