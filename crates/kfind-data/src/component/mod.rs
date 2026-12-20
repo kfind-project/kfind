@@ -613,7 +613,7 @@ pub fn decode_with_digest(
         &input,
         expected_source_digest,
         #[cfg(target_arch = "wasm32")]
-        digest_section,
+        &digest_section,
     )?;
     ComponentResource::install(source, input, layout)
 }
@@ -622,7 +622,7 @@ fn parse_component(
     source: &str,
     bytes: &[u8],
     expected_source_digest: &[u8; 32],
-    #[cfg(target_arch = "wasm32")] digest_section: impl Fn(&[u8]) -> [u8; 32],
+    #[cfg(target_arch = "wasm32")] digest_section: &dyn Fn(&[u8]) -> [u8; 32],
 ) -> Result<ComponentLayout, DataError> {
     #[cfg(not(target_arch = "wasm32"))]
     let digest_section = sha256;
