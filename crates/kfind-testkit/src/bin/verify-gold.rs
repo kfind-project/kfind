@@ -717,9 +717,10 @@ fn verify_span_cases(
             }
         }
     }
+    let homographs = reviewed.verified_homographs(fixture);
+    let contract = failures.len() + reviewed_differences - homographs;
     println!(
-        "{fixture}: {checks} checks, {raw_differences} raw differences, {} contract differences, {reviewed_checks} reviewed checks, {reviewed_differences} recorded differences",
-        failures.len() + reviewed_differences
+        "{fixture}: {checks} checks, {raw_differences} raw differences, {contract} contract differences, {reviewed_checks} reviewed checks, {reviewed_differences} recorded differences, {homographs} permitted homographs"
     );
     if !failures.is_empty() {
         return Err(format!("{fixture} mismatches:\n{}", failures.join("\n")).into());
@@ -995,6 +996,44 @@ mod tests {
                 assert!(error.to_string().contains("case Smart"));
             }
         }
+    }
+
+    #[test]
+    fn permitted_homographs_require_one_reproducible_exact_return() {
+        let harness = door_harness();
+        let text = "문이 닫혔다.";
+        let case = format!(
+            "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\ncase\t문\tnoun\tno-match\t0\t6\t{text}"
+        );
+        let row = format!(
+            "fixture\tcase\t문\tnoun\tSmart\tno-match\t0..6\t0..6\t0..6 문이\t허용 동형\t명사와 조사\ttest\t{text}"
+        );
+        let audit = format!("{}\n{row}", verify_gold_review::HEADER);
+        let mut reviewed = ReviewedDifferences::parse(&audit).unwrap();
+        assert!(reviewed.ensure_all_verified().is_err());
+        verify_span_cases(&harness, "fixture", &case, &mut reviewed).unwrap();
+        reviewed.ensure_all_verified().unwrap();
+        assert_eq!(reviewed.verified_homographs("fixture"), 1);
+        // A duplicate, shortened return or missing approval must fail independently.
+        assert!(
+            ReviewedDifferences::parse(&format!("{audit}\n{row}"))
+                .err()
+                .unwrap()
+                .contains("duplicate")
+        );
+        assert!(
+            ReviewedDifferences::parse(&audit.replace("0..6\t0..6", "0..6\t0..3"))
+                .err()
+                .unwrap()
+                .contains("invalid")
+        );
+        let mut missing = ReviewedDifferences::default();
+        assert!(
+            verify_span_cases(&harness, "fixture", &case, &mut missing)
+                .unwrap_err()
+                .to_string()
+                .contains("mismatches")
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@ use std::error::Error;
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use unicode_normalization::UnicodeNormalization;
 
 use kfind_data::{
     MecabSourceMorphologyEntry, MorphologyExpressionAlignmentKind, align_morphology_expression,
@@ -195,7 +196,34 @@ fn attested_nominal_prefix(entry: &MecabSourceMorphologyEntry) -> Option<&str> {
     }
 }
 
+fn invalid_eo_contraction(stem: &str, surface: &str) -> bool {
+    // ㅣ + 어 may contract to ㅕ, not unchanged ㅣ. 러 + 어 does not yield 레.
+    if surface == stem {
+        return stem.nfd().last() == Some('ᅵ');
+    }
+    if let Some(base) = stem.strip_suffix("러")
+        && surface.strip_suffix("레") == Some(base)
+    {
+        return true;
+    }
+    // Liaison of the second consonant of ㄺ is phonetic only.
+    if let Some(before) = surface.strip_suffix("거") {
+        let source = stem.nfd().collect::<String>();
+        if let Some(base) = source.strip_suffix('ᆰ') {
+            return before.nfd().eq(base.chars().chain(['ᆯ']));
+        }
+    }
+    false
+}
+
 fn apply_source_predicate_pos(entry: &mut MecabSourceMorphologyEntry) -> bool {
+    if entry.analysis_type == "Inflect"
+        && entry.pos == "VV+EC"
+        && let Some(stem) = entry.expression.strip_suffix("/VV/*+어/EC/*")
+        && invalid_eo_contraction(stem, &entry.surface)
+    {
+        return false;
+    }
     // The negative contraction contains an auxiliary between two endings.
     if entry.expression == "지/EC/*+않/VA/*+아/EF/*" && entry.pos == "EC+VA+EF" {
         entry.pos = "EC+VX+EF".into();
@@ -347,6 +375,23 @@ fn apply_nominal_suffix(entry: &mut MecabSourceMorphologyEntry, suffix: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn eo_contraction_preserves_spelling_and_other_analyses() {
+        for (stem, invalid, valid) in [
+            ("그러", "그레", "그래"),
+            ("이러", "이레", "이래"),
+            ("얽", "얼거", "얽어"),
+            ("읽", "일거", "읽어"),
+            ("내리", "내리", "내려"),
+            ("살피", "살피", "살피어"),
+        ] {
+            assert!(invalid_eo_contraction(stem, invalid));
+            assert!(!invalid_eo_contraction(stem, valid));
+        }
+        assert!(!invalid_eo_contraction("건너", "건너"));
+        assert!(!invalid_eo_contraction("설레", "설레"));
+    }
 
     #[test]
     fn corrects_only_the_attested_stem_in_a_fused_analysis() {

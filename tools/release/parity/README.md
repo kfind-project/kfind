@@ -25,6 +25,83 @@ UTF-8로 인코딩해 바이트로 환산합니다. Python은 같은 wheel에서
 표의 마지막 행은 호출 방식 안내입니다. 공통 검사는 네 경로 모두 같은 limit을
 지정합니다. Worker 전송, 개별 언어의 자원 수명과 관계 분석은 별도 검사 대상입니다.
 
+## 품사 감사 재생
+
+Python 3.11 이상과 저장소 Rust 도구를 사용합니다. 새 체크아웃에서 아래 변수를
+각 원본의 절대 경로로 지정합니다. AUDIT은 kfind-pos-audit-467c54633.tsv,
+MECAB은 MeCab 2.1.1-20180720 tar.gz입니다. STANDARD, UD, CARDS, REVIEWS는
+각각 standard-full-token.jsonl, review-input.jsonl, cards.jsonl, replay-follow.jsonl입니다.
+[고정 SHA-256](predicate_inputs.py)을 먼저 검사합니다. 없는 입력은 해당 옵션을 생략하면
+미실행으로 표시합니다. 원천 압축 해제와 합성 명사 검증에는 AUDIT과 MECAB이 필요합니다.
+LEDGER는 비교 보고서에 지정한 합성 명사 판정 TSV입니다.
+원문·사전·측정 파일은 target 아래에만 둡니다. 재실행할 때는 새 출력 경로를 사용합니다.
+
+```sh
+set -e
+p=tools/release/parity
+python3 -m unittest discover -s "$p"
+python3 "$p/predicate_inputs.py" target/input --audit "$AUDIT" --mecab "$MECAB" \
+  --standard "$STANDARD" --ud "$UD" --cards "$CARDS" --reviews "$REVIEWS"
+tar -xzf "$MECAB" -C target
+d=target/mecab-ko-dic-2.1.1-20180720
+r=target/resources
+mkdir -p "$r"
+cargo run --release --locked -p kfind-data --bin kfind-data-extract-mecab -- "$r/lexicon.bin" "$d"/*.csv
+cargo run --release --locked -p kfind-data --bin kfind-data-build-component -- \
+  "$r/morphology-component-compact.kfc" fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330 \
+  data/rules "$d"/*.csv data/rules/stdict-nominal-prefix-components.csv data/rules/attested-nominal-compound-components.csv
+ln -s "$PWD/data/frames/krdict.kfpf" "$r/krdict.kfpf"
+ln -s "$PWD/data/enriched/predicates.tsv" "$r/predicates.enriched.tsv"
+shasum -a 256 "$r"/*
+python3 "$p/build.py" upgrade
+python3 "$p/build.py" cost
+python3 "$p/predicate_verify.py" target/input/compounds.jsonl target/upgrade "$r" \
+  --ledger "$LEDGER"
+scripts/build-wasm-profiles.sh core
+scripts/build-wasm-profiles.sh contextual
+for group in standard ud cards compounds; do
+  python3 "$p/predicate_verify.py" "target/input/$group.jsonl" target/upgrade "$r" \
+    target/wasm-profiles/core target/wasm-profiles/contextual
+done
+```
+
+sources.jsonl은 파일명과 CSV 행 번호순입니다. compounds.jsonl은 원천별로
+자동·동사·형용사 순서에 단독형과 조사 결합, 문장 입력을 교차합니다.
+표준은 빈 원문을 빼고 질의순으로 안정 정렬합니다. 표준의 번호는 양성·음성이
+공유하므로 검증에는 id를 씁니다. 나머지 입력은 원래 index와 순서를 유지합니다.
+upgrade의 audit 모드는 Precise에서 형태 질의가 필요하다는 거절만 별도 기록합니다.
+검증기는 마지막 시간 열을 뺀 Rust 상세 행을 Python json.dumps 기본값과 LF로
+직렬화해 SHA-256을 출력합니다. Node는 UTF-16을 UTF-8로 바꿔 모드별 전체 범위,
+첫 일치와 방문 수를 검사합니다. 보호군은 누락 ID까지 기준과 비교합니다.
+
+기준 체크아웃 A에서 동일하게 준비한 뒤 두 자료 각각에 대해 실행합니다.
+macOS와 GNU time의 프로세스 최대 RSS를 바이트로 통일합니다.
+
+```sh
+for group in standard ud; do
+  python3 "$p/predicate_cost.py" "target/input/$group.jsonl" "target/$group-rust.jsonl" \
+    --before "$A/target/cost" "$A/target/resources" --after target/cost "$r"
+  python3 "$p/predicate_cost.py" "target/input/$group.jsonl" "target/$group-node.jsonl" --node \
+    --before "$A/target/wasm-profiles/core" "$A/target/resources" --after target/wasm-profiles/core "$r"
+done
+```
+
+JSONL의 run 0은 예열이고 1~21은 기준·후보 순서를 교대합니다. version, precise, mode별로
+ns 합계의 중앙값과 20번째 값을 사용합니다. total은 반환 수, input은 입력 해시입니다.
+Node의 sha256은 모드별 전체 출력 해시이고 Rust 상세 해시는 검증기에서 확인합니다.
+
+### 독립 보조 용언 검사
+
+비교 보고서의 기준 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와
+고정 질의 993개를 자동·동사·형용사로 컴파일합니다. 네 사전 조합에서 분석과
+프로그램 출처를 확인하고 Full POS가 없는 두 조합의 기존 비정형 입력 오류 8건을 검사합니다.
+
+```sh
+test "$(shasum -a 256 "$OLD" | cut -d' ' -f1)" = 6bb7d24d2e8f4ccfb7bc152444d8827a16596eb9f91ceedddd32cd27308d91d5
+python3 tools/release/parity/build.py origins
+target/origins "$OLD" target/resources
+```
+
 ## 출력별 검색 비용
 
 아래 버전 대조용 입력을 질의순으로 전달합니다. Full 사전과 문형을 미리 읽고

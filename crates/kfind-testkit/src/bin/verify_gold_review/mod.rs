@@ -24,6 +24,7 @@ struct Review<'a> {
     check: Check<'a>,
     returned: Vec<Range<usize>>,
     line: usize,
+    homograph: bool,
     verified: bool,
 }
 
@@ -61,7 +62,7 @@ impl<'a> ReviewedDifferences<'a> {
             if [fixture, id, query, reason, section, text]
                 .iter()
                 .any(|field| field.is_empty())
-                || !matches!(*kind, "1" | "2" | "3" | "4" | "5" | "6" | "7")
+                || !matches!(*kind, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "허용 동형")
                 || !matches!(
                     *expectation,
                     "no-match" | "no-match-both" | "only-exact" | "smart-only-exact"
@@ -87,6 +88,14 @@ impl<'a> ReviewedDifferences<'a> {
                 .split(", ")
                 .map(|span| parse_span(span, text).ok_or_else(invalid))
                 .collect::<Result<Vec<_>, _>>()?;
+            let homograph = *kind == "허용 동형";
+            if homograph
+                && (*expectation != "no-match"
+                    || target.as_ref() != returned.first()
+                    || returned.len() != 1)
+            {
+                return Err(invalid());
+            }
             let check = Check {
                 fixture,
                 case,
@@ -104,6 +113,7 @@ impl<'a> ReviewedDifferences<'a> {
                 check,
                 returned,
                 line: index + 2,
+                homograph,
                 verified: false,
             });
         }
@@ -131,6 +141,13 @@ impl<'a> ReviewedDifferences<'a> {
         }
         review.verified = true;
         true
+    }
+
+    pub fn verified_homographs(&self, fixture: &str) -> usize {
+        self.entries
+            .iter()
+            .filter(|entry| entry.verified && entry.homograph && entry.check.fixture == fixture)
+            .count()
     }
 
     pub fn ensure_all_verified(&self) -> Result<(), String> {

@@ -6619,6 +6619,13 @@ fn compound_final_nominalization_keeps_the_source_span_alongside_the_stem() {
         compound("가려막기", "가려/NNG/*+막기/NNG/*"),
         compound("해바라기", "해/NNG/*+바라기/NNG/*"),
         compound("보물찾기", "보물/NNG/*+찾기/NNG/*"),
+        MecabSourceMorphologyEntry {
+            pos: "NNP".to_owned(),
+            ..compound("옮겨찾기", "옮겨/NNG/*+찾기/NNG/*")
+        },
+        connective("옮겨", "옮기/VV/*+어/EC/*"),
+        component_expression_entry("보물", "VV+EF", "보/VV/*+물/EF/*"),
+        component_expression_entry("보물", "VA+EC", "보/VA/*+물/EC/*"),
         component_entry("보물", "NNG"),
         component_entry("찾기", "NNG"),
         component_entry("즐겨", "NNG"),
@@ -6658,6 +6665,7 @@ fn compound_final_nominalization_keeps_the_source_span_alongside_the_stem() {
         ("v:막다", "가려", "막기를", true),
         ("v:바라다", "해", "바라기", false),
         ("v:찾다", "보물", "찾기", false),
+        ("v:찾다", "옮겨", "찾기", false),
     ] {
         let matcher = compile_with_lexicons_and_resource(
             query,
