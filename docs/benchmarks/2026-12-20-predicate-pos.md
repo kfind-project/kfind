@@ -95,6 +95,24 @@ hard-negative 45건 중 두 모드 모두 12건에서 일치했고 위치 차이
 Precise에서 자동 ‘알기다’ 3436번은 양쪽 모두 RequiresMorphology로 거절됐다.
 [단독 질의 결정](../decisions/2026-12-17-smart-predicate-boundaries.md)의 기존 사례는 중복 산입하지 않았다.
 
+### 고정 회귀와 원래 정답
+
+UD 원장의 앞 일곱 필드(원문·원래 판정·범위 포함)는 기준과 동일하다.
+‘딱하기도 하여라’와 ‘좋긴 한데’의 ‘하다’는 앞말을 보조한다. 형용사 검색의 두 누락은
+원래 지표에 남기고 독립 형용사에 한정한 계약에는 기존 보조 형용사 판정을 적용했다.
+‘흔치 아니하다’와 ‘여의치도 아니했다’는 S212868에 따라 본동사 근거가 없어
+종전 VV 강제 보정을 해제하고 원래 음성 판정을 검사한다.
+‘돌지만’의 도다/VV와 인명 ‘빌’의 비다/VA는 원천 교정 후 원래 음성 판정과 일치했다.
+
+‘이 귤은 잘 익은 것 같은데도 꽤 시죠?’의 [43,49)와
+‘이 포도는 색이 진해도 아직 꽤 시지요?’의 [42,51)는 형용사 시다(S202555)의
+반환을 유지하고 `adj:이다`에서도 검출됐다. 시/VV 교정으로 동사 어간 경쟁이 사라졌다.
+‘시’는 일반 명사로도 등재돼 있고 모음 뒤 서술격 조사 생략과 ‘지요/죠’가 결합할 수 있다.
+‘몇 시죠’와 ‘두 시지요’는 유효한 대조군이다. 정도 부사와 과일의 의미만으로
+경쟁 분석을 배제하지 않았다. 두 추가 범위를 [잔여 원장](2026-12-01-competition-proof-residual.tsv)에
+기록하고 원래 지표와 계약 지표 양쪽에 오탐으로 남겼다. 지요 계열 235회 중
+원래 차이 27건, 계약 차이 25건이며 반환 범위 전체를 대조한다.
+
 ### 합성 명사의 마지막 성분
 
 4813번 ‘즐겨찾기/즐겨찾기’에서 품사만 교정하면 자동 검색의 [98,104), [111,117)가 사라졌다.
@@ -160,6 +178,8 @@ cargo clippy --locked -p kfind-data -p kfind-query -p kfind-matcher -p kfind-mor
 cargo test --locked -p kfind -p kfind-capi -p kfind-sqlite -p kfind-query -p kfind-data -p kfind-matcher -p kfind-morph
 cargo build --release --locked -p kfind-capi -p kfind-cli
 node scripts/check-smart-boundaries.mjs target/release/kfind target/new
+cargo build --release --locked -p kfind-testkit --bin verify-gold
+target/release/verify-gold target/new/lexicon.bin target/new/morphology-component-compact.kfc --reviewed-differences docs/benchmarks/2026-12-01-competition-proof-residual.tsv
 python3 tools/release/parity/build.py upgrade
 python3 target/replay.py base A auditA
 python3 target/replay.py new B auditC
