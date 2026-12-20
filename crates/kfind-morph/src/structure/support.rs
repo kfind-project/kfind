@@ -17,9 +17,18 @@ pub(super) fn collect_pattern_supports(
 ) -> Vec<ConstraintSupport> {
     let mut supports = Vec::new();
     let core_is_grammatical_suffix = evidence.grammatical_nominal_suffixes.contains(&spans.core);
+    let inside_predicate_ending = spans.core.start > spans.token.start
+        && spans.core.start < evidence.predicate_only_until
+        && spans.consumed.end == spans.token.end
+        && evidence
+            .terminal_ending_positions
+            .binary_search(&spans.core.start)
+            .is_ok()
+        && !evidence.has_nominal_source_component(&spans.core);
     for (pattern_index, pattern) in patterns.iter().enumerate() {
         let allows_runtime = pattern.component_capability.allows_runtime()
-            && !(core_is_grammatical_suffix && pattern.fine_pos.is_nominal())
+            && !((core_is_grammatical_suffix || inside_predicate_ending)
+                && pattern.fine_pos.is_nominal())
             && internal_predicate_has_join_evidence(pattern, spans, evidence);
         let support_start = supports.len();
         for unit in evidence.units.all() {
