@@ -11,6 +11,7 @@ use super::{
     resource_error,
 };
 
+mod shared;
 const ANALYSIS_BYTES: usize = 12;
 const COMPONENT_BYTES: usize = 12;
 
@@ -28,6 +29,7 @@ struct StructuralAnalysis {
 }
 
 pub(super) struct EncodedPayload {
+    pub shared: bool,
     pub bytes: Vec<u8>,
     pub strings: Vec<u8>,
     pub analysis_count: u32,
@@ -35,7 +37,8 @@ pub(super) struct EncodedPayload {
 }
 
 pub(super) fn encode(
-    groups: &[(String, Vec<MecabSourceMorphologyEntry>)],
+    groups: &[(String, Vec<&MecabSourceMorphologyEntry>)],
+    share: bool,
 ) -> Result<EncodedPayload, DataError> {
     let groups = groups
         .iter()
@@ -49,13 +52,6 @@ pub(super) fn encode(
             Ok((surface, analyses))
         })
         .collect::<Result<Vec<_>, DataError>>()?;
-    let mut pos_counts = BTreeMap::<String, u32>::new();
-    for analysis in groups.iter().flat_map(|(_, group)| group) {
-        let count = pos_counts.entry(analysis.pos.clone()).or_default();
-        *count = count
-            .checked_add(1)
-            .ok_or_else(|| build_error("component POS count overflow"))?;
-    }
     let string_ids = groups
         .iter()
         .flat_map(|(_, analyses)| analyses)
@@ -95,6 +91,19 @@ pub(super) fn encode(
                     .ok_or_else(|| build_error("component span count overflow"))
             })?;
 
+    if share && let Some(bytes) = shared::encode(&groups, &string_ids) {
+        return Ok(EncodedPayload {
+            shared: true,
+            bytes,
+            strings,
+            analysis_count,
+            component_count,
+        });
+    }
+    let mut pos_counts = BTreeMap::<String, u32>::new();
+    for analysis in groups.iter().flat_map(|(_, group)| group) {
+        *pos_counts.entry(analysis.pos.clone()).or_default() += 1;
+    }
     let mut bytes = Vec::new();
     bytes.extend_from_slice(
         &u32::try_from(groups.len())
@@ -150,6 +159,7 @@ pub(super) fn encode(
         bytes.extend_from_slice(&string_ids[&component.pos].to_le_bytes());
     }
     Ok(EncodedPayload {
+        shared: false,
         bytes,
         strings,
         analysis_count,
@@ -299,6 +309,7 @@ impl StringLayout {
         Ok(layout)
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn get<'a>(&self, input: &'a [u8], id: u32) -> Option<&'a str> {
         if id >= self.count {
             return None;
@@ -356,7 +367,8 @@ impl ComponentPosLayout {
         })
     }
 
-    fn get(&self, id: u32) -> Option<&[ComponentPos]> {
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    pub(super) fn get(&self, id: u32) -> Option<&[ComponentPos]> {
         let index = usize::try_from(id).ok()?;
         let start = usize::try_from(*self.offsets.get(index)?).ok()?;
         let end = usize::try_from(*self.offsets.get(index.checked_add(1)?)?).ok()?;
@@ -366,6 +378,7 @@ impl ComponentPosLayout {
 
 #[derive(Clone, Debug)]
 pub(super) struct PayloadLayout {
+    shared: Option<Box<shared::Pool>>,
     surface_count: u32,
     analysis_count: u32,
     component_count: u32,
@@ -388,6 +401,7 @@ pub(super) struct ComponentPartIter<'a> {
 impl<'a> Iterator for ComponentPartIter<'a> {
     type Item = ComponentPart<'a>;
 
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn next(&mut self) -> Option<Self::Item> {
         if self.next >= self.end {
             return None;
@@ -477,6 +491,7 @@ impl PayloadLayout {
             return Err(resource_error(source, "payload length mismatch"));
         }
         let layout = Self {
+            shared: None,
             surface_count,
             analysis_count,
             component_count,
@@ -522,25 +537,9 @@ impl PayloadLayout {
             .collect()
     }
 
-    pub fn analysis_pos<'a>(
-        &self,
-        input: &[u8],
-        record: u32,
-        string_bytes: &'a [u8],
-        strings: &StringLayout,
-    ) -> Option<&'a str> {
-        let pos_id = read_u32_at(self.analysis_record(input, record)?, 0)?;
-        strings.get(string_bytes, pos_id)
-    }
-
-    pub fn analysis_positions<'a>(
-        &self,
-        input: &[u8],
-        record: u32,
-        positions: &'a ComponentPosLayout,
-    ) -> Option<&'a [ComponentPos]> {
-        let pos_id = read_u32_at(self.analysis_record(input, record)?, 0)?;
-        positions.get(pos_id)
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    pub fn pos_id(&self, input: &[u8], record: u32) -> Option<u32> {
+        read_u32_at(self.analysis_record(input, record)?, 0)
     }
 
     pub fn for_each_positions<'a>(
@@ -554,17 +553,14 @@ impl PayloadLayout {
             return;
         };
         for record in range {
-            let Some(sequence) = self
-                .analysis_record(input, record)
-                .and_then(|record| read_u32_at(record, 0))
-                .and_then(|id| positions.get(id))
-            else {
+            let Some(sequence) = self.pos_id(input, record).and_then(|id| positions.get(id)) else {
                 return;
             };
             emit(sequence);
         }
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn analysis_components<'a>(
         &'a self,
         input: &'a [u8],
@@ -588,11 +584,15 @@ impl PayloadLayout {
         })
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn group_range(&self, input: &[u8], group: u32) -> Option<Range<u32>> {
         if group >= self.surface_count {
             return None;
         }
         let index = usize::try_from(group).ok()?;
+        if let Some(pool) = &self.shared {
+            return Some(pool.offsets[index]..pool.offsets[index + 1]);
+        }
         let start = read_u32_at(
             input,
             self.offsets_start.checked_add(index.checked_mul(4)?)?,
@@ -613,8 +613,9 @@ impl PayloadLayout {
         strings: &'a StringLayout,
         positions: &'a ComponentPosLayout,
     ) -> Option<ComponentAnalysis<'a>> {
-        let pos = self.analysis_pos(input, index, string_bytes, strings)?;
-        let positions = self.analysis_positions(input, index, positions)?;
+        let id = self.pos_id(input, index)?;
+        let pos = strings.get(string_bytes, id)?;
+        let positions = positions.get(id)?;
         let components = self
             .analysis_components(input, index, string_bytes, strings)?
             .collect();
@@ -712,7 +713,12 @@ impl PayloadLayout {
         }
         Ok(())
     }
-    fn analysis_record<'a>(&self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    fn analysis_record<'a>(&'a self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
+        if let Some(pool) = &self.shared {
+            let id = pool.ids.get(usize::try_from(index).ok()?)?;
+            return Some(&pool.templates[usize::from(*id)]);
+        }
         if index >= self.analysis_count {
             return None;
         }
@@ -722,7 +728,11 @@ impl PayloadLayout {
         input.get(offset..offset.checked_add(ANALYSIS_BYTES)?)
     }
 
-    fn component_record<'a>(&self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    fn component_record<'a>(&'a self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
+        if let Some(pool) = &self.shared {
+            return Some(pool.parts.get(usize::try_from(index).ok()?)?);
+        }
         if index >= self.component_count {
             return None;
         }

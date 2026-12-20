@@ -88,7 +88,7 @@
 
 ## 구조 resource
 
-제품 compact component resource는 schema 5다. 다음만 보존한다.
+제품 compact component resource는 [schema 8](2026-12-21-component-sharing.md)을 사용한다. 다음 정보를 보존한다.
 
 - NFC surface double-array index
 - source 분석의 POS
@@ -97,9 +97,8 @@
 - resource를 생성한 exact kfind package version
 
 left/right context ID, word cost, 연결 행렬, unknown model과 원본 expression 문자열은 제품
-artifact에 싣지 않는다. 전체 `mecab-ko-dic-2.1.1-20180720` 입력의 artifact는 773,105 surface,
-806,568 structural analysis와 570,984 aligned component를 보존한다. 크기는 37,103,781
-bytes에서 version field 32 bytes가 추가된 37,103,813 bytes다. full morphology lattice는 제품
+artifact에 싣지 않는다. 배포 입력은 773,353개 표면형, 811,766개 분석과 583,138개 성분을
+17,575,969바이트에 저장한다. full morphology lattice는 제품
 판정을 바꾸지 않는 진단 도구로만 유지한다.
 
 ## 검증 게이트

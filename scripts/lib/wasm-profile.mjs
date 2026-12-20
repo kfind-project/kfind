@@ -31,7 +31,7 @@ const require = createRequire(import.meta.url);
 const compressedSizes = new Map();
 const brotliQuality = 6;
 const externalHeaders = [
-  "KFCMPLT\0\x05\0\0\0", "KFCMPLT\0\x06\0\0\0", "KFCMPLT\0\x07\0\0\0",
+  "KFCMPLT\0\x05\0\0\0", "KFCMPLT\0\x06\0\0\0", "KFCMPLT\0\x07\0\0\0", "KFCMPLT\0\x08\0\0\0",
   "KFPOS\0\x01\0",
 ].map((header) => Buffer.from(header));
 const frameMagic = Buffer.from("KFPF1\0");
@@ -99,7 +99,7 @@ assert.deepEqual(artifacts.bundler.declaredExports, artifacts.nodejs.declaredExp
 
 const command = (file, ...args) => execFileSync(file, args, { encoding: "utf8" }).trim();
 const resources = {
-  component: { formats: [5, 6, 7], engineVersion: "exact" },
+  component: { formats: [5, 6, 7, 8], engineVersion: "exact" },
   fullPos: { format: "KFPOS/1", optional: true },
   enrichedPredicates: { format: "TSV", optional: true },
 };

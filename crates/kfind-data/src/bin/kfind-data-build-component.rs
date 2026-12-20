@@ -158,8 +158,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         true
     });
-    entries.sort_unstable();
-    entries.dedup();
     let resource = encode_component_resource(source_digest, &entries)?;
     let decoded =
         decode_component_resource(&output.display().to_string(), resource, &source_digest)?;

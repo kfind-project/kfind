@@ -432,10 +432,8 @@ pub(super) fn exact_analysis_starts_with_pos(
     accepts: impl Fn(StructuralPos) -> bool,
 ) -> bool {
     let mut matched = false;
-    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
-        if length == text.len() {
-            matched |= positions.first().copied().is_some_and(&accepts);
-        }
+    resource.exact_positions(text.as_bytes(), |positions| {
+        matched |= positions.first().copied().is_some_and(&accepts);
     });
     matched
 }
@@ -707,13 +705,11 @@ pub(super) fn has_exact_fine_pos(
     accepts: impl Fn(DataFinePos) -> bool,
 ) -> bool {
     let mut matched = false;
-    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
-        if length == text.len() {
-            matched |= match positions {
-                [position] => position.fine_pos().is_some_and(&accepts),
-                _ => false,
-            };
-        }
+    resource.exact_positions(text.as_bytes(), |positions| {
+        matched |= match positions {
+            [position] => position.fine_pos().is_some_and(&accepts),
+            _ => false,
+        };
     });
     matched
 }
@@ -724,10 +720,8 @@ pub(super) fn has_exact_sequence(
     expected: &[StructuralPos],
 ) -> bool {
     let mut matched = false;
-    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
-        if length == text.len() {
-            matched |= positions == expected;
-        }
+    resource.exact_positions(text.as_bytes(), |positions| {
+        matched |= positions == expected;
     });
     matched
 }

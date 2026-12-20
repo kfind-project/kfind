@@ -935,11 +935,9 @@ impl ConstraintResolver {
             return true;
         }
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(unit.as_bytes(), |length, positions| {
-                matched |= length == unit.len()
-                    && matches!(positions, [StructuralPos::NNB | StructuralPos::NNBC]);
-            });
+        self.resource.exact_positions(unit.as_bytes(), |positions| {
+            matched |= matches!(positions, [StructuralPos::NNB | StructuralPos::NNBC]);
+        });
         matched
     }
 
@@ -1103,10 +1101,9 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_exact_conjunctive_adverb(&self, text: &str) -> bool {
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                matched |= length == text.len() && positions == [StructuralPos::MAJ];
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            matched |= positions == [StructuralPos::MAJ];
+        });
         matched
     }
 
@@ -1123,19 +1120,16 @@ impl ConstraintResolver {
 
     fn matches_whole_modifier_or_nominal(&self, text: &str, include_nominal: bool) -> bool {
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length == text.len() {
-                    matched |= positions.first().is_some_and(|pos| {
-                        matches!(
-                            *pos,
-                            StructuralPos::MM | StructuralPos::MAG | StructuralPos::MAJ
-                        ) || (include_nominal
-                            && positions.len() == 1
-                            && pos.fine_pos().is_some_and(DataFinePos::is_nominal))
-                    });
-                }
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            matched |= positions.first().is_some_and(|pos| {
+                matches!(
+                    *pos,
+                    StructuralPos::MM | StructuralPos::MAG | StructuralPos::MAJ
+                ) || (include_nominal
+                    && positions.len() == 1
+                    && pos.fine_pos().is_some_and(DataFinePos::is_nominal))
             });
+        });
         matched
     }
 
@@ -1154,19 +1148,14 @@ impl ConstraintResolver {
         let mut bound = false;
         let mut other = false;
         self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != text.len() {
-                    return;
+            .exact_positions(text.as_bytes(), |positions| match positions {
+                [pos]
+                    if pos.is_predicate_tag()
+                        || matches!(*pos, StructuralPos::XSV | StructuralPos::XSA) =>
+                {
+                    bound = true;
                 }
-                match positions {
-                    [pos]
-                        if pos.is_predicate_tag()
-                            || matches!(*pos, StructuralPos::XSV | StructuralPos::XSA) =>
-                    {
-                        bound = true;
-                    }
-                    _ => other = true,
-                }
+                _ => other = true,
             });
         bound && !other
     }
@@ -1512,37 +1501,29 @@ impl ConstraintResolver {
         accepts_last_ending: impl Fn(StructuralPos) -> bool,
     ) -> bool {
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != text.len() {
-                    return;
-                }
-                let Some((first, endings)) = positions.split_first() else {
-                    return;
-                };
-                matched |= accepts_predicate(*first)
-                    && endings.last().copied().is_some_and(&accepts_last_ending)
-                    && endings.iter().all(|position| position.is_ending());
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            let Some((first, endings)) = positions.split_first() else {
+                return;
+            };
+            matched |= accepts_predicate(*first)
+                && endings.last().copied().is_some_and(&accepts_last_ending)
+                && endings.iter().all(|position| position.is_ending());
+        });
         matched
     }
 
     #[must_use]
     pub fn has_exact_pronoun_copula_ending_path(&self, text: &str) -> bool {
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != text.len() {
-                    return;
-                }
-                matched |= positions.len() >= 3
-                    && positions[0] == StructuralPos::NP
-                    && positions[1] == StructuralPos::VCP
-                    && positions[2..].iter().all(|pos| pos.is_ending())
-                    && positions
-                        .last()
-                        .is_some_and(|pos| matches!(*pos, StructuralPos::EC | StructuralPos::EF));
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            matched |= positions.len() >= 3
+                && positions[0] == StructuralPos::NP
+                && positions[1] == StructuralPos::VCP
+                && positions[2..].iter().all(|pos| pos.is_ending())
+                && positions
+                    .last()
+                    .is_some_and(|pos| matches!(*pos, StructuralPos::EC | StructuralPos::EF));
+        });
         matched
     }
 
@@ -1747,31 +1728,25 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_exact_ending_surface(&self, text: &str) -> bool {
         let mut supported = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length == text.len()
-                    && !positions.is_empty()
-                    && positions.iter().all(|pos| pos.is_ending())
-                {
-                    supported = true;
-                }
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            if !positions.is_empty() && positions.iter().all(|pos| pos.is_ending()) {
+                supported = true;
+            }
+        });
         supported
     }
 
     #[must_use]
     pub fn has_exact_nominalizing_ending_surface(&self, text: &str) -> bool {
         let mut supported = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length == text.len()
-                    && !positions.is_empty()
-                    && positions.iter().all(|pos| pos.is_ending())
-                    && positions.last() == Some(&StructuralPos::ETN)
-                {
-                    supported = true;
-                }
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            if !positions.is_empty()
+                && positions.iter().all(|pos| pos.is_ending())
+                && positions.last() == Some(&StructuralPos::ETN)
+            {
+                supported = true;
+            }
+        });
         supported
     }
 
@@ -2718,10 +2693,7 @@ impl ConstraintResolver {
         let mut terminal = false;
         let mut open = false;
         self.resource
-            .common_prefix_positions(prefix.as_bytes(), |end, positions| {
-                if end != prefix.len() {
-                    return;
-                }
+            .exact_positions(prefix.as_bytes(), |positions| {
                 let [first, endings @ ..] = positions else {
                     return;
                 };
@@ -2876,12 +2848,9 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_attached_auxiliary_whole_path(&self, text: &str) -> bool {
         let mut supported = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length == text.len() {
-                    supported |= is_attached_auxiliary_whole_path(positions);
-                }
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            supported |= is_attached_auxiliary_whole_path(positions);
+        });
         supported
     }
 
@@ -2936,23 +2905,19 @@ impl ConstraintResolver {
     ) -> bool {
         let mut found = false;
         let mut conflicting = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != text.len() {
-                    return;
-                }
-                let compatible = positions.split_first().is_some_and(|(first, endings)| {
-                    source_positions
-                        .iter()
-                        .any(|pos| structural_predicate_pos_matches(*first, pos))
-                        && endings.iter().all(|pos| pos.is_ending())
-                });
-                let predicate_only = positions.split_first().is_some_and(|(first, endings)| {
-                    first.is_predicate() && endings.iter().all(|pos| pos.is_ending())
-                });
-                found |= compatible;
-                conflicting |= !predicate_only;
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            let compatible = positions.split_first().is_some_and(|(first, endings)| {
+                source_positions
+                    .iter()
+                    .any(|pos| structural_predicate_pos_matches(*first, pos))
+                    && endings.iter().all(|pos| pos.is_ending())
             });
+            let predicate_only = positions.split_first().is_some_and(|(first, endings)| {
+                first.is_predicate() && endings.iter().all(|pos| pos.is_ending())
+            });
+            found |= compatible;
+            conflicting |= !predicate_only;
+        });
         found && !conflicting
     }
 
@@ -3390,15 +3355,11 @@ impl ConstraintResolver {
     pub fn has_unambiguous_attached_auxiliary_whole_path(&self, text: &str) -> bool {
         let mut found = false;
         let mut conflicting = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != text.len() {
-                    return;
-                }
-                let compatible = is_attached_auxiliary_whole_path(positions);
-                found |= compatible;
-                conflicting |= !compatible;
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            let compatible = is_attached_auxiliary_whole_path(positions);
+            found |= compatible;
+            conflicting |= !compatible;
+        });
         found && !conflicting
     }
 
@@ -4196,22 +4157,18 @@ impl ConstraintResolver {
     ) -> Option<crate::CoarsePos> {
         let mut result = None;
         let mut unresolved = false;
-        self.resource
-            .common_prefix_positions(host.as_bytes(), |length, positions| {
-                if length != host.len() {
+        self.resource.exact_positions(host.as_bytes(), |positions| {
+            let pos = match positions {
+                [StructuralPos::VV, StructuralPos::EC] => crate::CoarsePos::Verb,
+                [StructuralPos::VA, StructuralPos::EC] => crate::CoarsePos::Adjective,
+                _ => {
+                    unresolved = true;
                     return;
                 }
-                let pos = match positions {
-                    [StructuralPos::VV, StructuralPos::EC] => crate::CoarsePos::Verb,
-                    [StructuralPos::VA, StructuralPos::EC] => crate::CoarsePos::Adjective,
-                    _ => {
-                        unresolved = true;
-                        return;
-                    }
-                };
-                unresolved |= result.is_some_and(|earlier| earlier != pos);
-                result = Some(pos);
-            });
+            };
+            unresolved |= result.is_some_and(|earlier| earlier != pos);
+            result = Some(pos);
+        });
         if unresolved {
             return None;
         }
@@ -4522,14 +4479,12 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_exact_pronoun_case_surface(&self, text: &str) -> bool {
         let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                matched |= length == text.len()
-                    && matches!(
-                        positions,
-                        [StructuralPos::NP, StructuralPos::JKS | StructuralPos::JKC]
-                    );
-            });
+        self.resource.exact_positions(text.as_bytes(), |positions| {
+            matched |= matches!(
+                positions,
+                [StructuralPos::NP, StructuralPos::JKS | StructuralPos::JKC]
+            );
+        });
         matched
     }
 

@@ -235,7 +235,7 @@ fn resource_rejects_schema_source_and_content_mismatches() {
 
     let mut schema = bytes.clone();
     schema[MAGIC.len()..MAGIC.len() + 4]
-        .copy_from_slice(&(NOMINAL_ROLE_SCHEMA_VERSION + 1).to_le_bytes());
+        .copy_from_slice(&(SHARED_SCHEMA_VERSION + 1).to_le_bytes());
     assert!(matches!(
         decode_component_resource("fixture", schema, &[7; 32])
             .unwrap_err()
@@ -321,5 +321,109 @@ fn entry(
             "*"
         }
         .to_owned(),
+    }
+}
+
+#[test]
+fn shared_records_preserve_empty_and_competing_analyses() {
+    let entries = [
+        entry("가나", "NNG+JX", 1, 1, 10),
+        entry("가나", "NNG", 1, 1, 10),
+        entry("다라", "NNG", 1, 1, 10),
+    ];
+    let mut entries = entries;
+    entries[1].expression = "*".into();
+    let bytes = encode_component_resource([7; 32], &entries).unwrap();
+    let resource = decode_component_resource("fixture", bytes.clone(), &[7; 32]).unwrap();
+    assert_eq!(resource.stats().schema_version, SHARED_SCHEMA_VERSION);
+    assert_eq!(resource.stats().pos_counts["NNG"], 2);
+    let mut found = Vec::new();
+    resource.common_prefix_analysis_refs("가나다".as_bytes(), |len, r| {
+        found.push((len, r.pos(), r.components().len()))
+    });
+    assert_eq!(found, [(6, "NNG", 0), (6, "NNG+JX", 2)]);
+    assert_eq!(resource.into_bytes().as_ref(), bytes);
+}
+
+#[test]
+fn shared_invalid_references_are_rejected_even_with_matching_digests() {
+    let bytes = fixture_resource();
+    let mut cursor = SECTION_LENGTHS_OFFSET;
+    let lengths =
+        std::array::from_fn(|_| usize::try_from(read_u64(&bytes, &mut cursor).unwrap()).unwrap());
+    let ranges = section_ranges("fixture", bytes.len(), HEADER_LEN, lengths).unwrap();
+    let payload = &ranges[1];
+    // Invalid pool size, empty group, zero surface length, invalid analysis ID.
+    for (at, value) in [
+        (payload.start, 0),
+        (payload.end - 8, 0),
+        (payload.end - 6, 0),
+        (payload.end - 1, 255),
+    ] {
+        let mut corrupt = bytes.clone();
+        corrupt[at] = value;
+        let digest = sha256(&corrupt[payload.clone()]);
+        corrupt[cursor + 32..cursor + 64].copy_from_slice(&digest);
+        assert_eq!(
+            decode_component_resource("fixture", corrupt, &[7; 32])
+                .unwrap_err()
+                .kind
+                .as_ref(),
+            &DataErrorKind::ComponentResourceCorrupt("invalid shared analysis table".into())
+        );
+    }
+}
+
+#[test]
+fn wide_surface_uses_legacy_width_without_truncation() {
+    let surface = "가".repeat(86);
+    let bytes = encode_component_resource([7; 32], &[entry(&surface, "NNG", 0, 0, 0)]).unwrap();
+    let resource = decode_component_resource("fixture", bytes, &[7; 32]).unwrap();
+    assert_eq!(resource.stats().schema_version, SCHEMA_VERSION);
+    let mut hits = Vec::new();
+    resource.common_prefix_positions(surface.as_bytes(), |len, pos| hits.push((len, pos)));
+    assert_eq!(hits, [(surface.len(), &[ComponentPos::NNG][..])]);
+}
+
+#[test]
+fn leaf_deltas_span_blocks_and_reject_invalid_ids() {
+    let mut bytes = vec![0; 2 * 1024 * 1024 + 4];
+    let last = bytes.len();
+    for (at, id) in [(0, 2u32), (last - 8, 0), (last - 4, 1)] {
+        bytes[at..at + 4].copy_from_slice(&(id | (1 << 31)).to_le_bytes());
+    }
+    let original = bytes.clone();
+    lanes::pack(&mut bytes);
+    // The first leaf is out of range for a dictionary with just two groups.
+    assert!(lanes::unpack("fixture", &mut bytes.clone(), 2).is_err());
+    lanes::unpack("fixture", &mut bytes, 3).unwrap();
+    assert_eq!(bytes, original);
+}
+
+#[test]
+fn exact_positions_skip_shorter_groups_but_keep_competing_sequences() {
+    let entries = [
+        entry("가", "VV", 1, 1, 10),
+        entry("가", "VX", 1, 1, 12),
+        entry("가나", "NNG+JX", 1, 1, 10),
+    ];
+    let bytes = encode_component_resource([7; 32], &entries).unwrap();
+    let r = decode_component_resource("fixture", bytes, &[7; 32]).unwrap();
+    for key in ["", "가", "가나", "가나다", "나", "가\0나"] {
+        let mut expected = Vec::new();
+        r.common_prefix_positions(key.as_bytes(), |len, tags| {
+            if len == key.len() {
+                expected.push(tags)
+            }
+        });
+        let mut actual = Vec::new();
+        r.exact_positions(key.as_bytes(), |tags| actual.push(tags));
+        assert_eq!(actual, expected);
+        if key == "가" {
+            assert_eq!(actual.len(), 2);
+        }
+        if key == "가나" {
+            assert_eq!(actual, [&[ComponentPos::NNG, ComponentPos::JX][..]]);
+        }
     }
 }
