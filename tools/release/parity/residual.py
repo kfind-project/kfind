@@ -12,6 +12,11 @@ from predicate_inputs import checked, write, HASHES
 
 REPORT = Path(__file__).resolve().parents[3] / "docs/benchmarks"
 STANDARD = "c076df4453ee6bf47cd51e341fc0d0fee3b9ec79b945626a1c0d48adaa502217"
+FILES = ("lexicon.bin", "morphology-component-compact.kfc", "predicates.enriched.tsv", "krdict.kfpf")
+
+
+def resources(directory):
+    return {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in FILES}
 
 
 def queries(audit):
@@ -47,13 +52,24 @@ def documents(directory):
         yield dict(index=i, text=text, ids=sorted(sources[text]))
 
 
-def positions(lines):
+def query_modes(rows):
+    modes = {}
+    for source, word, pos in rows:
+        prefix = {"VA": "adj:", "VV": "v:"}[pos]
+        for mode, query in (("auto", word), ("forced", prefix + word)):
+            if (source, query) in modes:
+                raise ValueError(f"중복 질의 {source} {query}")
+            modes[source, query] = mode
+    return modes
+
+
+def positions(lines, modes):
     auto, tagged = set(), set()
     for source, query, index, spans, progress in lines:
         if progress != ("SearchProgress { enumeration: Complete, verification: Complete, "
                         "precision_profile: None, presentation_limited: false }"):
             raise ValueError((source, query, index, progress))
-        group = tagged if query.startswith(("v:", "adj:")) else auto
+        group = tagged if modes[source, query] == "forced" else auto
         group.update((source, index, start, end) for start, end in spans)
     return auto, tagged
 
@@ -73,12 +89,14 @@ def main():
     raw = out / "hits.jsonl"
     write(words, queries(checked(args.audit, "audit")))
     write(texts, documents(args.inputs))
+    write(out / "resources.json", [resources(Path(args.resources))])
     with texts.open("rb") as src, raw.open("xb") as dest:
         subprocess.run([args.upgrade, args.resources, "residual", words, out / "routes.jsonl"],
                        stdin=src, stdout=dest, check=True)
     data = raw.read_bytes()
     rows = data.splitlines()
-    auto, tagged = positions(map(json.loads, rows))
+    modes = query_modes(map(json.loads, words.read_bytes().splitlines()))
+    auto, tagged = positions(map(json.loads, rows), modes)
     print(hashlib.sha256(data).hexdigest(), len(rows), len({k[0] for k in auto | tagged}))
     print("자동, 지정, 공통, 자동 전용, 지정 전용",
           len(auto), len(tagged), len(auto & tagged), len(auto - tagged), len(tagged - auto))

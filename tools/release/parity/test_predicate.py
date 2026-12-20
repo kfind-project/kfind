@@ -3,8 +3,8 @@ from pathlib import Path
 
 import predicate_inputs as inputs
 from predicate_verify import collect, compact
-from residual import positions
-from residual_review import reviews
+from residual import positions, query_modes
+from residual_history import reviews
 
 
 class PredicateParity(unittest.TestCase):
@@ -27,12 +27,13 @@ class PredicateParity(unittest.TestCase):
             ("VV.csv#2", "읽다", 3, [[0, 6]], ok),
             ("VV.csv#1", "v:읽다", 4, [[0, 6]], ok),
         ]
-        auto, tagged = positions(rows)
+        modes = query_modes([("VV.csv#1", "읽다", "VV"), ("VV.csv#2", "읽다", "VV")])
+        auto, tagged = positions(rows, modes)
         self.assertEqual(auto & tagged, {("VV.csv#1", 3, 0, 6)})
         self.assertEqual((len(auto - tagged), len(tagged - auto)), (2, 1))
         # 한도 초과를 무적중으로 집계하면 안 된다.
         with self.assertRaisesRegex(ValueError, "VerificationLimit"):
-            positions([("VV.csv#1", "읽다", 3, [], "VerificationLimit")])
+            positions([("VV.csv#1", "읽다", 3, [], "VerificationLimit")], modes)
 
     def test_cases(self):
         rows = list(inputs.cases([dict(word="옮겨심기", tail="심기", id="NNG.csv#1")]))
