@@ -613,6 +613,7 @@ macro_rules! goseo_endings {
             suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
             suffix(concat!($prefix, "고서도"), &[$($prior,)* "ending.connective-goseo", "particle.additive"]),
+            suffix(concat!($prefix, "고서까지"), &[$($prior,)* "ending.connective-goseo", "particle.limit.ggaji"]),
             suffix(concat!($prefix, "고선"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
         ]
     };
@@ -2048,6 +2049,21 @@ fn verify_simple_continuation(
     anchor: &str,
     following: &str,
 ) -> Option<PredicateContinuationMatch> {
+    if matches!(state, ContinuationState::Past | ContinuationState::Future)
+        && pos != PredicatePos::Copula
+        && let Some(tail) = following.strip_prefix('다')
+        && let Some(link) = complete_declarative_link(tail)
+    {
+        let consumed_bytes = '다'.len_utf8() + link.surface.len();
+        return Some(PredicateContinuationMatch {
+            token_end: anchor.len() + consumed_bytes,
+            consumed_bytes,
+            rule_path: std::iter::once("ending.final-da")
+                .chain(link.rules.iter().copied())
+                .map(RuleId::from_static)
+                .collect(),
+        });
+    }
     let necessity_prefix = match state {
         ContinuationState::AOrEo => "야겠",
         ContinuationState::Eu => "셔야겠",
@@ -3665,6 +3681,9 @@ fn verify_simple_continuation(
                 || suffix
                     .rules
                     .ends_with(&["ending.connective-goseo", "particle.additive"])
+                || suffix
+                    .rules
+                    .ends_with(&["ending.connective-goseo", "particle.limit.ggaji"])
                 || (suffix
                     .rules
                     .last()
@@ -3826,7 +3845,32 @@ fn attached_intentive_ha(rest: &str) -> bool {
             .is_some_and(|tail| STEM_FIXED_ENDINGS.iter().any(|e| e.surface == tail))
 }
 
+fn complete_declarative_link(following: &str) -> Option<&'static Suffix> {
+    const LINKS: &[Suffix] = &[
+        suffix("든가", &["ending.alternative-deunji"]),
+        suffix("든지", &["ending.alternative-deunji"]),
+        suffix("지만", &["ending.connective-jiman"]),
+        suffix("기에", &["ending.connective-gie"]),
+        suffix("길래", &["ending.connective-gie"]),
+        suffix("더라도", &["ending.concessive-deorado"]),
+        suffix("는지", &["ending.interrogative-nji"]),
+        DECLARATIVE_DEONI,
+        DECLARATIVE_NEUNDE,
+        suffix("는데요", &["ending.quotative-neunde", "ending.polite-yo"]),
+        suffix("는데도", &["ending.quotative-neunde", "particle.additive"]),
+        suffix("는데야", &["ending.quotative-neunde"]),
+    ];
+    LINKS.iter().find(|link| {
+        following
+            .strip_prefix(link.surface)
+            .is_some_and(|tail| !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+    })
+}
+
 fn declarative_suffix(following: &str) -> Option<&'static Suffix> {
+    if let Some(link) = complete_declarative_link(following) {
+        return Some(link);
+    }
     let ends_at_boundary = |suffix| {
         following.strip_prefix(suffix).is_some_and(|tail| {
             !tail

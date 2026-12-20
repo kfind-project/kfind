@@ -1312,6 +1312,16 @@ fn reference_simple_continuation(
         reference_suffix("어요", &["ending.aoeo", "ending.polite-yo"]),
     ];
     const DECLARATIVE: &[ReferenceSuffix] = &[
+        reference_suffix("든가", &["ending.alternative-deunji"]),
+        reference_suffix("든지", &["ending.alternative-deunji"]),
+        reference_suffix("지만", &["ending.connective-jiman"]),
+        reference_suffix("기에", &["ending.connective-gie"]),
+        reference_suffix("길래", &["ending.connective-gie"]),
+        reference_suffix("더라도", &["ending.concessive-deorado"]),
+        reference_suffix("는지", &["ending.interrogative-nji"]),
+        reference_suffix("는데요", &["ending.quotative-neunde", "ending.polite-yo"]),
+        reference_suffix("는데도", &["ending.quotative-neunde", "particle.additive"]),
+        reference_suffix("는데야", &["ending.quotative-neunde"]),
         reference_suffix("거나", &["ending.quotative-dageona"]),
         reference_suffix("느니", &["ending.quotative-daneuni"]),
         reference_suffix("던데", &["ending.quotative-deonde"]),
@@ -3428,6 +3438,10 @@ fn reference_simple_continuation(
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
                 reference_suffix("고서도", &["ending.connective-goseo", "particle.additive"]),
+                reference_suffix(
+                    "고서까지",
+                    &["ending.connective-goseo", "particle.limit.ggaji"],
+                ),
                 reference_suffix("고서는", &["ending.connective-goseo", "particle.topic"]),
                 reference_suffix("고선", &["ending.connective-goseo", "particle.topic"]),
             ]
@@ -3446,6 +3460,14 @@ fn reference_simple_continuation(
                 ),
                 reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
                 reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix(
+                    "시고서까지",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.limit.ggaji",
+                    ],
+                ),
                 reference_suffix(
                     "시고서도",
                     &[

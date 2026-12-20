@@ -936,6 +936,41 @@ fn honorific_necessity_and_contracted_negative() {
 }
 
 #[test]
+fn declarative_following_endings() {
+    check_predicate_words(&[
+        ("가다", "간다든지"),
+        ("만들다", "만든다든가"),
+        ("먹다", "먹으신다든지"),
+        ("가다", "갔다지만"),
+        ("먹다", "먹었다는지"),
+        ("가다", "갔다는데"),
+        ("먹다", "먹겠다더니"),
+        ("가다", "갔다는데도"),
+        ("먹다", "먹는다는데야"),
+        ("가다", "갔다는데요"),
+        ("v:안다", "안고서까지"),
+        ("먹다", "먹고서까지"),
+        ("먹다", "먹으시고서까지"),
+    ]);
+}
+
+#[test]
+fn declarative_link_requires_a_boundary() {
+    let matcher = compile_with_full_pos("가다", CompileOptions::default());
+    for base in ["간다든지", "가신다지만", "갔다기에"] {
+        for tail in ["A", "_1", "1", "가방"] {
+            let text = format!("{base}{tail}");
+            for word in [text.clone(), text.nfd().collect()] {
+                assert!(
+                    matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                    "{word}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn honorific_ending_requires_a_boundary() {
     for (lemma, base) in [("만들다", "만드"), ("가다", "가"), ("먹다", "먹으")] {
         let matcher = compile_with_full_pos(lemma, CompileOptions::default());

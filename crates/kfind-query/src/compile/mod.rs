@@ -71,6 +71,7 @@ const PREDICATE_CONSUMPTION_RULE_IDS: &[&str] = &[
     "ending.aoeo-seo-copula",
     "ending.aoeo-seoya",
     "ending.connective-goseo",
+    "particle.limit.ggaji",
     "particle.additive",
     "ending.connective-do",
     "ending.connective-ya",
