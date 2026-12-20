@@ -737,6 +737,11 @@ impl MorphMatcher {
             {
                 return Ok((Vec::new(), ContextualDisposition::Retain, None, None));
             }
+            let can_extend_window = || {
+                !demand.nominalization
+                    && (demand.adnominal_head.is_some()
+                        || demand.object_frame && has_predicate_origin())
+            };
             let can_extend_frame_window = || {
                 demand.object_frame
                     && !demand.nominalization
@@ -754,7 +759,7 @@ impl MorphMatcher {
                                 && observation.as_ref().is_ok_and(|analysis| {
                                     !analysis.partial
                                         && !analysis.terminal_clause
-                                        && (!analysis.extended || can_extend_frame_window())
+                                        && (!analysis.extended || can_extend_window())
                                 }) =>
                         {
                             observation
@@ -796,7 +801,7 @@ impl MorphMatcher {
                                         Err(
                                             AnalysisWindowError::RawBytes { .. }
                                             | AnalysisWindowError::NormalizedScalars { .. },
-                                        ) if can_extend_frame_window() => {
+                                        ) if can_extend_window() => {
                                             let limits = EXTENDED_PRECISION_WINDOW_LIMITS;
                                             let span = span.or_else(|_| {
                                                 sentence_span(text, target.clone(), limits)
