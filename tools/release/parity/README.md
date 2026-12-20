@@ -115,8 +115,25 @@ routes.jsonl은 원천 ID·질의·문장 번호·시작·끝·분석 목록·�
 자동·지정·공통을 따로 세며, 뒤의 판정 열은 합집합 위치를 한 번씩 셉니다.
 
 ```sh
-python3 tools/release/parity/residual_review.py target/before target/residual target/review.jsonl
+python3 tools/release/parity/residual_history.py target/before target/residual target/history.jsonl
 ```
+
+### 질의 방식별 판정
+
+기준 ff7012b8c의 출력 디렉터리를 start로 둡니다. 두 버전에서 위와 같은 입력으로
+실행합니다. 자동과 지정은 queries.jsonl의 원천과 실제 질의로 구별합니다.
+기록의 mode는 auto 또는 forced이며 search는 Smart입니다.
+
+```sh
+python3 tools/release/parity/residual_review.py target/start target/start target/resources target/unreviewed.jsonl
+python3 tools/release/parity/residual_review.py target/start target/residual target/resources target/review.jsonl --reviews target/decisions.tsv
+```
+
+판정 TSV의 열은 원천, 문서, 시작, 끝, 방식, 판정, 원형, 근거, 경계, 출처, 이전, 현재,
+변경 근거입니다. 문서는 정렬된 문장 번호이고 범위는 UTF-8 바이트의 반열린 구간입니다.
+이전과 현재에는 signature로 계산한 경로 목록의 SHA-256을 지정합니다. 미반환은
+하이픈으로 표시합니다. 추가·삭제·출처 변경에는 변경 근거가 필요합니다. 변동 없이
+검토하지 않은 위치는 미검토로 남습니다. 자동 판정은 지정에 복사하지 않습니다.
 
 ### 독립 보조 용언 검사
 

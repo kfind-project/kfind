@@ -1,85 +1,124 @@
-"""고정 Smart 판정과 실제 경로를 원천 행·문서·UTF-8 좌표로 연결한다."""
+"""Smart 원장의 질의별 판정과 허용한 경로 변경을 대조한다."""
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 
-from residual import REPORT, positions
+from residual import resources
+from residual_history import paths
 
-BASE = "5befb2f9098cfa0176e103f5d47462cbebc899587be8e51fbc987a4732cd9fad"
+START = {
+    "queries": "8b389b8dea03450e5ab0cce8fcbb67a9d4c4f5b899c3a6d74c511f05740faf16",
+    "documents": "13f3da114fb5f9e5e64b75476d1dcdcdd1e4042dd9242156b38b8ecea63e712a",
+    "hits": "57ea69ed5ec1c666cc447e9dc33ce63e0a337a216abd740a00bdb9b11a871215",
+    "routes": "85f9109aa7229522024e955664365331c84763819f31014575e6184f6cf0d3e5",
+}
+LABELS = {"정상 본품사", "허용 동형", "구조 오귀속", "표기 문제", "근거 부족"}
+LEMMAS = {"사전 원형 확인", "강제 추론만 성립", "원천 오등록", "미확인"}
+ORIGINAL = {
+    "lexicon.bin": "29e1084bae44b933d5a84a41287231aaf6b2abe929554a552e4cabaeddcbad5c",
+    "morphology-component-compact.kfc": "fafa16894f8b7fa259c44ceb16080f6ce7349cd988a57f6db83174b90930597f",
+    "predicates.enriched.tsv": "c4e0a5923dcae8e6980a9d9c88413e173d22969e5b7ead5fd07fb73cdf653a03",
+    "krdict.kfpf": "3416d1f17761dc0d8a5c8215dc0890257553b73abcefbd5af3959173f13b4e83",
+}
 
 
-def reviews(rows, observed):
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def signature(routes):
+    return digest(json.dumps(routes, ensure_ascii=False).encode()) if routes else "-"
+
+
+def snapshot(directory):
+    return {(s, i, a, b, mode): routes
+            for mode, entries in zip(("auto", "forced"), paths(directory), strict=True)
+            for (s, i, a, b), routes in entries.items()}
+
+
+def boundaries(documents, key):
+    _, i, a, b, _ = key
+    if not 0 <= i < len(documents) or documents[i]["index"] != i:
+        raise ValueError(f"문서 {key}")
+    text = documents[i]["text"].encode()
+    if not 0 <= a < b <= len(text):
+        raise ValueError(f"범위 {key}")
+    left = re.search(r"\w*$", text[:a].decode()).group()
+    right = re.match(r"\w*", text[b:].decode()).group()
+    return left, text[a:b].decode(), right
+
+
+def decisions(rows, before, after):
     result = {}
+    changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
     for row in rows:
-        key = row["원천"], int(row["문서"]), int(row["시작"]), int(row["끝"])
-        if key in result or key not in observed or not row["근거"].strip():
-            raise ValueError(f"중복, 미관측 또는 근거 누락 {key}")
-        if row["자동"] not in {"본품사", "허용 동형", "표기", "구조 오귀속"}:
-            raise ValueError(row)
-        result[key] = row["자동"], row["근거"]
+        key = (row["원천"], int(row["문서"]), int(row["시작"]), int(row["끝"]), row["방식"])
+        if key in result or key not in before and key not in after:
+            raise ValueError(f"중복 또는 미관측 {key}")
+        if row["판정"] not in LABELS or row["원형"] not in LEMMAS:
+            raise ValueError(f"판정 또는 원형 {key}")
+        if any(not row[field].strip() for field in ("근거", "경계", "출처")):
+            raise ValueError(f"근거 누락 {key}")
+        if (row["이전"], row["현재"]) != (signature(before.get(key)), signature(after.get(key))):
+            raise ValueError(f"출처 또는 범위 불일치 {key}")
+        if key in changed and not row["변경 근거"].strip():
+            raise ValueError(f"변경 근거 누락 {key}")
+        changed.discard(key)
+        result[key] = row
+    if changed:
+        raise ValueError(f"미승인 차이 {len(changed)}건 {min(changed)}")
     return result
-
-
-def paths(directory):
-    with (directory / "hits.jsonl").open("rb") as source:
-        expected = positions(map(json.loads, source))
-    modes = {}, {}
-    with (directory / "routes.jsonl").open("rb") as source:
-        for s, q, i, a, b, origins, enumeration, verification in map(json.loads, source):
-            group = modes[":" in q]
-            key = s, i, a, b
-            if key in group or not origins or (enumeration, verification) != ("complete", "complete"):
-                raise ValueError((key, q, enumeration, verification))
-            group[key] = origins
-    if tuple(map(set, modes)) != expected:
-        raise ValueError("상세 경로와 반환 범위 불일치")
-    return modes
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("before", type=Path)
-    parser.add_argument("after", type=Path)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("resources", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--reviews", type=Path)
     args = parser.parse_args()
-    for name in ("queries.jsonl", "documents.jsonl"):
-        if (args.before / name).read_bytes() != (args.after / name).read_bytes():
-            raise ValueError(name)
-    if hashlib.sha256((args.before / "routes.jsonl").read_bytes()).hexdigest() != BASE:
-        raise ValueError("판정 기준 경로 불일치")
-    auto, forced = paths(args.before)
-    current, tagged = paths(args.after)
-    with (REPORT / "2026-12-20-residual-positions.tsv").open(encoding="utf8") as source:
-        review = reviews(csv.DictReader(source, delimiter="\t"), auto)
-    removed = {k for k, (label, _) in review.items() if label in {"표기", "구조 오귀속"}}
-    if forced != tagged or current != {k: v for k, v in auto.items() if k not in removed}:
-        raise ValueError("예상 밖의 범위 또는 분석 경로 차이")
-    with (args.before / "queries.jsonl").open("rb") as source:
-        queries = {s: (w, pos) for s, w, pos in map(json.loads, source)}
-    counts = defaultdict(Counter)
+    for name, checksum in START.items():
+        file = name + ".jsonl"
+        if digest((args.baseline / file).read_bytes()) != checksum:
+            raise ValueError(f"기준 SHA-256 {file}")
+        if name in ("queries", "documents") and digest((args.candidate / file).read_bytes()) != checksum:
+            raise ValueError(f"입력 SHA-256 {file}")
+    documents = list(map(json.loads, (args.baseline / "documents.jsonl").read_bytes().splitlines()))
+    queries = {}
+    for s, word, pos in map(json.loads, (args.baseline / "queries.jsonl").read_bytes().splitlines()):
+        queries[s, "auto"] = word
+        queries[s, "forced"] = {"VA": "adj:", "VV": "v:"}[pos] + word
+    before = snapshot(args.baseline)
+    after = snapshot(args.candidate)
+    if args.reviews:
+        with args.reviews.open(encoding="utf8") as source:
+            reviewed = decisions(csv.DictReader(source, delimiter="\t"), before, after)
+    else:
+        reviewed = decisions([], before, after)
+    manifest = args.candidate / "resources.json"
+    current = json.loads(manifest.read_bytes()) if manifest.exists() else ORIGINAL
+    if current != resources(args.resources):
+        raise ValueError("재생 사전 SHA-256 불일치")
+    counts = Counter()
     with args.output.open("x", encoding="utf8") as output:
-        for key in sorted(auto.keys() | forced.keys()):
-            s = key[0]
-            count = counts[s]
-            count["자동"] += key in auto
-            count["지정"] += key in forced
-            count["공통"] += key in auto and key in forced
-            label, reason = review.get(key, ("근거 부족", "독립 원형 또는 앞뒤 결합 미확인"))
-            count[label] += 1
-            # 지정 후보의 원형 근거는 같은 위치의 인명 분석과 구별한다.
-            forced_label = "본품사" if label == "본품사" else "근거 부족"
-            row = dict(key=key, query=queries[s], reason=reason,
-                       auto=[auto.get(key), label if key in auto else None],
-                       forced=[forced.get(key), forced_label if key in forced else None],
-                       retained=key in current or key in tagged)
+        for key in sorted(before.keys() | after.keys()):
+            s, i, a, b, mode = key
+            document = documents[i]
+            decision = reviewed.get(key)
+            label = decision["판정"] if decision else "미검토"
+            counts[mode, label] += 1
+            row = dict(source=s, document=i, ids=document["ids"], sha256=digest(document["text"].encode()),
+                       span=[a, b], boundary=boundaries(documents, key), mode=mode,
+                       query=queries[s, mode], search="Smart", resources=[ORIGINAL, current],
+                       before=before.get(key), after=after.get(key), label=label, review=decision)
             print(json.dumps(row, ensure_ascii=False), file=output)
-    fields = ["자동", "지정", "공통", "본품사", "허용 동형", "구조 오귀속", "표기", "근거 부족"]
-    print("원천", "원형", "품사", *fields, sep="\t")
-    for s, count in counts.items():
-        print(s, *queries[s], *(count[f] for f in fields), sep="\t")
+    for key, count in sorted(counts.items()):
+        print(*key, count, sep="\t")
 
 
 if __name__ == "__main__":
