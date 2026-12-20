@@ -73,7 +73,15 @@ function run(precise, mode) {
   }
 }
 try {
-  for (const precise of [false,true]) {
+  if (operation === "reject") {
+    // 자동 문자열 전용 질의는 Precise의 형태 원자 조건을 위반해야 한다.
+    const begin = performance.now();
+    for (const {query} of rows) {
+      assert.throws(() => engine.compileSearch(query, {precise:true}),
+                    /require a morphological query atom/);
+    }
+    console.log(rows.length, Math.round((performance.now()-begin)*1e6));
+  } else for (const precise of [false,true]) {
     for (const mode of operation === "verify" ? ["details"] : ["details","matches","first","count","new"]) {
       run(precise,mode);
     }

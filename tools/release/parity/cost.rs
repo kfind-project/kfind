@@ -46,6 +46,30 @@ fn main() {
         .lines()
         .map(|l| serde_json::from_str(&l.unwrap()).unwrap())
         .collect();
+    if std::env::args_os()
+        .nth(2)
+        .is_some_and(|arg| arg == "reject")
+    {
+        // 자동 문자열만 남은 질의가 Precise에서 거절되는 비용을 따로 잰다.
+        let start = Instant::now();
+        for row in &rows {
+            let query = row["query"].as_str().unwrap();
+            assert!(matches!(
+                e.compile(
+                    query,
+                    SearchQueryOptions {
+                        precise: true,
+                        ..Default::default()
+                    }
+                ),
+                Err(kfind::SearchCompileError::Policy(
+                    kfind::SearchPolicyError::RequiresMorphology
+                ))
+            ));
+        }
+        println!("{} {}", rows.len(), start.elapsed().as_nanos());
+        return;
+    }
     for precise in [false, true] {
         for mode in ["details", "matches", "first", "count", "new"] {
             let mut previous = None;
