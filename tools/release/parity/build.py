@@ -29,6 +29,7 @@ build = subprocess.run(
     cwd=args.checkout, stdout=subprocess.PIPE, check=True,
 )
 libs = {}
+dependency_dirs = set()
 required = (("kfind_query", "kfind_data", "kfind_morph")
             if args.probe == "origins" else ("kfind", "serde_json"))
 if args.probe == "approval":
@@ -39,18 +40,23 @@ for line in build.stdout.splitlines():
         print(message["message"]["rendered"])
     if message["reason"] != "compiler-artifact":
         continue
+    # Cargo가 보고한 전이 의존성과 절차 매크로의 실제 출력 경로를 사용한다.
+    dependency_dirs.update(
+        Path(filename).parent for filename in message["filenames"]
+        if filename.endswith((".rlib", ".so", ".dylib", ".dll"))
+    )
     name = message["target"]["name"]
     if name in required:
         path, = [Path(p) for p in message["filenames"] if p.endswith(".rlib")]
         libs[name] = path
-dependency_dir, = {lib.parent for lib in libs.values() if lib.parent.name == "deps"}
+
 output = args.output or args.checkout.resolve() / "target" / args.probe
 output.parent.mkdir(exist_ok=True)
 subprocess.run(
     [
         "rustc", "--edition", "2024", "-O", source.resolve(),
         *(["--cfg", "allocations"] if args.probe == "allocations" else []),
-        "-L", f"dependency={dependency_dir}",
+        *[arg for path in sorted(dependency_dirs) for arg in ("-L", f"dependency={path}")],
         *[arg for name in required for arg in ("--extern", f"{name}={libs[name]}")],
         "-o", output,
     ],
