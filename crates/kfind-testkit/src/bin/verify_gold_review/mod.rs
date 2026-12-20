@@ -61,7 +61,7 @@ impl<'a> ReviewedDifferences<'a> {
             };
             if [fixture, id, query, reason, section, text]
                 .iter()
-                .any(|field| field.is_empty())
+                .any(|field| field.trim().is_empty())
                 || !matches!(*kind, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "허용 동형")
                 || !matches!(
                     *expectation,
