@@ -126,6 +126,7 @@ python3 tools/release/parity/residual_history.py target/before target/residual t
 
 ```sh
 python3 tools/release/parity/residual_review.py target/start target/start target/resources target/unreviewed.jsonl
+python3 tools/release/parity/connected_reviews.py target/start target/decisions.tsv
 python3 tools/release/parity/residual_review.py target/start target/residual target/resources target/review.jsonl --reviews target/decisions.tsv
 ```
 
