@@ -169,6 +169,66 @@ fn precise_phrase_checks_prefixes_before_ranking() {
 
 #[test]
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn advanced_policy_separates_literal_diagnostics_from_empty_analyses() {
+    use kfind_matcher::structured::{SearchFeatures, SearchPolicyError};
+    use kfind_query::QueryDiagnostic;
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    for boundary in [
+        BoundaryPolicy::Smart,
+        BoundaryPolicy::Token,
+        BoundaryPolicy::Any,
+    ] {
+        let opts = CompileOptions {
+            boundary,
+            ..Default::default()
+        };
+        for (query, literal_only) in [
+            ("미등록다", true),
+            ("lit:미등록다", true),
+            ("\"미등록다\"", true),
+            ("미등록다 | lit:걷다", true),
+            ("미등록다 | v:걷다", false),
+            ("v:걷다 미등록다", false),
+            ("adj:그러다", false),
+        ] {
+            let plan = compile_query(query, &opts, &analyzer).unwrap();
+            if query == "미등록다" {
+                assert!(
+                    plan.diagnostics
+                        .iter()
+                        .any(|d| matches!(d, QueryDiagnostic::UnregisteredDaLiteralOnly { .. }))
+                );
+            }
+            if query == "adj:그러다" {
+                assert_eq!(
+                    plan.atoms[0].analyses.is_empty(),
+                    boundary == BoundaryPolicy::Smart,
+                    "{boundary:?}"
+                );
+            }
+            for (fuzzy, precise) in [(false, false), (true, false), (false, true), (true, true)] {
+                let policy = SearchFeatures::validate(boundary, opts.normalization, fuzzy, precise);
+                if fuzzy && boundary == BoundaryPolicy::Any {
+                    assert!(matches!(policy, Err(SearchPolicyError::FuzzyBroad)));
+                    continue;
+                }
+                let result = policy.unwrap().validate_plan(&plan);
+                if literal_only && (fuzzy || precise) {
+                    assert!(
+                        matches!(result, Err(SearchPolicyError::RequiresMorphology)),
+                        "{query}"
+                    );
+                } else {
+                    result.unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 fn precise_raw_count_commits_candidates_with_settled_verification_limits() {
     use kfind_matcher::SearchStatus;
     use kfind_matcher::structured::{InputScope, RawPrefixProgress, SearchFeatures, SearchProgram};
