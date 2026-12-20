@@ -1,5 +1,10 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
 regression.inflected-host.나오다	나오다	verb	smart-exact	10	19	국회에 나오셔 가지고 말씀하셨다.
+regression.honorific.necessity	짓다	verb	smart-exact	7	19	집을 지으셔야 합니다.
+regression.honorific.negative	가다	verb	smart-exact	7	22	어제 가셨잖아요.
+regression.declarative.choice	가다	verb	smart-exact	7	19	집에 간다든지 산책을 한다.
+regression.declarative.background	가다	verb	smart-exact	7	19	집에 갔다는데 어디에 있니?
+regression.declarative.indirect	먹다	verb	smart-exact	4	19	뭘 먹었다는지 아세요?
 regression.inflected-host.오다	오다	verb	smart-exact	7	13	직접 오셔.
 regression.inflected-host.말라가시어	가다	verb	no-match	6	15	말라가시어 문법을 배웠다.
 regression.inflected-host.계시다	계시다	verb	smart-exact	7	16	여기 계세요?

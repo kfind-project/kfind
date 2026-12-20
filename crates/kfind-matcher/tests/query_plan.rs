@@ -889,6 +889,111 @@ fn contracted_negative_preserves_the_derivational_boundary() {
     }
 }
 
+fn check_predicate_words(cases: &[(&str, &str)]) {
+    for &(lemma, form) in cases {
+        let matcher = compile_with_full_pos(
+            lemma,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        let first = form.chars().next().unwrap().len_utf8();
+        let mixed = format!(
+            "{}{}",
+            &form[..first],
+            form[first..].nfd().collect::<String>()
+        );
+        for word in [form.to_owned(), form.nfd().collect(), mixed] {
+            let text = format!("😀 {word}.😀");
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|m| m.span).collect::<Vec<_>>(),
+                vec!["😀 ".len()..text.len() - ".😀".len()],
+                "{lemma} {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn honorific_necessity_and_contracted_negative() {
+    check_predicate_words(&[
+        ("가다", "가셔야"),
+        ("먹다", "먹으시어야"),
+        ("듣다", "들으셔야"),
+        ("만들다", "만드셔야"),
+        ("가다", "가셨잖아요"),
+        ("먹다", "먹으셨잖아"),
+        ("가다", "가시었잖아요"),
+        ("좋다", "좋으셨겠잖아요"),
+        ("만들다", "만드셨잖아요"),
+        ("가다", "가셔야지"),
+        ("가다", "가셔야죠"),
+        ("가다", "가셔야겠어요"),
+    ]);
+}
+
+#[test]
+fn declarative_following_endings() {
+    check_predicate_words(&[
+        ("가다", "간다든지"),
+        ("만들다", "만든다든가"),
+        ("먹다", "먹으신다든지"),
+        ("가다", "갔다지만"),
+        ("먹다", "먹었다는지"),
+        ("가다", "갔다는데"),
+        ("먹다", "먹겠다더니"),
+        ("가다", "갔다는데도"),
+        ("먹다", "먹는다는데야"),
+        ("가다", "갔다는데요"),
+        ("v:안다", "안고서까지"),
+        ("먹다", "먹고서까지"),
+        ("먹다", "먹으시고서까지"),
+    ]);
+}
+
+#[test]
+fn declarative_link_requires_a_boundary() {
+    let matcher = compile_with_full_pos("가다", CompileOptions::default());
+    for base in ["간다든지", "가신다지만", "갔다기에"] {
+        for tail in ["A", "_1", "1", "가방"] {
+            let text = format!("{base}{tail}");
+            for word in [text.clone(), text.nfd().collect()] {
+                assert!(
+                    matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                    "{word}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn honorific_ending_requires_a_boundary() {
+    for (lemma, base) in [("만들다", "만드"), ("가다", "가"), ("먹다", "먹으")] {
+        let matcher = compile_with_full_pos(lemma, CompileOptions::default());
+        for tail in [
+            "셔야A",
+            "셔야_1",
+            "셔야지갑",
+            "셨잖아요A",
+            "셨잖아_1",
+            "셨잖",
+            "셨잖잖아",
+        ] {
+            let word = format!("{base}{tail}");
+            for text in [word.clone(), word.nfd().collect()] {
+                assert!(
+                    matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                    "{lemma} {text}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn contracted_negative_and_additive_consume_the_complete_ending() {
     for (lemma, form, valid) in [

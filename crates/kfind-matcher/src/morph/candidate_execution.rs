@@ -179,10 +179,9 @@ impl MorphMatcher {
                         .rule_path
                         .first()
                         .is_some_and(|r| r.as_str() == "ending.honorific")
-                    && matched
-                        .rule_path
-                        .last()
-                        .is_some_and(|r| r.as_str() == "ending.aoeo")
+                    && matched.rule_path.last().is_some_and(|r| {
+                        matches!(r.as_str(), "ending.aoeo" | "ending.connective-ya")
+                    })
                     && !is_boundary_before(haystack, core.start)
                 {
                     return None;
