@@ -25,7 +25,8 @@ mod normalization;
 use normalization::{DraftBranch, DraftDecision, normalize_and_merge, normalize_atom};
 
 const PROGRAM_OVERHEAD_BYTES: usize = 64;
-const NIKL_ENDING_CATALOG: &str = include_str!("../../../../data/rules/nikl-modern-endings.tsv");
+const ENDING_SURFACES: &str = include_str!(concat!(env!("OUT_DIR"), "/endings.txt"));
+const PREFINAL_SURFACES: &str = include_str!(concat!(env!("OUT_DIR"), "/prefinals.txt"));
 const ADVERB_TOPIC_CONTRACTION_HOSTS: &str =
     include_str!("../../../../data/rules/adverb-topic-contraction-hosts.txt");
 const CONNECTIVE_JI_RULE_ID: &str = "ending.connective-ji";
@@ -1309,42 +1310,12 @@ fn exact_branch_with_decision(
 
 pub(crate) fn prefinal_only_surfaces() -> &'static [&'static str] {
     static SURFACES: OnceLock<Vec<&str>> = OnceLock::new();
-    SURFACES.get_or_init(|| {
-        let mut surfaces = NIKL_ENDING_CATALOG
-            .lines()
-            .skip(1)
-            .filter_map(|line| {
-                let (surface, rest) = line.split_once('\t')?;
-                let (headwords, _) = rest.split_once('\t')?;
-                // A trailing hyphen precedes the optional homonym number in a prefinal entry.
-                headwords
-                    .split('|')
-                    .all(|head| {
-                        head.trim_end_matches(|c: char| c.is_ascii_digit())
-                            .ends_with('-')
-                    })
-                    .then_some(surface)
-            })
-            .collect::<Vec<_>>();
-        surfaces.sort_unstable();
-        surfaces
-    })
+    SURFACES.get_or_init(|| PREFINAL_SURFACES.lines().collect())
 }
 
 fn modern_ending_surfaces() -> &'static Arc<[Box<str>]> {
     static SURFACES: OnceLock<Arc<[Box<str>]>> = OnceLock::new();
-    SURFACES.get_or_init(|| {
-        let mut surfaces = NIKL_ENDING_CATALOG
-            .lines()
-            .skip(1)
-            .filter_map(|line| line.split_once('\t').map(|(surface, _)| surface))
-            .filter(|surface| !surface.is_empty())
-            .map(Box::<str>::from)
-            .collect::<Vec<_>>();
-        surfaces.sort();
-        surfaces.dedup();
-        surfaces.into()
-    })
+    SURFACES.get_or_init(|| ENDING_SURFACES.lines().map(Box::<str>::from).collect())
 }
 
 /// Checks a listed ending whose initial coda is realized on the preceding syllable.
