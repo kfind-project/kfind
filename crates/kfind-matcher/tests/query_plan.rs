@@ -6603,6 +6603,91 @@ fn component_expression_entry(
 }
 
 #[test]
+fn compound_final_nominalization_keeps_the_source_span_alongside_the_stem() {
+    let compound = |surface, expression| MecabSourceMorphologyEntry {
+        analysis_type: "Compound".to_owned(),
+        ..component_expression_entry(surface, "NNG", expression)
+    };
+    let connective = |surface, expression| MecabSourceMorphologyEntry {
+        analysis_type: "Inflect".to_owned(),
+        start_pos: "VV".to_owned(),
+        end_pos: "EC".to_owned(),
+        ..component_expression_entry(surface, "VV+EC", expression)
+    };
+    let resource = component_resource_from_entries([
+        compound("즐겨찾기", "즐겨/NNG/*+찾기/NNG/*"),
+        compound("가려막기", "가려/NNG/*+막기/NNG/*"),
+        compound("해바라기", "해/NNG/*+바라기/NNG/*"),
+        compound("보물찾기", "보물/NNG/*+찾기/NNG/*"),
+        component_entry("보물", "NNG"),
+        component_entry("찾기", "NNG"),
+        component_entry("즐겨", "NNG"),
+        component_entry("가려", "NNG"),
+        component_entry("막기", "NNG"),
+        connective("즐겨", "즐기/VV/*+어/EC/*"),
+        connective("가려", "가리/VV/*+어/EC/*"),
+        connective("해", "하/VV/*+아/EC/*"),
+        component_entry("찾", "VV"),
+        component_entry("막", "VV"),
+        component_entry("바라", "VV"),
+        component_entry("기", "ETN"),
+        component_entry("를", "JKO"),
+    ]);
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: ["찾다", "막다", "바라다"]
+            .into_iter()
+            .map(|lemma| PredicateRecord {
+                lemma: lemma.to_owned(),
+                pos: DataFinePos::Vv,
+                alternation: DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, prefix, tail, supported) in [
+        ("찾다", "즐겨", "찾기", true),
+        ("v:찾다", "즐겨", "찾기", true),
+        ("v:막다", "가려", "막기를", true),
+        ("v:바라다", "해", "바라기", false),
+        ("v:찾다", "보물", "찾기", false),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+            lexicons.clone(),
+            resource.clone(),
+        );
+        for (start, end) in [
+            (prefix.to_owned(), tail.to_owned()),
+            (prefix.nfd().collect(), tail.nfd().collect()),
+        ] {
+            let text = format!("{start}{end}");
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            let spans = hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>();
+            assert_eq!(
+                spans,
+                supported
+                    .then_some(start.len()..text.len())
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+                "{query} {text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn adverb_topic_canonical_candidates_keep_the_whole_syllable() {
     let matcher = compile_embedded_with_resource(
         "adv:때로",

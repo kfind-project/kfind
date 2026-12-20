@@ -38,13 +38,23 @@ pub(super) fn collect_pattern_supports(
                 });
             }
         }
-        if supports.len() == support_start && is_predicate_nominalization(pattern) {
+        if is_predicate_nominalization(pattern) {
+            // The stem and its nominalization cover different source spans.
+            let stem_supported = supports.len() != support_start;
             for unit in evidence
                 .units
-                .all()
+                .starting_at(spans.anchor.start)
                 .iter()
                 .filter(|unit| unit.span == spans.anchor && unit.pos.is_nominal())
             {
+                if stem_supported
+                    && !(unit.follows_verb_connective
+                        && pattern.fine_pos == DataFinePos::Vv
+                        && pattern.component_capability.allows_source()
+                        && spans.anchor != spans.core)
+                {
+                    continue;
+                }
                 supports.push(ConstraintSupport {
                     pattern_index,
                     evidence: unit.evidence,

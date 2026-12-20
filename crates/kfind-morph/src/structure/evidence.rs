@@ -333,6 +333,7 @@ impl TokenEvidence {
                     },
                     from_whole_nominal: false,
                     aligned_pos: positions.len() == 1,
+                    follows_verb_connective: false,
                 });
             }
             for component in components {
@@ -362,8 +363,20 @@ impl TokenEvidence {
                         has_bound_root,
                     ));
                 }
+                // Preserve the exact join before a compound noun's final component.
+                // A conjugated prefix must also satisfy the inflected boundary evidence.
+                let follows_verb_connective = pos == DataFinePos::Nng
+                    && nominal_analysis_pos == Some(DataFinePos::Nng)
+                    && edge.span.start == 0
+                    && span.end == edge.span.end
+                    && text[..span.start].chars().nth(1).is_some()
+                    && graph.starting_at(0).iter().any(|head| {
+                        head.span.end == span.start
+                            && graph.positions(head) == [StructuralPos::VV, StructuralPos::EC]
+                    });
                 units.push(Unit {
                     span,
+                    follows_verb_connective,
                     pos,
                     evidence: StructuralEvidence::SourceComponent,
                     from_whole_nominal,
@@ -392,6 +405,7 @@ impl TokenEvidence {
                         },
                         from_whole_nominal: false,
                         aligned_pos: graph.positions(edge) == [StructuralPos::NNBC],
+                        follows_verb_connective: false,
                     });
                 }
                 for component in graph.components(edge).filter(|part| {
@@ -406,6 +420,7 @@ impl TokenEvidence {
                         evidence: StructuralEvidence::SourceComponent,
                         from_whole_nominal: false,
                         aligned_pos: true,
+                        follows_verb_connective: false,
                     });
                 }
             }
@@ -446,6 +461,7 @@ impl TokenEvidence {
             if same_unit {
                 previous.from_whole_nominal |= current.from_whole_nominal;
                 previous.aligned_pos |= current.aligned_pos;
+                previous.follows_verb_connective |= current.follows_verb_connective;
             }
             same_unit
         });
