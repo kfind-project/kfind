@@ -273,4 +273,6 @@ Worker와 Full은 `v:걷다`를 사용했다.
 Literal만 쓰면 첫 전송이 9,364 B 늘고 WASM 메모리는 3,145,728 B로 같다.
 Full과 Literal에서 Full로 전환한 경우 최종 WASM 메모리가 65,732,608 B에서
 46,006,272 B로 줄었다. Worker 내부 메모리는 직접 측정하지 못했다.
-두 번째 페이지에서도 성분 파일을 다시 받았다. Full 첫 전송은 4,717,427 B 줄었다.
+두 번째 페이지에서도 성분 파일을 다시 받았다. 이 측정은 npm의 `createKfind`와
+`compileAsync`를 사용했다. 사이트의 Cache Storage 복원은 [별도 검사](2026-12-21-cache.md)에서 다룬다.
+Full 첫 전송은 4,717,427 B 줄었다.

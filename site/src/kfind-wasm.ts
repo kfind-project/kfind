@@ -100,6 +100,15 @@ export async function loadSearchLexicons(): Promise<ResourceBundle> {
   return lexiconsPromise;
 }
 
+async function matchesRevision(bytes: ArrayBuffer): Promise<boolean> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return (
+    Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('') === componentResourceRevision
+  );
+}
+
 export async function loadComponentResource(
   engine: ComponentResourceEngine,
   signal?: AbortSignal,
@@ -113,13 +122,16 @@ export async function loadComponentResource(
     );
   }
 
-  const cacheResponse = response.clone();
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  engine.loadComponentResource(bytes);
+  const bytes = await response.arrayBuffer();
+  if (!(await matchesRevision(bytes))) {
+    throw new Error('component resource checksum mismatch');
+  }
+  signal?.throwIfAborted();
+  engine.loadComponentResource(new Uint8Array(bytes));
 
   return {
     byteLength: bytes.byteLength,
-    stored: await storeComponentResource(request, cacheResponse),
+    stored: await storeComponentResource(request, new Response(bytes)),
   };
 }
 
@@ -132,7 +144,12 @@ export async function restoreComponentResource(
   }
 
   signal?.throwIfAborted();
-  const cache = await globalThis.caches.open(COMPONENT_RESOURCE_CACHE);
+  const cache = await globalThis.caches
+    .open(COMPONENT_RESOURCE_CACHE)
+    .catch(() => null);
+  if (cache === null) {
+    return null;
+  }
   const currentRequest = componentResourceRequest();
   const cachedRequests = await componentResourceCacheCandidates(
     cache,
@@ -172,9 +189,9 @@ async function restoreComponentResourceCandidate({
     return null;
   }
 
-  const response = await cache.match(cachedRequest);
+  const response = await cache.match(cachedRequest).catch(() => null);
 
-  if (response === undefined) {
+  if (response === null || response === undefined) {
     return restoreComponentResourceCandidate({
       cache,
       cachedRequests,
@@ -186,14 +203,19 @@ async function restoreComponentResourceCandidate({
   }
 
   const migrated = cachedRequest.url !== currentRequest.url;
-  const migrationResponse = migrated ? response.clone() : undefined;
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await response.arrayBuffer();
+  const valid = await matchesRevision(bytes);
   signal?.throwIfAborted();
 
   try {
-    engine.loadComponentResource(bytes);
+    if (!valid) {
+      throw new Error('component resource checksum mismatch');
+    }
+    engine.loadComponentResource(new Uint8Array(bytes));
   } catch {
-    await cache.delete(cachedRequest);
+    if (!migrated) {
+      await cache.delete(cachedRequest).catch(() => false);
+    }
     return restoreComponentResourceCandidate({
       cache,
       cachedRequests,
@@ -204,11 +226,16 @@ async function restoreComponentResourceCandidate({
     });
   }
 
-  if (migrationResponse !== undefined) {
-    await cache.put(currentRequest, migrationResponse);
+  if (migrated) {
+    const stored = await storeComponentResource(
+      currentRequest,
+      new Response(bytes),
+    );
+    if (stored) {
+      await cache.delete(cachedRequest).catch(() => false);
+    }
+    return { byteLength: bytes.byteLength, migrated: stored };
   }
-
-  await deleteStaleComponentResources(cache, currentRequest);
 
   return { byteLength: bytes.byteLength, migrated };
 }
@@ -223,7 +250,7 @@ async function componentResourceCacheCandidates(
   cache: Cache,
   currentRequest: Request,
 ): Promise<readonly Request[]> {
-  const cachedRequests = await cache.keys();
+  const cachedRequests = await cache.keys().catch(() => []);
   const compatibleRequests = cachedRequests.filter((request) => {
     const url = new URL(request.url);
 
@@ -235,29 +262,11 @@ async function componentResourceCacheCandidates(
   });
 
   return [
-    ...compatibleRequests.filter(
-      (request) => request.url === currentRequest.url,
-    ),
+    currentRequest,
     ...compatibleRequests.filter(
       (request) => request.url !== currentRequest.url,
     ),
   ];
-}
-
-async function deleteStaleComponentResources(
-  cache: Cache,
-  currentRequest: Request,
-): Promise<void> {
-  try {
-    const cachedRequests = await cache.keys();
-    await Promise.all(
-      cachedRequests
-        .filter((cachedRequest) => cachedRequest.url !== currentRequest.url)
-        .map(async (cachedRequest) => cache.delete(cachedRequest)),
-    );
-  } catch {
-    // The verified current entry remains usable when stale-entry cleanup fails.
-  }
 }
 
 async function storeComponentResource(
@@ -271,7 +280,6 @@ async function storeComponentResource(
   try {
     const cache = await globalThis.caches.open(COMPONENT_RESOURCE_CACHE);
     await cache.put(request, response);
-    await deleteStaleComponentResources(cache, request);
 
     return true;
   } catch {
