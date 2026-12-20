@@ -52,6 +52,16 @@ next = ["ending.final-da", "ending.past-adnominal", "ending.future-adnominal", "
 terminal = false
 
 [[ending]]
+id = "ending.auxiliary-anhda"
+category = "prefinal"
+initial = "other"
+forms = ["않"]
+required = []
+forbidden = []
+next = ["ending.past", "ending.future", "ending.final-da", "ending.conditional", "ending.connective-go", "ending.present-adnominal", "ending.past-adnominal", "ending.future-adnominal"]
+terminal = false
+
+[[ending]]
 id = "ending.connective-ji"
 category = "connective"
 initial = "consonant"

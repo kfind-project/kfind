@@ -25,6 +25,7 @@ static FACTS: LazyLock<HashMap<&str, Fact>> = LazyLock::new(|| {
                 | "ending.auxiliary-stative-hada"
                 | "ending.auxiliary-naeda"
                 | "ending.auxiliary-gopeuda"
+                | "ending.auxiliary-anhda"
         ) {
             facts.insert(rule.id.as_str(), Fact::PredicateBoundary);
             continue;
