@@ -844,6 +844,31 @@ fn mecab_extractor_preserves_predicate_pos_candidates() {
 }
 
 #[test]
+fn corrected_stems_deduplicate_without_changing_other_tags() {
+    let rows = concat!(
+        "피곤하,2420,3577,1234,VV,*,F,피곤하,*,*,*,*\n",
+        "피곤하,2420,3577,5678,VV,*,F,피곤하,*,*,*,*\n",
+        "피곤하,1,1,0,NNP,*,F,피곤하,*,*,*,*\n",
+        "재끼,2420,3577,4456,VV,*,F,재끼,*,*,*,*\n",
+        "재끼,2421,3579,4511,VX,*,F,재끼,*,*,*,*\n",
+        "기,1804,3571,6656,VA,*,F,기,*,*,*,*\n",
+        "기,2420,3577,6534,VV,*,F,기,*,*,*,*\n",
+    );
+    let data = extract_mecab_ko_dic("source.csv", Cursor::new(rows)).unwrap();
+    assert_eq!(data.duplicate_entries, 2);
+    let binary = encode_pos_lexicon(&data.into_pos_lexicon()).unwrap();
+    let decoded = decode_pos_lexicon(&binary).unwrap();
+    for (lemma, pos) in [
+        ("피곤하다", DataFinePos::Va),
+        ("피곤하", DataFinePos::Nnp),
+        ("재끼다", DataFinePos::Vx),
+        ("기다", DataFinePos::Vv),
+    ] {
+        assert!(decoded.lookup_fine_pos(lemma).eq([pos]), "{lemma}");
+    }
+}
+
+#[test]
 fn mecab_extractor_does_not_promote_reviewed_inflected_aliases() {
     let csv = concat!(
         "지,1804,3571,8581,VA,*,F,지,*,*,*,*\n",

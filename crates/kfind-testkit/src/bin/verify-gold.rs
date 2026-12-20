@@ -520,10 +520,6 @@ fn verify_span_cases(
             {
                 ("no-match-both", raw.clone(), *text)
             }
-            ("no-match", ["vv-only", "smart-only-exact"]) if pos == FixturePos::Verb => {
-                // Forced regular VV forms do not require a compatible VX host.
-                ("smart-only-exact", raw.clone(), *text)
-            }
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
                 ("smart-only-exact", raw.clone(), *text)
             }

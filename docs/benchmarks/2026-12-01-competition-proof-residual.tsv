@@ -42,7 +42,6 @@ UD morphology	regression.adverb-genitive-modified-final.adverb-before-verb	거	n
 UD morphology	regression.adverb-genitive-modified-final.other-adverb	거	noun	Smart	no-match	10..16	10..16	10..16 거의	7	원문 부사 또는 그 동형 분절의 보조사·관형격 경로를 확인했다. 후행 성분의 수식과 별도 절 귀속을 가를 근거가 부족하다.	그 밖의 경계·품사 대조	기록은 거의 완벽히 잊혀졌다.
 UD morphology	regression.negative-ji.rieul-dig-negation	파다	verb	Smart	no-match	40..46	40..46	40..46 팔지	7	부정 연결 어미와 동형인 의문·추측 어미의 경로를 대조했다. 원문의 별도 서술 경계와 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	소주와 정종만 팔고 막걸리는 팔지 않는다.
 UD morphology	regression.negative-ji.rieul-go-negation	가다	verb	Smart	no-match	17..26	17..26	17..26 갈지는	7	부정 연결 어미와 동형인 의문·추측 어미의 경로를 대조했다. 원문의 별도 서술 경계와 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	칼날은 오늘 갈지는 않았다.
-UD morphology	regression.negative-ji.rieul-prohibition-source	도다	verb	Smart	no-match	78..84	78..84	78..84 돌지	7	부정 연결 어미와 동형인 의문·추측 어미의 경로를 대조했다. 원문의 별도 서술 경계와 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	그것을 당해 낼 재간이 있어야 하는데 누군가 주변을 빙빙 돌지만 말고 직접 덤벼들었으면 좋겠어요.
 UD morphology	regression.negative-ji.rieul-prohibition-contrast	가다	verb	Smart	no-match	10..16	10..16	10..16 갈지	7	부정 연결 어미와 동형인 의문·추측 어미의 경로를 대조했다. 원문의 별도 서술 경계와 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	칼날을 갈지만 말고 녹도 닦아라.
 UD morphology	regression.count-total-component.water	건	noun	Smart	no-match	30..33	30..33	30..33 건	7	실제 합성·파생 범위와 내부의 동형 체언 또는 줄인 이름을 대조했다. 원문의 성분 범위를 가를 자료가 부족하다.	그 밖의 경계·품사 대조	빗물이 땅에 스며들면 건수가 생긴다.
 UD morphology	regression.count-total-component.renovation	개	noun	Smart	no-match	17..20	17..20	17..20 개	7	실제 합성·파생 범위와 내부의 동형 체언 또는 줄인 이름을 대조했다. 원문의 성분 범위를 가를 자료가 부족하다.	그 밖의 경계·품사 대조	기존 설비의 개수는 3개월 걸렸다.
@@ -79,7 +78,6 @@ UD morphology	corpus.ud-pud.test.n01003012.pronoun.그	그	pronoun	Smart	no-matc
 UD morphology	corpus.ud-pud.test.n01002058.verb.사다	사다	verb	Smart	no-match	51..57	51..57	51..57 사실	7	원문 명사·수식어와 동형 용언의 생성 어미를 확인했다. 피수식 성분 생략과 후행 성분의 절 귀속을 가를 근거가 부족하다.	UD 실제 문장의 동형 분석	그녀가 하는 말과 그녀가 하는 행동은 사실, 믿을 수 없을 정도이다.
 UD morphology	corpus.ud-pud.test.n01075028.adjective.세다	세다	adjective	Smart	no-match	35..38	35..38	35..38 세	7	원문 명사·수식어와 동형 용언의 생성 어미를 확인했다. 피수식 성분 생략과 후행 성분의 절 귀속을 가를 근거가 부족하다.	UD 실제 문장의 동형 분석	마치 그가 뒤집어 놓은 컵 세 잔 밑으로 공을 앞뒤로 휙휙 치고 있는 것 같았다.
 UD morphology	corpus.ud-pud.test.n01089033.adjective.쓰다	쓰다	adjective	Smart	no-match	66..69	66..69	66..69 쓴	7	원문 명사·수식어와 동형 용언의 생성 어미를 확인했다. 피수식 성분 생략과 후행 성분의 절 귀속을 가를 근거가 부족하다.	UD 실제 문장의 동형 분석	윈투어는 잠깐 등장했고 인터뷰 전에 선글라스를 쓴 그녀의 모습이 필름에 담겼다.
-UD morphology	corpus.ud-pud.test.w01107124.adjective.비다	비다	adjective	Smart	no-match	13..16	13..16	13..16 빌	3	인명과 동형 품사의 형태가 겹친다. 이름이 가리키는 사람을 식별해야 이 자리의 해석을 가를 수 있다.	UD 실제 문장의 동형 분석	히치콕은 빌 골드 및 사울 바스와 같은 영화 포스터 제작자 등 당시 최고의 인물들과 작업하기를 선호했으며 이들은 히치콕의 영화를 사실적으로 표현했다.
 UD morphology	corpus.ud-kaist.dev.MH2_0159-s235.adverb.혹	혹	adverb	Smart	no-match	56..62	56..62	56..62 혹은	7	전체 연결 부사와 부사 뒤 보조사 출처를 확인했다. 문장 내 보조사의 귀속을 독립적으로 가를 근거가 부족하다.	UD 실제 문장의 동형 분석	그것은 가냘프고 가녀린 線의 미학이거나 혹은 매우 매우 섬세한 감흥을 수반한 떨림이었다.
 UD morphology	regression.conjunction-adverb.또	또	adverb	Smart	no-match	26..32	26..32	26..32 또는	7	원문 부사 또는 그 동형 분절의 보조사·관형격 경로를 확인했다. 후행 성분의 수식과 별도 절 귀속을 가를 근거가 부족하다.	그 밖의 경계·품사 대조	이메일을 보내거나 또는 전화를 주세요.
 UD morphology	regression.request-dalla.no-request	달다	verb	Smart	no-match	21..27	21..27	21..27 달라	7	요구 동사와 상태 형용사의 활용이 겹친다. 논항 귀속과 별도 서술 생략을 가를 근거가 부족하다.	부정·인용·피동과 동형 성분	두 결과가 서로 달라 보였다.
@@ -714,6 +712,8 @@ dao endings	audible-phenomenon	날다	verb	Smart	no-match	40..49	40..49	40..49 �
 dao endings	purchase-after-location	살다	verb	Smart	no-match	30..39	30..39	30..39 산다오	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	가족이 장터에서 쌀을 산다오.
 dao endings	purchase-formal	살다	verb	Smart	no-match	27..36	27..36	27..36 삽니다	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	그는 쌀을 장터에서 삽니다.
 dao endings	purchase-directive	살다	verb	Smart	no-match	20..29	20..29	20..29 사세요	3	ㄹ 탈락과 종결 어미 결합은 양쪽 어간에서 성립할 수 있다. 재현 문장의 논항은 표면 결합 외에 소리·이동 또는 거주·구매의 어휘 해석을 요구한다.	잔여 사례 분류표의 읽는 법	시장에서 쌀을 사세요.
+jiyo endings	죠-copula-context	이다	adjective	Smart	no-match	43..49	43..49	43..49 시죠	7	형용사 시다와 모음으로 끝나는 명사 시 뒤의 서술격 조사 생략형이 겹친다. 정도 부사만으로 명사 서술을 배제할 근거가 부족하다.	본용언 품사와 명사형 성분의 검색 범위	이 귤은 잘 익은 것 같은데도 꽤 시죠?
+jiyo endings	지요-copula-context	이다	adjective	Smart	no-match	42..51	42..51	42..51 시지요	7	형용사 시다와 모음으로 끝나는 명사 시 뒤의 서술격 조사 생략형이 겹친다. 정도 부사만으로 명사 서술을 배제할 근거가 부족하다.	본용언 품사와 명사형 성분의 검색 범위	이 포도는 색이 진해도 아직 꽤 시지요?
 jiyo endings	sseu-jiyo-adj-context	쓰다	adjective	Smart	no-match	51..60	51..60	51..60 쓰지요	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 작가는 요즘 어린이를 위한 동화를 쓰지요.
 jiyo endings	sseu-jyo-adj-context	쓰다	adjective	Smart	no-match	51..57	51..57	51..57 쓰죠	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 작가는 요즘 어린이를 위한 동화를 쓰죠.
 jiyo endings	cha-jiyo-adj-context	차다	adjective	Smart	no-match	41..50	41..50	41..50 차지요	7	동사와 형용사 쓰다·차다의 종결형이 겹친다. 원문의 목적격·부사어가 어느 술어에 속하는지 독립적으로 확정해야 한다.	별도 어미·논항 검사의 잔여 분류	그 선수는 왼발로도 공을 힘껏 차지요.

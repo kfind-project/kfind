@@ -18,3 +18,6 @@ SHA-256입니다. Resource build와 site build가 같은 값을 읽으며 실제
 사용해 component resource를 생성합니다.
 두 리소스 생성기는 [국립국어원 사전에 근거한 용언 품사 교정](../rules/mecab-predicate-pos-corrections.rs)을
 MeCab-Ko 항목에 적용합니다.
+성분 리소스는 활용 분석의 어간과 품사를 함께 대조해 구성 요소와 시작·끝 품사를
+교정합니다. full POS를 조회할 때는 구버전의 원천 품사에도 같은 교정을 적용하며,
+[동형 본동사](../rules/mecab-adjective-verb-homonyms.rs)는 해당 형용사와 함께 조회합니다.

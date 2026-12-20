@@ -4,7 +4,7 @@ use std::sync::{Arc, LazyLock};
 
 use kfind_data::{
     DataError, DataFinePos, DecodedPosLexicon, DerivationRule, EndingCategory, LexiconData,
-    LexiconSources, RuleSet, UserLexicon, decode_pos_lexicon, has_superseded_mecab_predicate_pos,
+    LexiconSources, RuleSet, UserLexicon, corrected_mecab_predicate_pos, decode_pos_lexicon,
     is_mecab_inflected_predicate_alias, parse_lexicons, parse_predicates_tsv, validate_predicates,
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation, PredicateEntry, PredicatePos, RuleId};
@@ -14,6 +14,7 @@ use crate::{
 };
 
 const PREDICATES: &str = include_str!("../../../data/lexicon/predicates.tsv");
+const VERB_HOMONYMS: &[&str] = include!("../../../data/rules/mecab-adjective-verb-homonyms.rs");
 const NOMINALS: &str = include_str!("../../../data/lexicon/nominals.tsv");
 const MODIFIERS: &str = include_str!("../../../data/lexicon/modifiers.tsv");
 const PARTICLES: &str = include_str!("../../../data/lexicon/particles.tsv");
@@ -191,10 +192,31 @@ impl Lexicons {
                 surface,
                 materialized,
                 query,
-                candidates.filter(|&p| {
-                    !(replace_predicates && p.is_predicate() || replace_nominals && p.is_nominal())
-                        && select(data_fine_pos(p))
-                }),
+                candidates
+                    .flat_map(|p| {
+                        let verb = (p == DataFinePos::Va
+                            && VERB_HOMONYMS.binary_search(&surface).is_ok())
+                        .then_some(DataFinePos::Vv);
+                        std::iter::once(p).chain(verb)
+                    })
+                    .filter_map(|p| {
+                        if replace_predicates && p.is_predicate()
+                            || replace_nominals && p.is_nominal()
+                        {
+                            return None;
+                        }
+                        let pos = if matches!(p, DataFinePos::Vv | DataFinePos::Va)
+                            && let Some(stem) = surface.strip_suffix('다')
+                        {
+                            if is_mecab_inflected_predicate_alias(stem, p) {
+                                return None;
+                            }
+                            DataFinePos::parse(corrected_mecab_predicate_pos(stem, p.as_str())?)?
+                        } else {
+                            p
+                        };
+                        select(data_fine_pos(pos)).then_some(pos)
+                    }),
                 &mut analyses,
             );
             for analysis in materialized {
@@ -254,6 +276,22 @@ impl Lexicons {
                     .is_some_and(|base| !base.is_empty())
             })
             .max_by_key(|rule| rule.suffix.len())?;
+        let pos = rule.result_pos;
+        if let Some(stem) = lemma.strip_suffix('다') {
+            let corrected = corrected_mecab_predicate_pos(stem, pos.as_str())?;
+            if corrected != pos.as_str() {
+                let pos = DataFinePos::parse(corrected)?;
+                let coarse = data_fine_pos(pos).coarse();
+                return matches!(pos, DataFinePos::Vv | DataFinePos::Va).then(|| {
+                    default_analysis(
+                        lemma,
+                        pos,
+                        predicate_shape_alternation(lemma, coarse),
+                        AnalysisSource::ProductiveSuffix,
+                    )
+                });
+            }
+        }
         predicate_from_derivation(lemma, rule, AnalysisSource::ProductiveSuffix)
     }
 
@@ -329,16 +367,7 @@ impl Lexicons {
         candidates: impl Iterator<Item = DataFinePos>,
         analyses: &mut Vec<Analysis>,
     ) {
-        let stem = lemma.strip_suffix('다');
         for pos in candidates {
-            if matches!(pos, DataFinePos::Vv | DataFinePos::Va)
-                && stem.is_some_and(|stem| {
-                    has_superseded_mecab_predicate_pos(stem, pos.as_str())
-                        || is_mecab_inflected_predicate_alias(stem, pos)
-                })
-            {
-                continue;
-            }
             let fine_pos = data_fine_pos(pos);
             // Resolve precedence against the original records. VV lookup uses the
             // main verb alone, including when the atom has no explicit tag.

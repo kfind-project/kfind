@@ -196,6 +196,33 @@ fn attested_nominal_prefix(entry: &MecabSourceMorphologyEntry) -> Option<&str> {
 }
 
 fn apply_source_predicate_pos(entry: &mut MecabSourceMorphologyEntry) -> bool {
+    // The negative contraction contains an auxiliary between two endings.
+    if entry.expression == "지/EC/*+않/VA/*+아/EF/*" && entry.pos == "EC+VA+EF" {
+        entry.pos = "EC+VX+EF".into();
+        entry.expression = "지/EC/*+않/VX/*+아/EF/*".into();
+        return true;
+    }
+    if entry.analysis_type == "Inflect"
+        && matches!(entry.start_pos.as_str(), "VV" | "VA")
+        && let Some((stem, fields)) = entry.expression.split_once('/')
+        && let Some((tag, tail)) = fields.split_once('/')
+        && tag == entry.start_pos
+        && entry.pos.split('+').next() == Some(tag)
+        && let Some(replacement) = corrected_mecab_predicate_pos(stem, tag)
+        && replacement != tag
+    {
+        // Present declarative -ㄴ다 cannot attach directly to an adjective.
+        if replacement == "VA" && tail.starts_with("*+ᆫ다") {
+            return false;
+        }
+        entry.pos.replace_range(..tag.len(), replacement);
+        entry.start_pos = replacement.into();
+        if !entry.pos.contains('+') {
+            entry.end_pos = replacement.into();
+        }
+        entry.expression = format!("{stem}/{replacement}/{tail}");
+        return true;
+    }
     let Some(pos) = corrected_mecab_predicate_pos(&entry.surface, &entry.pos) else {
         return false;
     };
@@ -320,6 +347,26 @@ fn apply_nominal_suffix(entry: &mut MecabSourceMorphologyEntry, suffix: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn corrects_only_the_attested_stem_in_a_fused_analysis() {
+        let mut row = MecabSourceMorphologyEntry {
+            surface: "우울해질".into(),
+            pos: "VV+EC+VX+ETM".into(),
+            left_id: 2420,
+            right_id: 10,
+            word_cost: 1219,
+            analysis_type: "Inflect".into(),
+            start_pos: "VV".into(),
+            end_pos: "ETM".into(),
+            expression: "우울하/VV/*+아/EC/*+지/VX/*+ᆯ/ETM/*".into(),
+        };
+        assert!(apply_source_predicate_pos(&mut row));
+        assert_eq!(row.pos, "VA+EC+VX+ETM");
+        assert_eq!(row.start_pos, "VA");
+        assert_eq!(row.end_pos, "ETM");
+        assert_eq!(row.expression, "우울하/VA/*+아/EC/*+지/VX/*+ᆯ/ETM/*");
+    }
 
     #[test]
     fn corrected_inflection_keeps_the_row_and_stem_tags_in_agreement() {

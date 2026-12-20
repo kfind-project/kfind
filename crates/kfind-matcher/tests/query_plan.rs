@@ -5269,6 +5269,70 @@ fn negative_verb_keeps_its_independent_forms_across_hosts() {
 }
 
 #[test]
+fn independent_predicates_keep_original_coordinates_and_exclude_auxiliary_inflections() {
+    let csv = concat!(
+        "읽,2420,3578,2127,VV,*,T,읽,*,*,*,*\n",
+        "잘나,1804,3571,3071,VA,*,F,잘나,*,*,*,*\n",
+        "너무하,1804,3571,4098,VA,*,F,너무하,*,*,*,*\n",
+    );
+    let full = kfind_data::extract_mecab_ko_dic("test.csv", std::io::Cursor::new(csv))
+        .unwrap()
+        .into_pos_lexicon();
+    let binary = encode_pos_lexicon(&full).unwrap();
+    let lexicons = Arc::new(Lexicons::embedded_with(Some(&binary), None).unwrap());
+    for (query, text, expected) in [
+        ("v:하다", "읽어야 한다", Some("한다")),
+        ("하다", "공부를 한다", Some("한다")),
+        ("보다", "영화를 보았다", Some("보았다")),
+        ("v:보다", "먹어 보았다", Some("보았다")),
+        ("v:지다", "경기에서 진 선수", Some("진")),
+        ("adj:질다", "진 밥", Some("진")),
+        ("먹다", "먹고 싶다", Some("먹고")),
+        ("싶다", "먹고 싶다", Some("싶다")),
+        ("읽다", "읽지 않았다", Some("읽지")),
+        ("너무하다", "너무하는 사람", Some("너무하는")),
+        ("잘나다", "잘난 사람", Some("잘난")),
+        ("아니하다", "아니하지 않았다", None),
+        ("척하다", "모르는 척했다", None),
+        ("재끼다", "해 재꼈다", None),
+        ("피곤하다", "피곤한 사람", Some("피곤한")),
+        ("우울하다", "우울한 사람", Some("우울한")),
+        ("세련되다", "세련된 옷", Some("세련된")),
+        ("v:잘나다", "잘난 사람", Some("잘난")),
+        ("v:잘나다", "잘났다.", Some("잘났다")),
+        ("adj:잘나다", "잘났다.", None),
+        ("adj:하다", "공부를 한다", None),
+        ("v:좋다", "좋은 날", None),
+    ] {
+        let matcher = compile_with_lexicons(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+            Arc::clone(&lexicons),
+        );
+        for input in [text.to_owned(), text.nfd().collect()] {
+            let wanted = expected.map(|s| {
+                let surface = if input == text {
+                    s.to_owned()
+                } else {
+                    s.nfd().collect()
+                };
+                let start = input.find(&surface).unwrap();
+                start..start + surface.len()
+            });
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|h| h.span).collect::<Vec<_>>(),
+                wanted.into_iter().collect::<Vec<_>>(),
+                "{query} {input}"
+            );
+        }
+    }
+}
+
+#[test]
 fn verb_tag_does_not_generate_the_auxiliary_imperative() {
     let text = "하지 마라. 그림을 말았다.";
     for (query, expected) in [
@@ -6535,6 +6599,91 @@ fn component_expression_entry(
         start_pos: "*".to_owned(),
         end_pos: "*".to_owned(),
         expression: expression.to_owned(),
+    }
+}
+
+#[test]
+fn compound_final_nominalization_keeps_the_source_span_alongside_the_stem() {
+    let compound = |surface, expression| MecabSourceMorphologyEntry {
+        analysis_type: "Compound".to_owned(),
+        ..component_expression_entry(surface, "NNG", expression)
+    };
+    let connective = |surface, expression| MecabSourceMorphologyEntry {
+        analysis_type: "Inflect".to_owned(),
+        start_pos: "VV".to_owned(),
+        end_pos: "EC".to_owned(),
+        ..component_expression_entry(surface, "VV+EC", expression)
+    };
+    let resource = component_resource_from_entries([
+        compound("즐겨찾기", "즐겨/NNG/*+찾기/NNG/*"),
+        compound("가려막기", "가려/NNG/*+막기/NNG/*"),
+        compound("해바라기", "해/NNG/*+바라기/NNG/*"),
+        compound("보물찾기", "보물/NNG/*+찾기/NNG/*"),
+        component_entry("보물", "NNG"),
+        component_entry("찾기", "NNG"),
+        component_entry("즐겨", "NNG"),
+        component_entry("가려", "NNG"),
+        component_entry("막기", "NNG"),
+        connective("즐겨", "즐기/VV/*+어/EC/*"),
+        connective("가려", "가리/VV/*+어/EC/*"),
+        connective("해", "하/VV/*+아/EC/*"),
+        component_entry("찾", "VV"),
+        component_entry("막", "VV"),
+        component_entry("바라", "VV"),
+        component_entry("기", "ETN"),
+        component_entry("를", "JKO"),
+    ]);
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: ["찾다", "막다", "바라다"]
+            .into_iter()
+            .map(|lemma| PredicateRecord {
+                lemma: lemma.to_owned(),
+                pos: DataFinePos::Vv,
+                alternation: DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, prefix, tail, supported) in [
+        ("찾다", "즐겨", "찾기", true),
+        ("v:찾다", "즐겨", "찾기", true),
+        ("v:막다", "가려", "막기를", true),
+        ("v:바라다", "해", "바라기", false),
+        ("v:찾다", "보물", "찾기", false),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+            lexicons.clone(),
+            resource.clone(),
+        );
+        for (start, end) in [
+            (prefix.to_owned(), tail.to_owned()),
+            (prefix.nfd().collect(), tail.nfd().collect()),
+        ] {
+            let text = format!("{start}{end}");
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            let spans = hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>();
+            assert_eq!(
+                spans,
+                supported
+                    .then_some(start.len()..text.len())
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+                "{query} {text}"
+            );
+        }
     }
 }
 

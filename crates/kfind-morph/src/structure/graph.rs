@@ -12,6 +12,7 @@ pub(super) struct Unit {
     pub(super) evidence: StructuralEvidence,
     pub(super) from_whole_nominal: bool,
     pub(super) aligned_pos: bool,
+    pub(super) follows_verb_connective: bool,
 }
 
 #[derive(Debug)]
