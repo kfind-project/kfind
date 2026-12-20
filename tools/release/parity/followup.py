@@ -20,7 +20,16 @@ def examples():
         for token in items.split():
             query, *forms = token.split("/")
             for form in forms:
-                yield dict(index=f"{group}/{query}/{form}", query=query, text=form.replace("_", " "))
+                text = form.replace("_", " ")
+                left, _, right = text.partition(" ")
+                if query in {"따라다", "따르다"} and text.endswith("배따라기"):
+                    spans = []
+                elif right and query in {"수", "때", "데"}:
+                    spans = [[len(left.encode()) + 1, len(text.encode())]]
+                else:
+                    spans = [[0, len(left.encode())]]
+                yield dict(index=f"{group}/{query}/{form}", query=query, text=text,
+                           spans=spans, requires_morphology=query == "따라다")
 
 
 def run(program, resources, path, rows):
@@ -33,6 +42,11 @@ def run(program, resources, path, rows):
             i, mode, status, check, _, limited, matches, _ = json.loads(line)
             if (i, mode) != (r["index"], precise):
                 raise ValueError(i)
+            if "requires_morphology" in r:
+                outcome = (("RequiresMorphology", None) if precise and r["requires_morphology"]
+                           else ("complete", "complete"))
+                if (status, check) != outcome or [h[0] for h in matches] != r["spans"]:
+                    raise ValueError((i, mode, status, check, matches))
             totals[mode, status, check, limited] += 1
             if "spans" in r:
                 expected = set(map(tuple, r["spans"]))

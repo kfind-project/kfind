@@ -1606,6 +1606,11 @@ fn reference_simple_continuation(
             ],
         ),
         reference_suffix("시어서", &["ending.honorific", "ending.aoeo-seo"]),
+        reference_suffix("시어", &["ending.honorific", "ending.aoeo"]),
+        reference_suffix(
+            "셔",
+            &["ending.honorific", "contraction.i-eo", "ending.aoeo"],
+        ),
         reference_suffix(
             "시어야만",
             &["ending.honorific", "ending.aoeo", "ending.necessity-yaman"],
