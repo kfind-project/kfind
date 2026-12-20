@@ -125,10 +125,10 @@ fn main() {
         return;
     }
     let modes: &[bool] = match mode.as_deref() {
-        None | Some("audit") => &[false, true],
+        None | Some("audit" | "debug") => &[false, true],
         Some("smart") => &[false],
         Some("precise") => &[true],
-        _ => panic!("expected smart, precise, audit or residual"),
+        _ => panic!("expected smart, precise, audit, debug or residual"),
     };
     let mut previous = None;
     for line in io::stdin().lock().lines() {
@@ -160,7 +160,7 @@ fn main() {
                 Ok(m) => m,
                 Err(kfind::SearchCompileError::Policy(
                     kfind::SearchPolicyError::RequiresMorphology,
-                )) if precise && mode.as_deref() == Some("audit") => {
+                )) if precise && matches!(mode.as_deref(), Some("audit" | "debug")) => {
                     println!(
                         "{}",
                         json!([
@@ -188,6 +188,10 @@ fn main() {
                 },
             );
             let ns = start.elapsed().as_nanos();
+            if mode.as_deref() == Some("debug") {
+                println!("{} {precise} {result:?}", row["index"]);
+                continue;
+            }
             let p = result.progress;
             let mut hits = Vec::new();
             for hit in result.matches {

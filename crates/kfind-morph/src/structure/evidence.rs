@@ -45,6 +45,7 @@ pub(super) struct TokenEvidence {
     pub(super) adnominal_ends: Vec<usize>,
     pub(super) inflected_predicate_ends: Box<[usize]>,
     pub(super) terminal_ending_positions: Box<[usize]>,
+    pub(super) predicate_only_until: usize,
     pub(super) has_complete_path: bool,
     pub(super) has_bound_go: bool,
     pub(super) terminal_predicate_edge_start: Option<usize>,
@@ -136,6 +137,29 @@ impl TokenEvidence {
         let path_facts = CommonPathFacts::collect(text, &graph);
         let nominal_paths = path_facts.nominal_paths(text);
         let edges = graph.edges();
+        // A nominalized or adnominal clause can precede a noun. Preserve
+        // that possibility even if the path through the ending also works.
+        let predicate_only_until = if !path_facts.terminal_ending_positions.is_empty()
+            && graph.starting_at(0).iter().all(|edge| {
+                matches!(
+                    graph.positions(edge),
+                    [StructuralPos::VV | StructuralPos::VA, ..]
+                )
+            }) {
+            edges
+                .iter()
+                .filter(|edge| {
+                    graph
+                        .positions(edge)
+                        .iter()
+                        .any(|pos| matches!(*pos, StructuralPos::ETN | StructuralPos::ETM))
+                })
+                .map(|edge| edge.span.end)
+                .min()
+                .unwrap_or(text.len())
+        } else {
+            0
+        };
         let mixed_numeral_spans = if NUMERIC
             && numeric_unit.is_none()
             && graph
@@ -519,6 +543,7 @@ impl TokenEvidence {
             adnominal_ends,
             inflected_predicate_ends: inflected_predicate_ends.into_boxed_slice(),
             terminal_ending_positions: path_facts.terminal_ending_positions.into_boxed_slice(),
+            predicate_only_until,
             has_complete_path,
             has_bound_go: path_facts.has_bound_go,
             terminal_predicate_edge_start: path_facts.terminal_predicate_edge_start,

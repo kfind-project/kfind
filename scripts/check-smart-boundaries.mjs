@@ -14,11 +14,27 @@ for (const [query, input, smart, precise = smart] of [
   ["adj:이다", "아니요, 우리 차례다.", [[0, 9], [24, 27]]],
   ["adj:이다", "아니요.", []],
   ["v:들다", "드신 드셨던", [[0, 6], [7, 16]]],
+  ["니다", "읽습니다 읽었습니다 읽습니다만", []],
+  ["니다", "갑니다 아닙니다", []],
+  ["니다", "니다 니다는 “니다”", [[0, 6], [7, 16], [20, 26]]],
+  ["니다", "학생입니다", [[9, 15]]],
+  ["v:니다", "읽습니다", []],
+  ["n:니다", "읽습니다", []],
+  ["n:니다", "많습니다 높습니다", []],
+  ["n:니까", "읽습니까", []],
+  ["n:니까", "니까 니까는", [[0, 6], [7, 16]]],
+  ["n:는데", "읽는데", []],
+  ["n:는데", "는데", [[0, 6]]],
+  ["v:읽다", "읽습니다 읽었습니다", [[0, 12], [13, 28]]],
+  ["간다", "학교에 간다 칼을 간다 간다 역 간다는", [[10, 16], [24, 30], [31, 37], [42, 51]]],
+  ["v:간다", "간다는", [[0, 6]]],
+  ["v:가다", "학교에 간다", [[10, 16]]],
+  ["v:갈다", "칼을 간다", [[7, 13]]],
 ]) {
   for (const [mode, expected] of [[[], smart], [["--precise"], precise]]) {
     const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query],
       { input, encoding: "utf8" });
-    assert.equal(result.status, expected.length ? 0 : 1, result.stderr);
+    assert.equal(result.status, expected.length ? 0 : 1, query + " " + input + " " + result.stderr);
     const rows = result.stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
     assert.deepEqual(rows.flatMap(r => r.spans.map(s => [s.token.start, s.token.end])), expected, input);
   }
