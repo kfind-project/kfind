@@ -30,7 +30,9 @@ Canonical, query matrix와 Robust는 각각 kfind `embedded/full POS × any/smar
 플레이그라운드는 `kfind-wasm` crate를 브라우저용으로 빌드합니다.
 현재 사이트는 Smart 검색용 성분 자료의 원본과 Brotli 압축본을 `kfind-assets` R2 버킷에 저장합니다.
 같은 출처의 Pages Function이 요청의 `Accept-Encoding`에 맞춰 한 파일을 스트리밍합니다.
-브라우저가 압축을 푼 뒤 원본 바이트를 기준으로 검증하고 캐시합니다.
+브라우저가 압축을 푼 뒤 원본의 SHA-256이 사이트에 포함된 리비전과 일치할 때만
+엔진에 설치하고 캐시합니다. 저장된 자료를 복원하거나 다른 키에서 이전할 때도
+같은 검사를 합니다. 저장소에 접근할 수 없으면 다운로드한 자료를 메모리에서 사용합니다.
 
 Publish workflow는 선택한 GitHub Release의 문서와 component resource를
 `/versions/VERSION` base path로 다시 빌드합니다. 결정적 tar archive와 byte-range index는
