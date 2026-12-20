@@ -1689,30 +1689,9 @@ pub fn verify_predicate_continuation_with_prefinal_context(
             _ => None,
         };
         if let Some(tail) = tail
-            && let Some(ending) = tail.strip_prefix('잖')
+            && let Some(negative) = contracted_negative(pos, anchor.len(), following, tail)
         {
-            let ending = ending
-                .split(|c: char| !c.is_alphanumeric() && c != '_')
-                .next()?;
-            let auxiliary = if pos == PredicatePos::Verb {
-                PredicatePos::AuxiliaryVerb
-            } else {
-                PredicatePos::AuxiliaryAdjective
-            };
-            if crate::matches_negative_auxiliary_inflection(&format!("않{ending}"), auxiliary) {
-                let consumed_bytes =
-                    (following.len() - tail.len()) + '잖'.len_utf8() + ending.len();
-                return Some(PredicateContinuationMatch {
-                    token_end: anchor.len() + consumed_bytes,
-                    consumed_bytes,
-                    rule_path: (state == ContinuationState::Eu)
-                        .then_some("ending.honorific")
-                        .into_iter()
-                        .chain(["ending.connective-ji", "ending.auxiliary-anhda"])
-                        .map(RuleId::from)
-                        .collect(),
-                });
-            }
+            return Some(negative);
         }
     }
     let reported = following
@@ -1859,6 +1838,37 @@ fn with_connective_politeness(
     matched
 }
 
+fn contracted_negative(
+    pos: PredicatePos,
+    anchor_len: usize,
+    following: &str,
+    tail: &str,
+) -> Option<PredicateContinuationMatch> {
+    let ending = tail
+        .strip_prefix('잖')?
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .next()?;
+    let auxiliary = match pos {
+        PredicatePos::Verb => PredicatePos::AuxiliaryVerb,
+        PredicatePos::Adjective | PredicatePos::Copula => PredicatePos::AuxiliaryAdjective,
+        _ => return None,
+    };
+    if !crate::matches_negative_auxiliary_inflection(&format!("않{ending}"), auxiliary) {
+        return None;
+    }
+    let consumed_bytes = following.len() - tail.len() + '잖'.len_utf8() + ending.len();
+    Some(PredicateContinuationMatch {
+        token_end: anchor_len + consumed_bytes,
+        consumed_bytes,
+        rule_path: (following.len() != tail.len())
+            .then_some("ending.honorific")
+            .into_iter()
+            .chain(["ending.connective-ji", "ending.auxiliary-anhda"])
+            .map(RuleId::from_static)
+            .collect(),
+    })
+}
+
 fn verify_prefinal_chain(
     state: ContinuationState,
     pos: PredicatePos,
@@ -1875,10 +1885,19 @@ fn verify_prefinal_chain(
             && following.starts_with(['시', '셔'])
         {
             for &(surface, rules) in HONORIFIC_CONNECTIVE_BASES {
-                if following.strip_prefix(surface).is_some_and(|tail| {
-                    !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_')
-                }) {
-                    return Some(matched(anchor_len, Some(&suffix(surface, rules))));
+                if let Some(tail) = following.strip_prefix(surface) {
+                    let rest = tail.strip_prefix('야').unwrap_or(tail);
+                    if !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+                        let mut result = matched(anchor_len, Some(&suffix(surface, rules)));
+                        if rest.len() != tail.len() {
+                            result.consumed_bytes += YA.surface.len();
+                            result.token_end += YA.surface.len();
+                            result
+                                .rule_path
+                                .push(RuleId::from_static("ending.connective-ya"));
+                        }
+                        return Some(result);
+                    }
                 }
             }
         }
@@ -1911,7 +1930,11 @@ fn verify_prefinal_chain(
         return None;
     }
     let prefix = &following[..prefix_len];
-    let matched = verify_simple_continuation(state, pos, prefix, tail)?;
+    let matched = if honorific && pos != PredicatePos::Copula && tail.starts_with('잖') {
+        contracted_negative(pos, prefix_len, tail, tail)?
+    } else {
+        verify_simple_continuation(state, pos, prefix, tail)?
+    };
     if matched.consumed_bytes == 0 {
         return None;
     }

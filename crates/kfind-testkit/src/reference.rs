@@ -1612,6 +1612,19 @@ fn reference_simple_continuation(
             &["ending.honorific", "contraction.i-eo", "ending.aoeo"],
         ),
         reference_suffix(
+            "시어야",
+            &["ending.honorific", "ending.aoeo", "ending.connective-ya"],
+        ),
+        reference_suffix(
+            "셔야",
+            &[
+                "ending.honorific",
+                "contraction.i-eo",
+                "ending.aoeo",
+                "ending.connective-ya",
+            ],
+        ),
+        reference_suffix(
             "시어야만",
             &["ending.honorific", "ending.aoeo", "ending.necessity-yaman"],
         ),

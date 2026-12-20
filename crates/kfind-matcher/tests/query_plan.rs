@@ -889,6 +889,76 @@ fn contracted_negative_preserves_the_derivational_boundary() {
     }
 }
 
+fn check_predicate_words(cases: &[(&str, &str)]) {
+    for &(lemma, form) in cases {
+        let matcher = compile_with_full_pos(
+            lemma,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        let first = form.chars().next().unwrap().len_utf8();
+        let mixed = format!(
+            "{}{}",
+            &form[..first],
+            form[first..].nfd().collect::<String>()
+        );
+        for word in [form.to_owned(), form.nfd().collect(), mixed] {
+            let text = format!("😀 {word}.😀");
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|m| m.span).collect::<Vec<_>>(),
+                vec!["😀 ".len()..text.len() - ".😀".len()],
+                "{lemma} {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn honorific_necessity_and_contracted_negative() {
+    check_predicate_words(&[
+        ("가다", "가셔야"),
+        ("먹다", "먹으시어야"),
+        ("듣다", "들으셔야"),
+        ("만들다", "만드셔야"),
+        ("가다", "가셨잖아요"),
+        ("먹다", "먹으셨잖아"),
+        ("가다", "가시었잖아요"),
+        ("좋다", "좋으셨겠잖아요"),
+        ("만들다", "만드셨잖아요"),
+        ("가다", "가셔야지"),
+        ("가다", "가셔야죠"),
+        ("가다", "가셔야겠어요"),
+    ]);
+}
+
+#[test]
+fn honorific_ending_requires_a_boundary() {
+    for (lemma, base) in [("만들다", "만드"), ("가다", "가"), ("먹다", "먹으")] {
+        let matcher = compile_with_full_pos(lemma, CompileOptions::default());
+        for tail in [
+            "셔야A",
+            "셔야_1",
+            "셔야지갑",
+            "셨잖아요A",
+            "셨잖아_1",
+            "셨잖",
+            "셨잖잖아",
+        ] {
+            let word = format!("{base}{tail}");
+            for text in [word.clone(), word.nfd().collect()] {
+                assert!(
+                    matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                    "{lemma} {text}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn contracted_negative_and_additive_consume_the_complete_ending() {
     for (lemma, form, valid) in [
