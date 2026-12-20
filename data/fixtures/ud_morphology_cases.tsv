@@ -12,6 +12,7 @@ regression.inflected-host.돌아가시다	돌아가시다	verb	smart-exact	10	25
 regression.inflected-host.잡수시다	잡수시다	verb	smart-exact	7	19	진지 잡수세요.
 regression.goseo.concessive	주다	verb	smart-exact	11	26	값을 더 주고서라도 구했다.
 regression.goseo.start	읽다	verb	smart-exact	7	22	책을 읽고서부터 달라졌다.
+regression.goseo.stacked	읽다	verb	smart-exact	7	25	책을 읽고서부터는 달라졌다.
 regression.inflected-host.마시다	마시다	verb	no-match	7	16	가지 마세요.
 regression.inflected-host.모시다	모시다	verb	no-match	7	16	차를 모세요.
 regression.inflected-host.듣다	듣다	verb	smart-exact	7	19	매일 듣잖아요.
