@@ -144,6 +144,20 @@ fn explicit_literal_preserves_forced_analysis_for_dictionary_entries() {
 #[test]
 fn nikl_ending_catalog_is_sorted_unique_and_pinned() {
     let surfaces = modern_ending_surfaces();
+    let catalog = include_str!("../../../../data/rules/nikl-modern-endings.tsv");
+    let mut prefinals = Vec::new();
+    for (i, row) in catalog.lines().skip(1).enumerate() {
+        let fields = row.split('\t').collect::<Vec<_>>();
+        assert_eq!(fields.len(), 6);
+        assert_eq!(surfaces[i].as_ref(), fields[0]);
+        if fields[1].split('|').all(|head| {
+            head.trim_end_matches(|c: char| c.is_ascii_digit())
+                .ends_with('-')
+        }) {
+            prefinals.push(fields[0]);
+        }
+    }
+    assert_eq!(prefinal_only_surfaces(), prefinals);
 
     assert_eq!(surfaces.len(), 764);
     assert_eq!(prefinal_only_surfaces().len(), 19);
