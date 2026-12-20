@@ -4,9 +4,20 @@ from pathlib import Path
 import predicate_inputs as inputs
 from predicate_verify import collect, compact
 from residual import positions
+from residual_review import reviews
 
 
 class PredicateParity(unittest.TestCase):
+    def test_review_requires_an_observed_position_and_reason(self):
+        key = ("VV.csv#1", 0, 3, 9)
+        row = dict(원천=key[0], 문서="0", 시작="3", 끝="9", 자동="허용 동형", 근거="독립 인명")
+        self.assertEqual(reviews([row], {key})[key], ("허용 동형", "독립 인명"))
+        # 근거 누락, 사라진 위치, 범위 변경, 중복 처분을 각각 거절해야 한다.
+        for rows, observed in [([dict(row, 근거=" ")], {key}), ([row], set()),
+                               ([dict(row, 끝="6")], {key}), ([row, row], {key})]:
+            with self.assertRaisesRegex(ValueError, "중복, 미관측 또는 근거 누락"):
+                reviews(rows, observed)
+
     def test_residual_counts_positions_per_source_and_document(self):
         ok = ("SearchProgress { enumeration: Complete, verification: Complete, "
               "precision_profile: None, presentation_limited: false }")
