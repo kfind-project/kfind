@@ -2,6 +2,39 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const [cli, data] = process.argv.slice(2);
+// 단일 질의의 국소 활용과 명시한 관계는 따로 확인한다.
+for (const [query, input, smart, precise = smart] of [
+  ["adj:쓰다", "쓴 약", [[0, 3]]],
+  ["adj:차다", "물이 차다", [[7, 13]]],
+  ["adj:시다", "자두가 시다", [[10, 16]]],
+  ["adj:시다", "지금 몇 시죠?", [[11, 17]]],
+  ["adj:쓰다", "동화를 쓰지요.", [[10, 19]], []],
+  ["adj:차다", "공을 차죠.", [[7, 13]], []],
+  ["adj:쓰다", "보고서를 쓴 사람은 약이 쓰지요.", [[13, 16], [34, 43]]],
+  ["adj:이다", "아니요, 우리 차례다.", [[0, 9], [24, 27]]],
+  ["adj:이다", "아니요.", []],
+  ["v:들다", "드신 드셨던", [[0, 6], [7, 16]]],
+]) {
+  for (const [mode, expected] of [[[], smart], [["--precise"], precise]]) {
+    const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data, ...mode, query],
+      { input, encoding: "utf8" });
+    assert.equal(result.status, expected.length ? 0 : 1, result.stderr);
+    const rows = result.stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
+    assert.deepEqual(rows.flatMap(r => r.spans.map(s => [s.token.start, s.token.end])), expected, input);
+  }
+}
+for (const [noun, predicate, input, end] of [
+  ["동화", "쓰다", "동화를 쓰지요.", 19], ["공", "차다", "공을 차죠.", 13],
+]) {
+  for (const pos of ["adj", "v"]) {
+    const result = spawnSync(cli, ["--raw", "--json", "--data-dir", data,
+      "--relation", "0:1:object", "n:" + noun + " " + pos + ":" + predicate], { input, encoding: "utf8" });
+    assert.equal(result.status, pos === "v" ? 0 : 1, result.stderr);
+    const rows = result.stdout.trim().split("\n").filter(Boolean).map(JSON.parse);
+    assert.deepEqual(rows.map(r => [r.relationConfirmed, r.span]),
+      pos === "v" ? [[true, { start: 0, end }]] : [], input);
+  }
+}
 // 지정사의 축약과 앞 체언을 서로 다른 범위로 검증한다.
 for (const host of ["선두주자", "종교", "친구", "학생"]) {
   for (const form of ["NFC", "NFD", "mixed"]) {

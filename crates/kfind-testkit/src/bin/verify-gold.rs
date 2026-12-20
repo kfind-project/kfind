@@ -1014,6 +1014,15 @@ mod tests {
         verify_span_cases(&harness, "fixture", &case, &mut reviewed).unwrap();
         reviewed.ensure_all_verified().unwrap();
         assert_eq!(reviewed.verified_homographs("fixture"), 1);
+        // An approval without an independent rationale cannot change the contract.
+        for missing in ["", "   "] {
+            assert!(
+                ReviewedDifferences::parse(&audit.replace("명사와 조사", missing))
+                    .err()
+                    .unwrap()
+                    .contains("invalid")
+            );
+        }
         // A duplicate, shortened return or missing approval must fail independently.
         assert!(
             ReviewedDifferences::parse(&format!("{audit}\n{row}"))
