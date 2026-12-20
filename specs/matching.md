@@ -1417,6 +1417,10 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   POS, NFC 안정 경계에 정렬된 component span과 source identity를 보존한다. 한국어기초사전에서
   얻은 명사의 문형 근거는 정렬된 표면과 역할 비트로 별도 섹션에 저장한다. 이 섹션은
   native 및 WASM 코드와 분리되어 있고 조회 중 문자열을 복사하지 않는다.
+  역할 섹션이 없는 배포 KFC는 schema 8에서 표면별 분석 수·바이트 길이와 순서가 있는
+  공유 분석 ID를 저장한다. 각 분석은 품사와 성분의 끝·품사를 보존한다. 빈 성분 분석도
+  독립적인 분석이다. 적재할 때 DoubleArray의 바이트 열과 잎 차분을 풀고 조회용 그룹
+  경계와 품사 통계를 만든다. 성분 시작은 앞 성분의 끝이며 첫 시작은 0이다.
   같은 배포 버전의 schema 5 리소스도 읽으며 해당 섹션에 필요한 문맥 판정은 적용하지 않는다. left/right
   context ID, word cost, 연결 비용 행렬, unknown model과 원본 expression 문자열은 싣지 않는다.
   loader는 검증된 string ID마다 구조 판정용 typed POS sequence를 compact code로 보유한다.

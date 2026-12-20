@@ -9,6 +9,7 @@ use yada::builder::DoubleArrayBuilder;
 
 use crate::{DataError, DataErrorKind, DataFinePos, MecabSourceMorphologyEntry, SourceLocation};
 
+mod lanes;
 mod nominal_roles;
 mod payload;
 
@@ -20,6 +21,7 @@ const MAGIC: &[u8; 8] = b"KFCMPLT\0";
 const SCHEMA_VERSION: u32 = 5;
 const LEGACY_NOMINAL_ROLE_SCHEMA_VERSION: u32 = 6;
 const NOMINAL_ROLE_SCHEMA_VERSION: u32 = 7;
+const SHARED_SCHEMA_VERSION: u32 = 8;
 const INDEX_KIND_DOUBLE_ARRAY: u8 = 1;
 const SECTION_COUNT: usize = 3;
 const RESOURCE_VERSION_LEN: usize = 32;
@@ -54,6 +56,7 @@ pub struct ComponentAnalysis<'a> {
 pub struct ComponentAnalysisRef<'a> {
     resource: &'a ComponentResource,
     record: u32,
+    pos_id: u32,
 }
 
 impl fmt::Debug for ComponentAnalysisRef<'_> {
@@ -68,15 +71,22 @@ impl fmt::Debug for ComponentAnalysisRef<'_> {
 impl<'a> ComponentAnalysisRef<'a> {
     #[must_use]
     pub fn pos(self) -> &'a str {
-        self.resource
-            .analysis_pos(self.record)
+        let layout = &self.resource.layout;
+        layout
+            .strings
+            .get(
+                &self.resource.bytes[layout.sections.strings.clone()],
+                self.pos_id,
+            )
             .expect("validated component analysis has a POS")
     }
 
     #[must_use]
     pub fn positions(self) -> &'a [ComponentPos] {
         self.resource
-            .analysis_positions(self.record)
+            .layout
+            .positions
+            .get(self.pos_id)
             .expect("validated component analysis has typed POS positions")
     }
 
@@ -207,6 +217,7 @@ pub struct ComponentResourceStats {
 
 #[derive(Clone, Debug)]
 struct Sections {
+    shared: bool,
     index: Range<usize>,
     payload: Range<usize>,
     strings: Range<usize>,
@@ -229,6 +240,23 @@ struct ComponentLayout {
 }
 
 impl ComponentResource {
+    fn install(
+        source: &str,
+        mut input: Vec<u8>,
+        layout: ComponentLayout,
+    ) -> Result<Self, DataError> {
+        if layout.sections.shared {
+            lanes::unpack(
+                source,
+                &mut input[layout.sections.index.clone()],
+                layout.stats.surface_count,
+            )?;
+        }
+        Ok(Self {
+            bytes: input.into_boxed_slice(),
+            layout,
+        })
+    }
     #[must_use]
     pub fn stats(&self) -> &ComponentResourceStats {
         &self.layout.stats
@@ -248,7 +276,10 @@ impl ComponentResource {
     }
 
     #[must_use]
-    pub fn into_bytes(self) -> Box<[u8]> {
+    pub fn into_bytes(mut self) -> Box<[u8]> {
+        if self.layout.sections.shared {
+            lanes::pack(&mut self.bytes[self.layout.sections.index.clone()]);
+        }
         self.bytes
     }
 
@@ -298,6 +329,10 @@ impl ComponentResource {
                     ComponentAnalysisRef {
                         resource: self,
                         record,
+                        pos_id: layout
+                            .payload
+                            .pos_id(payload, record)
+                            .expect("validated analysis ID"),
                     },
                 );
             }
@@ -319,23 +354,6 @@ impl ComponentResource {
                     emit(length, positions);
                 });
         }
-    }
-
-    fn analysis_pos(&self, record: u32) -> Option<&str> {
-        self.layout.payload.analysis_pos(
-            &self.bytes[self.layout.sections.payload.clone()],
-            record,
-            &self.bytes[self.layout.sections.strings.clone()],
-            &self.layout.strings,
-        )
-    }
-
-    fn analysis_positions(&self, record: u32) -> Option<&[ComponentPos]> {
-        self.layout.payload.analysis_positions(
-            &self.bytes[self.layout.sections.payload.clone()],
-            record,
-            &self.layout.positions,
-        )
     }
 
     fn analysis_components(
@@ -401,14 +419,24 @@ fn encode_resource(
             ))
         })
         .collect::<Result<Vec<_>, DataError>>()?;
-    let index = DoubleArrayBuilder::build(&keys)
+    let mut index = DoubleArrayBuilder::build(&keys)
         .ok_or_else(|| build_error("failed to build component Double-Array index"))?;
-    let encoded = payload::encode(&groups)?;
+    let encoded = payload::encode(&groups, roles.is_none())?;
+    if encoded.shared {
+        lanes::pack(&mut index);
+    }
     let sections: [&[u8]; SECTION_COUNT] = [&index, &encoded.bytes, &encoded.strings];
     let (schema, header_len) = if roles.is_some() {
         (NOMINAL_ROLE_SCHEMA_VERSION, NOMINAL_ROLE_HEADER_LEN)
     } else {
-        (SCHEMA_VERSION, HEADER_LEN)
+        (
+            if encoded.shared {
+                SHARED_SCHEMA_VERSION
+            } else {
+                SCHEMA_VERSION
+            },
+            HEADER_LEN,
+        )
     };
     let mut output = Vec::with_capacity(
         header_len
@@ -498,10 +526,7 @@ impl crate::ResourceProfile {
                 .map_err(ComponentLoadError::Profile)?;
             layout.map_err(ComponentLoadError::Data)
         })?;
-        Ok(ComponentResource {
-            bytes: input.into_boxed_slice(),
-            layout,
-        })
+        ComponentResource::install(source, input, layout).map_err(ComponentLoadError::Data)
     }
 }
 
@@ -532,10 +557,7 @@ pub fn decode_with_digest(
         #[cfg(target_arch = "wasm32")]
         digest_section,
     )?;
-    Ok(ComponentResource {
-        bytes: input.into_boxed_slice(),
-        layout,
-    })
+    ComponentResource::install(source, input, layout)
 }
 
 fn parse_component(
@@ -554,12 +576,15 @@ fn parse_component(
     let schema = read_u32(bytes, &mut cursor).map_err(|message| resource_error(source, message))?;
     if !matches!(
         schema,
-        SCHEMA_VERSION | LEGACY_NOMINAL_ROLE_SCHEMA_VERSION | NOMINAL_ROLE_SCHEMA_VERSION
+        SCHEMA_VERSION
+            | LEGACY_NOMINAL_ROLE_SCHEMA_VERSION
+            | NOMINAL_ROLE_SCHEMA_VERSION
+            | SHARED_SCHEMA_VERSION
     ) {
         return Err(DataError::new(
             SourceLocation::new(source),
             DataErrorKind::ComponentResourceSchema {
-                expected: NOMINAL_ROLE_SCHEMA_VERSION,
+                expected: SHARED_SCHEMA_VERSION,
                 actual: schema,
             },
         ));
@@ -615,7 +640,10 @@ fn parse_component(
     if cursor != HEADER_LEN {
         return Err(resource_error(source, "invalid header length"));
     }
-    let nominal_roles = if schema != SCHEMA_VERSION {
+    let nominal_roles = if matches!(
+        schema,
+        LEGACY_NOMINAL_ROLE_SCHEMA_VERSION | NOMINAL_ROLE_SCHEMA_VERSION
+    ) {
         let len = read_u64(bytes, &mut cursor)
             .ok()
             .and_then(|len| usize::try_from(len).ok())
@@ -650,6 +678,7 @@ fn parse_component(
         .map_or(bytes.len(), |(range, _)| range.start);
     let ranges = section_ranges(source, component_end, cursor, lengths)?;
     let sections = Sections {
+        shared: schema == SHARED_SCHEMA_VERSION,
         index: ranges[0].clone(),
         payload: ranges[1].clone(),
         strings: ranges[2].clone(),
@@ -707,7 +736,12 @@ fn validate_resource_layout(
         return Err(resource_error(source, "empty structural section"));
     }
     let strings = StringLayout::parse(source, &bytes[sections.strings.clone()])?;
-    let (payload, pos_counts) = PayloadLayout::parse(
+    let parse = if sections.shared {
+        PayloadLayout::parse_shared
+    } else {
+        PayloadLayout::parse
+    };
+    let (payload, pos_counts) = parse(
         source,
         &bytes[sections.payload.clone()],
         surface_count,
