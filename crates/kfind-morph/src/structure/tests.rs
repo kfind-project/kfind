@@ -1606,6 +1606,27 @@ fn uncontracted_negative_auxiliary_uses_both_dictionary_roles() {
 }
 
 #[test]
+fn edge_graph_rebuild_discards_previous_token_and_limit_failure() {
+    let resolver = resolver_from_entries(vec![atomic("가", "NNG"), atomic("가", "NNP")]);
+    let mut graph = EdgeGraph::default();
+    // 첫 글자의 두 분석으로 한도를 넘긴 뒤 같은 버퍼로 짧은 어절을 분석한다.
+    assert_eq!(
+        graph.rebuild(resolver.resource(), "가가", 1),
+        Err(ConstraintUnavailable::NodeLimit {
+            actual: 2,
+            limit: 1
+        })
+    );
+    graph.rebuild(resolver.resource(), "A가", 2).unwrap();
+    assert_eq!(graph.edges().len(), 2);
+    assert!(graph.starting_at(0).is_empty());
+    assert_eq!(graph.starting_at(1).len(), 2);
+    graph.rebuild(resolver.resource(), "", 0).unwrap();
+    assert!(graph.edges().is_empty());
+    assert!(graph.starting_at(1).is_empty());
+}
+
+#[test]
 fn edge_graph_start_index_matches_a_linear_scan_at_every_byte() {
     let resolver = resolver();
     let text = "공부한";

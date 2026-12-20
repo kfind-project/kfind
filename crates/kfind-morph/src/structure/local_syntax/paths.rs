@@ -409,6 +409,7 @@ impl ConstraintResolver {
         span: Range<usize>,
         paths: &mut Vec<LocalSyntaxPath<'a>>,
         limit: usize,
+        graph: &mut EdgeGraph<'a>,
     ) -> Result<(), ConstraintUnavailable> {
         let word = &text[span.clone()];
         use LocalSyntaxRole as Role;
@@ -493,7 +494,7 @@ impl ConstraintResolver {
             }
             predicate_role(first, last)
         };
-        let graph = EdgeGraph::collect(&self.resource, word, limit)?;
+        graph.rebuild(&self.resource, word, limit)?;
         let original_record = |edge: &Edge<'a>| {
             let record = edge
                 .analysis
@@ -598,7 +599,7 @@ impl ConstraintResolver {
                 });
                 if let Some(found) = *chain_role {
                     let suffixes =
-                        particle_suffixes.get_or_init(|| particle_suffix_edges(word, &graph));
+                        particle_suffixes.get_or_init(|| particle_suffix_edges(word, graph));
                     if suffixes[end].is_some() {
                         let mut records = vec![original_record(head)];
                         let mut at = end;
@@ -711,7 +712,7 @@ impl ConstraintResolver {
                 continue;
             }
             let prefixes =
-                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, &graph));
+                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, graph));
             if prefixes[split].is_none() {
                 continue;
             }
@@ -813,7 +814,7 @@ impl ConstraintResolver {
                     .all(|tag| matches!(*tag, Pos::NNG | Pos::NNP))
         }) {
             let prefixes =
-                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, &graph));
+                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, graph));
             if prefixes[word.len()].is_some_and(|last| last.span.start > 0) {
                 if paths.len() == limit {
                     return Err(ConstraintUnavailable::NodeLimit {

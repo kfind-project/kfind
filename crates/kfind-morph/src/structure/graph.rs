@@ -18,14 +18,14 @@ pub(super) struct Unit {
 #[derive(Debug)]
 pub(super) struct StartGraph<T> {
     items: Vec<T>,
-    start_offsets: Box<[usize]>,
+    start_offsets: Vec<usize>,
 }
 
 impl<T> Default for StartGraph<T> {
     fn default() -> Self {
         Self {
             items: Vec::new(),
-            start_offsets: Box::default(),
+            start_offsets: Vec::new(),
         }
     }
 }
@@ -56,7 +56,7 @@ impl<T> StartGraph<T> {
         }
         Self {
             items,
-            start_offsets: start_offsets.into_boxed_slice(),
+            start_offsets,
         }
     }
 
@@ -82,7 +82,7 @@ impl<T> StartGraph<T> {
 
     pub(super) fn memory_usage(&self) -> usize {
         self.items.capacity() * std::mem::size_of::<T>()
-            + self.start_offsets.len() * std::mem::size_of::<usize>()
+            + self.start_offsets.capacity() * std::mem::size_of::<usize>()
     }
 }
 
@@ -173,7 +173,7 @@ pub(super) struct Edge<'a> {
     pub(super) analysis: Option<ComponentAnalysisRef<'a>>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct EdgeGraph<'a> {
     edges: StartGraph<Edge<'a>>,
 }
@@ -184,8 +184,26 @@ impl<'a> EdgeGraph<'a> {
         text: &str,
         node_limit: usize,
     ) -> Result<Self, ConstraintUnavailable> {
-        let mut edges = Vec::new();
+        let mut graph = Self::default();
+        graph.rebuild(resource, text, node_limit)?;
+        Ok(graph)
+    }
+
+    pub(super) fn rebuild(
+        &mut self,
+        resource: &'a ComponentResource,
+        text: &str,
+        node_limit: usize,
+    ) -> Result<(), ConstraintUnavailable> {
+        let edges = &mut self.edges.items;
+        let offsets = &mut self.edges.start_offsets;
+        edges.clear();
+        offsets.clear();
+        offsets.reserve(text.len().min(node_limit) + 2);
         for start in text.char_indices().map(|(offset, _)| offset) {
+            // Only character boundaries can start edges. Intermediate bytes
+            // share the preceding character's end offset.
+            offsets.resize(start + 1, edges.len());
             let mut actual = edges.len();
             resource.common_prefix_analysis_refs(&text.as_bytes()[start..], |length, analysis| {
                 if length == 0 || start + length > text.len() {
@@ -208,13 +226,8 @@ impl<'a> EdgeGraph<'a> {
             }
         }
 
-        Ok(Self::from_edges(text.len(), edges))
-    }
-
-    fn from_edges(text_len: usize, edges: Vec<Edge<'a>>) -> Self {
-        Self {
-            edges: StartGraph::from_sorted_by(text_len, edges, |edge| edge.span.start),
-        }
+        offsets.resize(text.len() + 2, edges.len());
+        Ok(())
     }
 
     #[cfg(test)]
@@ -230,7 +243,9 @@ impl<'a> EdgeGraph<'a> {
                 analysis: None,
             })
             .collect();
-        Self::from_edges(text_len, edges)
+        Self {
+            edges: StartGraph::from_sorted_by(text_len, edges, |edge| edge.span.start),
+        }
     }
 
     pub(super) fn edges(&self) -> &[Edge<'a>] {

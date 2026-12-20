@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use kfind_data::ComponentAnalysisRef;
 
+use super::graph::EdgeGraph;
 use super::lexical::ends_in_vowel_connective_surface;
 use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation, is_syntax_line_break};
 use crate::{LexicalAlternation, PredicatePos, matches_negative_auxiliary_inflection};
@@ -240,7 +241,13 @@ impl ConstraintResolver {
             .map_or(text.len(), |(at, _)| target.end + at);
         let token = start..end;
         let mut paths = Vec::new();
-        self.syntax_paths(text, token.clone(), &mut paths, limit)?;
+        self.syntax_paths(
+            text,
+            token.clone(),
+            &mut paths,
+            limit,
+            &mut EdgeGraph::default(),
+        )?;
         let nominal_rival = demand.nominalization
             && paths
                 .iter()
@@ -331,6 +338,7 @@ impl ConstraintResolver {
         let mut paths = Vec::new();
         let mut start = None;
         let mut tokens = Vec::new();
+        let mut graph = EdgeGraph::default();
         for (at, ch) in text.char_indices().chain([(text.len(), ' ')]) {
             if is_token_character(ch) {
                 start.get_or_insert(at);
@@ -355,7 +363,7 @@ impl ConstraintResolver {
                     }
                     paths.append(&mut token_paths);
                 } else {
-                    self.syntax_paths(text, from..at, &mut paths, limit)?;
+                    self.syntax_paths(text, from..at, &mut paths, limit, &mut graph)?;
                 }
                 let token_paths = &paths[first..];
                 let competing_predicate = token_paths.iter().any(|path| path.nominal_predicate)
