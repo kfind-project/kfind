@@ -24,6 +24,9 @@ printf '%s\n' '길을 걸었다.' '매일 걷고 있다.' | kfind 걷다
 `v:걷다`로 ‘돈을 걸었다’의 ‘걸었다’도 찾을 수 있습니다. JSON의
 `alternate_analyses`에서 같은 위치에 반환된 대안 분석을 확인할 수 있습니다.
 
+‘있었다’, ‘있었고’, ‘있었지만’을 함께 찾으려면 기본형 `있다`를 검색합니다.
+자동 질의 `있었다`는 입력한 표기를 찾습니다. 문자열만 남은 질의는 Precise에서 거절됩니다.
+
 [플레이그라운드](https://kfind.pages.dev/playground)에서 직접 검색할 수 있습니다.
 
 Python에서 여러 문자열에 같은 질의를 실행하려면 [로컬 wheel](packages/python/README.md)의

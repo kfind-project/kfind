@@ -15,6 +15,8 @@ use crate::{
 
 const PREDICATES: &str = include_str!("../../../data/lexicon/predicates.tsv");
 const VERB_HOMONYMS: &[&str] = include!("../../../data/rules/mecab-adjective-verb-homonyms.rs");
+const AUTO_VV: &[&str] = include!(concat!(env!("OUT_DIR"), "/VV.rs"));
+const AUTO_VA: &[&str] = include!(concat!(env!("OUT_DIR"), "/VA.rs"));
 const NOMINALS: &str = include_str!("../../../data/lexicon/nominals.tsv");
 const MODIFIERS: &str = include_str!("../../../data/lexicon/modifiers.tsv");
 const PARTICLES: &str = include_str!("../../../data/lexicon/particles.tsv");
@@ -193,6 +195,15 @@ impl Lexicons {
                 materialized,
                 query,
                 candidates
+                    // Apply only to the original Full POS key, before homonym expansion and select.
+                    .filter(|pos| {
+                        !matches!(query, Lookup::Query(None))
+                            || match pos {
+                                DataFinePos::Vv => AUTO_VV.binary_search(&surface).is_err(),
+                                DataFinePos::Va => AUTO_VA.binary_search(&surface).is_err(),
+                                _ => true,
+                            }
+                    })
                     .flat_map(|p| {
                         let verb = (p == DataFinePos::Va
                             && VERB_HOMONYMS.binary_search(&surface).is_ok())

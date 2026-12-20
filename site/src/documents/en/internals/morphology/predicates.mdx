@@ -26,6 +26,8 @@ If source structure cannot distinguish copular `이` from the subject particle, 
 
 ## Main predicate and auxiliary boundaries [#attached-auxiliary]
 
+Automatic search expands Full POS entries approved as independent lemmas. For example, `있었다` searches for that spelling. Use `있다` to also match `있었고` and `있었지만`. Precise requires at least one morphological atom. An explicit tag such as `v:있었다` uses the rules for the requested part of speech.
+
 In `설명해 봤다`, the derived verb `설명하다` ends in `해`, which combines a derivational suffix and a connective ending. The query `v:하다` does not match this suffix as a standalone verb. The following `봤다` matches a form of the main verb `보다`. Auxiliary relations in the details describe how the two words combine.
 
 For `v:드리다` in `말씀을 드렸다`, Precise checks whether `드리다` can produce `드려`. When the part of speech and the full token span including the past ending agree, the details show the main verb `드리다`.

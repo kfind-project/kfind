@@ -21,6 +21,123 @@ fn atom(value: &str) -> QueryAtom {
 }
 
 #[test]
+fn automatic_review_preserves_dictionary_forced_and_user_origins() {
+    let rows: Vec<_> = include_str!("../../../data/rules/auto-predicate-reviews.tsv")
+        .lines()
+        .skip(1)
+        .map(|line| {
+            let mut fields = line.split('\t');
+            let tag = fields.next().unwrap();
+            let lemma = fields.nth(1).unwrap();
+            (lemma, DataFinePos::parse(tag).unwrap())
+        })
+        .collect();
+    let data = LexiconData {
+        predicates: rows
+            .iter()
+            .map(|&(lemma, pos)| PredicateRecord {
+                lemma: lemma.into(),
+                pos,
+                alternation: DataAlternation::Regular,
+                flags: BTreeSet::new(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let full = encode_pos_lexicon(&collect_pos_entries(&data)).unwrap();
+    let lexicons = Lexicons::embedded_with(Some(&full), None).unwrap();
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons.clone()));
+    for &(lemma, pos) in &rows {
+        assert!(
+            lexicons
+                .lookup(lemma)
+                .iter()
+                .any(|a| a.source == AnalysisSource::FullPosLexicon),
+            "{lemma}"
+        );
+        let mut forced = atom(lemma);
+        forced.forced_pos = Some(if pos == DataFinePos::Vv {
+            CoarsePos::Verb
+        } else {
+            CoarsePos::Adjective
+        });
+        assert!(
+            analyzer
+                .analyze(&forced)
+                .unwrap()
+                .iter()
+                .any(|a| a.source == AnalysisSource::Forced),
+            "{lemma}"
+        );
+        let plan = compile_query(lemma, &CompileOptions::default(), &analyzer).unwrap();
+        assert!(
+            plan.diagnostics
+                .iter()
+                .any(|d| matches!(d, QueryDiagnostic::UnregisteredDaLiteralOnly { .. })),
+            "{lemma} {:?}",
+            plan.atoms[0].analyses
+        );
+    }
+    // Supply a second Full POS reading to isolate the source POS in both directions.
+    let mut paired = data;
+    let mut opposite = paired.predicates.clone();
+    for entry in &mut opposite {
+        entry.pos = if entry.pos == DataFinePos::Vv {
+            DataFinePos::Va
+        } else {
+            DataFinePos::Vv
+        };
+    }
+    let other = LexiconData {
+        predicates: opposite,
+        ..Default::default()
+    };
+    let full = encode_pos_lexicon(&collect_pos_entries(&other)).unwrap();
+    let single = Lexicons::embedded_with(Some(&full), None).unwrap();
+    let single = LexiconQueryAnalyzer::new(Arc::new(single));
+    paired.predicates.extend(other.predicates);
+    let full = encode_pos_lexicon(&collect_pos_entries(&paired)).unwrap();
+    let dual = Lexicons::embedded_with(Some(&full), None).unwrap();
+    let dual = LexiconQueryAnalyzer::new(Arc::new(dual));
+    for &(lemma, _) in &rows {
+        // Previously confirmed aliases (e.g. 어떠/VA) stay excluded even in isolation.
+        let query = atom(lemma);
+        assert_eq!(
+            dual.analyze(&query).unwrap(),
+            single.analyze(&query).unwrap(),
+            "{lemma}"
+        );
+    }
+    for replace in [false, true] {
+        let mut lexicons = lexicons.clone();
+        let text = rows.iter().map(|&(lemma,pos)| {
+            let tag = if pos == DataFinePos::Vv { "verb" } else { "adjective" };
+            format!("[[predicate]]\nlemma='{lemma}'\npos='{tag}'\nalternation='Regular'\nreplace={replace}\n")
+        }).collect::<String>();
+        let user = parse_user_lexicon_toml("user", &text, lexicons.rules()).unwrap();
+        lexicons.merge_user(&user);
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+        for &(lemma, _) in &rows {
+            let analyses = analyzer.analyze(&atom(lemma)).unwrap();
+            assert!(
+                analyses
+                    .iter()
+                    .any(|a| a.source == AnalysisSource::UserLexicon),
+                "{lemma}"
+            );
+            assert!(
+                analyses
+                    .iter()
+                    .all(|a| a.source != AnalysisSource::FullPosLexicon),
+                "{lemma}"
+            );
+        }
+    }
+}
+
+#[test]
 fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
     let corrected = [
         ("같다", DataFinePos::Vv, CoarsePos::Verb),
