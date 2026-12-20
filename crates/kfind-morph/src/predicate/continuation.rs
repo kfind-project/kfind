@@ -615,6 +615,8 @@ macro_rules! goseo_endings {
             suffix(concat!($prefix, "고서도"), &[$($prior,)* "ending.connective-goseo", "particle.additive"]),
             suffix(concat!($prefix, "고서만"), &[$($prior,)* "ending.connective-goseo", "particle.only"]),
             suffix(concat!($prefix, "고서까지"), &[$($prior,)* "ending.connective-goseo", "particle.limit.ggaji"]),
+            suffix(concat!($prefix, "고서라도"), &[$($prior,)* "ending.connective-goseo", "particle.concessive.irado-rado"]),
+            suffix(concat!($prefix, "고서부터"), &[$($prior,)* "ending.connective-goseo", "particle.from"]),
             suffix(concat!($prefix, "고선"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
         ]
     };
@@ -622,6 +624,35 @@ macro_rules! goseo_endings {
 
 const GOSEO: &[Suffix] = goseo_endings!("");
 const HONORIFIC_GOSEO: &[Suffix] = goseo_endings!("시", "ending.honorific");
+
+fn goseo_chain(
+    anchor_len: usize,
+    ending: &Suffix,
+    following: &str,
+) -> Option<PredicateContinuationMatch> {
+    let tail = following.strip_prefix(ending.surface)?;
+    if !(tail.starts_with('만') || tail.starts_with("부터") || tail.starts_with("까지")) {
+        return None;
+    }
+    let word = tail
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .next()?;
+    let chain = crate::ParticleVerifier::default().verify_auxiliary_exact(ending.surface, word)?;
+    let [first, _, ..] = chain.rule_path.as_slice() else {
+        return None;
+    };
+    if !matches!(
+        first.as_str(),
+        "particle.only" | "particle.limit.ggaji" | "particle.from"
+    ) {
+        return None;
+    }
+    let mut result = matched(anchor_len, Some(ending));
+    result.consumed_bytes += chain.consumed_bytes;
+    result.token_end += chain.consumed_bytes;
+    result.rule_path.extend(chain.rule_path);
+    Some(result)
+}
 
 const MAE: Suffix = suffix("매", &["ending.connective-mae"]);
 const EUMAE: Suffix = suffix("으매", &["ending.connective-mae"]);
@@ -3676,20 +3707,12 @@ fn verify_simple_continuation(
                 || suffix
                     .rules
                     .ends_with(&["ending.connective-daga", "particle.additive"])
-                || suffix
-                    .rules
-                    .ends_with(&["ending.connective-goseo", "particle.topic"])
-                || suffix
-                    .rules
-                    .ends_with(&["ending.connective-goseo", "particle.additive"])
-                || suffix
-                    .rules
-                    .ends_with(&["ending.connective-goseo", "particle.limit.ggaji"])
                 || (suffix
                     .rules
                     .last()
                     .is_some_and(|rule| rule.starts_with("particle."))
-                    && suffix.rules.contains(&"ending.interrogative-nga"))
+                    && (suffix.rules.contains(&"ending.interrogative-nga")
+                        || suffix.rules.contains(&"ending.connective-goseo")))
                 || suffix.surface.ends_with("든가")
                 || matches!(suffix.surface, "자나" | "자손")
                 || (suffix.rules.last() == Some(&"ending.connective-go")
@@ -3785,6 +3808,13 @@ fn verify_simple_continuation(
         )
     {
         return None;
+    }
+    if let Some(ending) = suffix
+        && ending.surface.ends_with("고서")
+        && ending.rules.last() == Some(&"ending.connective-goseo")
+        && let Some(chain) = goseo_chain(anchor.len(), ending, following)
+    {
+        return Some(chain);
     }
     Some(matched(anchor.len(), suffix))
 }
@@ -4345,6 +4375,70 @@ mod tests {
                     .any(|rule| rule.as_str() == "ending.colloquial-rieulramyeon")),
                 expected
             );
+        }
+    }
+
+    #[test]
+    fn goseo_chain_preserves_allomorphs_and_rule_order() {
+        let check = |tail| {
+            verify_predicate_continuation(
+                ContinuationState::StemEnding,
+                PredicatePos::Verb,
+                "먹",
+                tail,
+            )
+        };
+        let chain = check("고서만은 다음").unwrap();
+        assert_eq!(chain.token_end, "먹고서만은".len());
+        assert_eq!(
+            chain
+                .rule_path
+                .iter()
+                .map(RuleId::as_str)
+                .collect::<Vec<_>>(),
+            ["ending.connective-goseo", "particle.only", "particle.topic"]
+        );
+        // 받침 조건이나 조사 전이를 위반하면 해당 겹조사를 소비할 수 없다.
+        for tail in [
+            "고서만는",
+            "고서부터은",
+            "고서까지은",
+            "고서만만",
+            "고서부터의",
+        ] {
+            assert!(
+                check(tail).is_none_or(|m| m.consumed_bytes <= "고서".len()),
+                "{tail}"
+            );
+        }
+    }
+
+    #[test]
+    fn goseo_particles_require_a_token_boundary() {
+        for particle in [
+            "만",
+            "까지",
+            "도",
+            "는",
+            "부터",
+            "라도",
+            "만은",
+            "까지도",
+            "부터는",
+        ] {
+            for tail in ["A", "_1", "지갑"] {
+                let following = format!("고서{particle}{tail}");
+                let found = verify_predicate_continuation(
+                    ContinuationState::StemEnding,
+                    PredicatePos::Verb,
+                    "먹",
+                    &following,
+                );
+                assert!(
+                    found.is_none_or(|m| m.consumed_bytes <= "고서".len()),
+                    "{following}"
+                );
+            }
         }
     }
 
