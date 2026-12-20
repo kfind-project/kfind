@@ -613,6 +613,7 @@ macro_rules! goseo_endings {
             suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
             suffix(concat!($prefix, "고서도"), &[$($prior,)* "ending.connective-goseo", "particle.additive"]),
+            suffix(concat!($prefix, "고서만"), &[$($prior,)* "ending.connective-goseo", "particle.only"]),
             suffix(concat!($prefix, "고서까지"), &[$($prior,)* "ending.connective-goseo", "particle.limit.ggaji"]),
             suffix(concat!($prefix, "고선"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
         ]

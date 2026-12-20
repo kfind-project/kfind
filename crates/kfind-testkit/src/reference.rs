@@ -3438,6 +3438,7 @@ fn reference_simple_continuation(
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
                 reference_suffix("고서도", &["ending.connective-goseo", "particle.additive"]),
+                reference_suffix("고서만", &["ending.connective-goseo", "particle.only"]),
                 reference_suffix(
                     "고서까지",
                     &["ending.connective-goseo", "particle.limit.ggaji"],
@@ -3460,6 +3461,14 @@ fn reference_simple_continuation(
                 ),
                 reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
                 reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+                reference_suffix(
+                    "시고서만",
+                    &[
+                        "ending.honorific",
+                        "ending.connective-goseo",
+                        "particle.only",
+                    ],
+                ),
                 reference_suffix(
                     "시고서까지",
                     &[
