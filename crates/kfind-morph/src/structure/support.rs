@@ -17,11 +17,10 @@ pub(super) fn collect_pattern_supports(
 ) -> Vec<ConstraintSupport> {
     let mut supports = Vec::new();
     let core_is_grammatical_suffix = evidence.grammatical_nominal_suffixes.contains(&spans.core);
+    // A shorter match still needs a connected left boundary.
     let inside_predicate_ending = spans.core.start > spans.token.start
-        && spans.core.start < evidence.predicate_only_until
-        && spans.consumed.end == spans.token.end
         && evidence
-            .terminal_ending_positions
+            .blocked_noun_starts
             .binary_search(&spans.core.start)
             .is_ok()
         && !evidence.has_nominal_source_component(&spans.core);

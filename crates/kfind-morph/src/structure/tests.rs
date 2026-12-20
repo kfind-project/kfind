@@ -6262,6 +6262,85 @@ fn ending_position_inside_a_stem_cannot_license_a_second_verb() {
 }
 
 #[test]
+fn only_reachable_modifiers_can_license_a_noun_inside_an_ending() {
+    use StructuralPos as Pos;
+    let word = "먹었습니다";
+    for modifier in [Pos::ETN, Pos::ETM] {
+        let tags = [modifier];
+        for connected in [false, true] {
+            let mut edges = vec![
+                (0..6, &[Pos::VV][..]),
+                (3..6, &tags[..]),
+                (6..9, &[Pos::NNG][..]),
+                (6..15, &[Pos::EF][..]),
+                (9..15, &[Pos::NNP][..]),
+            ];
+            if connected {
+                edges.insert(0, (0..3, &[Pos::VV]));
+            }
+            let graph = EdgeGraph::from_test_edges(word.len(), edges);
+            let facts = CommonPathFacts::collect(word, &graph);
+            assert_eq!(facts.blocked_noun_starts.contains(&9), !connected);
+        }
+    }
+    let graph = EdgeGraph::from_test_edges(word.len(), vec![(6..15, &[Pos::EF])]);
+    assert!(
+        CommonPathFacts::collect(word, &graph)
+            .blocked_noun_starts
+            .is_empty()
+    );
+}
+
+#[test]
+fn noun_inside_an_ending_needs_a_connected_left_boundary() {
+    for pos in [DataFinePos::Nng, DataFinePos::Nnp] {
+        for (extra, expected) in [
+            (vec![atomic("먹", "NNG")], false),
+            (vec![atomic("먹", "EP")], false),
+            (vec![atomic("먹", "NNG"), atomic("었습", "NNG")], true),
+            (vec![atomic("먹었습", "VV+ETM")], true),
+            (vec![atomic("먹었습", "VV+ETN")], true),
+        ] {
+            let mut entries = vec![
+                atomic("먹", "VV"),
+                atomic("었", "EP"),
+                atomic("습니다", "EF"),
+                atomic("습", "NNG"),
+                atomic("었", "VV"),
+                atomic(
+                    "니다",
+                    if pos == DataFinePos::Nng {
+                        "NNG"
+                    } else {
+                        "NNP"
+                    },
+                ),
+            ];
+            entries.extend(extra);
+            let resolver = resolver_from_entries(entries);
+            let text = "먹었습니다";
+            let core = "먹었습".len()..text.len();
+            let decision = resolver.resolve_candidate(
+                BoundedTokenContext::current(text),
+                CandidateSpans {
+                    core: core.clone(),
+                    anchor: core.clone(),
+                    consumed: core,
+                    token: 0..text.len(),
+                },
+                &[component_pattern(pos, "니다")],
+                128,
+            );
+            assert_eq!(
+                ProductPolicy::RecallFirst.accepts(&decision),
+                expected,
+                "{pos:?} {decision:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn predicate_ending_does_not_become_a_terminal_nominal_component() {
     let resolver = resolver();
     let start = "입니".len();

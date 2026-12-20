@@ -27,6 +27,7 @@ const AFTER_CONNECTIVE: u8 = 8;
 const LINKED_PREDICATE: u8 = 16;
 const GI_NOMINALIZER: u8 = 32;
 const COPULAR_PREDICATE: u8 = 64;
+const CLOSED_MODIFIER: u8 = 128;
 const OPEN_PREDICATE: u8 = PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE;
 
 pub(in crate::structure) struct NominalPathFacts {
@@ -44,6 +45,7 @@ pub(in crate::structure) struct CommonPathFacts {
     pub(in crate::structure) terminal_predicate_edge_start: Option<usize>,
     pub(in crate::structure) split_predicate_ends: Vec<usize>,
     pub(in crate::structure) terminal_ending_positions: Vec<usize>,
+    pub(in crate::structure) blocked_noun_starts: Vec<usize>,
 }
 
 impl CommonPathFacts {
@@ -87,6 +89,13 @@ impl CommonPathFacts {
                         matches!(positions, [pos] if pos.is_nominal());
                 }
                 let state = predicate_path[start];
+                // Keep the modifier on its own path. A detached ETN/ETM
+                // elsewhere in the graph cannot close this prefix.
+                if closes_modifier(start, state, positions)
+                    || state & CLOSED_MODIFIER != 0 && positions.iter().all(|p| p.is_nominal_tag())
+                {
+                    predicate_path[edge.span.end] |= CLOSED_MODIFIER;
+                }
                 if state & OPEN_PREDICATE != 0
                     && let [
                         prefinals @ ..,
@@ -316,6 +325,14 @@ impl CommonPathFacts {
 
         terminal_ending_positions.sort_unstable();
         terminal_ending_positions.dedup();
+        let mut blocked_noun_starts = Vec::new();
+        for &start in &terminal_ending_positions {
+            if nominal_prefix[start] == [false, false]
+                && predicate_path[start] & CLOSED_MODIFIER == 0
+            {
+                blocked_noun_starts.push(start);
+            }
+        }
         Self {
             nominal_prefix,
             ending_suffix,
@@ -326,6 +343,7 @@ impl CommonPathFacts {
             terminal_predicate_edge_start,
             split_predicate_ends,
             terminal_ending_positions,
+            blocked_noun_starts,
         }
     }
 
@@ -345,6 +363,21 @@ impl CommonPathFacts {
             complete_particle_host,
         }
     }
+}
+
+fn closes_modifier(start: usize, state: u8, positions: &[StructuralPos]) -> bool {
+    let [prefix @ .., StructuralPos::ETN | StructuralPos::ETM] = positions else {
+        return false;
+    };
+    let prefinals = match prefix {
+        [head, rest @ ..] if start == 0 && head.is_predicate() => rest,
+        [StructuralPos::XSV | StructuralPos::XSA, rest @ ..] if state & DERIVATION_ROOT != 0 => {
+            rest
+        }
+        _ if state & OPEN_PREDICATE != 0 => prefix,
+        _ => return false,
+    };
+    prefinals.iter().all(|&pos| pos == StructuralPos::EP)
 }
 
 fn linked_prefix_flags(start: usize, state: u8, positions: &[StructuralPos]) -> u8 {
