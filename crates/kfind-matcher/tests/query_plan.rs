@@ -892,6 +892,13 @@ fn contracted_negative_preserves_the_derivational_boundary() {
 #[test]
 fn contracted_negative_and_additive_consume_the_complete_ending() {
     for (lemma, form, valid) in [
+        ("가다", "가시어", true),
+        ("가다", "가셔", true),
+        ("먹다", "먹으셔", true),
+        ("먹다", "먹으시어", true),
+        ("듣다", "들으셔", true),
+        ("먹다", "먹셔", false),
+        ("먹다", "먹으셔가방", false),
         ("먹다", "먹잖아요", true),
         ("걷다", "걷잖아", true),
         ("듣다", "듣잖아요", true),

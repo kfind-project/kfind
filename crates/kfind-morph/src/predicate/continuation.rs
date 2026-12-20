@@ -1871,6 +1871,17 @@ fn verify_prefinal_chain(
     let mut state = state;
     let mut honorific = false;
     if state == Eu {
+        if matches!(pos, PredicatePos::Verb | PredicatePos::Adjective)
+            && following.starts_with(['시', '셔'])
+        {
+            for &(surface, rules) in HONORIFIC_CONNECTIVE_BASES {
+                if following.strip_prefix(surface).is_some_and(|tail| {
+                    !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                }) {
+                    return Some(matched(anchor_len, Some(&suffix(surface, rules))));
+                }
+            }
+        }
         let (prefix, next_state) = if following.starts_with("시겠") {
             ("시겠", Future)
         } else if following.starts_with("시었") {

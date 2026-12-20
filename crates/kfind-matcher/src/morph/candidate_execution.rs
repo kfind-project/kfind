@@ -172,6 +172,21 @@ impl MorphMatcher {
                             })
                     },
                 )?;
+                // A preceding connective alone does not license an independent honorific host.
+                if *continuation == ContinuationState::Eu
+                    && boundary == BoundaryPolicy::Smart
+                    && matched
+                        .rule_path
+                        .first()
+                        .is_some_and(|r| r.as_str() == "ending.honorific")
+                    && matched
+                        .rule_path
+                        .last()
+                        .is_some_and(|r| r.as_str() == "ending.aoeo")
+                    && !is_boundary_before(haystack, core.start)
+                {
+                    return None;
+                }
                 if matched.rule_path.first().is_some_and(|rule| {
                     matches!(
                         rule.as_str(),
