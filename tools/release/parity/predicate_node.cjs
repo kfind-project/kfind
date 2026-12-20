@@ -23,7 +23,9 @@ function run(precise, mode) {
   const digest = createHash("sha256");
   try {
     for (const {query, text, index} of rows) {
-      if (query !== previous) {
+      const compile = mode === "new";
+      const started = compile ? performance.now() : 0;
+      if (compile || query !== previous) {
         matcher?.free();
         matcher = undefined;
         previous = query;
@@ -39,7 +41,7 @@ function run(precise, mode) {
         console.log(JSON.stringify([index, precise, "RequiresMorphology"]));
         continue;
       }
-      const begin = performance.now();
+      const begin = compile ? started : performance.now();
       let result, n = 0;
       if (mode === "count") {
         matcher.visitMatches(text, () => { n++; return true; }, options);
@@ -72,7 +74,7 @@ function run(precise, mode) {
 }
 try {
   for (const precise of [false,true]) {
-    for (const mode of operation === "verify" ? ["details"] : ["details","matches","first","count"]) {
+    for (const mode of operation === "verify" ? ["details"] : ["details","matches","first","count","new"]) {
       run(precise,mode);
     }
   }

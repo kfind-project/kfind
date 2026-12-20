@@ -142,6 +142,44 @@ python3 tools/release/parity/residual_review.py target/start target/residual tar
 중첩은 대조 검색의 일부 범위가 겹친다는 뜻입니다. 대조는 별도로 검토한 분절 후보입니다.
 근거 부족은 원형이나 해당 결합의 추가 자료가 필요한 경우에 사용합니다.
 
+### 자동 승인 원천 대조
+
+`A`는 비교할 기준 체크아웃, `r`은 두 버전에 공통으로 쓸 Full 자료 디렉터리입니다.
+`d`는 원천 CSV 디렉터리, `audit`는 과거 감사 TSV 경로입니다. 고정 사전에서 감사 표제어만
+추출한 `krdict.json`, `stdict.json`, `opendict.json`은 `cache`에 둡니다.
+각 행은 표제어·품사·상태·사전 ID·뜻풀이 배열·활용 배열입니다.
+`auto_sources.py`는 같은 표기의 활용·어미를 탐색합니다. 후보에 오른 사실만으로 제품의
+자동 승인 여부가 달라지지 않습니다.
+
+`input`은 고정 JSONL 디렉터리입니다. `old`는 구 Full POS 바이너리,
+`signed`는 기존 판정과 경로 해시를 담은 TSV, `positions`는 우선 원형의 방식별 위치 TSV,
+`evidence`는 기존 프로그램·결합 근거 JSONL 경로입니다. 외부 사전과 판정 자료는 배포하지 않습니다.
+새 디렉터리를 지정하고 아래 순서로 실행합니다. 원문이 포함된 출력은 로컬에서만 확인합니다.
+
+```sh
+p=tools/release/parity
+python3 "$p/auto_sources.py" "$d" "$audit" "$cache"
+for probe in approval upgrade cost allocations; do
+  python3 "$p/build.py" "$probe" "$A" --output "target/start-$probe"
+  python3 "$p/build.py" "$probe"
+done
+python3 "$p/residual.py" "$audit" "$input" "$r" target/start --upgrade target/start-upgrade
+python3 "$p/residual.py" "$audit" "$input" "$r" target/end --upgrade target/upgrade
+python3 "$p/auto_review.py" target/start target/end target/start-upgrade target/upgrade "$r" target/replay
+python3 "$p/auto_verify.py" target/replay "$signed" "$positions" target/start/documents.jsonl \
+  "$evidence" "$r" "$old" "$input/compounds.jsonl" \
+  --approval target/start-approval target/approval --upgrade target/start-upgrade target/upgrade
+```
+
+단일 원자 질의는 정규화한 한 표제어의 Full POS만 조회합니다. 검수표에서 표기가
+중복되면 단독 실험과 동시 실험을 분리하도록 검사를 중단합니다. `positions.jsonl`은
+유지까지 포함한 방식별 반환, `evidence.jsonl`은 달라진 위치의 기존 판정과 대조 근거입니다.
+`trace.jsonl`의 원천·방식·문서 키로 `before.debug`와 `after.debug`의 실제 핵·소비 범위와
+분석 인덱스, 규칙을 연결합니다. `examples.jsonl`은 두 버전의 `predicate_verify.py`에도
+전달합니다. `changed.jsonl`은 Precise에서도 검색 가능한 OR 질의 비용 측정용입니다.
+`allocations`는 `cost`와 같은 입력을 받으며 별도 실행의 표준 오류에 모드별 할당 횟수와
+요청 바이트 합을 출력합니다.
+
 ### 독립 보조 용언 검사
 
 비교 보고서의 기준 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와

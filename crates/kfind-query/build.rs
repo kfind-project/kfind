@@ -22,6 +22,21 @@ fn main() {
     }
     assert!(surfaces.windows(2).all(|pair| pair[0] < pair[1]));
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
+    println!("cargo:rerun-if-changed=../../data/rules/auto-predicate-reviews.tsv");
+    let reviews = include_str!("../../data/rules/auto-predicate-reviews.tsv");
+    for tag in ["VA", "VV"] {
+        let keys: Vec<_> = reviews
+            .lines()
+            .skip(1)
+            .filter_map(|line| {
+                let mut fields = line.split('\t');
+                (fields.next() == Some(tag)).then(|| fields.nth(1).expect("reviewed lemma"))
+            })
+            .collect();
+        assert!(keys.windows(2).all(|pair| pair[0] < pair[1]));
+        fs::write(output.join(format!("{tag}.rs")), format!("&{keys:?}"))
+            .expect("write reviewed keys");
+    }
     fs::write(output.join("endings.txt"), surfaces.join("\n")).expect("write ending surfaces");
     fs::write(output.join("prefinals.txt"), prefinals.join("\n")).expect("write prefinal surfaces");
 }
