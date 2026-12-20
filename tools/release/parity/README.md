@@ -33,6 +33,7 @@ MECAB은 MeCab 2.1.1-20180720 tar.gz입니다. STANDARD, UD, CARDS, REVIEWS는
 각각 standard-full-token.jsonl, review-input.jsonl, cards.jsonl, replay-follow.jsonl입니다.
 [고정 SHA-256](predicate_inputs.py)을 먼저 검사합니다. 없는 입력은 해당 옵션을 생략하면
 미실행으로 표시합니다. 원천 압축 해제와 합성 명사 검증에는 AUDIT과 MECAB이 필요합니다.
+LEDGER는 비교 보고서에 지정한 합성 명사 판정 TSV입니다.
 원문·사전·측정 파일은 target 아래에만 둡니다. 재실행할 때는 새 출력 경로를 사용합니다.
 
 ```sh
@@ -55,7 +56,7 @@ shasum -a 256 "$r"/*
 python3 "$p/build.py" upgrade
 python3 "$p/build.py" cost
 python3 "$p/predicate_verify.py" target/input/compounds.jsonl target/upgrade "$r" \
-  --ledger docs/benchmarks/2026-12-20-compound-review.tsv
+  --ledger "$LEDGER"
 scripts/build-wasm-profiles.sh core
 scripts/build-wasm-profiles.sh contextual
 for group in standard ud cards compounds; do
@@ -91,7 +92,7 @@ Node의 sha256은 모드별 전체 출력 해시이고 Rust 상세 해시는 검
 
 ### 독립 보조 용언 검사
 
-467c54633의 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와
+비교 보고서의 기준 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와
 고정 질의 993개를 자동·동사·형용사로 컴파일합니다. 네 사전 조합에서 분석과
 프로그램 출처를 확인하고 Full POS가 없는 두 조합의 기존 비정형 입력 오류 8건을 검사합니다.
 
