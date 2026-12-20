@@ -35,7 +35,7 @@
 
 ## resource 계약
 
-제품용 compact component resource는 schema 5다. 다음 정보만 보존한다.
+이 평가의 compact component resource는 schema 5다. [공유 형식](2026-12-21-component-sharing.md)과 같은 정보를 보존한다.
 
 - NFC surface double-array index
 - source 분석의 POS
