@@ -21,3 +21,15 @@ MeCab-Ko 항목에 적용합니다.
 성분 리소스는 활용 분석의 어간과 품사를 함께 대조해 구성 요소와 시작·끝 품사를
 교정합니다. full POS를 조회할 때는 구버전의 원천 품사에도 같은 교정을 적용하며,
 [동형 본동사](../rules/mecab-adjective-verb-homonyms.rs)는 해당 형용사와 함께 조회합니다.
+
+## 독립 활용 검수
+
+Full POS 생성 시 `review_predicates`가 본용언의 출처·표제어·세부 품사 집합을 검사합니다.
+출처는 Full POS의 `full`, 내장 `lexicon`, 확장 `enriched`, 동형 본동사 `homonym`입니다.
+[승인 기준](../../docs/decisions/2026-12-20-predicate-approval.md)을 확인한 변경은
+[검수표](../rules/predicate-reviews.tsv)에 탭으로 구분한 다섯 열로 기록합니다.
+증감(+ 또는 -), 출처, 표제어, VV 또는 VA, 독립 용례나 철회 근거 순입니다.
+검수표는 기준 집합과 현재 집합의 차이만 담습니다. 품사 변경은 이전 키 삭제와 새 키 추가로 기록합니다.
+
+`cargo run --locked -p kfind-data --example review_predicates -- data/generated/full-pos/lexicon.bin`으로
+저장소 루트에서 검사할 수 있습니다. 같은 키 안에서의 활용 규칙 변경과 근거의 타당성은 별도로 검토합니다.

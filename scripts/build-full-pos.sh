@@ -24,6 +24,7 @@ if [[ "${actual_lexicon_sha}" != "${LEXICON_SHA256}" ]]; then
   echo "lexicon checksum mismatch: expected ${LEXICON_SHA256}, got ${actual_lexicon_sha}" >&2
   exit 1
 fi
+cargo run --locked --package kfind-data --example review_predicates -- "${stage}/lexicon.bin"
 stats_sha=$(sha256_file "${stage}/STATS.toml")
 
 install -m 0644 "${source_directory}/COPYING" "${stage}/LICENSES/mecab-ko-dic-COPYING"
