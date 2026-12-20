@@ -3,9 +3,26 @@ from pathlib import Path
 
 import predicate_inputs as inputs
 from predicate_verify import collect, compact
+from residual import positions
 
 
 class PredicateParity(unittest.TestCase):
+    def test_residual_counts_positions_per_source_and_document(self):
+        ok = ("SearchProgress { enumeration: Complete, verification: Complete, "
+              "precision_profile: None, presentation_limited: false }")
+        rows = [
+            ("VV.csv#1", "읽다", 3, [[0, 6], [0, 6], [7, 13]], ok),
+            ("VV.csv#1", "v:읽다", 3, [[0, 6]], ok),
+            ("VV.csv#2", "읽다", 3, [[0, 6]], ok),
+            ("VV.csv#1", "v:읽다", 4, [[0, 6]], ok),
+        ]
+        auto, tagged = positions(rows)
+        self.assertEqual(auto & tagged, {("VV.csv#1", 3, 0, 6)})
+        self.assertEqual((len(auto - tagged), len(tagged - auto)), (2, 1))
+        # 한도 초과를 무적중으로 집계하면 안 된다.
+        with self.assertRaisesRegex(ValueError, "VerificationLimit"):
+            positions([("VV.csv#1", "읽다", 3, [], "VerificationLimit")])
+
     def test_cases(self):
         rows = list(inputs.cases([dict(word="옮겨심기", tail="심기", id="NNG.csv#1")]))
         self.assertEqual([r["index"] for r in rows], list(range(6)))

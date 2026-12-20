@@ -6,6 +6,103 @@ use std::{
     path::PathBuf,
     time::Instant,
 };
+// Keep the historical span stream independent of the richer route ledger.
+fn residual(engine: &Engine) {
+    use std::io::Write;
+    let mut args = std::env::args_os().skip(3);
+    let queries = fs::read_to_string(args.next().expect("query JSONL")).unwrap();
+    let mut ledger =
+        io::BufWriter::new(fs::File::create_new(args.next().expect("route JSONL")).unwrap());
+    let documents: Vec<String> = io::stdin()
+        .lock()
+        .lines()
+        .enumerate()
+        .map(|(index, line)| {
+            let row: Value = serde_json::from_str(&line.unwrap()).unwrap();
+            assert_eq!(row["index"], index);
+            row["text"].as_str().unwrap().to_owned()
+        })
+        .collect();
+    assert!(!documents.is_empty());
+    let mut count = 0;
+    for line in queries.lines() {
+        let (id, word, tag): (String, String, String) = serde_json::from_str(line).unwrap();
+        let prefix = match tag.as_str() {
+            "VA" => "adj:",
+            "VV" => "v:",
+            _ => panic!("unexpected POS {tag}"),
+        };
+        for query in [word.clone(), format!("{prefix}{word}")] {
+            let matcher = engine
+                .compile(&query, SearchQueryOptions::default())
+                .unwrap();
+            for (index, text) in documents.iter().enumerate() {
+                let result = matcher.search(
+                    text,
+                    SourceOptions {
+                        scope: InputScope::Raw,
+                        details: true,
+                        ..Default::default()
+                    },
+                );
+                count += 1;
+                let p = result.progress;
+                if result.matches.is_empty()
+                    && p.enumeration.as_str() == "complete"
+                    && p.verification.as_str() == "complete"
+                    && !p.presentation_limited
+                {
+                    continue;
+                }
+                let mut ranges = Vec::new();
+                for hit in result.matches {
+                    let span = &hit.routed.matched.span;
+                    ranges.push([span.start, span.end]);
+                    let mut routes = Vec::new();
+                    for route in std::iter::once(&hit.routed)
+                        .chain(hit.alternatives.iter().map(|a| &a.routed))
+                    {
+                        for (i, atom) in route.matched.atoms.iter().enumerate() {
+                            let slot = route.query_atom_indices.get(i).copied().unwrap_or(i);
+                            for origin in &atom.origins {
+                                let a = matcher.analysis(slot, origin.analysis_index).unwrap();
+                                routes.push(json!([
+                                    a.lemma,
+                                    format!("{:?}", a.fine_pos),
+                                    a.source.as_str(),
+                                    origin
+                                        .rule_path
+                                        .iter()
+                                        .map(|rule| rule.as_str())
+                                        .collect::<Vec<_>>()
+                                ]));
+                            }
+                        }
+                    }
+                    writeln!(
+                        ledger,
+                        "{}",
+                        json!([
+                            id,
+                            query,
+                            index,
+                            span.start,
+                            span.end,
+                            routes,
+                            p.enumeration.as_str(),
+                            p.verification.as_str()
+                        ])
+                    )
+                    .unwrap();
+                }
+                println!("{}", json!([id, query, index, ranges, format!("{p:?}")]));
+            }
+        }
+    }
+    ledger.flush().unwrap();
+    eprintln!("{count} searches");
+}
+
 fn main() {
     let dir = PathBuf::from(std::env::args_os().nth(1).unwrap());
     let read = |p: &str| fs::read(dir.join(p)).unwrap();
@@ -23,11 +120,15 @@ fn main() {
             && engine.enriched_predicates_loaded()
     );
     let mode = std::env::args().nth(2);
+    if mode.as_deref() == Some("residual") {
+        residual(&engine);
+        return;
+    }
     let modes: &[bool] = match mode.as_deref() {
         None | Some("audit") => &[false, true],
         Some("smart") => &[false],
         Some("precise") => &[true],
-        _ => panic!("expected smart, precise or audit"),
+        _ => panic!("expected smart, precise, audit or residual"),
     };
     let mut previous = None;
     for line in io::stdin().lock().lines() {
