@@ -830,6 +830,47 @@ fn contracted_negative_preserves_the_derivational_boundary() {
 }
 
 #[test]
+fn contracted_negative_and_additive_consume_the_complete_ending() {
+    for (lemma, form, valid) in [
+        ("먹다", "먹잖아요", true),
+        ("걷다", "걷잖아", true),
+        ("듣다", "듣잖아요", true),
+        ("가다", "가시잖아요", true),
+        ("먹다", "먹으시잖아", true),
+        ("먹다", "먹겠잖아요", true),
+        ("좋다", "좋잖아", true),
+        ("먹다", "먹고서도", true),
+        ("가다", "가시고서도", true),
+        ("먹다", "먹잖", false),
+        ("먹다", "먹잖가방", false),
+        ("좋다", "좋고서도", false),
+    ] {
+        let matcher = compile_with_full_pos(
+            lemma,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        for word in [form.to_owned(), form.nfd().collect()] {
+            let text = format!("😀 {word}.");
+            let spans = matcher
+                .find_all_with_meta(text.as_bytes())
+                .into_iter()
+                .map(|m| m.span)
+                .collect::<Vec<_>>();
+            let expected = "😀 ".len()..text.len() - 1;
+            if valid {
+                assert_eq!(spans, vec![expected], "{lemma} {text}");
+            } else {
+                assert!(!spans.contains(&expected), "{lemma} {text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn past_contracted_negative_requires_a_complete_inflection() {
     for (lemma, stem, tail) in [
         ("드리다", "드렸", "잖아요"),

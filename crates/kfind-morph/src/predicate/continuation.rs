@@ -612,6 +612,7 @@ macro_rules! goseo_endings {
             suffix(concat!($prefix, "고서"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
             suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
+            suffix(concat!($prefix, "고서도"), &[$($prior,)* "ending.connective-goseo", "particle.additive"]),
             suffix(concat!($prefix, "고선"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
         ]
     };
@@ -1675,6 +1676,44 @@ pub fn verify_predicate_continuation_with_prefinal_context(
         && let Some(auxiliary) = verify_gopeuda(state, anchor.len(), following)
     {
         return Some(auxiliary);
+    }
+    // 지 + 않 share one syllable. Only the host can introduce this auxiliary.
+    if matches!(
+        pos,
+        PredicatePos::Verb | PredicatePos::Adjective | PredicatePos::Copula
+    ) && following.starts_with(['잖', '시'])
+    {
+        let tail = match state {
+            ContinuationState::StemEnding | ContinuationState::Future => Some(following),
+            ContinuationState::Eu => following.strip_prefix('시'),
+            _ => None,
+        };
+        if let Some(tail) = tail
+            && let Some(ending) = tail.strip_prefix('잖')
+        {
+            let ending = ending
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .next()?;
+            let auxiliary = if pos == PredicatePos::Verb {
+                PredicatePos::AuxiliaryVerb
+            } else {
+                PredicatePos::AuxiliaryAdjective
+            };
+            if crate::matches_negative_auxiliary_inflection(&format!("않{ending}"), auxiliary) {
+                let consumed_bytes =
+                    (following.len() - tail.len()) + '잖'.len_utf8() + ending.len();
+                return Some(PredicateContinuationMatch {
+                    token_end: anchor.len() + consumed_bytes,
+                    consumed_bytes,
+                    rule_path: (state == ContinuationState::Eu)
+                        .then_some("ending.honorific")
+                        .into_iter()
+                        .chain(["ending.connective-ji", "ending.auxiliary-anhda"])
+                        .map(RuleId::from)
+                        .collect(),
+                });
+            }
+        }
     }
     let reported = following
         .starts_with(['대', '댔', '래', '랬', '재', '쟀', '냬', '시', '신', '셨'])
@@ -3589,6 +3628,9 @@ fn verify_simple_continuation(
                 || suffix
                     .rules
                     .ends_with(&["ending.connective-goseo", "particle.topic"])
+                || suffix
+                    .rules
+                    .ends_with(&["ending.connective-goseo", "particle.additive"])
                 || (suffix
                     .rules
                     .last()

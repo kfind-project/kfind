@@ -630,7 +630,7 @@ fn default_analysis(
 ) -> Analysis {
     if pos.is_predicate() {
         let predicate_pos = predicate_pos(pos);
-        let predicate = PredicateEntry::new(
+        let mut predicate = PredicateEntry::new(
             lemma,
             predicate_pos,
             productive_alternation.unwrap_or(if pos == DataFinePos::Vcp {
@@ -639,6 +639,18 @@ fn default_analysis(
                 LexicalAlternation::Regular
             }),
         );
+        const POLITE_VV: &[(&str, &str)] = include!("../../../data/rules/mecab-polite-vv.rs");
+        if source == AnalysisSource::FullPosLexicon
+            && pos == DataFinePos::Vv
+            && let Some(&(_, surface)) = POLITE_VV.iter().find(|&&(key, _)| key == lemma)
+        {
+            predicate.overrides = Box::new([kfind_morph::SurfaceOverride {
+                surface: surface.into(),
+                core_len: surface.len(),
+                continuation: kfind_morph::ContinuationState::Terminal,
+                rule_id: RuleId::from("ending.polite-imperative"),
+            }]);
+        }
         Analysis {
             lemma: lemma.into(),
             coarse_pos: predicate_pos.coarse(),
