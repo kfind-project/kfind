@@ -324,6 +324,9 @@ Full 365 → 377 ms였다. Contextual 순증 110 B로 0 B 목표에 미달했다
 전송한 Core SHA-256은 a5a00d5befc6bb471cda4f43b4c36bdb6ef453b4639da1858d62505b16ac6f2b와
 44dfce2570c202e28c9d74435cd5bc627b7f679d1fc7c7f1e964f8997aeb7d38이다.
 
+이 측정의 K 패키지는 성분 리소스 SHA-256이 126feee58e18d5311d627ff8c554ba0b7be268774afa0db0db62db004eabc21f다.
+[고정 성분 리소스로 재생한 전송량](2026-12-20-precise-profile.md#배포-리소스-대조)과 구분한다.
+
 ## 단독 비용 실험
 
 각각 K와 같은 release에서 한 변경만 적용하고 1회 예열 후 21회 교대했다.
