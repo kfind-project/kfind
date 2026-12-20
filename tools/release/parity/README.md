@@ -136,6 +136,14 @@ python3 tools/release/parity/residual_review.py target/start target/residual tar
 하이픈으로 표시합니다. 추가·삭제·출처 변경에는 변경 근거가 필요합니다. 변동 없이
 검토하지 않은 위치는 미검토로 남습니다. 자동 판정은 지정에 복사하지 않습니다.
 
+`connected_reviews.py`는 명사 경계 평가에 한정한 고정 판정을 복원합니다.
+[원천별 요약](../../../docs/benchmarks/2026-12-20-independent.tsv)의 자동과 지정은
+변경 전 위치 수입니다. [삭제 키](../../../docs/benchmarks/2026-12-20-connected.tsv)는
+VV.csv 1677행 자동 질의입니다. [상위 원천](../../../docs/benchmarks/2026-12-20-contrasts.tsv)과
+[나머지 대조](../../../docs/benchmarks/2026-12-20-remaining.tsv)의 키는 문서-시작-끝입니다.
+중첩은 대조 검색의 일부 범위가 겹친다는 뜻입니다. 대조는 별도로 검토한 분절 후보입니다.
+근거 부족은 원형이나 해당 결합의 추가 자료가 필요한 경우에 사용합니다.
+
 ### 독립 보조 용언 검사
 
 비교 보고서의 기준 Full POS 파일을 OLD에 지정합니다. 사전에서 가져온 VX 119개와

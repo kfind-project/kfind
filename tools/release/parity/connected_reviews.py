@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from residual_review import boundaries, signature, snapshot
+from residual_review import START, boundaries, digest, signature, snapshot
 
 
 def read(path):
@@ -19,6 +19,9 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     directory = Path(__file__).resolve().parents[3] / "docs/benchmarks"
+    for name, expected in START.items():
+        if digest((args.baseline / (name + ".jsonl")).read_bytes()) != expected:
+            raise ValueError(f"기준 SHA-256 {name}")
     before = snapshot(args.baseline)
     seen = set()
     with args.output.open("x", encoding="utf8") as output:
@@ -160,7 +163,77 @@ def main():
                 reason = ("직접 인용 경계 미표시" if right == "라고" else
                           "ㅂ 융합형 앞 경계 미확인. 독립 종결 어미 시작점 없음")
             record(key, "근거 부족", "사전 원형 확인", evidence, reason)
+        for row in read(directory / "2026-12-20-remaining.tsv"):
+            source, mode, entry, rival, ids = row.values()
+            for item in ids.split():
+                key = (source, *map(int, item.split("-")), mode)
+                left, core, right = boundaries(documents, key)
+                routes = before[key]
+                if rival == "Place#18345":
+                    if left or right or core != "예이다" or routes != [
+                        ["예이다", "ProperNoun", "full-pos-lexicon", []]
+                    ]:
+                        raise ValueError(key)
+                    record(key, "허용 동형", "사전 원형 확인", rival, "독립 지명")
+                    continue
+                if not all(r[1] in ("Verb", "Adjective") and r[3] for r in routes):
+                    raise ValueError(key)
+                label, lemma, reason = assess_reading(left, core, right, routes, entry, rival)
+                record(key, label, lemma, reason, " / ".join("+".join(r[3]) for r in routes))
+        if seen != before.keys():
+            raise ValueError(f"누락된 기준 판정 {len(before.keys() - seen)}건")
     print(len(seen), file=sys.stderr)
+
+
+def regular_form(stem, rule):
+    """규칙 활용의 종성 결합과 ㄹ 탈락을 독립 대조한다."""
+    index = ord(stem[-1]) - ord("가")
+    if not 0 <= index < 11172:
+        return None
+    final = index % 28
+    if rule == "ending.present-adnominal":
+        return (stem[:-1] + chr(ord(stem[-1]) - 8) if final == 8 else stem) + "는"
+    if rule == "ending.nominalizer" and final == 8:
+        return None
+    endings = {"ending.past-adnominal": (4, "은"), "ending.future-adnominal": (8, "을"),
+               "ending.nominalizer": (16, "음")}
+    if rule not in endings:
+        return None
+    jong, full = endings[rule]
+    if final not in (0, 8):
+        return stem + full
+    return stem[:-1] + chr(ord(stem[-1]) - final + jong)
+
+
+def assess_reading(left, core, right, routes, entry, rival):
+    kind, other = rival.split("/", 1)
+    if kind not in ("대조", "중첩") or not other:
+        raise ValueError(rival)
+    known = entry != "-"
+    proof = (entry + " / " if known else "") + rival
+    lemma = "사전 원형 확인" if known else "미확인"
+    if right:
+        need = "일치 다음 성분의 독립된 결합 근거"
+    elif left:
+        need = "앞 성분과 내부 어간의 결합 근거"
+    elif not known:
+        need = "경쟁 분절과 구별되는 독립 원형 용례"
+    elif len(routes) > 1:
+        need = "병합 전 분석별 활용 대응"
+    else:
+        word, pos, _, rules = routes[0]
+        if (pos == "Verb" and "=VV/" in entry and len(rules) == 1
+                and regular_form(word.removesuffix("다"), rules[0]) == core):
+            return "정상 본품사", lemma, proof + " / 독립 동사 관형형·명사형"
+        if rules == ["contraction.eu-drop", "ending.aoeo"] and word.endswith("르다"):
+            need = "해당 표제어의 르·ㅡ 교체 자료"
+        elif rules == ["ending.humble-wa"]:
+            need = "해당 어간의 하오체와 조사 와의 구별 근거"
+        elif any(rule.startswith("ending.auxiliary-") for rule in rules):
+            need = "해당 원형의 연결형과 보조 결합 자료"
+        else:
+            need = "해당 비일반어의 독립 활용 자료"
+    return "근거 부족", lemma, proof + " / " + need + " 필요"
 
 
 if __name__ == "__main__":
