@@ -1413,7 +1413,7 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   분해로 원문 전체가 정렬되면 경계를 한 번 순회해 계산한다. 다른 정규화는 안정된
   접두부 다음에 정준 분해가 새 starter로 시작할 때 그 위치부터 경계를 확인한다.
   인접 token도 같은 borrowed-or-owned 정규화 view를 사용한다.
-- compact morphology resource는 schema 6 container다. NFC surface index, source node의
+- compact morphology resource는 NFC surface index, source node의
   POS, NFC 안정 경계에 정렬된 component span과 source identity를 보존한다. 한국어기초사전에서
   얻은 명사의 문형 근거는 정렬된 표면과 역할 비트로 별도 섹션에 저장한다. 이 섹션은
   native 및 WASM 코드와 분리되어 있고 조회 중 문자열을 복사하지 않는다.
@@ -1421,12 +1421,16 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   공유 분석 ID를 저장한다. 각 분석은 품사와 성분의 끝·품사를 보존한다. 빈 성분 분석도
   독립적인 분석이다. 적재할 때 DoubleArray의 바이트 열과 잎 차분을 풀고 조회용 그룹
   경계와 품사 통계를 만든다. 성분 시작은 앞 성분의 끝이며 첫 시작은 0이다.
-  같은 배포 버전의 schema 5 리소스도 읽으며 해당 섹션에 필요한 문맥 판정은 적용하지 않는다. left/right
+  그룹당 분석 수나 표면 길이가 8비트, 공유 분석 수나 품사 ID가 16비트를 넘으면
+  schema 5의 넓은 필드를 쓴다. 역할 섹션은 schema 7로 기록하며 schema 6도 읽는다.
+  같은 배포 버전의 schema 5·8에는 명사 역할에 의존하는 문맥 판정을 적용하지 않는다. left/right
   context ID, word cost, 연결 비용 행렬, unknown model과 원본 expression 문자열은 싣지 않는다.
   loader는 검증된 string ID마다 구조 판정용 typed POS sequence를 compact code로 보유한다.
   국소 graph를 준비할 때는 resource의 POS 문자열, typed sequence와 component를 빌려 쓰며 token마다
   이를 다시 소유하거나 변환하지 않는다. POS-only prefix 순회와 component materialization 경로는
   분리해 suffix·인접 token 판정이 쓰지 않는 component를 decode하거나 할당하지 않는다.
+  `ComponentResource::exact_positions`는 입력 전체와 일치하는 그룹의 모든 품사열을
+  분석 순서대로 전달한다. 짧은 접두어도 필요한 판정은 `common_prefix_positions`를 쓴다.
   Token graph는 검증된 analysis record handle을 보존하고 component span을 resource iterator로
   순회한다. 공개 호환 API가 소유 `Vec`를 요구할 때만 component를 materialize하며 graph edge마다
   같은 record의 component 배열을 다시 할당하지 않는다.

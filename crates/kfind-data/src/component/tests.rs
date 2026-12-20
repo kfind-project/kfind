@@ -399,3 +399,31 @@ fn leaf_deltas_span_blocks_and_reject_invalid_ids() {
     lanes::unpack("fixture", &mut bytes, 3).unwrap();
     assert_eq!(bytes, original);
 }
+
+#[test]
+fn exact_positions_skip_shorter_groups_but_keep_competing_sequences() {
+    let entries = [
+        entry("가", "VV", 1, 1, 10),
+        entry("가", "VX", 1, 1, 12),
+        entry("가나", "NNG+JX", 1, 1, 10),
+    ];
+    let bytes = encode_component_resource([7; 32], &entries).unwrap();
+    let r = decode_component_resource("fixture", bytes, &[7; 32]).unwrap();
+    for key in ["", "가", "가나", "가나다", "나", "가\0나"] {
+        let mut expected = Vec::new();
+        r.common_prefix_positions(key.as_bytes(), |len, tags| {
+            if len == key.len() {
+                expected.push(tags)
+            }
+        });
+        let mut actual = Vec::new();
+        r.exact_positions(key.as_bytes(), |tags| actual.push(tags));
+        assert_eq!(actual, expected);
+        if key == "가" {
+            assert_eq!(actual.len(), 2);
+        }
+        if key == "가나" {
+            assert_eq!(actual, [&[ComponentPos::NNG, ComponentPos::JX][..]]);
+        }
+    }
+}

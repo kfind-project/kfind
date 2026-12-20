@@ -4,8 +4,8 @@ use std::ops::Range;
 
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
-use yada::DoubleArray;
 use yada::builder::DoubleArrayBuilder;
+use yada::unit::Unit;
 
 use crate::{DataError, DataErrorKind, DataFinePos, MecabSourceMorphologyEntry, SourceLocation};
 
@@ -82,6 +82,7 @@ impl<'a> ComponentAnalysisRef<'a> {
     }
 
     #[must_use]
+    #[inline]
     pub fn positions(self) -> &'a [ComponentPos] {
         self.resource
             .layout
@@ -90,6 +91,7 @@ impl<'a> ComponentAnalysisRef<'a> {
             .expect("validated component analysis has typed POS positions")
     }
 
+    #[inline]
     pub fn components(self) -> impl ExactSizeIterator<Item = ComponentPart<'a>> + Clone + 'a {
         self.resource
             .analysis_components(self.record)
@@ -239,6 +241,50 @@ struct ComponentLayout {
     nominal_roles: Option<(Range<usize>, NominalRoleLayout)>,
 }
 
+struct Index<'a>(&'a [[u8; 4]]);
+impl Index<'_> {
+    fn unit(&self, i: u32) -> Option<Unit> {
+        Some(Unit::from_u32(u32::from_le_bytes(
+            *self.0.get(usize::try_from(i).ok()?)?,
+        )))
+    }
+    fn exact(&self, input: &[u8]) -> Option<u32> {
+        let mut i = 0;
+        let mut unit = self.unit(i)?;
+        for &b in input {
+            i ^= unit.offset() ^ u32::from(b);
+            unit = self.unit(i)?;
+            if unit.label() != u32::from(b) {
+                return None;
+            }
+        }
+        if !unit.has_leaf() {
+            return None;
+        }
+        let leaf = self.unit(i ^ unit.offset())?;
+        leaf.is_leaf().then(|| leaf.value())
+    }
+    fn common_prefix_search(&self, input: &[u8]) -> impl Iterator<Item = (u32, usize)> {
+        let mut bytes = input.iter().enumerate();
+        let mut base = self.unit(0).map_or(0, |root| root.offset());
+        std::iter::from_fn(move || {
+            for (i, &b) in bytes.by_ref() {
+                let slot = base ^ u32::from(b);
+                let unit = self.unit(slot)?;
+                if unit.label() != u32::from(b) {
+                    return None;
+                }
+                base = slot ^ unit.offset();
+                if unit.has_leaf() {
+                    let leaf = self.unit(base)?;
+                    return leaf.is_leaf().then(|| (leaf.value(), i + 1));
+                }
+            }
+            None
+        })
+    }
+}
+
 impl ComponentResource {
     fn install(
         source: &str,
@@ -297,7 +343,7 @@ impl ComponentResource {
         mut emit: impl FnMut(usize, Vec<ComponentAnalysis<'a>>),
     ) {
         let layout = &self.layout;
-        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let index = Index(self.bytes[layout.sections.index.clone()].as_chunks::<4>().0);
         let payload = &self.bytes[layout.sections.payload.clone()];
         let strings = &self.bytes[layout.sections.strings.clone()];
         for (group, length) in index.common_prefix_search(input) {
@@ -317,7 +363,7 @@ impl ComponentResource {
         mut emit: impl FnMut(usize, ComponentAnalysisRef<'a>),
     ) {
         let layout = &self.layout;
-        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let index = Index(self.bytes[layout.sections.index.clone()].as_chunks::<4>().0);
         let payload = &self.bytes[layout.sections.payload.clone()];
         for (group, length) in index.common_prefix_search(input) {
             let Some(records) = layout.payload.group_range(payload, group) else {
@@ -339,13 +385,27 @@ impl ComponentResource {
         }
     }
 
+    /// Visits the analyses of the complete key, skipping shorter prefix records.
+    pub fn exact_positions<'a>(&'a self, input: &[u8], emit: impl FnMut(&'a [ComponentPos])) {
+        let layout = &self.layout;
+        let index = Index(self.bytes[layout.sections.index.clone()].as_chunks::<4>().0);
+        if let Some(group) = index.exact(input) {
+            layout.payload.for_each_positions(
+                &self.bytes[layout.sections.payload.clone()],
+                group,
+                &layout.positions,
+                emit,
+            );
+        }
+    }
+
     pub fn common_prefix_positions<'a>(
         &'a self,
         input: &[u8],
         mut emit: impl FnMut(usize, &'a [ComponentPos]),
     ) {
         let layout = &self.layout;
-        let index = DoubleArray::new(&self.bytes[layout.sections.index.clone()]);
+        let index = Index(self.bytes[layout.sections.index.clone()].as_chunks::<4>().0);
         let payload = &self.bytes[layout.sections.payload.clone()];
         for (group, length) in index.common_prefix_search(input) {
             layout
@@ -356,6 +416,7 @@ impl ComponentResource {
         }
     }
 
+    #[inline]
     fn analysis_components(
         &self,
         record: u32,
