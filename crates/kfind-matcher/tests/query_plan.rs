@@ -954,6 +954,10 @@ fn declarative_following_endings() {
         ("두다", "두고서만"),
         ("먹다", "먹고서만"),
         ("읽다", "읽으시고서만"),
+        ("두다", "두고서라도"),
+        ("읽다", "읽으시고서라도"),
+        ("먹다", "먹고서부터"),
+        ("가다", "가시고서부터"),
     ]);
 }
 
@@ -964,6 +968,8 @@ fn connective_before_a_particle_checks_the_normalized_tail() {
         component_entry("먹", "VV"),
         component_entry("고", "EC"),
         component_entry("고서", "EC"),
+        component_entry("라도", "JX"),
+        component_entry("부터", "JX"),
         component_entry("만", "JX"),
         component_entry("도", "JX"),
         component_entry("까지", "JX"),
@@ -979,7 +985,14 @@ fn connective_before_a_particle_checks_the_normalized_tail() {
             Arc::clone(&resource),
         );
         let stem = lemma.strip_suffix('다').unwrap();
-        for tail in ["서만A", "서만_1", "서도2", "서까지가방"] {
+        for tail in [
+            "서만A",
+            "서만_1",
+            "서도2",
+            "서까지가방",
+            "서라도A",
+            "서부터_1",
+        ] {
             let text = format!("{stem}고{tail}");
             let mixed = format!("{stem}고{}", tail.nfd().collect::<String>());
             for word in [text.clone(), text.nfd().collect(), mixed] {
