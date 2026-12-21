@@ -2,6 +2,7 @@ mod classify;
 mod compound;
 mod model;
 mod output;
+mod reviewed_voice;
 mod surface;
 
 use std::env;
@@ -35,13 +36,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     let data = load_data_dir(data_directory)?;
     let core = core_entries(&data.lexicon.predicates);
     let candidates = collect_candidates(&records);
-    let surfaces = collect_surfaces(
+    let mut surfaces = collect_surfaces(
         &records,
         &data.lexicon.predicates,
         &candidates,
         &core,
         &data.rules.derivations,
     );
+    reviewed_voice::extend(
+        &records,
+        &mut surfaces.predicate_derivations,
+        include_str!("../../reviewed-voice-senses.tsv"),
+    )?;
     fs::create_dir_all(&output_directory)?;
     let artifact_bytes = write_predicates(
         &output_directory.join("predicates.tsv"),

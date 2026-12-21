@@ -5,6 +5,7 @@
 추출·정규화·선별합니다.
 
 - `data/enriched/predicates.tsv`와 `REPORT.tsv`
+- `tools/nikl-lexicon/reviewed-voice-senses.tsv`의 표제어, 품사, 단어·뜻 식별자와 피·사동 관계
 - `tools/morph-compare/predicates/audit1335/`의 표제어, 구성 경계, 활용 대조와 사전 식별자
 - `data/rules/compound-reviewed.tsv`의 개별 승인 표제어와 분절
 - `tools/morph-compare/predicates/reclass/`와 `data/rules/compound-reclassified.tsv`의
