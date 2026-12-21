@@ -556,3 +556,43 @@ assert.deepEqual(
   [{ start: 7, end: 16 }],
 );
 assert.equal(original.spans[0].recoveries?.length ?? 0, 0);
+
+for (const mode of ["--fuzzy", "--fuzzy-recall"]) {
+  for (const precise of [[], ["--precise"]]) {
+    for (const form of ["NFC", "NFD"]) {
+      for (const [query, raw, corrected] of [
+        ["v:보다", "봣을", "봤을"],
+        ["v:오다", "왓을", "왔을"],
+      ]) {
+        const prefix = "🙂 ";
+        const start = Buffer.byteLength(prefix);
+        const result = spawnSync(
+          cli,
+          ["--raw", "--json", "--data-dir", data, mode, ...precise, query],
+          { input: prefix + (raw + "때").normalize(form), encoding: "utf8" },
+        );
+        assert.equal(result.status, 0, raw + result.stderr);
+        const { spans } = JSON.parse(result.stdout);
+        assert.deepEqual(
+          spans.map((s) => s.token),
+          [{ start, end: start + Buffer.byteLength(raw.normalize(form)) }],
+        );
+        const [repair] = spans[0].recoveries;
+        assert.equal(repair.corrected, corrected);
+        assert.deepEqual(repair.absolute_source_edits, [
+          { start, end: start + Buffer.byteLength(raw[0].normalize(form)) },
+        ]);
+      }
+      const blocked = spawnSync(
+        cli,
+        ["--raw", "--json", "--data-dir", data, mode, ...precise, "v:보다"],
+        {
+          input: "X봣는데 봣을X 봣을사람 먹어봣는데 읽어봣는데".normalize(form),
+          encoding: "utf8",
+        },
+      );
+      assert.equal(blocked.status, 1, blocked.stdout + blocked.stderr);
+      assert.equal(blocked.stdout, "");
+    }
+  }
+}
