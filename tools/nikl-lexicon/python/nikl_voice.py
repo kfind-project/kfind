@@ -53,17 +53,17 @@ def bieup_targets(lemma, forms, pos):
     return ()
 
 
-def rieul_target(lemma, forms):
+def rieul_targets(lemma, forms):
     if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
-        return None
+        return ()
     syllable = ord(lemma[-2]) - ord("가")
     if syllable % 28 != 8:
-        return None
+        return ()
     reduced = lemma[:-2] + chr(ord(lemma[-2]) - 8)
     ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
     if lemma[:-1] + ending in forms and reduced + "니" in forms and reduced + "오" in forms:
-        return lemma[:-1] + "이다"
-    return None
+        return lemma[:-1] + "이다", lemma[:-1] + "리다"
+    return ()
 
 
 def regular_targets(lemma, forms):
@@ -124,8 +124,8 @@ class VoiceIndex:
             lemma, forms = record.lemma, record.conjugations
             if record.pos == "VV" and (target := alternating_target(lemma, forms)):
                 pattern, targets = "ㄷ", (target,)
-            elif record.pos == "VV" and (target := rieul_target(lemma, forms)):
-                pattern, targets = "ㄹ", (target,)
+            elif record.pos == "VV" and (targets := rieul_targets(lemma, forms)):
+                pattern = "ㄹ"
             elif record.pos == "VV" and (targets := regular_targets(lemma, forms)):
                 pattern = "규칙"
             elif record.pos == "VV" and (target := reu_target(lemma, forms)):
@@ -150,7 +150,7 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
-            if pattern in ("ㅂ", "ㄹ") and kind != "사동":
+            if (pattern == "ㅂ" or (pattern == "ㄹ" and target.endswith("이다"))) and kind != "사동":
                 continue
             if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, pos, target, kind, base, result, pattern
