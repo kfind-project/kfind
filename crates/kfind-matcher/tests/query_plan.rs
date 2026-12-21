@@ -4525,6 +4525,40 @@ fn nominal_overrides_preserve_replacement_and_alias_contracts() {
 }
 
 #[test]
+fn clause_and_pronoun_particles_consume_complete_words() {
+    for (q, word) in [
+        ("알다", "알았더라면야"),
+        ("먹다", "먹었더라면야"),
+        ("adj:싫다", "싫다고까지"),
+        ("adj:좋다", "좋다고까지도"),
+        ("하다", "한다고까지는"),
+        ("먹다", "먹었다고까지"),
+        ("pro:그것", "그건"),
+        ("pro:저것", "저걸로"),
+        ("pro:이것", "이걸로"),
+        ("나", "내겐"),
+        ("너", "네겐"),
+        ("저", "제겐"),
+    ] {
+        let matcher = compile(q, CompileOptions::default());
+        assert_eq!(
+            matcher
+                .find_at_with_meta(word.as_bytes(), 0)
+                .map(|m| m.span),
+            Some(0..word.len()),
+            "{q} {word}"
+        );
+        for tail in ["A", "1", "_", "지갑"] {
+            let joined = format!("{word}{tail}");
+            assert!(
+                matcher.find_at_with_meta(joined.as_bytes(), 0).is_none(),
+                "{q} {joined}"
+            );
+        }
+    }
+}
+
+#[test]
 fn nominal_topic_contraction_covers_the_pronoun_family() {
     for (query, contracted, full) in [
         ("이거", "이건", "이거는"),
