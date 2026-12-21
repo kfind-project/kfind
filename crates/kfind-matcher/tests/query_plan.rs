@@ -3710,6 +3710,43 @@ fn split_auxiliary_needs_a_terminal_ending() {
 }
 
 #[test]
+fn auxiliary_h_alternation_requires_full_pos_evidence() {
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let minimal = compile("aux:그렇다", options.clone());
+    assert!(minimal.find_all_with_meta("그래".as_bytes()).is_empty());
+    for (query, accepted, rejected) in [
+        ("aux:그렇다", "그래", "그렇어"),
+        ("aux:그렇다", "그랬다", "그렇었다"),
+        ("aux:그렇다", "그렇고", "그러고"),
+        ("adj:그렇다", "그래", "그렇어"),
+        ("aux:넣다", "넣어", "내"),
+        ("aux:쌓다", "쌓아", "쌔"),
+    ] {
+        let matcher = compile_with_full_pos(query, options.clone());
+        for word in [accepted.to_owned(), accepted.nfd().collect()] {
+            let text = format!("😀 {word}.");
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(text.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect();
+            let expected = 5..5 + word.len();
+            assert_eq!(spans, std::slice::from_ref(&expected), "{query} {word}");
+        }
+        // ㅎ 불규칙을 잘못 적용하거나 누락한 형태는 어느 범위에도 일치하지 않는다.
+        for word in [rejected.to_owned(), rejected.nfd().collect()] {
+            assert!(
+                matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                "{query} {word}"
+            );
+        }
+    }
+}
+
+#[test]
 fn standalone_auxiliary_queries_preserve_source_ranges() {
     for (q, text, span) in [
         ("aux:싶다", "먹고 싶었다", Some(7..16)),
@@ -7869,6 +7906,9 @@ fn full_pos_test_lexicons() -> Lexicons {
     let full_data = LexiconData {
         predicates: [
             ("지다", DataFinePos::Vx),
+            ("그렇다", DataFinePos::Vx),
+            ("넣다", DataFinePos::Vx),
+            ("쌓다", DataFinePos::Vx),
             ("두다", DataFinePos::Vv),
             ("읽다", DataFinePos::Vv),
         ]
