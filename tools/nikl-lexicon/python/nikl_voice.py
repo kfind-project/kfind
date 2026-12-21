@@ -134,8 +134,6 @@ class VoiceIndex:
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
             if pattern == "ㅂ" and kind != "사동":
                 continue
-            if pattern == "르" and kind != "피동":
-                continue
             if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, pos, target, kind, base, result, pattern
                 repeated = bool(original) and original.split() == definition.split()
