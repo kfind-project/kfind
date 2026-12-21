@@ -5862,6 +5862,13 @@ fn omitted_copula_go_requires_a_vowel_final_nominal() {
         component_entry("아", "NNG"),
         component_entry("아라", "NNP"),
         component_entry("아라고", "NNP"),
+        component_entry("가두", "NNG"),
+        component_entry("가두", "VV"),
+        component_entry("가야", "NNG"),
+        component_entry("가야고", "NNG"),
+        component_entry("오", "NR"),
+        component_entry("오", "VV"),
+        component_entry("부르", "VV"),
         component_entry("보", "NNG"),
         component_entry("보이", "NNG"),
         component_entry("모", "NNG"),
@@ -5887,6 +5894,9 @@ fn omitted_copula_go_requires_a_vowel_final_nominal() {
     for (text, expected) in [
         ("굶기가 일쑤고", Some("일쑤고")),
         ("아라고", Some("아라고")),
+        ("가두고", Some("가두고")),
+        ("가야고", Some("가야고")),
+        ("오고", Some("오고")),
         ("😀 친구고", Some("친구고")),
         ("학교고", Some("학교고")),
         ("학생이고", Some("이고")),
@@ -5894,6 +5904,7 @@ fn omitted_copula_go_requires_a_vowel_final_nominal() {
         // 받침 뒤의 생략과 체언 근거가 없는 동사 연결형은 지정사로 찾지 않는다.
         ("학생고", None),
         ("먹고", None),
+        ("부르고", None),
     ] {
         for input in [text.to_string(), text.nfd().collect()] {
             let spans: Vec<_> = matcher

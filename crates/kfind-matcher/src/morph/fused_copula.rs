@@ -230,7 +230,7 @@ pub(super) fn accepts_omitted_copula(
                 && !*predicate;
         }
         let quotative = is_quotative_copula_ending(suffix);
-        if ((host.ends_with('이') || quotative)
+        if ((host.ends_with('이') || quotative || matches!(suffix, "고" | "시고"))
             && resolver.has_exact_independent_nominal_surface(host))
             || (quotative
                 && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host)))
