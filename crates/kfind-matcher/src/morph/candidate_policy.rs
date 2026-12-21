@@ -442,6 +442,23 @@ impl MorphMatcher {
         {
             return true;
         }
+        // 활용 검증기가 조건형 뒤의 강조 조사와 어절 끝을 확인했다.
+        // 어절 내부에서 시작한 후보에는 앞 성분 검증이 필요하다.
+        if boundary == BoundaryPolicy::Smart
+            && candidate
+                .suffix_rules
+                .last()
+                .is_some_and(|rule| rule.as_str() == "ending.necessity-yaman")
+            && is_boundary_before(haystack, candidate.verified.core.start)
+            && !is_boundary_after(haystack, candidate.consumed.end)
+            && let Some(tail) = haystack.get(
+                candidate.consumed.end
+                    ..surrounding_token_span(haystack, candidate.consumed.clone()).end,
+            )
+            && (tail == "이".as_bytes() || tail == "이".as_bytes())
+        {
+            return true;
+        }
         // The continuation verifier has checked the following inflected 하-.
         // Its separate token is outside the preceding verb's match.
         if boundary == BoundaryPolicy::Smart
