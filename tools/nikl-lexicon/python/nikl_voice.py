@@ -74,13 +74,15 @@ def regular_targets(lemma, forms, pos="VV"):
         return ()
     syllable = ord(lemma[-2]) - ord("가")
     final = syllable % 28
-    if not final or (pos == "VA" and final not in (9, 11, 22)):
+    if not final or (pos == "VA" and final not in (1, 9, 11, 22, 26)):
         return ()
     stem = lemma[:-1]
     ending = "아" if syllable // 28 % 21 in (0, 2, 8) else "어"
     if stem + "으니" not in forms or stem + ending not in forms:
         return ()
     if pos == "VA":
+        if final in (1, 26):
+            return (stem + "이다",)
         return (stem + ("추다" if final == 22 else "히다"),)
     if stem + "는" not in forms:
         return ()
