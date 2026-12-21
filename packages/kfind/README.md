@@ -382,7 +382,7 @@ JavaScript에서는 `await engine.compile(text, { mode: "literal" })`로 같은 
 ## Asset 자체 서빙
 
 형태 구성 요소 리소스는 `smart`가 원문 어절 내부의 같은 품사 성분 범위와 인접 어절의
-구조를 검증할 때 사용하는 약 35.6 MiB의 색인입니다. Full POS 사전은 질의에 적용할 수 있는
+구조를 검증할 때 사용하는 약 16.8 MiB의 색인입니다. Full POS 사전은 질의에 적용할 수 있는
 표제어와 품사 분석을 제공하고, 보강 용언 TSV는 확인된 어간 교체와 파생 정보를 제공합니다.
 
 ### Browser SPA
@@ -390,7 +390,9 @@ JavaScript에서는 `await engine.compile(text, { mode: "literal" })`로 같은 
 Vite처럼 `new URL(relative, import.meta.url)`을 처리하는 browser bundler는
 resolver export를 import하면 같은 package 버전의 asset을 content hash가 붙은 정적
 파일로 출력합니다. SPA는 bundler가 만든 same-origin URL을 fetch해 resource bytes를
-초기화할 수 있습니다.
+초기화할 수 있습니다. 해시가 바뀔 때 URL도 바뀌는 파일에는 장기 캐시를 허용하세요.
+일반 브라우저와 Worker는 HTTP 캐시 정책을 따릅니다. 캐시에서 파일이 삭제되거나
+서버가 `no-store`를 지정하면 다음 초기화 때 본문을 다시 받습니다.
 
 ```js
 import { Kfind } from "@kfind/kfind/expert";
@@ -412,9 +414,13 @@ Node.js에서는 같은 export가 설치 package 내부의 `file:` URL을 반환
 이 URL로 같은 버전의 asset을 직접 정적 서빙할 수 있습니다.
 
 ```js
-import { createReadStream } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { componentResourceFileUrl } from "@kfind/kfind/assets";
+
+const bytes = await readFile(componentResourceFileUrl);
+const etag = '"' + createHash("sha256").update(bytes).digest("hex") + '"';
 
 createServer((request, response) => {
   if (request.url !== "/morphology-component-compact.kfc") {
@@ -422,12 +428,23 @@ createServer((request, response) => {
     return;
   }
 
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    response.writeHead(405, { Allow: "GET, HEAD" }).end();
+    return;
+  }
+  response.setHeader("Cache-Control", "no-cache");
+  response.setHeader("ETag", etag);
+  const validators = request.headers["if-none-match"]?.split(",") ?? [];
+  if (validators.some((value) => ["*", etag, "W/" + etag].includes(value.trim()))) {
+    response.writeHead(304).end();
+    return;
+  }
   response.writeHead(200, {
-    "Cache-Control": "no-cache",
+    "Content-Length": bytes.length,
     "Content-Type": "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
   });
-  createReadStream(componentResourceFileUrl).pipe(response);
+  response.end(bytes);
 }).listen(3000);
 ```
 
