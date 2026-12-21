@@ -1845,6 +1845,48 @@ fn honorific_necessity_and_contracted_negative() {
 }
 
 #[test]
+fn contracted_declarative_adnominals_follow_the_predicate_class() {
+    check_predicate_words(&[
+        ("v:만들다", "만든단"),
+        ("aux:지다", "진단"),
+        ("가다", "간단"),
+        ("먹다", "먹는단"),
+        ("읽다", "읽는단"),
+        ("좋다", "좋단"),
+        ("v:있다", "있단"),
+        // The connective contraction of 다가는 is valid even without 는.
+        ("먹다", "먹단"),
+        ("먹다", "먹으신단"),
+        ("좋다", "좋으시단"),
+        ("가다", "갔단"),
+        ("가다", "가겠단"),
+        ("가다", "간단다"),
+        ("먹다", "먹는단다"),
+        ("좋다", "좋단다"),
+    ]);
+    // Wrong allomorphs and a continued token must not yield partial hits.
+    for (query, invalid) in [
+        ("v:만들다", "만들는단"),
+        ("좋다", "좋는단"),
+        ("v:만들다", "만드단"),
+        ("v:만들다", "만든단어"),
+    ] {
+        let matcher = compile_with_full_pos(query, CompileOptions::default());
+        assert!(
+            matcher.find_all_with_meta(invalid.as_bytes()).is_empty(),
+            "{query} {invalid}"
+        );
+    }
+    // The independent present adnominal 먹는 can precede the noun 단어.
+    let matcher = compile_with_full_pos("먹다", CompileOptions::default());
+    let hits = matcher.find_all_with_meta("먹는단어".as_bytes());
+    assert_eq!(
+        hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+        vec![0.."먹는".len()]
+    );
+}
+
+#[test]
 fn declarative_following_endings() {
     check_predicate_words(&[
         ("가다", "간다든지"),

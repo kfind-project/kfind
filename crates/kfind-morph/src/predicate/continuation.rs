@@ -800,6 +800,8 @@ const DANI: Suffix = suffix("다니", &["ending.quotative-ni"]);
 const DECLARATIVE_NA: Suffix = suffix("나", &["ending.quotative-na"]);
 const DANA: Suffix = suffix("다나", &["ending.quotative-na"]);
 const DANDA: Suffix = suffix("단다", &["ending.quotative-danda"]);
+// Standard Dictionary 56089 and 69555. The fused present form already carries ㄴ.
+const SHORT_DAN: Suffix = suffix("단", &["ending.quotative-adnominal"]);
 const DECLARATIVE_NIKKA: Suffix = suffix("니까", &["ending.quotative-nikka"]);
 const DECLARATIVE_NIKKANEUN: Suffix =
     suffix("니까는", &["ending.quotative-nikka", "particle.topic"]);
@@ -2886,13 +2888,16 @@ fn verify_simple_continuation(
         }
         ContinuationState::StemEnding
             if pos.is_action()
-                && following.starts_with("는단다")
+                && following.starts_with("는단")
                 && anchor
                     .chars()
                     .next_back()
                     .is_some_and(|last| has_final(last) && !has_rieul_final(last)) =>
         {
-            &[suffix("는단다", &["ending.quotative-danda"])]
+            &[
+                suffix("는단다", &["ending.quotative-danda"]),
+                suffix("는단", &["ending.quotative-adnominal"]),
+            ]
         }
         ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
             if (state != ContinuationState::StemEnding || !pos.is_action())
@@ -2900,12 +2905,10 @@ fn verify_simple_continuation(
         {
             &[DANDA]
         }
-        ContinuationState::Eu if following.starts_with("신단다") && pos.is_action() => {
-            &[suffix(
-                "신단다",
-                &["ending.honorific", "ending.quotative-danda"],
-            )]
-        }
+        ContinuationState::Eu if following.starts_with("신단") && pos.is_action() => &[
+            suffix("신단다", &["ending.honorific", "ending.quotative-danda"]),
+            suffix("신단", &["ending.honorific", "ending.quotative-adnominal"]),
+        ],
         ContinuationState::Eu if following.starts_with("시단다") => &[suffix(
             "시단다",
             &["ending.honorific", "ending.quotative-danda"],
@@ -3724,6 +3727,8 @@ fn verify_simple_continuation(
                         | "ending.colloquial-rieulramyeon"
                 )
             ) || dapsigo
+                || (suffix.rules.last() == Some(&"ending.quotative-adnominal")
+                    && suffix.surface.ends_with('단'))
                 || suffix
                     .rules
                     .ends_with(&["ending.connective-daga", "particle.additive"])
