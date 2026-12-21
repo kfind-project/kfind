@@ -755,6 +755,14 @@ impl MorphMatcher {
         else {
             return false;
         };
+        // 격자에서 뒤 단어가 독립적으로 분석돼도 연결형이나 겹조사를 완성하지는 않는다.
+        // 앞에서 허용된 후속 결합은 이미 consumed에 반영됐다.
+        if candidate.uses_ending(branch, |rule| rule.as_str() == "ending.concessive-deorado")
+            || (nominal_particle_transition
+                && matches!(candidate.suffix_rules.as_slice(), [_, .., last] if last.as_str() == "particle.additive"))
+        {
+            return normalized != "요";
+        }
         if nominal_particle_transition {
             return false;
         }
