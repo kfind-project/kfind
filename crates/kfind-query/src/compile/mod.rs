@@ -1001,6 +1001,12 @@ fn compile_predicate_with_generated(
             .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?
     };
     let shared = generated_branches.unwrap_or_default();
+    // 파생에 공통인 규칙은 한 번만 확인한다. 미등록 규칙이 있으면
+    // 실제로 쓰인 분기에서 전체 경로를 진단한다.
+    let checked_prefix = prefix_rules
+        .iter()
+        .take_while(|rule| is_known_or_internal(rule, known_rule_ids))
+        .count();
     output.reserve(owned.len() + shared.len());
     // 같은 앵커의 후보를 합칠 때 독립 어간의 검증 조건이 먼저 오도록 한다.
     let mut stems = Vec::new();
@@ -1043,13 +1049,7 @@ fn compile_predicate_with_generated(
         {
             continue;
         }
-        let unsupported = rule_path
-            .iter()
-            .filter(|rule| !is_known_or_internal(rule, known_rule_ids))
-            .cloned()
-            .collect::<Vec<_>>();
-        if !unsupported.is_empty() {
-            excluded_rules.extend(unsupported);
+        if exclude_unknown_rules(&rule_path[checked_prefix..], known_rule_ids, excluded_rules) {
             continue;
         }
         let nominal_particle_transition = crate::plan::ends_with_nominalizer(&rule_path);
@@ -1107,13 +1107,7 @@ fn compile_predicate_with_generated(
         output.reserve(stems.len());
         for (stem, stem_class, base_state, validate_anchor) in stems {
             let (anchor, core_len, rule_path) = branch_parts(stem, &prefix_rules);
-            let unsupported = rule_path
-                .iter()
-                .filter(|rule| !is_known_or_internal(rule, known_rule_ids))
-                .cloned()
-                .collect::<Vec<_>>();
-            if !unsupported.is_empty() {
-                excluded_rules.extend(unsupported);
+            if exclude_unknown_rules(&rule_path[checked_prefix..], known_rule_ids, excluded_rules) {
                 continue;
             }
             output.push(DraftBranch {
@@ -1145,6 +1139,20 @@ fn compile_predicate_with_generated(
         }
     }
     Ok(())
+}
+
+fn exclude_unknown_rules(
+    path: &[RuleId],
+    known: &HashSet<Box<str>>,
+    excluded: &mut Vec<RuleId>,
+) -> bool {
+    let before = excluded.len();
+    for rule in path {
+        if !is_known_or_internal(rule, known) {
+            excluded.push(rule.clone());
+        }
+    }
+    excluded.len() != before
 }
 
 fn branch_parts(
