@@ -3,7 +3,9 @@ use std::fmt;
 use std::ops::{BitOr, BitOrAssign};
 use std::sync::{Arc, OnceLock};
 
-use kfind_data::{DataAlternation, DataFinePos, PredicateRecord};
+use kfind_data::{
+    DICTIONARY_VOICE_DERIVATION_RULE_ID, DataAlternation, DataFinePos, PredicateRecord,
+};
 
 use crate::predicate::GenerateError;
 
@@ -458,11 +460,14 @@ impl PredicateEntry {
             .derivations
             .iter()
             .map(|entry| {
-                PredicateDerivation::new(
-                    entry.target_lemma.clone(),
-                    PredicatePos::Verb,
-                    RuleId::from(entry.rule_id.clone()),
-                )
+                // 모든 결과 활용의 출처에 복제되는 사전 규칙명은 한 번만 저장한다.
+                let rule_id = match entry.rule_id.as_str() {
+                    DICTIONARY_VOICE_DERIVATION_RULE_ID => {
+                        RuleId::from_static(DICTIONARY_VOICE_DERIVATION_RULE_ID)
+                    }
+                    other => RuleId::from(other),
+                };
+                PredicateDerivation::new(entry.target_lemma.clone(), PredicatePos::Verb, rule_id)
             })
             .collect();
         Some(Self {
