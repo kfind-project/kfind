@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "87c1b625dfd545170fcd2e1600743a61d2efdd23a8ac6b2ba808752f58ef10cc",
+            "5ba153c3a890f694d81488e6b4ceb469a5c2d47db847edbfaf6bd11930b534e0",
         ),
         (
             "enriched/REPORT.tsv",
-            "8a559669545215dba52495747ed5e094bb7b5405189c8eb98ec8aa48a25d275a",
+            "51ec913f44f80dba42f52d99e050f0da047430710bf455ff75ae2d8bf0df07a8",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1059);
+    assert_eq!(surface_only.len(), 1062);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        763
+        766
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,39 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn phenomenon_causative_preserves_both_sources() {
+    let report = read("enriched/REPORT.tsv");
+    let pairs: Vec<_> = report
+        .lines()
+        .map(|line| line.split('\t').collect::<Vec<_>>())
+        .filter(|row| row[0] == "일다" && row[5] == "일구다")
+        .map(|row| (row[1], row[8]))
+        .collect();
+    assert_eq!(
+        pairs,
+        [("VV", "source:20811:1|source:51896:1|target:593677:1")]
+    );
+}
+
+#[test]
+fn heating_causatives_keep_distinct_verb_senses() {
+    let report = read("enriched/REPORT.tsv");
+    for (target, evidence) in [
+        ("달구다", "source:1476:1|target:30096:1"),
+        ("달이다", "source:37131:1|target:551246:1"),
+    ] {
+        // 맛을 나타내는 형용사와 약재를 우려내는 뜻은 이 사동에 속하지 않는다.
+        let pairs: Vec<_> = report
+            .lines()
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+            .filter(|row| row[0] == "달다" && row[5] == target)
+            .map(|row| (row[1], row[8]))
+            .collect();
+        assert_eq!(pairs, [("VV", evidence)], "달다 → {target}");
+    }
 }
 
 #[test]
