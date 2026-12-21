@@ -161,9 +161,27 @@ impl Lexicons {
         surface: &str,
         requested: Option<CoarsePos>,
     ) -> Vec<Analysis> {
-        self.lookup_pos(surface, Lookup::Auxiliary(requested))
+        let mut entries = self
+            .lookup_pos(surface, Lookup::Auxiliary(requested))
             .0
-            .into_owned()
+            .into_owned();
+        if self.replaced_full_predicates.contains(surface) {
+            return entries;
+        }
+        const STANDALONE: &[(&str, PredicatePos, LexicalAlternation)] =
+            include!("../../../data/rules/standalone-auxiliaries.rs");
+        for &(lemma, pos, alternation) in STANDALONE {
+            if lemma == surface && requested.is_none_or(|p| p == pos.coarse()) {
+                entries.push(Analysis {
+                    lemma: lemma.into(),
+                    coarse_pos: pos.coarse(),
+                    fine_pos: pos.fine(),
+                    morphology: Morphology::Predicate(PredicateEntry::new(lemma, pos, alternation)),
+                    source: AnalysisSource::BuiltinLexicon,
+                });
+            }
+        }
+        entries
     }
 
     fn lookup_pos(&self, surface: &str, query: Lookup) -> (Cow<'_, [Analysis]>, bool) {
