@@ -1029,6 +1029,7 @@ lemma	pos	alternation	flags	overrides	derivations
 빨가벗다	VV	SurfaceOnly			voice=빨가벗기다
 빨다	VV	SurfaceOnly			voice=빨리다
 빼앗다	VV	SurfaceOnly			voice=빼앗기다
+뺏다	VV	SurfaceOnly			voice=뺏기다
 뻗다	VV	SurfaceOnly			voice=뻗히다
 뻗지르다	VV	SurfaceOnly			voice=뻗질리다
 뻘거벗다	VV	SurfaceOnly			voice=뻘거벗기다
