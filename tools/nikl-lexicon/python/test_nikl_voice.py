@@ -6,7 +6,7 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    confirmed_vowel_roots, contracted_i_targets, contracted_o_target, regular_targets, reu_target,
+    confirmed_vowel_roots, contracted_i_targets, contracted_ou_target, regular_targets, reu_target,
     rieul_targets, vowel_causative_target, wi_targets, write_voice_senses,
 )
 
@@ -74,14 +74,24 @@ class VoiceTests(unittest.TestCase):
                 index.links = {("11", "2", target, "1", "덧끼다", voice, "")}
                 self.assertEqual(bool(index.edges()), voice == kind)
 
-    def test_o_contraction_needs_three_forms_and_same_voice(self):
-        for stem, contracted in [("선보", "선봐"), ("맞쪼", "맞쫘"), ("뒤꼬", "뒤꽈")]:
-            forms = (stem + "아", contracted, stem + "니")
-            self.assertEqual(contracted_o_target(stem + "다", forms), stem + "이다")
+    def test_ou_contraction_needs_three_forms(self):
+        for stem, contracted, vowel in [
+            ("선보", "선봐", "ㅗ"), ("맞쪼", "맞쫘", "ㅗ"), ("뒤꼬", "뒤꽈", "ㅗ"),
+            ("꾸", "꿔", "ㅜ"), ("엇바꾸", "엇바꿔", "ㅜ"), ("추", "춰", "ㅜ"),
+        ]:
+            forms = (stem + ("아" if vowel == "ㅗ" else "어"), contracted, stem + "니")
+            targets = (stem + "이다",)
+            if vowel == "ㅜ":
+                targets += ({"꾸": "뀌다", "엇바꾸": "엇바뀌다", "추": "취다"}[stem],)
+            self.assertEqual(contracted_ou_target(stem + "다", forms), (vowel, targets))
             # 활용 하나가 빠지면 형태 확인이 불완전하다.
             for i in range(3):
-                self.assertIsNone(contracted_o_target(stem + "다", forms[:i] + forms[i+1:]))
-        self.assertIsNone(contracted_o_target("놓다", ("놓아", "놔", "놓으니")))
+                self.assertIsNone(contracted_ou_target(stem + "다", forms[:i] + forms[i+1:]))
+        self.assertIsNone(contracted_ou_target("놓다", ("놓아", "놔", "놓으니")))
+        # 준말은 원형의 활용을 대신하지 않는다.
+        self.assertIsNone(contracted_ou_target("바꾸다", ("바꾸어", "바뀌", "바꾸니")))
+
+    def test_o_contraction_needs_same_voice(self):
         root = ("보다", "VV", "보이다", "피동", "1", "2", "ㅗ")
         compound = ("선보다", "VV", "선보이다", "사동", "3", "4", "ㅗ")
         # 어근의 피동 지시만으로 합성어의 사동을 만들 수 없다.
@@ -285,6 +295,18 @@ class VoiceTests(unittest.TestCase):
                 <definition_original><![CDATA[{definition}]]></definition_original>
                 </sense_info></pos_info></word_info></item>""")
             index.observe(item, stdict_record(item))
+
+        # ㅟ 활용을 확인해도 본말만 가리키는 정의에서 파생 방향을 추론하지 않는다.
+        index = VoiceIndex(True)
+        observe(index, "1", "섞바꾸다", "차례를 바꾸다.", ("섞바꾸어", "섞바꿔", "섞바꾸니"))
+        for number, definition in [
+            ("2", "‘<sense_no>1</sense_no>섞바꾸다’의 피동사."),
+            ("3", "‘<sense_no>4</sense_no>섞바꾸이다’의 준말."),
+            ("5", "‘<sense_no>1</sense_no>바꾸다’의 피동사."),
+        ]:
+            observe(index, number, "섞바뀌다", definition, ("섞바뀌어", "섞바뀌니"))
+        self.assertEqual(index.bases["2"][4], "ㅟ")
+        self.assertEqual(set(index.edges()), {("섞바꾸다", "VV", "섞바뀌다", "피동", "1", "2", "ㅜ")})
 
         index = VoiceIndex(True)
         observe(index, "1", "헛듣다", "잘못 듣다.", ("헛듣는", "헛들어", "헛들으니"))
