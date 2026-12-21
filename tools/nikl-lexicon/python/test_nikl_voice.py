@@ -13,6 +13,30 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_ae_passive_short_preserves_distinct_full_verbs(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            for source, full, short, lemma, pattern in (
+                ("214223", "31788", "214276", "싸다", "ㅏ"),
+                ("214063", "214065", "501521", "쌓다", "규칙"),
+            ):
+                target = lemma[:-1] + "이다"
+                index.bases[source] = (source, lemma, "VV", (target,), pattern, "행위")
+                index.links.add((full, full, target, source, lemma, "피동", "대상의 변화"))
+                index.shorts[full, target] = {("쌔다", short, short)}
+                index.backlinks.add((full, short))
+                index.vowel_shorts.add(("쌔다", short, short))
+
+        def sources():
+            left, right = standard.aligned_edges(opened)
+            return {k[0] for k in left.keys() & right.keys() if k[2] == "쌔다"}
+
+        self.assertEqual(sources(), {"싸다", "쌓다"})
+        # 역참조가 흔하다는 뜻을 가리키면 쌓이다와 연결할 수 없다.
+        opened.backlinks.remove(("214065", "501521"))
+        opened.backlinks.add(("214065", "485699"))
+        self.assertEqual(sources(), {"싸다"})
+
     def test_ui_short_preserves_source_pos_and_full_sense(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
         for index in (standard, opened):
@@ -20,7 +44,7 @@ class VoiceTests(unittest.TestCase):
             index.links.add(("99734", "753", "띄우다", "375365", "뜨다", "사동", "거리를 멀게 하다."))
             index.shorts["753", "띄우다"] = {("띄다", "493182", "99218")}
             index.backlinks.add(("753", "493182"))
-            index.ui_shorts = {("띄다", "493182", "99218")}
+            index.vowel_shorts = {("띄다", "493182", "99218")}
 
         def derived():
             left, right = standard.aligned_edges(opened)
@@ -31,7 +55,7 @@ class VoiceTests(unittest.TestCase):
         opened.backlinks = {("39336", "493182")}
         self.assertFalse(derived())
         opened.backlinks.add(("753", "493182"))
-        opened.ui_shorts.clear()
+        opened.vowel_shorts.clear()
         self.assertFalse(derived())
 
     def test_missing_particle_needs_an_exact_open_reference(self):
