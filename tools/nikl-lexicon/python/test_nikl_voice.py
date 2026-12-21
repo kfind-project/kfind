@@ -215,6 +215,18 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(standard & confirmed("4", "2", direct))
         self.assertFalse(standard & confirmed("1", "3", set()))
 
+    def test_li_distinguishes_cluster_verbs_from_rieul_adjectives(self):
+        for stem, ending in [("굻", "어"), ("닳", "아"), ("꿰뚫", "어")]:
+            forms = (stem + "는", stem + "으니", stem + ending)
+            self.assertIn(stem + "리다", regular_targets(stem + "다", forms))
+            self.assertFalse(regular_targets(stem + "다", forms, "VA"))
+            for i in range(3):
+                self.assertFalse(regular_targets(stem + "다", forms[:i] + forms[i+1:]))
+        for lemma, forms in [("괄다", ("괄아", "과니", "과오")),
+                             ("몽글다", ("몽글어", "몽그니", "몽그오"))]:
+            self.assertEqual(rieul_targets(lemma, forms, "VA"), (lemma[:-1] + "리다",))
+        self.assertFalse(rieul_targets("괄다", ("괄어", "과니", "과오"), "VA"))
+
     def test_rieul_causative_needs_alternation_and_direct_reference(self):
         for lemma, forms in [
             ("늘줄다", ("늘줄어", "늘주니", "늘주오")),
