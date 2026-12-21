@@ -53,17 +53,20 @@ def bieup_targets(lemma, forms, pos):
     return ()
 
 
-def regular_hi_target(lemma, forms):
+def regular_targets(lemma, forms):
     if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
-        return None
+        return ()
     syllable = ord(lemma[-2]) - ord("가")
-    if syllable % 28 not in (1, 17):
-        return None
+    final = syllable % 28
+    if not final:
+        return ()
     stem = lemma[:-1]
     ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
-    if all(stem + suffix in forms for suffix in ("는", "으니", ending)):
-        return stem + "히다"
-    return None
+    if not all(stem + suffix in forms for suffix in ("는", "으니", ending)):
+        return ()
+    if final in (1, 17):
+        return stem + "히다", stem + "이다"
+    return (stem + "이다",)
 
 
 def reu_target(lemma, forms):
@@ -108,8 +111,8 @@ class VoiceIndex:
             lemma, forms = record.lemma, record.conjugations
             if record.pos == "VV" and (target := alternating_target(lemma, forms)):
                 pattern, targets = "ㄷ", (target,)
-            elif record.pos == "VV" and (target := regular_hi_target(lemma, forms)):
-                pattern, targets = "규칙", (target,)
+            elif record.pos == "VV" and (targets := regular_targets(lemma, forms)):
+                pattern = "규칙"
             elif record.pos == "VV" and (target := reu_target(lemma, forms)):
                 pattern, targets = "르", (target,)
             else:

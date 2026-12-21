@@ -6,7 +6,7 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    regular_hi_target, reu_target, write_voice_senses,
+    regular_targets, reu_target, write_voice_senses,
 )
 
 
@@ -54,15 +54,18 @@ class VoiceTests(unittest.TestCase):
     def test_regular_compound_requires_same_direction_and_pattern(self):
         for stem, ending in [("둘러막", "아"), ("곱씹", "어")]:
             forms = [stem + suffix for suffix in ("는", "으니", ending)]
-            self.assertEqual(regular_hi_target(stem + "다", forms), stem + "히다")
+            self.assertEqual(regular_targets(stem + "다", forms), (stem + "히다", stem + "이다"))
             for i in range(3):
-                self.assertIsNone(regular_hi_target(stem + "다", forms[:i] + forms[i+1:]))
-        self.assertIsNone(regular_hi_target("설잡다", ("설잡는", "설잡으니", "설잡어")))
-        self.assertIsNone(regular_hi_target("눕다", ("눕는", "누우니", "누워")))
+                self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
+        self.assertEqual(regular_targets("설잡다", ("설잡는", "설잡으니", "설잡어")), ())
+        self.assertEqual(regular_targets("눕다", ("눕는", "누우니", "누워")), ())
+        self.assertEqual(regular_targets("덧놓다", ("덧놓는", "덧놓으니", "덧놓아")), ("덧놓이다",))
+        self.assertEqual(regular_targets("쌓다", ("쌓는", "쌓으니", "쌓아")), ("쌓이다",))
+        self.assertEqual(regular_targets("싸다", ("싸는", "싸니", "싸")), ())
         root = ("잡다", "VV", "잡히다", "피동", "1", "2", "규칙")
         compound = ("설잡다", "VV", "설잡히다", "피동", "3", "4", "규칙")
         self.assertEqual(list(compound_relations({root, compound})), [compound])
-        for i, value in [(2, "헛잡히다"), (3, "사동"), (6, "ㅂ")]:
+        for i, value in [(2, "헛잡히다"), (2, "설잡이다"), (3, "사동"), (6, "ㅂ")]:
             wrong = list(compound)
             wrong[i] = value
             self.assertFalse(list(compound_relations({root, tuple(wrong)})))
