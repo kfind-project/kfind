@@ -237,7 +237,7 @@ class VoiceIndex:
                 pattern = "ㄹ"
             elif targets := regular_targets(lemma, forms, record.pos):
                 pattern = "규칙"
-            elif record.pos == "VV" and (target := reu_target(lemma, forms)):
+            elif target := reu_target(lemma, forms):
                 pattern, targets = "르", (target,)
             elif record.pos == "VV" and (target := vowel_causative_target(lemma, forms)):
                 pattern, targets = "모음 교체", (target,)

@@ -13,6 +13,24 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_reu_adjective_requires_a_causative_sense(self):
+        item = ET.fromstring("""<item><target_code>152356</target_code>
+            <word_info><word_unit>단어</word_unit><word>부르다</word>
+            <conju_info>
+              <conjugation_info><conjugation>부르니</conjugation></conjugation_info>
+              <conjugation_info><conjugation>불러</conjugation></conjugation_info>
+            </conju_info>
+            <pos_info><pos>형용사</pos><sense_info>
+              <sense_code>11746</sense_code><type>일반어</type>
+              <definition>배 속이 꽉 찬 느낌이 있다.</definition>
+            </sense_info></pos_info></word_info></item>""")
+        index = VoiceIndex(True)
+        index.observe(item, stdict_record(item))
+        # 동형 동사의 피동이나 뜻 번호가 다른 사동은 형용사에 연결하지 않는다.
+        for sense, kind in (("11746", "사동"), ("11746", "피동"), ("42281", "사동")):
+            index.links = {("155199", "534235", "불리다", sense, "부르다", kind, "먹게 하다.")}
+            self.assertEqual(bool(index.edges()), (sense, kind) == ("11746", "사동"))
+
     def test_short_form_reference_units(self):
         item = ET.fromstring("""<item><target_code>224578</target_code>
             <word_info><word_unit>단어</word_unit><word>어긋물다</word>

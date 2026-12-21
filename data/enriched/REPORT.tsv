@@ -2391,6 +2391,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 감싸다	VV	SurfaceOnly			감싸이다	16185>31809	source:391375:391375001|target:8476:8476001	source:3169:1|source:32286:1|source:62423:1|target:78531:1	dictionary-voice
 갸울다	VV	SurfaceOnly			갸울이다		source:11989:11989001|target:11379:11379001	source:81792:1|target:412922:1	dictionary-voice
 거머잡다	VV	SurfaceOnly			거머잡히다		source:13839:13839001|target:392767:392767001	source:560252:1|target:449990:1	dictionary-voice
+거스르다	VV	SurfaceOnly			거슬리다		source:390499:390499001|target:390476:390476001	source:63381:1|target:81332:1	dictionary-voice
 건너다보다	VV	SurfaceOnly			건너다보이다	21871>21917	source:13374:13374001|target:390739:390739001	source:441134:1|source:444552:1|target:367760:1|target:371057:1	dictionary-voice
 건너지르다	VV	SurfaceOnly			건너질리다		source:15103:15103001|target:15166:15166001	source:331146:1|target:3486:1	dictionary-voice
 건들다	VV	SurfaceOnly			건들리다		source:392841:392841001|target:15646:15646001	source:33530:1|source:3645:1|target:441159:1|target:444570:1	dictionary-voice
@@ -2534,6 +2535,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 내쫓다	VV	SurfaceOnly			내쫓기다	41131>41128	source:63773:63773001|target:64657:64657001	source:404935:1|source:407923:1|target:36316:1|target:9774:1	dictionary-voice
 내휘두르다	VV	SurfaceOnly			내휘둘리다		source:63562:63562001|target:406570:406570001	source:10144:1|source:36709:1|target:552265:1|target:555234:1	dictionary-voice
 내흔들다	VV	SurfaceOnly			내흔들리다		source:407281:407281001|target:64119:64119001	source:30034:1|target:115962:1	dictionary-voice
+너르다	VA	SurfaceOnly			널리다		source:64666:64666001|target:65085:65085001	source:10042:1|target:114072:1	dictionary-voice
 널다	VV	SurfaceOnly			널리다	42812>41103	source:66486:66486001|source:66487:66487001|target:406260:406260001|target:65085:65085001	source:113639:1|source:453559:1|target:114072:1|target:515597:1|target:518546:1	dictionary-voice
 넓다	VA	SurfaceOnly			넓히다	64511>62344	source:411080:411080001|target:405870:405870001	source:331849:1|source:337710:1|source:338305:1|source:596050:1|target:10192:1|target:36756:1|target:63012:1|target:69422:1	dictionary-voice
 넘겨다보다	VV	SurfaceOnly			넘겨다보이다		source:64299:64299001|target:408314:408314001	source:478954:1|target:527357:1	dictionary-voice
