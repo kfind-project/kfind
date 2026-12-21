@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err(Box::new(UsageError::new(usage())));
     }
 
-    let records = parse_source_records(&fs::read_to_string(input)?)?;
+    let records = parse_source_records(&fs::read_to_string(&input)?)?;
     let data = load_data_dir(data_directory)?;
     let core = core_entries(&data.lexicon.predicates);
     let candidates = collect_candidates(&records);
@@ -43,6 +43,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         &core,
         &data.rules.derivations,
     );
+    reviewed_voice::extend(
+        &records,
+        &mut surfaces.predicate_derivations,
+        &fs::read_to_string(input.with_file_name("voice-senses.tsv"))?,
+    )?;
     reviewed_voice::extend(
         &records,
         &mut surfaces.predicate_derivations,
