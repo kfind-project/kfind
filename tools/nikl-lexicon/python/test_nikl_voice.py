@@ -13,6 +13,25 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_gi_requires_both_sources_to_agree_on_voice(self):
+        passive = ("품다", "VV", "품기다", "피동", "30797", "27497", "규칙")
+        causative = ("짖다", "VV", "짖기다", "사동", "370805", "582882", "규칙")
+        self.assertIn("품기다", regular_targets("품다", ("품어", "품으니", "품는")))
+        self.assertIn("짖기다", regular_targets("짖다", ("짖어", "짖으니", "짖는")))
+        standard = {passive: (("499901", "357141"), False),
+                    causative: (("483409", "321961"), False)}
+        opened = {edge: (edge[4:6], False) for edge in standard}
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "voice-senses.tsv"
+            write_voice_senses(path, standard, opened, [])
+            self.assertEqual({line.split("\t")[2] for line in path.read_text().splitlines()[1:]},
+                             {"품기다", "짖기다"})
+            # 같은 뜻 번호라도 한쪽 방향이 다르면 해당 결과만 제외한다.
+            opened[(*causative[:3], "피동", *causative[4:])] = opened.pop(causative)
+            write_voice_senses(path, standard, opened, [])
+            self.assertEqual([line.split("\t")[2] for line in path.read_text().splitlines()[1:]],
+                             ["품기다"])
+
     def test_yeo_passive_shorts_require_matching_senses(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
         for index in (standard, opened):
@@ -689,6 +708,22 @@ class VoiceTests(unittest.TestCase):
                 <definition_original><![CDATA[{definition}]]></definition_original>
                 </sense_info></pos_info></word_info></item>""")
             index.observe(item, stdict_record(item))
+
+        # ㅁ이 두 모음 앞에서 유지돼도 피동 지시가 있어야 하며 합성어에 상속하지 않는다.
+        for lemma, forms, kind, accepted in [
+            ("심다", ("심어", "심으니"), "피동", True),
+            ("품다", ("품어", "품으니"), "피동", True),
+            ("품다", ("품어",), "피동", False),
+            ("품다", ("품으니",), "피동", False),
+            ("품다", ("품어", "품으니"), "사동", False),
+            ("되감다", ("되감아", "되감으니"), "피동", False),
+        ]:
+            index = VoiceIndex(True)
+            observe(index, "1", lemma, "동작", forms)
+            target = lemma[:-1] + "기다"
+            observe(index, "2", target, f"‘<sense_no>1</sense_no>{lemma}’의 {kind}사.")
+            expected = {(lemma, "VV", target, kind, "1", "2", "ㅁ")} if accepted else set()
+            self.assertEqual(set(index.edges()), expected)
 
         # ㅟ 활용을 확인해도 본말만 가리키는 정의에서 파생 방향을 추론하지 않는다.
         index = VoiceIndex(True)

@@ -86,6 +86,9 @@ def regular_targets(lemma, forms, pos="VV"):
             return (stem + "이다",)
         return (stem + ("추다" if final == 22 else "히다"),)
     if stem + "는" not in forms:
+        # 한 음절 ㅁ 어간이 두 모음 앞에서 유지되면 -기- 피동만 대조한다.
+        if len(stem) == 1 and final == 16:
+            return (stem + "기다",)
         return ()
     # 받침은 대조할 접미사만 정한다. 승인에는 양쪽 사전의 뜻별 지시가 필요하다.
     targets = []
@@ -241,7 +244,8 @@ class VoiceIndex:
             elif targets := rieul_targets(lemma, forms, record.pos):
                 pattern = "ㄹ"
             elif targets := regular_targets(lemma, forms, record.pos):
-                pattern = "규칙"
+                # -는 활용을 확인하지 못한 ㅁ 어간은 합성 동사로 상속하지 않는다.
+                pattern = "ㅁ" if record.pos == "VV" and lemma[:-1] + "는" not in forms else "규칙"
             elif target := reu_target(lemma, forms):
                 pattern, targets = "르", (target,)
             elif (target := vowel_causative_target(lemma, forms)) and (
@@ -374,7 +378,7 @@ class VoiceIndex:
                 pattern = "ㅏ" if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 0 else "ㅡ"
             if (pos == "VA" or target.endswith("추다")) and kind != "사동":
                 continue
-            if pattern in ("ㅣ", "ㅕ") and kind != ("사동" if target.endswith("우다") else "피동"):
+            if pattern in ("ㅣ", "ㅕ", "ㅁ") and kind != ("사동" if target.endswith("우다") else "피동"):
                 continue
             if pattern in ("ㅟ", "ㅐ·ㅔ") and target.endswith("우다") and kind != "사동":
                 continue
@@ -487,13 +491,13 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅏ", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ", "ㅕ")
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅏ", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ", "ㅕ", "ㅁ")
                   or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if (key[1] == "VA" and key[6] != "모음 교체") or key[6] in ("ㄷ", "ㄹ", "준말")
-                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ", "ㅕ")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ", "ㅕ", "ㅁ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2
-                        and (key[2].endswith(("리다", "이다"))
+                        and (key[2].endswith(("리다", "이다", "기다"))
                              or (key[2].endswith("히다") and key[3] == "사동")))}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (

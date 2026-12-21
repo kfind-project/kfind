@@ -1104,6 +1104,7 @@ lemma	pos	alternation	flags	overrides	derivations
 안타다	VV	SurfaceOnly			voice=안태우다
 앉다	VV	SurfaceOnly			voice=앉히다
 알다	VV	SurfaceOnly			voice=알리다
+앗다	VV	SurfaceOnly			voice=앗기다
 앞서다	VV	SurfaceOnly			voice=앞세우다
 앞장서다	VV	SurfaceOnly			voice=앞장세우다
 애먹다	VV	SurfaceOnly			voice=애먹이다
@@ -1230,6 +1231,7 @@ lemma	pos	alternation	flags	overrides	derivations
 짓밟다	VV	SurfaceOnly			voice=짓밟히다
 짓찌르다	VV	SurfaceOnly			voice=짓찔리다
 짓찢다	VV	SurfaceOnly			voice=짓찢기다
+짖다	VV	SurfaceOnly			voice=짖기다
 짚다	VV	SurfaceOnly			voice=짚이다
 짜다	VV	SurfaceOnly			voice=짜이다
 쪼다	VV	SurfaceOnly			voice=쪼이다
@@ -1276,6 +1278,7 @@ lemma	pos	alternation	flags	overrides	derivations
 펴다	VV	SurfaceOnly			voice=펴이다
 펴다	VV	SurfaceOnly			voice=폐다
 풀다	VV	SurfaceOnly			voice=풀리다
+품다	VV	SurfaceOnly			voice=품기다
 피다	VV	SurfaceOnly			voice=피우다
 할퀴다	VV	SurfaceOnly			voice=할퀴이다
 핥다	VV	SurfaceOnly			voice=핥이다
