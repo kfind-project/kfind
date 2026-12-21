@@ -13,6 +13,27 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_missing_particle_needs_an_exact_open_reference(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            index.bases["491604"] = ("81438", "대지르다", "VV", ("대질리다",), "르", "맞서다.")
+        item = ET.fromstring("""<item><target_code>81464</target_code>
+            <word_info><word_unit>단어</word_unit><word>대질리다</word>
+            <pos_info><pos>동사</pos><sense_info>
+              <sense_code>124670</sense_code><type>일반어</type>
+              <definition_original><![CDATA[부딪히다. ‘<sense_no>491604</sense_no>대지르다’피동사.]]></definition_original>
+            </sense_info></pos_info></word_info></item>""")
+        standard.observe(item, stdict_record(item))
+        self.assertFalse(standard.edges())
+        link = ("124670", "124670", "대질리다", "491604", "대지르다", "피동", "부딪히다.")
+        opened.links.add(link)
+        key = ("대지르다", "VV", "대질리다", "피동", "491604", "124670", "르")
+        self.assertEqual(set(standard.aligned_edges(opened)[0]), {key})
+        # 뜻 번호, 표기, 방향, 풀이 중 하나라도 다르면 생략된 참조를 복원하지 않는다.
+        for i, value in enumerate(("1", "다질리다", "2", "다지르다", "사동", "맞서다."), 1):
+            opened.links = {link[:i] + (value,) + link[i+1:]}
+            self.assertFalse(standard.aligned_edges(opened)[0])
+
     def test_reu_adjective_requires_a_causative_sense(self):
         item = ET.fromstring("""<item><target_code>152356</target_code>
             <word_info><word_unit>단어</word_unit><word>부르다</word>

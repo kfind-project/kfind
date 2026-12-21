@@ -5,6 +5,7 @@ import re
 from nikl_import import SUPPORTED_POS, normalize_headword
 
 REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+(?:「[1-9][0-9]*」|_)?)’의 (피동|사동)사\.$")
+MISSING_PARTICLE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+)’(피동|사동)사\.$")
 WORD_CAUSATIVE = re.compile(r"‘<word_no>([0-9]+)</word_no>([가-힣-]+)’의 사동사\.$")
 
 
@@ -221,6 +222,7 @@ class VoiceIndex:
         self.bases = {}
         self.group_orders = {}
         self.links = set()
+        self.incomplete_links = set()
         self.word_links = {}
         self.shorts = {}
         self.rieul_shorts = {}
@@ -313,15 +315,26 @@ class VoiceIndex:
                     self.shorts.setdefault(key, set()).add((lemma, number, identifier))
                     if short_stem:
                         self.rieul_shorts[lemma, number, identifier] = short_patterns.get(number)
-                if result and (match := REFERENCE.search(original)):
-                    base, written, kind = match.groups()
-                    self.links.add((identifier, number, lemma, base, written.removesuffix("_"),
-                                    kind, original[:match.start()].strip()))
-                elif result and self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
-                    self.word_links[number] = (identifier, lemma, *match.groups(), original[:match.start()].strip())
+                if result:
+                    self.observe_reference(identifier, number, lemma, original)
 
-    def resolved_links(self, opened):
+    def observe_reference(self, identifier, number, lemma, original):
+        if match := REFERENCE.search(original):
+            base, written, kind = match.groups()
+            self.links.add((identifier, number, lemma, base, written.removesuffix("_"),
+                            kind, original[:match.start()].strip()))
+        elif self.standard and (match := MISSING_PARTICLE.search(original)):
+            self.incomplete_links.add((identifier, number, lemma, *match.groups(),
+                                       original[:match.start()].strip()))
+        elif self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
+            self.word_links[number] = (identifier, lemma, *match.groups(), original[:match.start()].strip())
+
+    def resolved_links(self, opened, open_links):
         yield from self.links
+        # 우리말샘은 항목 번호가 곧 뜻 번호다. 같은 풀이와 온전한 지시가 모두 필요하다.
+        for link in self.incomplete_links:
+            if link[-1] and (link[1], *link[1:]) in open_links:
+                yield link
         # 표준 단어의 모든 뜻으로 확장하지 않고 상대 판본이 특정한 원뜻 하나씩 확인한다.
         if not self.word_links:
             return
@@ -333,9 +346,9 @@ class VoiceIndex:
                     and self.bases[base][:3] == (source, lemma, pos)):
                 yield identifier, result, target, base, written, kind, definition
 
-    def edges(self, opened=()):
+    def edges(self, opened=(), open_links=()):
         edges = {}
-        for target_id, result, target, base, written, kind, definition in self.resolved_links(opened):
+        for target_id, result, target, base, written, kind, definition in self.resolved_links(opened, open_links):
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
@@ -410,7 +423,7 @@ class VoiceIndex:
 
     def aligned_edges(self, other):
         opened = other.edges()
-        standard = self.edges(opened)
+        standard = self.edges(opened, other.links)
         left_shorts = self.shortened(standard)
         right_shorts = other.shortened(opened)
         candidates = self.unique_results(standard)
