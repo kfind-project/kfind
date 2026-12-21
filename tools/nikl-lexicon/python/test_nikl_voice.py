@@ -12,6 +12,23 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_chu_requires_regular_stem_and_causative_reference(self):
+        for stem, ending, pos in [("뒤늦", "어", "VA"), ("낮", "아", "VA"), ("볼맞", "아", "VV")]:
+            forms = [stem + ending, stem + "으니"]
+            if pos == "VV":
+                forms.append(stem + "는")
+            self.assertIn(stem + "추다", regular_targets(stem + "다", forms, pos))
+            # 품사별 필수 활용이 빠지면 사동을 생성할 수 없다.
+            for i in range(len(forms)):
+                self.assertFalse(regular_targets(stem + "다", forms[:i] + forms[i+1:], pos))
+        self.assertNotIn("쫓추다", regular_targets("쫓다", ("쫓아", "쫓으니", "쫓는")))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "볼맞다", "VV", ("볼맞추다",), "규칙", "서로 맞다.")
+        # 활용이 같더라도 피동 지시는 -추- 사동의 근거가 아니다.
+        for kind in ("사동", "피동"):
+            index.links = {("11", "2", "볼맞추다", "1", "볼맞다", kind, "맞추다.")}
+            self.assertEqual(bool(index.edges()), kind == "사동")
+
     def test_i_contraction_checks_direction_and_result_role(self):
         for stem, short in [("덧끼", "덧껴"), ("짊어지", "짊어져"), ("미", "며")]:
             forms = (stem + "어", short, stem + "니")
@@ -157,6 +174,8 @@ class VoiceTests(unittest.TestCase):
         ]:
             forms = [stem + suffix for suffix in ("는", "으니", ending)]
             expected = ("히다", "기다", "이다") if stem in ("여닫", "들이꽂") else ("히다", "이다")
+            if stem == "들이꽂":
+                expected += ("추다",)
             self.assertEqual(regular_targets(stem + "다", forms), tuple(stem + s for s in expected))
             for i in range(3):
                 self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
