@@ -5,6 +5,7 @@ import re
 from nikl_import import SUPPORTED_POS, normalize_headword
 
 REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+)’의 (피동|사동)사\.$")
+WORD_CAUSATIVE = re.compile(r"‘<word_no>([0-9]+)</word_no>([가-힣-]+)’의 사동사\.$")
 
 
 def senses(item, standard):
@@ -177,6 +178,7 @@ class VoiceIndex:
         self.standard = standard
         self.bases = {}
         self.links = set()
+        self.word_links = {}
 
     def observe(self, item, records):
         for record in records:
@@ -220,10 +222,25 @@ class VoiceIndex:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
                 if result and (match := REFERENCE.search(original)):
                     self.links.add((identifier, number, lemma, *match.groups(), original[:match.start()].strip()))
+                elif result and self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
+                    self.word_links[number] = (identifier, lemma, *match.groups(), original[:match.start()].strip())
 
-    def edges(self):
+    def resolved_links(self, opened):
+        yield from self.links
+        # 표준 단어의 모든 뜻으로 확장하지 않고 상대 판본이 특정한 원뜻 하나씩 확인한다.
+        if not self.word_links:
+            return
+        for lemma, pos, target, kind, base, result, pattern in opened:
+            if (pos, kind, pattern) != ("VV", "사동", "규칙") or result not in self.word_links:
+                continue
+            identifier, written_target, source, written, definition = self.word_links[result]
+            if (target == written_target and base in self.bases
+                    and self.bases[base][:3] == (source, lemma, pos)):
+                yield identifier, result, target, base, written, kind, definition
+
+    def edges(self, opened=()):
         edges = {}
-        for target_id, result, target, base, written, kind, definition in self.links:
+        for target_id, result, target, base, written, kind, definition in self.resolved_links(opened):
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
