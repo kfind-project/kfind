@@ -6,12 +6,23 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    confirmed_vowel_roots, contracted_i_targets, contracted_ou_target, regular_targets, reu_target,
+    confirmed_vowel_roots, contracted_ae_e_target, contracted_i_targets, contracted_ou_target,
+    regular_targets, reu_target,
     rieul_targets, vowel_causative_target, wi_targets, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_ae_e_requires_the_full_and_contracted_forms(self):
+        for stem in ("가로채", "걸메", "걸머메", "엇베", "떼"):
+            forms = (stem + "어", stem, stem + "니")
+            self.assertEqual(contracted_ae_e_target(stem + "다", forms), stem + "이다")
+            # 원형·축약형·니 결합형 중 하나가 누락되면 자동 승인을 보류한다.
+            for i in range(3):
+                self.assertIsNone(contracted_ae_e_target(stem + "다", forms[:i] + forms[i+1:]))
+        # 받침 어간에 가상의 세 형태를 갖춰도 ㅐ·ㅔ 모음 어간으로 승인하지 않는다.
+        self.assertIsNone(contracted_ae_e_target("맺다", ("맺어", "맺", "맺니")))
+
     def test_eu_separates_unchanged_passive_and_changed_causative(self):
         index = VoiceIndex(True)
         # 실제 두 원뜻을 하나의 가상 ID로 묶어 어간별 방향 제약만 검사한다.

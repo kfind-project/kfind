@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "960074839746da54e84fc9133f7e59d62c516b712c75d548e3d5299f4ffaa55e",
+            "5231bb8774a77a1ef334525617e49c211c63f34d19ea16dbd00c3c30aebd0e84",
         ),
         (
             "enriched/REPORT.tsv",
-            "51f135f0d2f7ed5abd7af9541fc5eeff2a3ce6d8abdf0ffd24e031c71069196b",
+            "f699f27cce1eec065f06ea61d5033d631e725f01b4617363be75d11aeca5c2b9",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 975);
+    assert_eq!(surface_only.len(), 979);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        678
+        682
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,18 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn shoulder_passive_uses_the_corresponding_open_dictionary_sense() {
+    // 표준의 책임 피동과 번호가 같은 우리말샘 408296은 장소가 차는 뜻이다.
+    let report = read("enriched/REPORT.tsv");
+    let evidence: Vec<_> = report
+        .lines()
+        .filter(|line| line.starts_with("메다\tVV\tSurfaceOnly\t\t\t메이다\t"))
+        .filter_map(|line| line.split('\t').nth(8))
+        .collect();
+    assert_eq!(evidence, ["source:6383:1|target:404512:1"]);
 }
 
 #[test]
