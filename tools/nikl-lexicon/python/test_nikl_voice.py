@@ -6,12 +6,27 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    confirmed_vowel_roots, contracted_o_target, regular_targets, reu_target,
+    confirmed_vowel_roots, contracted_i_targets, contracted_o_target, regular_targets, reu_target,
     rieul_targets, vowel_causative_target, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_i_contraction_checks_direction_and_result_role(self):
+        for stem, short in [("덧끼", "덧껴"), ("짊어지", "짊어져"), ("미", "며")]:
+            forms = (stem + "어", short, stem + "니")
+            self.assertEqual(contracted_i_targets(stem + "다", forms), (stem + "이다", stem + "우다"))
+            # 축약과 원형 중 하나라도 확인되지 않으면 후보를 만들지 않는다.
+            for i in range(3):
+                self.assertEqual(contracted_i_targets(stem + "다", forms[:i] + forms[i+1:]), ())
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "덧끼다", "VV", ("덧끼이다", "덧끼우다"), "ㅣ", "겹쳐 끼다.")
+        for target, kind in [("덧끼이다", "피동"), ("덧끼우다", "사동")]:
+            # 같은 표기에 반대 방향을 단 참조는 두 결합 모두에서 거절한다.
+            for voice in ("피동", "사동"):
+                index.links = {("11", "2", target, "1", "덧끼다", voice, "")}
+                self.assertEqual(bool(index.edges()), voice == kind)
+
     def test_o_contraction_needs_three_forms_and_same_voice(self):
         for stem, contracted in [("선보", "선봐"), ("맞쪼", "맞쫘"), ("뒤꼬", "뒤꽈")]:
             forms = (stem + "아", contracted, stem + "니")
@@ -225,7 +240,10 @@ class VoiceTests(unittest.TestCase):
         index = VoiceIndex(True)
         observe(index, "1", "헛듣다", "잘못 듣다.", ("헛듣는", "헛들어", "헛들으니"))
         for number, base, word in [("2", "1", "헛듣다"), ("3", "1", "듣다"), ("4", "5", "헛듣다")]:
-            observe(index, number, "헛들리다", f"‘<sense_no>{base}</sense_no>{word}’의 피동사.")
+            observe(index, number, "헛들리다", f"‘<sense_no>{base}</sense_no>{word}’의 피동사.",
+                    ("헛들리어", "헛들려", "헛들리니"))
+        # ㅣ 어간 원형으로 색인한 항목의 기존 ㄷ 피동 근거도 보존한다.
+        self.assertEqual(index.bases["2"][4], "ㅣ")
         edges = index.edges()
         key = ("헛듣다", "VV", "헛들리다", "피동", "1", "2", "ㄷ")
         self.assertEqual(edges, {key: (("10", "20"), False)})
