@@ -163,6 +163,27 @@ class NiklImportTest(unittest.TestCase):
 
         self.assertEqual(krdict_related_adverbs(entries), {"1": ("상관없이",)})
 
+    def test_subentry_without_krdict_relation_requires_matching_inflections(self) -> None:
+        base = PredicateRecord("krdict", "1", "", "가엽다", "VA", "일반어",
+                               ("가여워", "가여우니"), (), (), ())
+        standard = replace(base, source="stdict", source_id="2:1",
+                           adverb_links=(("가여이", "3"),),
+                           attested_adverbials=(("가여이", "3:1"),))
+        opened = replace(base, source="opendict", source_id="4:1",
+                         attested_adverbials=(("가여이", "5:1"),))
+        records = [base, standard, opened]
+        self.assertEqual(recover_adverb_links(records), 1)
+        self.assertEqual(records[0].related_adverbs, ("가여이",))
+        # 직접 참조와 충돌하거나 두 활용 계열 중 하나가 빠진 경우는 보류한다.
+        for records in [
+            [replace(base, adverb_links=(("가여이", "6"),)), standard, opened],
+            [replace(base, adverb_links=(("가엾이", ""),)), standard, opened],
+            [base, replace(standard, conjugations=("가여우니",)), opened],
+            [base, standard, replace(opened, conjugations=("가여워",))],
+            [base, replace(standard, adverb_links=()), opened],
+        ]:
+            self.assertEqual(recover_adverb_links(records), 0)
+
     def test_missing_adverb_ids_need_independent_subentry_evidence(self) -> None:
         base = PredicateRecord("krdict", "1", "", "향기롭다", "VA", "일반어",
                                ("향기로워",), (), (), (), adverb_links=(("향기로이", ""),))

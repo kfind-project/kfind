@@ -282,6 +282,7 @@ lemma	pos	alternation	flags	overrides	derivations
 가깝다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=가까이	
 가볍다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=가벼이	
 가소롭다	VA	SurfaceOnly		adverb=가소로이	
+가엽다	VA	SurfaceOnly		adverb=가여이	
 간데없다	VA	SurfaceOnly		lexical.dictionary-conjugation=간데없는	
 간데없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=간데없이	
 감미롭다	VA	SurfaceOnly		adverb=감미로이	
@@ -330,6 +331,7 @@ lemma	pos	alternation	flags	overrides	derivations
 꼼짝없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=꼼짝없이	
 꾸밈없다	VA	SurfaceOnly		lexical.dictionary-conjugation=꾸밈없는	
 꾸밈없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=꾸밈없이	
+꿈같다	VA	SurfaceOnly		adverb=꿈같이	
 끄떡없다	VA	SurfaceOnly		lexical.dictionary-conjugation=끄떡없는	
 끄떡없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=끄떡없이	
 끊임없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=끊임없이	
@@ -494,6 +496,7 @@ lemma	pos	alternation	flags	overrides	derivations
 아랑곳없다	VA	SurfaceOnly		lexical.dictionary-conjugation=아랑곳없는	
 아랑곳없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=아랑곳없이	
 악착같다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=악착같이	
+애처롭다	VA	SurfaceOnly		adverb=애처로이	
 야단스럽다	VA	SurfaceOnly		adverb=야단스레	
 어김없다	VA	SurfaceOnly		lexical.dictionary-conjugation=어김없는	
 어김없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=어김없이	
@@ -526,6 +529,7 @@ lemma	pos	alternation	flags	overrides	derivations
 울다	VV	SurfaceOnly		lexical.dictionary-related-nominal=울음	
 원만하다	VA	SurfaceOnly		adverb=원만히	
 원망스럽다	VA	SurfaceOnly		adverb=원망스레	
+위태롭다	VA	SurfaceOnly		adverb=위태로이	
 유난스럽다	VA	SurfaceOnly		adverb=유난스레	
 유례없다	VA	SurfaceOnly		lexical.dictionary-conjugation=유례없는	
 유례없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=유례없이	
@@ -571,6 +575,7 @@ lemma	pos	alternation	flags	overrides	derivations
 지혜롭다	VA	SurfaceOnly		adverb=지혜로이	
 진배없다	VA	SurfaceOnly		lexical.dictionary-conjugation=진배없는	
 진배없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=진배없이	
+찰떡같다	VA	SurfaceOnly		adverb=찰떡같이	
 채신없다	VA	SurfaceOnly		lexical.dictionary-conjugation=채신없는	
 채신없다	VA	SurfaceOnly		adverb=채신없이	
 철석같다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=철석같이	
