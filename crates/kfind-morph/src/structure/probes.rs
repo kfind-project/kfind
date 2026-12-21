@@ -225,20 +225,18 @@ fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
     })
 }
 
-fn vowel_candidates(text: &str) -> &'static [VowelAuxiliaryInflection] {
+fn vowel_candidates(text: &str) -> impl Iterator<Item = &'static VowelAuxiliaryInflection> {
     let initial = text.chars().next();
-    if initial.is_none() {
-        return &[];
-    }
-    let forms = vowel_auxiliary_inflections();
+    let forms = if initial.is_some() {
+        vowel_auxiliary_inflections()
+    } else {
+        &[]
+    };
     // Full anchor order also groups the first Unicode scalar, with empty anchors first.
     let start = forms.partition_point(|entry| entry.initial < initial);
-    let rest = &forms[start..];
-    let count = rest
+    forms[start..]
         .iter()
-        .take_while(|entry| entry.initial == initial)
-        .count();
-    &rest[..count]
+        .take_while(move |entry| entry.initial == initial)
 }
 
 fn auxiliary_inflections() -> &'static AuxiliaryInflections {
@@ -2129,7 +2127,7 @@ impl ConstraintResolver {
     pub(super) fn has_any_vowel_auxiliary(text: &str) -> bool {
         // Token discovery precedes choosing a verb or adjective host. The
         // relation verifier still checks the specific host on each edge.
-        vowel_candidates(text).iter().any(|entry| {
+        vowel_candidates(text).any(|entry| {
             completes_attached_predicate(text, &entry.form)
                 && matches_predicate_branch(text, &entry.form)
         })
@@ -2141,7 +2139,7 @@ impl ConstraintResolver {
         accepts_lemma: impl Fn(&str) -> bool,
         accepts_ending: impl Fn(Option<&crate::RuleId>) -> bool,
     ) -> bool {
-        vowel_candidates(text).iter().any(
+        vowel_candidates(text).any(
             |VowelAuxiliaryInflection {
                  lemma, host, form, ..
              }| {
