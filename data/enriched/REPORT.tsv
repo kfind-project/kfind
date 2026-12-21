@@ -2501,6 +2501,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 남다	VV	SurfaceOnly			남기다	64552>64371	source:403601:403601001|target:62413:62413001	source:113096:1|source:29902:1|source:31783:1|source:60941:1|source:62403:1|source:68447:1|target:112539:1|target:29901:1|target:31782:1|target:60940:1|target:62402:1	dictionary-voice
 낮다	VA	SurfaceOnly			낮추다	58155>28405	source:410752:410752001|target:406124:406124001	source:441928:1|source:444973:1|source:448032:1|source:448675:1|source:448945:1|target:441858:1|target:444979:1|target:448033:1|target:448676:1|target:448946:1|target:449026:1	dictionary-voice
 낮보다	VV	SurfaceOnly			낮보이다		source:62558:62558001|target:62559:62559001	source:116729:1|target:343680:1	dictionary-voice
+낯익다	VA	SurfaceOnly			낯익히다		source:64517:64517001|target:64518:64518001	source:368472:1|target:113963:1	dictionary-voice
 내걸다	VV	SurfaceOnly			내걸리다	41412>41422	source:405965:405965001|target:62172:62172001	source:517834:1|source:521293:1|source:527218:1|target:444147:1|target:447706:1|target:453715:1	dictionary-voice
 내놓다	VV	SurfaceOnly			내놓이다		source:405781:405781001|target:61401:61401001	source:29979:1|target:564162:1	dictionary-voice
 내다보다	VV	SurfaceOnly			내다보이다	28419>41699	source:64380:64380001|target:408110:408110001	source:441904:1|source:444957:1|source:448025:1|target:10032:1|target:36695:1|target:63638:1|target:69380:1	dictionary-voice
