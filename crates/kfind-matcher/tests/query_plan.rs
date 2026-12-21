@@ -1211,6 +1211,130 @@ fn concessive_and_nominalizer_particles_require_a_verified_right_boundary() {
 }
 
 #[test]
+fn past_copula_preserves_a_compound_final_noun() {
+    let resource = component_resource_from_entries([
+        component_entry("시민", "NNG"),
+        component_entry("계급", "NNG"),
+        component_entry("이", "JKS"),
+        component_entry("이", "VCP"),
+        component_entry("었", "EP"),
+        component_entry("다", "EF"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "n:계급",
+        CompileOptions {
+            boundary: BoundaryPolicy::Smart,
+            normalization: NormalizationMode::Canonical,
+            ..Default::default()
+        },
+        resource,
+    );
+    for text in ["시민계급이었다", "시민계급이었었다"] {
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        assert_eq!(
+            hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+            vec!["시민".len().."시민계급".len()],
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn past_prefinal_requires_a_stem_after_nominals() {
+    for (query, noun) in [("n:학생", "학생"), ("n:사람", "사람"), ("n:것", "것")] {
+        let matcher = compile_with_full_pos(
+            query,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        for (tail, expected) in [
+            ("이었는데도", Some(noun)),
+            ("이었었다", Some(noun)),
+            ("이었는대에도", None),
+            ("이였었다", None),
+            ("이었는데도지갑", None),
+            ("이었다A", None),
+        ] {
+            for (host, suffix) in [
+                (noun.to_string(), tail.to_string()),
+                (noun.nfd().collect(), tail.nfd().collect()),
+                (noun.to_string(), tail.nfd().collect()),
+            ] {
+                let text = format!("{host}{suffix}");
+                let hits = matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|m| m.span)
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    hits,
+                    expected
+                        .map(|_| 0..host.len())
+                        .into_iter()
+                        .collect::<Vec<_>>(),
+                    "{query} {text}"
+                );
+            }
+        }
+        for tail in ["이", "이만", "이까지"] {
+            let text = format!("{noun}{tail}");
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(text.as_bytes(), 0)
+                    .map(|m| m.span),
+                Some(0..text.len()),
+                "{query} {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn necessity_licenses_final_emphasis_outside_the_predicate() {
+    for (query, predicate) in [
+        ("v:올라가다", "올라가야만"),
+        ("v:읽다", "읽어야만"),
+        ("듣다", "들어야만"),
+        ("가다", "가셔야만"),
+    ] {
+        let matcher = compile_with_full_pos(
+            query,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        for (form, particle) in [
+            (predicate.to_owned(), "이"),
+            (predicate.nfd().collect(), "이"),
+            (predicate.to_owned(), "이"),
+        ] {
+            let text = format!("😀 {form}{particle}.");
+            assert_eq!(
+                matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|m| m.span)
+                    .collect::<Vec<_>>(),
+                vec!["😀 ".len().."😀 ".len() + form.len()],
+                "{query} {text}"
+            );
+        }
+        for tail in ["이름", "가", "이1", "만"] {
+            let word = format!("{predicate}{tail}");
+            assert!(
+                matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                "{query} {word}"
+            );
+        }
+    }
+}
+
+#[test]
 fn honorific_necessity_and_contracted_negative() {
     check_predicate_words(&[
         ("가다", "가셔야"),

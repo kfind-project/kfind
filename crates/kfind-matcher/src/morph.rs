@@ -1699,7 +1699,35 @@ impl MorphMatcher {
         }) {
             structural_cache.record_unavailable();
         }
-        if accepted && trim_particle {
+        // -었-과 -였-은 어간을 요구한다(표준 462343·461054).
+        // 격자에서 확인한 복합어 내부 명사도 완결된 지정사 앞에서는 명사만 남긴다.
+        if accepted
+            && !trim_particle
+            && nominal_particle_chain
+            && candidate
+                .suffix_rules
+                .last()
+                .is_some_and(|rule| rule.as_str() == "particle.subject")
+            && matches!(
+                nominal_copula_initial_at(haystack, candidate.consumed.end, whole.end),
+                Some('었' | '였')
+            )
+        {
+            let Some(host) = context::normalized_token(haystack, core.clone()) else {
+                return false;
+            };
+            let Some(tail) = context::normalized_token(haystack, core.end..whole.end) else {
+                return false;
+            };
+            if !host
+                .chars()
+                .next_back()
+                .is_some_and(|last| verify_copula_surface_after_nominal(last, &tail))
+            {
+                return false;
+            }
+            candidate.retain_nominal_core(branch);
+        } else if accepted && trim_particle {
             candidate.retain_nominal_core(branch);
         } else if accepted && include_trailing {
             candidate.verified.token.end = consumed_end;

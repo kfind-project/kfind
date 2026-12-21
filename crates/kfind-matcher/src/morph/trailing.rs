@@ -174,6 +174,9 @@ impl MorphMatcher {
                 .chain(&candidate.suffix_rules)
                 .any(|rule| rule.as_str() == expected)
         };
+        if matches!(trailing, "이" | "이") && has_rule("ending.necessity-yaman") {
+            return (Some(candidate.consumed.start..whole.end), false);
+        }
         let source_attached_auxiliary = candidate.suffix_rules.is_empty()
             && has_rule("ending.aoeo")
             && match branch.consumption {
