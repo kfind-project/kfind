@@ -239,9 +239,18 @@ pub fn collect_surfaces(
                 .surface
                 .strip_suffix('는')
                 .is_some_and(|stem| key.lemma.strip_suffix('다') == Some(stem));
+        let entries = analyses.get(&(key.lemma.clone(), key.pos.clone()));
+        // ‘와’만으로는 다음 모음이 오인지 우인지 결정되지 않는다.
+        // 두 사전에서 오 교체를 확인한 진단형의 출처를 유지한다.
+        let attested_o = key.surface.ends_with("오니")
+            && entries.is_some_and(|entries| {
+                entries
+                    .iter()
+                    .any(|entry| entry.alternation == LexicalAlternation::BToWa)
+            });
         let generated = !adjective_present_adnominal
-            && analyses
-                .get(&(key.lemma.clone(), key.pos.clone()))
+            && !attested_o
+            && entries
                 .is_some_and(|entries| entries.iter().any(|entry| generates(entry, &key.surface)));
         if generated {
             generated_conjugation_count += 1;
@@ -514,6 +523,24 @@ mod tests {
             attested_adverbials: BTreeMap::new(),
             related_nominals: BTreeMap::new(),
         }
+    }
+
+    #[test]
+    fn preserves_the_attested_o_form_among_wa_alternations() {
+        let mut records = Vec::new();
+        for (lemma, wa, ni) in [("듣잡다", "듣자와", "듣자오니"), ("돕다", "도와", "도우니")]
+        {
+            for source in ["krdict", "stdict"] {
+                let mut record = voice_record(source, lemma, lemma, None);
+                record.conjugations.extend([wa.to_owned(), ni.to_owned()]);
+                records.push(record);
+            }
+        }
+        let candidates = crate::classify::collect_candidates(&records);
+        let surfaces = collect_surfaces(&records, &[], &candidates, &CoreEntries::new(), &[]);
+        assert_eq!(surfaces.generated_conjugation_count, 3);
+        assert_eq!(surfaces.candidates.len(), 1);
+        assert_eq!(surfaces.candidates[0].key.surface, "듣자오니");
     }
 
     #[test]

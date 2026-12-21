@@ -339,7 +339,8 @@ voice 접미사를 추측하거나 target 표면을 base의 단순 alias로 취�
 사전 활용형은 한국어기초사전과 표준국어대사전의 `일반어` record가 같은
 `(lemma, fine_pos, surface)`를 지지할 때만 후보로 삼는다. core, 자동 승격된 alternation과
 품사가 확인된 `하다`, `스럽다`, `답다`, `롭다`의 생산 규칙으로 이미 생성되는 surface는
-저장하지 않는다. 남은 surface만 `lexical.dictionary-conjugation`으로 기록하며
+중복 저장하지 않는다. 단, 형용사의 현재 관형형 ‘-는’과 `BToWa`에서 ‘우’와 구별되는
+‘-오니’는 두 사전의 활용 근거를 보존한다. 이들을 포함한 잔여 surface는 `lexical.dictionary-conjugation`으로 기록하며
 `inflection`과 `derivation`에서 사용할 수 있다.
 
 형용사 `-이` 부사형은 importer가 `-없다`, `-같다` 계열의 `어간 + 이`, `르 → ㄹ리`,
