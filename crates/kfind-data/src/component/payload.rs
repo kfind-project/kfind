@@ -539,6 +539,13 @@ impl PayloadLayout {
 
     #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn pos_id(&self, input: &[u8], record: u32) -> Option<u32> {
+        if let Some(pool) = &self.shared {
+            return pool
+                .pos_ids
+                .get(usize::try_from(record).ok()?)
+                .copied()
+                .map(u32::from);
+        }
         read_u32_at(self.analysis_record(input, record)?, 0)
     }
 
@@ -716,8 +723,13 @@ impl PayloadLayout {
     #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn analysis_record<'a>(&'a self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
         if let Some(pool) = &self.shared {
-            let id = pool.ids.get(usize::try_from(index).ok()?)?;
-            return Some(&pool.templates[usize::from(*id)]);
+            // Only component consumers need the template. Its validated ID
+            // remains in the final two byte lanes of the shared payload.
+            let count = usize::try_from(self.analysis_count).ok()?;
+            let i = usize::try_from(index).ok()?;
+            let (low, high) = input[input.len() - 2 * count..].split_at(count);
+            let id = u16::from_le_bytes([*low.get(i)?, high[i]]);
+            return Some(&pool.templates[usize::from(id)]);
         }
         if index >= self.analysis_count {
             return None;

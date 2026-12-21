@@ -56,7 +56,7 @@ pub(super) fn encode(
 #[derive(Clone, Debug)]
 pub(super) struct Pool {
     pub offsets: Vec<u32>,
-    pub ids: Vec<u16>,
+    pub pos_ids: Vec<u16>,
     pub templates: Vec<[u8; ANALYSIS_BYTES]>,
     pub parts: Vec<[u8; COMPONENT_BYTES]>,
 }
@@ -125,7 +125,7 @@ impl PayloadLayout {
         let (sizes, refs) = rest.split_at(n);
         let (low, high) = refs.split_at(m);
         let mut offsets = Vec::with_capacity(n + 1);
-        let mut ids = Vec::with_capacity(m);
+        let mut pos_ids = Vec::with_capacity(m);
         let mut actual = vec![0u32; strings.len()];
         let mut used = vec![false; total];
         let mut seen = 0u32;
@@ -137,7 +137,7 @@ impl PayloadLayout {
                 return Err(invalid());
             }
             for _ in 0..count {
-                let i = ids.len();
+                let i = pos_ids.len();
                 let id = u16::from_le_bytes([low[i], high[i]]);
                 let slot = usize::from(id);
                 let [pos, _, num] = record_words(templates.get(slot).ok_or_else(invalid)?);
@@ -147,7 +147,7 @@ impl PayloadLayout {
                 used[slot] = true;
                 actual[usize::try_from(pos).map_err(|_| invalid())?] += 1;
                 components = components.checked_add(num).ok_or_else(invalid)?;
-                ids.push(id);
+                pos_ids.push(u16::try_from(pos).map_err(|_| invalid())?);
             }
             offsets.push(seen);
         }
@@ -163,7 +163,7 @@ impl PayloadLayout {
         }
         let pool = Pool {
             offsets,
-            ids,
+            pos_ids,
             templates,
             parts,
         };
