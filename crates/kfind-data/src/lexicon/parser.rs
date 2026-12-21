@@ -99,7 +99,7 @@ pub fn parse_predicates_tsv(
             flags: parse_flags(source, row.line, row.fields[3])?,
             overrides: parse_overrides(source, row.line, row.fields[4])?,
             derivations: if has_derivations {
-                parse_derivations(source, row.line, row.fields[5])?
+                parse_derivations(source, row.line, row.fields[5], alternation)?
             } else {
                 Vec::new()
             },
@@ -112,6 +112,7 @@ fn parse_derivations(
     source: &str,
     line: usize,
     value: &str,
+    alternation: DataAlternation,
 ) -> Result<Vec<PredicateDerivation>, DataError> {
     let mut records = Vec::new();
     let mut seen = BTreeSet::new();
@@ -124,6 +125,10 @@ fn parse_derivations(
                 item,
                 "`rule.id=target-lemma` 형식이어야 합니다",
             ));
+        };
+        let rule_id = match (alternation, rule_id) {
+            (DataAlternation::SurfaceOnly, "voice") => super::DICTIONARY_VOICE_DERIVATION_RULE_ID,
+            _ => rule_id,
         };
         require_rule_id(source, rule_id)?;
         require_nfc(source, Some(line), "derivation target lemma", target_lemma)?;

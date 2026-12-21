@@ -310,7 +310,9 @@ core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형�
 규칙이 아니며 이 분석에서만 허용한다.
 
 사전 피·사동 파생 관계도 같은 enriched TSV의 `SurfaceOnly` 분석에
-`lexical.dictionary-voice=target-lemma`로 저장한다. 이 행은 base의 full POS 분석을 가리지 않고
+`voice=target-lemma`로 저장한다. `SurfaceOnly`의 파생 열에서만 `voice`를
+`lexical.dictionary-voice`로 읽는다. 전체 규칙 이름으로 기록한 사전도 같은 분석 출처를 갖는다.
+이 행은 base의 full POS 분석을 가리지 않고
 target 동사의 일반 활용기를 재사용한다. 한국어기초사전의 동사·형용사가 동사를
 `파생어`로 직접 가리키고 역참조 ID와 표기가 일치해야 한다. 이·히·리·기·우·구·추
 접사와 어간 교체형은 생성기의 형태 대조를 거친다. 받침 없는 마지막 음절의 ㅏ가

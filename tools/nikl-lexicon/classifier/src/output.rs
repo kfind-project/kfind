@@ -128,11 +128,8 @@ pub fn write_predicates(
     }
     for candidate in &surfaces.predicate_derivations {
         output.push_str(&format!(
-            "{}\t{}\tSurfaceOnly\t\t\t{}={}\n",
-            candidate.key.lemma,
-            candidate.key.pos,
-            candidate.rule_id(),
-            candidate.key.target_lemma,
+            "{}\t{}\tSurfaceOnly\t\t\tvoice={}\n",
+            candidate.key.lemma, candidate.key.pos, candidate.key.target_lemma,
         ));
     }
     fs::write(path, output)?;
