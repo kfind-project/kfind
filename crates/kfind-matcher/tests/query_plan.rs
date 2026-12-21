@@ -1103,6 +1103,42 @@ fn check_predicate_words(cases: &[(&str, &str)]) {
 }
 
 #[test]
+fn concessive_and_nominalizer_particles_require_a_verified_right_boundary() {
+    for (lemma, word) in [
+        ("먹다", "먹더라도"),
+        ("읽다", "읽더라도"),
+        ("듣다", "듣기만으로도"),
+        ("v:잡다", "잡기로도"),
+    ] {
+        let matcher = compile_with_full_pos(
+            lemma,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        for tail in ["지갑", "A", "1", "_"] {
+            let text = format!("{word}{tail}");
+            assert!(
+                matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                "{text}"
+            );
+        }
+        for tail in ["", "요"] {
+            let text = format!("{word}{tail}");
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(text.as_bytes(), 0)
+                    .map(|m| m.span),
+                Some(0..word.len()),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn honorific_necessity_and_contracted_negative() {
     check_predicate_words(&[
         ("가다", "가셔야"),
