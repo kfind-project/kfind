@@ -40,6 +40,35 @@ UTF-8로 인코딩해 바이트로 환산합니다. Python은 같은 wheel에서
 표의 마지막 행은 호출 방식 안내입니다. 공통 검사는 네 경로 모두 같은 limit을
 지정합니다. Worker 전송, 개별 언어의 자원 수명과 관계 분석은 별도 검사 대상입니다.
 
+## 단일 어절 문법 검사
+
+아래 품사 감사와 같은 자원 디렉터리 `r`와 Python 3.11 이상을 사용합니다.
+모든 검사는 새 출력 경로를 사용합니다. `word_transitions.tsv`에서 세로줄은
+질의가 반환할 부분의 끝입니다. 근거의 K·S·O는 한국어기초사전·표준국어대사전·
+우리말샘 ID이며 matching과 query-language는 같은 이름의 사양을 가리킵니다.
+빠른 검사는 품사 지정과 완성형을 사용합니다. 전체 검사는 자동 질의, 분해·혼합 표기,
+문중 좌표와 경계 대조를 추가합니다. 영문·숫자·밑줄·한글을 덧붙인 입력은
+접두 반환을 검출하는 별도 음성군입니다. 체언 뒤 주격 조사 등 짧은 반환은
+부분 반환으로 남기며 보류와 함께 별도 판독합니다.
+
+```sh
+p=tools/release/parity
+python3 "$p/build.py" upgrade --output "$PWD/target/upgrade"
+python3 "$p/word_transitions.py" target/upgrade "$r" target/quick.jsonl
+python3 "$p/word_transitions.py" target/upgrade "$r" target/full.jsonl --full
+python3 "$p/word_past.py" target/upgrade "$r" "$RECORDS" target/past.jsonl
+python3 "$p/word_replay.py" "$UD" "$CORRECTED" target/mixed \
+  --build before "$OLD_UPGRADE" "$OLD_RESOURCES" --build after target/upgrade "$r"
+```
+
+`RECORDS`는 `scripts/build-enriched-predicates.sh`가 출력한 후보 디렉터리의
+`records.tsv`입니다. 과거형 검사에서는 먼저 원문 전체를 채점하고 같은 번호의
+교정 행을 덧붙입니다. `UD`와 `CORRECTED`는 각각 보존한 혼합 원문
+`review-input.jsonl`과 교정본 `standardized.jsonl`의 경로입니다. 혼합 재생기는
+두 SHA-256과 17,000개 ID를 확인한 뒤 각 빌드를 같은 순서로 실행합니다.
+원본 파일은 별도로 확보해야 합니다. 첫 빌드와 비교한 반환 범위와 근거 차이는
+`.diff`에, 원문 발췌를 포함한 각 결과는 `.raw`에 기록합니다.
+
 ## 품사 감사 재생
 
 Python 3.11 이상과 저장소 Rust 도구를 사용합니다. 새 체크아웃에서 아래 변수를
