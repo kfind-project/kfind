@@ -40,6 +40,7 @@ pub const COPULA_RAN: EndingSurface = suffix("란", &["ending.copula-quotative-a
 
 pub const COPULA_RA_SUFFIXES: &[EndingSurface] = &[
     suffix("", &["ending.copula-ra-connective"]),
+    suffix("거나", &["ending.copula-ra-connective"]),
     suffix("고", &["ending.copula-quotative-go"]),
     suffix("고요", &["ending.copula-quotative-go", "ending.polite-yo"]),
     suffix("는", &["ending.copula-quotative-adnominal"]),

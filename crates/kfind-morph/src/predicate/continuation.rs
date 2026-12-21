@@ -1669,12 +1669,12 @@ pub fn verify_predicate_continuation_with_prefinal_context(
         && pos != PredicatePos::Copula
         && let Some(copula_tail) = following
             .strip_prefix('서')
-            .filter(|tail| tail.starts_with(['이', '인', '일', '입', '임', '였', '여']))
+            .filter(|tail| tail.starts_with(['이', '인', '일', '입', '임', '였', '여', '라', '다']))
         && let copula = copula_tail
             .split(|c: char| !c.is_alphanumeric() && c != '_')
             .next()
             .unwrap_or_default()
-        && super::verify_complete_copula_surface(copula)
+        && (copula == "다" || super::verify_copula_surface_after_nominal('서', copula))
     {
         let consumed_bytes = '서'.len_utf8() + copula.len();
         return Some(PredicateContinuationMatch {

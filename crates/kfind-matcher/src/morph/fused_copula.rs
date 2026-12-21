@@ -160,16 +160,18 @@ fn vowel_final(host: &str) -> bool {
 fn is_quotative_copula_ending(suffix: &str) -> bool {
     let suffix = suffix.strip_prefix('시').unwrap_or(suffix);
     if let Some(tail) = suffix.strip_prefix('라') {
-        return matches!(tail, "나" | "네" | "며" | "면서" | "느니" | "오" | "지")
-            || COPULA_RA_SUFFIXES.iter().any(|entry| {
-                entry.surface == tail
-                    && entry.rules.iter().any(|rule| {
-                        matches!(
-                            *rule,
-                            "ending.copula-quotative-go" | "ending.copula-quotative-adnominal"
-                        )
-                    })
-            });
+        return matches!(
+            tail,
+            "거나" | "나" | "네" | "며" | "면서" | "느니" | "오" | "지"
+        ) || COPULA_RA_SUFFIXES.iter().any(|entry| {
+            entry.surface == tail
+                && entry.rules.iter().any(|rule| {
+                    matches!(
+                        *rule,
+                        "ending.copula-quotative-go" | "ending.copula-quotative-adnominal"
+                    )
+                })
+        });
     }
     suffix == COPULA_RAN.surface
         || (suffix.starts_with(['란', '람', '랍', '래'])
@@ -225,11 +227,15 @@ pub(super) fn accepts_omitted_copula(
         }
         if matches!(suffix, "라면" | "라도" | "랴" | "렷다") {
             return (resolver.has_exact_nominal_surface(host)
+                || (suffix.starts_with('라') && resolver.has_causal_copula_host(host))
                 || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host)))
                 && !*modifier_or_nominal
                 && !*predicate;
         }
         let quotative = is_quotative_copula_ending(suffix);
+        if quotative && resolver.has_causal_copula_host(host) {
+            return true;
+        }
         if ((host.ends_with('이') || quotative || matches!(suffix, "고" | "시고"))
             && resolver.has_exact_independent_nominal_surface(host))
             || (quotative

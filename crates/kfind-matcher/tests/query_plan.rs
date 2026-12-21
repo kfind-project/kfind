@@ -5910,6 +5910,92 @@ fn lost_span_copula_anchor_requires_the_complete_source_structure() {
 }
 
 #[test]
+fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
+    let resource = component_resource_from_entries([
+        component_entry("빵", "NNG"),
+        component_entry("교사", "NNG"),
+        component_entry("생각", "NNG"),
+        component_entry("해서", "XSV+EC+VCP"),
+        component_entry("위해서", "VV+EC+VCP"),
+        component_entry("기다려서", "VV+EC+VCP"),
+        component_entry("커서", "VA+EC+VCP"),
+        component_entry("먹", "VV"),
+        component_entry("있", "VA"),
+        component_entry("도와", "VV+EC"),
+        component_entry("돕", "VV"),
+        component_entry("아서", "EC"),
+        component_entry("어서", "EC"),
+        component_entry("서", "EC"),
+        component_entry("가면서", "VV+EC"),
+        component_entry("가", "VV"),
+        component_entry("면서", "EC"),
+    ]);
+    for (query, cases) in [
+        (
+            "adj:이다",
+            &[
+                ("빵이라거나", Some("이라거나")),
+                ("교사라거나", Some("교사라거나")),
+                ("위해서라거나", Some("위해서라거나")),
+                ("기다려서라고", Some("기다려서라고")),
+                ("생각해서다", Some("다")),
+                ("커서다", Some("다")),
+                ("먹어서다", Some("다")),
+                ("있어서라면", Some("있어서라면")),
+                ("도와서다", Some("다")),
+                // 모음 조화 위반과 ㅂ 교체가 필요한 어간의 규칙형을 거절한다.
+                ("먹아서다", None),
+                ("돕아서다", None),
+                // 받침 뒤 생략, 단순 연결형과 근거 없는 접사 앞말은 허용하지 않는다.
+                ("빵라거나", None),
+                ("가면서라거나", None),
+                ("가면서다", None),
+                ("휗해서다", None),
+                ("위해서라거나1", None),
+            ][..],
+        ),
+        (
+            "v:먹다",
+            &[
+                ("먹어서다", Some("먹어서다")),
+                ("먹어서라면", Some("먹어서라면")),
+                ("먹어서라거나", Some("먹어서라거나")),
+            ][..],
+        ),
+    ] {
+        let m = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource.clone(),
+        );
+        for &(word, expected) in cases {
+            for text in [word.to_owned(), word.nfd().collect()] {
+                let got: Vec<_> = m
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|h| h.span)
+                    .collect();
+                let want: Vec<_> = expected
+                    .into_iter()
+                    .map(|part| {
+                        let n = if text == word {
+                            part.len()
+                        } else {
+                            part.nfd().collect::<String>().len()
+                        };
+                        text.len() - n..text.len()
+                    })
+                    .collect();
+                assert_eq!(got, want, "{query} {text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn omitted_copula_go_requires_a_vowel_final_nominal() {
     let resource = component_resource_from_entries([
         component_entry("일쑤", "NNG"),
