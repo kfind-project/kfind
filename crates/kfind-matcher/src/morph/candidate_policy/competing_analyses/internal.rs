@@ -113,18 +113,15 @@ pub(super) fn stem_violation(
                 evidence: token,
             });
         }
-        if !branch.origins.is_empty()
-            && branch.origins.iter().all(|origin| {
-                let lemma = &atom.analyses[usize::from(origin.analysis_index)].lemma;
-                resolver.splits_internal_stem(
-                    &word,
-                    core.clone(),
-                    lemma,
-                    source_positions,
-                    DEFAULT_LATTICE_NODE_LIMIT,
-                )
-            })
-        {
+        if all_surface_lemmas(branch, atom, |lemma| {
+            resolver.splits_internal_stem(
+                &word,
+                core.clone(),
+                lemma,
+                source_positions,
+                DEFAULT_LATTICE_NODE_LIMIT,
+            )
+        }) {
             return Some(CompetitionViolation {
                 constraint: LocalConstraint::BareStemJunction,
                 analysis: candidate.consumed.clone(),
@@ -175,17 +172,13 @@ pub(super) fn stem_violation(
                 evidence: token,
             });
         }
-        if !branch.origins.is_empty()
-            && branch.origins.iter().all(|origin| {
-                let lemma = &atom.analyses[usize::from(origin.analysis_index)].lemma;
-                resolver.overlaps_attached_vowel_auxiliary(&prefix, &word[prefix.len()..], lemma)
-            })
-            && !resolver.has_declared_compound_predicate_component(
-                &word,
-                core.clone(),
-                source_positions,
-            )
-        {
+        if all_surface_lemmas(branch, atom, |lemma| {
+            resolver.overlaps_attached_vowel_auxiliary(&prefix, &word[prefix.len()..], lemma)
+        }) && !resolver.has_declared_compound_predicate_component(
+            &word,
+            core.clone(),
+            source_positions,
+        ) {
             return Some(CompetitionViolation {
                 constraint: LocalConstraint::UnlicensedFusedConnective,
                 analysis: candidate.consumed.clone(),

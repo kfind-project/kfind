@@ -187,6 +187,19 @@ class NiklImportTest(unittest.TestCase):
             entries["2"] = KrDictEntry(target, "동사", (("☞(가 보라)", "1", base),))
             self.assertEqual(krdict_related_voice_derivations(entries), {"1": ((target, "2"),)})
 
+    def test_reviewed_voice_stems_require_both_identifiers_and_links(self) -> None:
+        entries = {
+            "14835": KrDictEntry("가두다", "동사", (("파생어", "15404", "갇히다"),)),
+            "15404": KrDictEntry("갇히다", "동사", ()),
+        }
+        self.assertEqual(krdict_related_voice_derivations(entries), {})
+        entries["15404"] = KrDictEntry("갇히다", "동사", (("☞(가 보라)", "14835", "가두다"),))
+        self.assertEqual(krdict_related_voice_derivations(entries), {"14835": (("갇히다", "15404"),)})
+        # 같은 표기라도 검토한 동형어의 ID가 다르면 교체를 적용하지 않는다.
+        entries["1"] = entries.pop("14835")
+        entries["15404"] = KrDictEntry("갇히다", "동사", (("☞(가 보라)", "1", "가두다"),))
+        self.assertEqual(krdict_related_voice_derivations(entries), {})
+
     def test_generates_bounded_adverbial_i_candidates(self) -> None:
         self.assertEqual(adverbial_i_candidates("같다"), ("같이",))
         self.assertEqual(adverbial_i_candidates("없다"), ("없이",))
