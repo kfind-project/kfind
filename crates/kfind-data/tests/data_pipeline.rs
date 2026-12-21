@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "938aea70239d42ff7c39527b2fb393b552b346aa0ac1da77740f785d674e4dec",
+            "4ccdb9aefba8e6976a1183ffc0cd9e6d3eb722274a17a9691c26f2254d53cb47",
         ),
         (
             "enriched/REPORT.tsv",
-            "aab2fc77dbba9e00b973c60450ca6c9560cadc3278567ad97e8f029805e87930",
+            "663170b32e6db1ea39e49e46cba4221df3b627af872767f9ea2c338be1128986",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1044);
+    assert_eq!(surface_only.len(), 1053);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        748
+        757
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,18 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn shortened_passive_keeps_the_sting_sense() {
+    let report = read("enriched/REPORT.tsv");
+    let evidence: Vec<_> = report
+        .lines()
+        .filter(|line| line.starts_with("쏘다\tVV\tSurfaceOnly\t\t\t쐬다\t"))
+        .filter_map(|line| line.split('\t').nth(8))
+        .collect();
+    // 바람을 쐬는 동사와 말로 공격하는 뜻은 이 피동의 근거에서 제외한다.
+    assert_eq!(evidence, ["source:334132:1|target:212965:1"]);
 }
 
 #[test]
