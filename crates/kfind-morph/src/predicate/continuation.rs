@@ -1766,21 +1766,16 @@ pub fn verify_predicate_continuation_with_prefinal_context(
             } else {
                 "ending.final-da"
             };
-            let consumed_bytes =
-                declarative.len() + suffix.map_or(0, |suffix| suffix.surface.len());
-            Some(PredicateContinuationMatch {
-                token_end: anchor.len() + consumed_bytes,
-                consumed_bytes,
-                rule_path: ["ending.honorific", base_rule]
+            let mut result = with_clause_particle(declarative, tail, suffix);
+            result.consumed_bytes += declarative.len();
+            result.token_end += anchor.len();
+            result.rule_path.splice(
+                0..0,
+                ["ending.honorific", base_rule]
                     .into_iter()
-                    .chain(
-                        suffix
-                            .into_iter()
-                            .flat_map(|suffix| suffix.rules.iter().copied()),
-                    )
-                    .map(RuleId::from_static)
-                    .collect(),
-            })
+                    .map(RuleId::from_static),
+            );
+            Some(result)
         })
     } else {
         None
@@ -2747,12 +2742,19 @@ fn verify_simple_continuation(
         }
         _ => &[],
     };
-    if let Some(ending) = token_endings.iter().find(|ending| {
-        following.strip_prefix(ending.surface).is_some_and(|tail| {
-            !tail.starts_with(|next: char| next.is_alphanumeric() || next == '_')
-        })
-    }) {
-        return Some(matched(anchor.len(), Some(ending)));
+    for ending in token_endings {
+        let Some(tail) = following.strip_prefix(ending.surface) else {
+            continue;
+        };
+        if !tail.starts_with(|next: char| next.is_alphanumeric() || next == '_') {
+            return Some(matched(anchor.len(), Some(ending)));
+        }
+        if ending.rules.last() == Some(&"ending.quotative-go") {
+            let result = with_clause_particle(anchor, following, Some(ending));
+            if result.consumed_bytes > ending.surface.len() {
+                return Some(result);
+            }
+        }
     }
     let additional_endings: &[Suffix] = match state {
         ContinuationState::Eu | ContinuationState::Prospective
