@@ -46,6 +46,7 @@ class PredicateRecord:
     related_voice_derivations: tuple[tuple[str, str], ...]
     attested_adverbials: tuple[tuple[str, str], ...]
     related_nominals: tuple[tuple[str, str], ...] = ()
+    adverb_links: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,12 @@ def krdict_record(entry: ET.Element) -> Iterable[PredicateRecord]:
             pos=pos,
             lexical_status="일반어",
             conjugations=tuple(sorted(set(forms))),
+            adverb_links=tuple(
+                (normalize_headword(direct_feat(link, "writtenForm") or "")[0],
+                 direct_feat(link, "id") or "")
+                for link in entry.findall("./RelatedForm")
+                if pos == "VA" and direct_feat(link, "type") == "파생어"
+            ),
             related_adverbs=(),
             related_voice_derivations=(),
             attested_adverbials=(),
@@ -161,6 +168,12 @@ def stdict_record(item: ET.Element) -> Iterable[PredicateRecord]:
                 pos=pos,
                 lexical_status=status,
                 conjugations=forms,
+                adverb_links=tuple(
+                    (normalize_headword(link.findtext("word", ""))[0],
+                     normalize_text(link.findtext("link_target_code", "")))
+                    for link in word_info.findall("./relation_info")
+                    if pos == "VA" and link.findtext("type") == "부표제어"
+                ),
                 related_adverbs=(),
                 related_voice_derivations=(),
                 attested_adverbials=(),
@@ -532,6 +545,43 @@ def attach_attested_adverbials(
         ) if record.pos == "VA" and record.lexical_status == "일반어" else ()
         enriched.append(replace(record, attested_adverbials=attested))
     return enriched, sum(len(record.attested_adverbials) for record in enriched)
+
+
+def recover_adverb_links(records: list[PredicateRecord]) -> int:
+    """결과 번호가 없는 기초 파생 표기를 두 사전의 독립 근거로 확인한다."""
+    pending = {}
+    for index, record in enumerate(records):
+        if (record.source != "krdict" or record.pos != "VA"
+                or record.lexical_status != "일반어" or not record.adverb_links):
+            continue
+        for surface in adverbial_i_candidates(record.lemma, record.conjugations):
+            ids = {ref for form, ref in record.adverb_links if form == surface}
+            if (ids and ids <= {"", "0"} and surface not in record.related_adverbs
+                    and not any(t == surface for t, _ in record.attested_adverbials)):
+                pending.setdefault((record.lemma, surface), []).append(index)
+    standard = set()
+    opened = set()
+    for record in records:
+        if record.pos != "VA" or record.lexical_status != "일반어":
+            continue
+        for surface, target in record.attested_adverbials:
+            key = record.lemma, surface
+            if key not in pending:
+                continue
+            if record.source == "opendict":
+                opened.add(key)
+            elif record.source == "stdict":
+                code = target.partition(":")[0]
+                if code not in ("", "0") and (surface, code) in record.adverb_links:
+                    standard.add(key)
+    count = 0
+    for key in sorted(standard & opened):
+        for index in pending[key]:
+            record = records[index]
+            forms = tuple(sorted((*record.related_adverbs, key[1])))
+            records[index] = replace(record, related_adverbs=forms)
+            count += 1
+    return count
 
 
 def adverbial_i_candidates(

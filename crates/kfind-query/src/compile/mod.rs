@@ -1031,20 +1031,20 @@ fn compile_predicate_with_generated(
         }
         let continuation = branch.continuation;
         let (anchor, core_len, rule_path) = branch_parts(branch, &prefix_rules);
-        if expand != ExpandMode::Derivation
-            && rule_path
-                .iter()
-                .any(|rule| rule.as_str() == DICTIONARY_RELATED_ADVERB_RULE_ID)
-        {
+        let related_adverb = rule_path
+            .iter()
+            .any(|rule| rule.as_str() == DICTIONARY_RELATED_ADVERB_RULE_ID);
+        if related_adverb && expand != ExpandMode::Derivation {
             continue;
         }
         if exclude_unknown_rules(&rule_path[checked_prefix..], known_rule_ids, excluded_rules) {
             continue;
         }
         let nominal_particle_transition = crate::plan::ends_with_nominalizer(&rule_path);
-        let dictionary_adverbial = rule_path
-            .iter()
-            .any(|rule| rule.as_str() == DICTIONARY_ADVERBIAL_I_RULE_ID);
+        let dictionary_adverbial = related_adverb
+            || rule_path
+                .iter()
+                .any(|rule| rule.as_str() == DICTIONARY_ADVERBIAL_I_RULE_ID);
         let smart_left = predicate.alternation != kfind_morph::LexicalAlternation::Copula
             && !(analysis.source == AnalysisSource::Forced
                 && rule_path
@@ -1074,8 +1074,9 @@ fn compile_predicate_with_generated(
                 rule_path,
             }],
             smart_left,
-            decision: if dictionary_adverbial
-                || predicate.alternation == kfind_morph::LexicalAlternation::Copula
+            decision: if dictionary_adverbial {
+                DraftDecision::Structural(ComponentCapability::WholeOnly)
+            } else if predicate.alternation == kfind_morph::LexicalAlternation::Copula
                 || exact_component
                 || structural_future_adnominal
             {

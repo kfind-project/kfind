@@ -23,6 +23,7 @@ from nikl_import import (  # noqa: E402
     import_snapshot,
     krdict_record,
     opendict_record,
+    recover_adverb_links,
     stdict_record,
     write_records,
     write_stats,
@@ -120,6 +121,12 @@ def main() -> int:
         )
         records.extend(imported)
         stats.append(source_stats)
+    recovered = recover_adverb_links(records)
+    stats = [
+        replace(stat, related_adverb_count=stat.related_adverb_count + recovered)
+        if stat.source == "krdict" else stat
+        for stat in stats
+    ]
     write_records(args.output, sorted(records))
     standard, opened = indexes["stdict"].aligned_edges(indexes["opendict"])
     write_voice_senses(

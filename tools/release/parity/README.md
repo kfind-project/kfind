@@ -59,9 +59,15 @@ python3 "$p/word_transitions.py" target/upgrade "$r" target/full.jsonl --full
 python3 "$p/word_compounds.py" target/upgrade "$r" target/compounds.jsonl
 python3 "$p/word_causal.py" target/upgrade "$r" "$RECORDS" target/causal.jsonl
 python3 "$p/word_past.py" target/upgrade "$r" "$RECORDS" target/past.jsonl
+node "$p/word_adverbs.cjs" "$WASM_PROFILE" "$r" data/enriched/REPORT.tsv
 python3 "$p/word_replay.py" "$UD" "$CORRECTED" target/mixed \
   --build before "$OLD_UPGRADE" "$OLD_RESOURCES" --build after target/upgrade "$r"
 ```
+
+부사형 검사는 `scripts/build-wasm-profiles.sh core`로 만든 `WASM_PROFILE`의
+Node 모듈과 같은 빌드의 사전을 사용합니다. REPORT의 두 부사 규칙에 대해
+용언 질의에서 해당 출처가 허용되는 확장 모드와 어절 전체 범위를 검사합니다.
+독립 부사와 다른 출처의 일치는 이 검사에서 제외합니다.
 
 합성어 재생기는 등록된 각 분절의 전망 인용형과 조사 결합을 완성형·분해형·혼합형으로
 검사합니다. `차이`에는 피동사 명령 인용형이 성립하는 경우도 포함되므로 분석 출처와

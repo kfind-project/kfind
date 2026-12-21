@@ -4,11 +4,14 @@ import tempfile
 import unittest
 import zipfile
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from nikl_import import (
     KrDictEntry,
+    PredicateRecord,
+    recover_adverb_links,
     adverb_headwords,
     adverbial_i_candidates,
     import_snapshot,
@@ -159,6 +162,32 @@ class NiklImportTest(unittest.TestCase):
         }
 
         self.assertEqual(krdict_related_adverbs(entries), {"1": ("상관없이",)})
+
+    def test_missing_adverb_ids_need_independent_subentry_evidence(self) -> None:
+        base = PredicateRecord("krdict", "1", "", "향기롭다", "VA", "일반어",
+                               ("향기로워",), (), (), (), adverb_links=(("향기로이", ""),))
+        standard = replace(base, source="stdict", source_id="2:1",
+                           adverb_links=(("향기로이", "3"),),
+                           attested_adverbials=(("향기로이", "3:1"),))
+        opened = replace(base, source="opendict", source_id="4:1", adverb_links=(),
+                         attested_adverbials=(("향기로이", "5:1"),))
+        for missing in ("", "0"):
+            entry = replace(base, adverb_links=(("향기로이", missing),))
+            records = [entry, standard, opened]
+            self.assertEqual(recover_adverb_links(records), 1)
+            self.assertEqual(records[0].related_adverbs, ("향기로이",))
+        # 연결 번호·활용·품사·표기·독립 사전 중 하나라도 어긋나면 복원하지 않는다.
+        for records in [
+            [base, standard],
+            [base, replace(standard, adverb_links=(("향기로이", "9"),)), opened],
+            [base, replace(standard, adverb_links=(("향기롭게", "3"),)), opened],
+            [base, standard, replace(opened, lexical_status="옛말")],
+            [replace(base, conjugations=("향기롭고",)), standard, opened],
+            [replace(base, pos="VV"), standard, opened],
+            [replace(base, adverb_links=(("향기로이", "7"),)), standard, opened],
+        ]:
+            self.assertEqual(recover_adverb_links(records), 0)
+            self.assertFalse(records[0].related_adverbs)
 
     def test_accepts_only_bidirectional_bounded_voice_relations(self) -> None:
         entries = {

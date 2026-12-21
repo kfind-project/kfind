@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "98dc3f86b885341001bdd7081d90fb0112c2c4e388920f062a670e2d7468b617",
+            "8b0f2ea4a1b563ac5f8e0d4084b1961ba97b1105dafc3dab0f3e7d4c509b2639",
         ),
         (
             "enriched/REPORT.tsv",
-            "7b267083cf9a8a20133defc275d1682f6eb66954da053a8f2254ee4d18b5fdd6",
+            "343b98f6721ffcc3eaf9e0967dfd01bff7c6c45e1d1fd1afdd0cea79f5f44030",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1063);
+    assert_eq!(surface_only.len(), 1109);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -336,7 +336,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 })
             )
             .count(),
-        63
+        109
     );
     assert_eq!(
         surface_only
