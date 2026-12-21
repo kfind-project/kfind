@@ -118,16 +118,22 @@ def contracted_i_targets(lemma, forms):
     return ()
 
 
-def contracted_o_target(lemma, forms):
+def contracted_ou_target(lemma, forms):
     stem = lemma[:-1]
     if not stem or not "가" <= stem[-1] <= "힣":
         return None
-    if (ord(stem[-1]) - ord("가")) % (21 * 28) != 8 * 28:
+    vowel = (ord(stem[-1]) - ord("가")) % (21 * 28)
+    if vowel not in (8 * 28, 13 * 28):
         return None
-    # 받침 없는 ㅗ에 아가 붙은 원형과 ㅘ로 줄인 형태를 모두 대조한다.
+    # 받침 없는 ㅗ·ㅜ는 각각 다음 중성인 ㅘ·ㅝ로 줄어든다.
+    pattern, ending = ("ㅗ", "아") if vowel == 8 * 28 else ("ㅜ", "어")
     contracted = stem[:-1] + chr(ord(stem[-1]) + 28)
-    if all(form in forms for form in (stem + "아", contracted, stem + "니")):
-        return stem + "이다"
+    if all(form in forms for form in (stem + ending, contracted, stem + "니")):
+        targets = (stem + "이다",)
+        if pattern == "ㅜ":
+            # ㅜ와 -이-가 합쳐진 ㅟ도 결과 자체에 직접 지시가 있을 때만 연결한다.
+            targets += (stem[:-1] + chr(ord(stem[-1]) + 3 * 28) + "다",)
+        return pattern, targets
     return None
 
 
@@ -208,8 +214,8 @@ class VoiceIndex:
                 pattern, targets = "모음 교체", (target,)
                 if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28:
                     targets += (lemma[:-1] + "이다",)
-            elif record.pos == "VV" and (target := contracted_o_target(lemma, forms)):
-                pattern, targets = "ㅗ", (target,)
+            elif record.pos == "VV" and (contracted := contracted_ou_target(lemma, forms)):
+                pattern, targets = contracted
             elif record.pos == "VV" and (targets := contracted_i_targets(lemma, forms)):
                 pattern = "ㅣ"
             elif record.pos == "VV" and (targets := wi_targets(lemma, forms)):
@@ -219,6 +225,7 @@ class VoiceIndex:
             # -리다·-히다·-이다·-기다도 ㅣ 어간이므로 두 역할을 독립적으로 확인한다.
             result = record.pos == "VV" and (
                 lemma.endswith(("리다", "히다", "이다", "기다"))
+                or pattern == "ㅟ"
                 or (lemma.endswith("추다") and all(
                     lemma[:-2] + ending in forms for ending in ("추어", "춰", "추니")
                 ))
@@ -289,9 +296,9 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅣ", "ㅟ", "ㅡ") or not (standard[key][1] and opened[key][1])}
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅜ", "ㅣ", "ㅟ", "ㅡ") or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
-                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (

@@ -685,6 +685,8 @@ lemma	pos	alternation	flags	overrides	derivations
 꽂다	VV	SurfaceOnly			voice=꽂히다
 꽃피다	VV	SurfaceOnly			voice=꽃피우다
 꾀다	VV	SurfaceOnly			voice=꾀이다
+꾸다	VV	SurfaceOnly			voice=꾸이다
+꾸다	VV	SurfaceOnly			voice=뀌다
 꿇다	VV	SurfaceOnly			voice=꿇리다
 꿇앉다	VV	SurfaceOnly			voice=꿇앉히다
 꿇어앉다	VV	SurfaceOnly			voice=꿇어앉히다
@@ -837,6 +839,7 @@ lemma	pos	alternation	flags	overrides	derivations
 뒤따르다	VV	SurfaceOnly			voice=뒤딸리다
 뒤말다	VV	SurfaceOnly			voice=뒤말리다
 뒤몰다	VV	SurfaceOnly			voice=뒤몰리다
+뒤바꾸다	VV	SurfaceOnly			voice=뒤바꾸이다
 뒤바꾸다	VV	SurfaceOnly			voice=뒤바뀌다
 뒤바르다	VV	SurfaceOnly			voice=뒤발리다
 뒤밟다	VV	SurfaceOnly			voice=뒤밟히다
@@ -946,6 +949,7 @@ lemma	pos	alternation	flags	overrides	derivations
 밀몰다	VV	SurfaceOnly			voice=밀몰리다
 밀치다	VV	SurfaceOnly			voice=밀치이다
 밉보다	VV	SurfaceOnly			voice=밉보이다
+바꾸다	VV	SurfaceOnly			voice=바꾸이다
 바꾸다	VV	SurfaceOnly			voice=바뀌다
 바라다보다	VV	SurfaceOnly			voice=바라다보이다
 바라보다	VV	SurfaceOnly			voice=바라보이다
@@ -1019,6 +1023,7 @@ lemma	pos	alternation	flags	overrides	derivations
 삶다	VV	SurfaceOnly			voice=삶기다
 서다	VV	SurfaceOnly			voice=세우다
 섞다	VV	SurfaceOnly			voice=섞이다
+섞바꾸다	VV	SurfaceOnly			voice=섞바뀌다
 선들다	VV	SurfaceOnly			voice=선들이다
 선보다	VV	SurfaceOnly			voice=선보이다
 설굳다	VV	SurfaceOnly			voice=설굳히다
@@ -1086,6 +1091,7 @@ lemma	pos	alternation	flags	overrides	derivations
 엇눕다	VV	SurfaceOnly			voice=엇누이다
 엇눕다	VV	SurfaceOnly			voice=엇눕히다
 엇물다	VV	SurfaceOnly			voice=엇물리다
+엇바꾸다	VV	SurfaceOnly			voice=엇바꾸이다
 엇바꾸다	VV	SurfaceOnly			voice=엇바뀌다
 엇붙다	VV	SurfaceOnly			voice=엇붙이다
 엇서다	VV	SurfaceOnly			voice=엇세우다
@@ -1187,6 +1193,7 @@ lemma	pos	alternation	flags	overrides	derivations
 처박다	VV	SurfaceOnly			voice=처박히다
 쳐다보다	VV	SurfaceOnly			voice=쳐다보이다
 쳐들다	VV	SurfaceOnly			voice=쳐들리다
+추다	VV	SurfaceOnly			voice=추이다
 추서다	VV	SurfaceOnly			voice=추세우다
 치다	VV	SurfaceOnly			voice=치이다
 치먹다	VV	SurfaceOnly			voice=치먹이다
@@ -1232,6 +1239,7 @@ lemma	pos	alternation	flags	overrides	derivations
 휘덮다	VV	SurfaceOnly			voice=휘덮이다
 휘돌다	VV	SurfaceOnly			voice=휘돌리다
 휘두르다	VV	SurfaceOnly			voice=휘둘리다
+휘둥글다	VA	SurfaceOnly			voice=휘둥글리다
 휘말다	VV	SurfaceOnly			voice=휘말리다
 휘몰다	VV	SurfaceOnly			voice=휘몰리다
 휘불다	VV	SurfaceOnly			voice=휘불리다
