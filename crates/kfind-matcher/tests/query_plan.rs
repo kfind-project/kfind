@@ -1904,6 +1904,55 @@ fn contracted_and_visible_auxiliary_paths_keep_complete_resultative_sources() {
 }
 
 #[test]
+fn derived_predicate_requires_an_aligned_source_before_ending_and_topic() {
+    for (root, tag, suffix) in [
+        ("공부", "NNG", "하"),
+        ("완성", "NNG", "되"),
+        ("단단", "XR", "하"),
+    ] {
+        let adjective = tag == "XR";
+        let query = format!("{}:{root}{suffix}다", if adjective { "adj" } else { "v" });
+        let predicate = format!("{root}{suffix}리라고");
+        for (derivation, expected) in [("XSV", !adjective), ("XSA", adjective)] {
+            let matcher = compile_with_full_pos_and_resource(
+                &query,
+                CompileOptions {
+                    boundary: BoundaryPolicy::Smart,
+                    normalization: NormalizationMode::Canonical,
+                    ..Default::default()
+                },
+                component_resource_from_entries([
+                    component_entry(root, tag),
+                    component_entry(suffix, derivation),
+                    component_entry("리라고", "EC"),
+                    component_entry("는", "JX"),
+                    component_entry("도", "JX"),
+                ]),
+            );
+            for (head, particle) in [
+                (predicate.clone(), "는"),
+                (predicate.nfd().collect(), "는"),
+                (predicate.clone(), "는"),
+            ] {
+                let word = format!("{head}{particle}");
+                assert_eq!(
+                    matcher
+                        .find_at_with_meta(word.as_bytes(), 0)
+                        .map(|m| m.span),
+                    expected.then_some(0..head.len()),
+                    "{word} {derivation}"
+                );
+            }
+            assert!(
+                matcher
+                    .find_at_with_meta(format!("{predicate}도").as_bytes(), 0)
+                    .is_none()
+            );
+        }
+    }
+}
+
+#[test]
 fn prospective_quotative_accepts_only_a_topic_particle_source_tail() {
     let matcher = compile_with_full_pos_and_resource(
         "이기다",

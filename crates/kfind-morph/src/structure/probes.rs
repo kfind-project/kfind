@@ -1685,12 +1685,31 @@ impl ConstraintResolver {
         {
             return false;
         }
-        self.supports_predicate_ending_path(&text[..ending_len], anchor_len, pos, node_limit)
-            && complete_suffix(
+        if !complete_suffix(
+            &self.resource,
+            &text[ending_len..],
+            StructuralPos::is_particle,
+        ) {
+            return false;
+        }
+        let predicate = &text[..ending_len];
+        if self.supports_predicate_ending_path(predicate, anchor_len, pos, node_limit) {
+            return true;
+        }
+        let suffix = match pos {
+            PredicatePos::Verb => StructuralPos::XSV,
+            PredicatePos::Adjective => StructuralPos::XSA,
+            _ => return false,
+        };
+        // 어근과 접사는 별도 원천 항목이다. 어미가 접사 경계를 가로지르면
+        // 질의 어간과 같은 범위의 근거로 쓸 수 없다.
+        node_limit >= 2
+            && super::lexical::derived_predicate_path(
                 &self.resource,
-                &text[ending_len..],
-                StructuralPos::is_particle,
+                &predicate[..anchor_len],
+                |tag, endings, rest| tag == suffix && endings.is_empty() && rest.is_empty(),
             )
+            && self.supports_ending_suffix_path(predicate, anchor_len, node_limit - 2)
     }
 
     #[must_use]
