@@ -638,7 +638,7 @@ fn last_vowel(stem: &str) -> Result<u8, GenerateError> {
         .ok_or_else(|| GenerateError::InvalidLemma(stem.into()))
 }
 
-const fn is_light_vowel(vowel: u8) -> bool {
+pub(crate) const fn is_light_vowel(vowel: u8) -> bool {
     matches!(vowel, JUNG_A | JUNG_YA | JUNG_O | JUNG_WA)
 }
 

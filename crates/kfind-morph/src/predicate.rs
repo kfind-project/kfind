@@ -16,7 +16,7 @@ use crate::{
 
 mod alternation;
 mod continuation;
-pub(crate) use alternation::wa_stem_vowel;
+pub(crate) use alternation::{is_light_vowel, wa_stem_vowel};
 #[cfg(feature = "syntax-diagnostics")]
 pub(crate) use continuation::has_resultative_vowel_connective;
 pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};

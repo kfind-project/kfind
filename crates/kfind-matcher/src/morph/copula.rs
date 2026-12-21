@@ -82,6 +82,9 @@ impl MorphMatcher {
             return false;
         };
         let omitted_declarative = token.get(host.len()..) == Some("다");
+        if omitted_declarative && resolver.has_causal_copula_host(&host) {
+            return true;
+        }
         if omitted_declarative
             && host == "하"
             && context::previous_word_with_start(haystack, whole.start).is_some_and(

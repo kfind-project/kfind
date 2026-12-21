@@ -596,6 +596,58 @@ include!("../../../../data/rules/stdict-attested-nominal-suffix-usages.rs");
 include!("../../../../data/rules/stdict-bound-si-hosts.rs");
 
 impl ConstraintResolver {
+    /// 표준 469673의 연결 어미 뒤 지정사. 단순히 '서'로 끝나는 다른 연결형은 제외한다.
+    #[must_use]
+    pub fn has_causal_copula_host(&self, host: &str) -> bool {
+        let Some(base) = host.strip_suffix('서') else {
+            return false;
+        };
+        let mut attested = false;
+        self.resource.exact_positions(host.as_bytes(), |positions| {
+            attested |= matches!(
+                positions,
+                [
+                    StructuralPos::VV | StructuralPos::VA,
+                    StructuralPos::EC,
+                    StructuralPos::VCP
+                ]
+            );
+        });
+        if attested
+            || super::lexical::derived_predicate_path(&self.resource, host, |_, endings, tail| {
+                endings == [StructuralPos::EC, StructuralPos::VCP] && tail.is_empty()
+            })
+        {
+            return true;
+        }
+        if !ends_in_vowel_connective_surface(base) {
+            return false;
+        }
+        if has_exact_sequence(&self.resource, "서", &[StructuralPos::EC])
+            && [StructuralPos::VV, StructuralPos::VA]
+                .into_iter()
+                .any(|pos| has_exact_sequence(&self.resource, base, &[pos, StructuralPos::EC]))
+        {
+            return true;
+        }
+        let Some(stem) = base.strip_suffix(['아', '어']) else {
+            return false;
+        };
+        let Some(last) = stem.chars().next_back().and_then(decompose_syllable) else {
+            return false;
+        };
+        // 성분의 품사만으로 어간 교체를 판정할 수 없는 받침은 활용형 근거가 필요하다.
+        use crate::hangul::{JONG_BIEUP, JONG_DIGEUT, JONG_HIEUH, JONG_NONE, JONG_SIOT};
+        !matches!(
+            last.jongseong,
+            JONG_NONE | JONG_DIGEUT | JONG_BIEUP | JONG_SIOT | JONG_HIEUH
+        ) && crate::predicate::is_light_vowel(last.jungseong) == base.ends_with('아')
+            && has_exact_sequence(&self.resource, &host[stem.len()..], &[StructuralPos::EC])
+            && [StructuralPos::VV, StructuralPos::VA]
+                .into_iter()
+                .any(|pos| has_exact_sequence(&self.resource, stem, &[pos]))
+    }
+
     /// Checks the complete connective before a topic or additive particle.
     #[must_use]
     pub fn has_seo_connective_tail(&self, token: &str, tail: &str) -> bool {
