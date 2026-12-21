@@ -480,7 +480,7 @@ impl CandidateProgram {
         let Some((token_relation, continuation)) = self.morph_contract() else {
             return Vec::new();
         };
-        let mut patterns = Vec::new();
+        let mut patterns = Vec::with_capacity(self.origins.len());
         for origin in &self.origins {
             let derived_contract = origin
                 .rule_path

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, hash_map::Entry};
 
 use unicode_normalization::{UnicodeNormalization, char::decompose_canonical, is_nfc};
 
@@ -25,7 +25,7 @@ pub(super) enum DraftDecision {
     Structural(ComponentCapability),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct ProgramKey {
     consumption: CandidateConsumption,
     core_mapping: CoreMapping,
@@ -34,7 +34,7 @@ struct ProgramKey {
 }
 
 struct MergedProgram {
-    anchor: Option<Box<[u8]>>,
+    anchor: Option<Box<str>>,
     key: ProgramKey,
     origins: Vec<Origin>,
     next_same_anchor: Option<usize>,
@@ -66,6 +66,19 @@ pub(super) fn normalize_and_merge(
     let mode = options.normalization;
     let boundary = options.boundary;
     let limit = options.limits.max_programs;
+    // 완성형 한글만 있으면 NFC와 NFD 사이에 충돌이 없고 서로 다른
+    // 음절 경계도 분해 뒤에 구별된다. 같은 후보는 분해 전에 한 번만 합친다.
+    let paired = mode == NormalizationMode::Canonical
+        && drafts.iter().all(|d| {
+            !matches!(d.consumption, CandidateConsumption::FusedCopulaEnding)
+                && !d.anchor.is_empty()
+                && d.anchor.chars().all(|c| ('가'..='힣').contains(&c))
+        });
+    let mode = if paired {
+        NormalizationMode::None
+    } else {
+        mode
+    };
     let form_capacity = drafts
         .len()
         .saturating_mul(if mode == NormalizationMode::Canonical {
@@ -73,7 +86,7 @@ pub(super) fn normalize_and_merge(
         } else {
             1
         });
-    let mut anchor_heads = HashMap::<Box<[u8]>, usize>::with_capacity(form_capacity);
+    let mut anchor_heads = HashMap::<Box<str>, usize>::with_capacity(form_capacity);
     let mut merged = Vec::<MergedProgram>::with_capacity(form_capacity);
     for mut draft in drafts {
         let allow_attached = matches!(
@@ -98,77 +111,73 @@ pub(super) fn normalize_and_merge(
         let forms = std::iter::once(first).chain(second);
         'forms: for (form_index, (anchor, core_mapping)) in forms.enumerate() {
             let last_form = !has_second || form_index == 1;
-            if let Some(head) = anchor_heads.get_mut(anchor.as_bytes()) {
-                let previous_head = *head;
-                let mut current = Some(previous_head);
-                while let Some(index) = current {
-                    if merged[index].key.matches(
-                        &draft.consumption,
-                        core_mapping,
-                        boundary_proof,
-                        decision,
-                    ) {
-                        let program = &mut merged[index];
-                        program
-                            .key
-                            .consumption
-                            .merge_source_positions(&draft.consumption);
-                        let origins = &mut program.origins;
-                        if last_form {
-                            for origin in draft.origins.drain(..) {
-                                if !origins.contains(&origin) {
-                                    origins.push(origin);
+            let entry = anchor_heads.entry(anchor.into_boxed_str());
+            let next_same_anchor = match entry {
+                Entry::Occupied(mut head) => {
+                    let previous_head = *head.get();
+                    let mut current = Some(previous_head);
+                    while let Some(index) = current {
+                        if merged[index].key.matches(
+                            &draft.consumption,
+                            core_mapping,
+                            boundary_proof,
+                            decision,
+                        ) {
+                            let program = &mut merged[index];
+                            program
+                                .key
+                                .consumption
+                                .merge_source_positions(&draft.consumption);
+                            let origins = &mut program.origins;
+                            if last_form {
+                                for origin in draft.origins.drain(..) {
+                                    if !origins.contains(&origin) {
+                                        origins.push(origin);
+                                    }
+                                }
+                            } else {
+                                for origin in &draft.origins {
+                                    if !origins.contains(origin) {
+                                        origins.push(origin.clone());
+                                    }
                                 }
                             }
-                        } else {
-                            for origin in &draft.origins {
-                                if !origins.contains(origin) {
-                                    origins.push(origin.clone());
-                                }
-                            }
+                            origins.sort();
+                            continue 'forms;
                         }
-                        origins.sort();
-                        continue 'forms;
+                        current = merged[index].next_same_anchor;
                     }
-                    current = merged[index].next_same_anchor;
-                }
 
-                let (consumption, origins) = draft.metadata_for_form(last_form);
-                let index = merged.len();
-                merged.push(MergedProgram {
-                    anchor: None,
-                    key: ProgramKey {
-                        consumption,
-                        core_mapping,
-                        boundary: boundary_proof,
-                        decision,
-                    },
-                    origins,
-                    next_same_anchor: Some(previous_head),
-                });
-                *head = index;
-            } else {
-                let (consumption, origins) = draft.metadata_for_form(last_form);
-                let index = merged.len();
-                let anchor = anchor.into_bytes().into_boxed_slice();
-                anchor_heads.insert(anchor, index);
-                merged.push(MergedProgram {
-                    anchor: None,
-                    key: ProgramKey {
-                        consumption,
-                        core_mapping,
-                        boundary: boundary_proof,
-                        decision,
-                    },
-                    origins,
-                    next_same_anchor: None,
-                });
-            }
+                    head.insert(merged.len());
+                    Some(previous_head)
+                }
+                Entry::Vacant(head) => {
+                    head.insert(merged.len());
+                    None
+                }
+            };
+            let (consumption, origins) = draft.metadata_for_form(last_form);
+            merged.push(MergedProgram {
+                anchor: None,
+                key: ProgramKey {
+                    consumption,
+                    core_mapping,
+                    boundary: boundary_proof,
+                    decision,
+                },
+                origins,
+                next_same_anchor,
+            });
         }
     }
     // Count unique programs before duplicating shared anchors and expanding
     // structural patterns. Drafts may collapse into a single program.
-    let actual = previous_programs + merged.len();
+    let count = if paired {
+        merged.len() * 2
+    } else {
+        merged.len()
+    };
+    let actual = previous_programs + count;
     if actual > limit {
         return Err(CompileError::new(
             Some(atom_index),
@@ -190,6 +199,25 @@ pub(super) fn normalize_and_merge(
     } else {
         Vec::new()
     };
+    if paired {
+        let mut programs = Vec::with_capacity(count);
+        for m in merged {
+            let anchor = m.anchor.as_deref().expect("anchor group");
+            let (text, mapping) = decompose_hangul(anchor, m.key.core_mapping);
+            let nfd = MergedProgram {
+                anchor: Some(text.into_boxed_str()),
+                key: ProgramKey {
+                    core_mapping: mapping,
+                    ..m.key.clone()
+                },
+                origins: m.origins.clone(),
+                next_same_anchor: None,
+            };
+            programs.push(materialize_program(m, &defaults));
+            programs.push(materialize_program(nfd, &defaults));
+        }
+        return Ok(programs);
+    }
     Ok(merged
         .into_iter()
         .map(|merged| materialize_program(merged, &defaults))
@@ -228,7 +256,9 @@ fn materialize_program(
         ..
     } = merged;
     let mut program = CandidateProgram {
-        anchor: anchor.expect("each program belongs to an anchor group"),
+        anchor: anchor
+            .expect("each program belongs to an anchor group")
+            .into_boxed_bytes(),
         core_mapping: key.core_mapping,
         consumption: key.consumption,
         origins,
@@ -267,6 +297,21 @@ fn boundary_proof(
 
 type NormalizedAnchor = (String, CoreMapping);
 
+fn decompose_hangul(anchor: &str, core_mapping: CoreMapping) -> NormalizedAnchor {
+    let mut text = String::with_capacity(anchor.len() * 3);
+    let mut mapping = core_mapping;
+    for (offset, scalar) in anchor.char_indices() {
+        if core_mapping == CoreMapping::PrefixBytes(offset) {
+            mapping = CoreMapping::PrefixBytes(text.len());
+        }
+        decompose_canonical(scalar, |part| text.push(part));
+    }
+    if core_mapping == CoreMapping::PrefixBytes(anchor.len()) {
+        mapping = CoreMapping::PrefixBytes(text.len());
+    }
+    (text, mapping)
+}
+
 fn normalized_forms(
     anchor: String,
     core_mapping: CoreMapping,
@@ -291,21 +336,8 @@ fn normalized_forms(
         .chars()
         .all(|scalar| scalar.is_ascii() || ('가'..='힣').contains(&scalar))
     {
-        let decomposed = (mode == NormalizationMode::Canonical).then(|| {
-            // 한글 한 음절은 분해하면 UTF-8 자모 두 개 또는 세 개가 된다.
-            let mut text = String::with_capacity(anchor.len() * 3);
-            let mut mapping = core_mapping;
-            for (offset, scalar) in anchor.char_indices() {
-                if core_mapping == CoreMapping::PrefixBytes(offset) {
-                    mapping = CoreMapping::PrefixBytes(text.len());
-                }
-                decompose_canonical(scalar, |part| text.push(part));
-            }
-            if core_mapping == CoreMapping::PrefixBytes(anchor.len()) {
-                mapping = CoreMapping::PrefixBytes(text.len());
-            }
-            (text, mapping)
-        });
+        let decomposed =
+            (mode == NormalizationMode::Canonical).then(|| decompose_hangul(&anchor, core_mapping));
         return Ok(((anchor, core_mapping), decomposed));
     }
     let decomposed = (mode == NormalizationMode::Canonical).then(|| {
@@ -344,6 +376,54 @@ pub(super) fn normalize_atom(atom: &QueryAtom, mode: NormalizationMode) -> Query
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paired_hangul_preserves_program_order_origins_and_core_boundaries() {
+        let mut options = crate::CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..Default::default()
+        };
+        let candidate = |anchor: &str, core_mapping, analysis_index| DraftBranch {
+            anchor: anchor.into(),
+            consumption: CandidateConsumption::Anchor,
+            core_mapping,
+            origins: vec![Origin {
+                analysis_index,
+                rule_path: Vec::new(),
+            }],
+            smart_left: true,
+            decision: DraftDecision::Boundary,
+        };
+        let prefix = CoreMapping::PrefixBytes("읽".len());
+        let drafts = vec![
+            candidate("읽어", prefix, 1),
+            candidate("가", CoreMapping::WholeAnchor, 0),
+            candidate("읽어", CoreMapping::WholeAnchor, 0),
+            candidate("읽어", prefix, 0),
+        ];
+        let programs = normalize_and_merge(drafts.clone(), &[], &options, false, 0, 0).unwrap();
+        assert_eq!(programs.len(), 6);
+        assert_eq!(programs[1].core_mapping, CoreMapping::PrefixBytes(9));
+        assert_eq!(programs[0].origins.len(), 2);
+        assert_eq!(programs[0].origins, programs[1].origins);
+        // 같은 후보를 분해형으로 넣어 일반 정규화 경로와 대조한다.
+        let mut mixed = drafts.clone();
+        mixed[1].anchor = "가".nfd().collect();
+        assert_eq!(
+            programs,
+            normalize_and_merge(mixed, &[], &options, false, 0, 0).unwrap()
+        );
+        // 기존 한 개까지 합산하면 한도가 한 개 부족해 거절해야 한다.
+        options.limits.max_programs = 6;
+        let error = normalize_and_merge(drafts, &[], &options, false, 0, 1).unwrap_err();
+        assert!(matches!(
+            *error.kind,
+            CompileErrorKind::TooManyPrograms {
+                actual: 7,
+                limit: 6
+            }
+        ));
+    }
 
     #[test]
     fn canonical_anchor_preserves_the_core_in_each_form() {

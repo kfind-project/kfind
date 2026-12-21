@@ -2143,6 +2143,7 @@ impl ConstraintResolver {
                 }))
     }
 
+    #[cfg(any(feature = "syntax-diagnostics", test))]
     pub(super) fn has_any_vowel_auxiliary(text: &str) -> bool {
         // Token discovery precedes choosing a verb or adjective host. The
         // relation verifier still checks the specific host on each edge.
