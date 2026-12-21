@@ -155,13 +155,33 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(regular_targets("섧다", ("설워", "설우니"), "VA"))
         self.assertFalse(regular_targets("얇다", ("얇어", "얇으니"), "VA"))
         # 적히다의 피동 지시를 동형 형용사로 넘기지 않는다.
-        self.assertFalse(regular_targets("적다", ("적어", "적으니"), "VA"))
+        targets = regular_targets("적다", ("적어", "적으니"), "VA")
+        self.assertEqual(targets, ("적이다",))
+        self.assertNotIn("적히다", targets)
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "적다", "VA", targets, "규칙", "수효가 모자라다.")
+        index.links.add(("11", "2", "적히다", "1", "적다", "피동", "글이 쓰이다."))
+        self.assertFalse(index.edges())
         index = VoiceIndex(True)
         index.bases["1"] = ("10", "맑다", "VA", ("맑히다",), "규칙", "물이 맑다.")
         for kind in ("사동", "피동"):
             # 형용사에 대한 가상의 피동 참조는 거절한다.
             index.links = {("11", "2", "맑히다", "1", "맑다", kind, "물을 맑게 하다.")}
             self.assertEqual(bool(index.edges()), kind == "사동")
+
+    def test_adjective_i_requires_both_regular_forms_and_a_causative(self):
+        for stem, ending in [("깊", "어"), ("높", "아"), ("옥", "아"), ("욱", "어")]:
+            forms = (stem + ending, stem + "으니")
+            lemma, target = stem + "다", stem + "이다"
+            self.assertEqual(regular_targets(lemma, forms, "VA"), (target,))
+            for form in forms:
+                self.assertFalse(regular_targets(lemma, (form,), "VA"))
+            index = VoiceIndex(True)
+            index.bases["1"] = ("10", lemma, "VA", (target,), "규칙", "원뜻")
+            # 동형 동사에서 가능한 피동 참조는 형용사의 사동을 입증하지 않는다.
+            for kind in ("사동", "피동"):
+                index.links = {("11", "2", target, "1", lemma, kind, "결과")}
+                self.assertEqual(bool(index.edges()), kind == "사동")
 
     def test_chu_requires_regular_stem_and_causative_reference(self):
         for stem, ending, pos in [("뒤늦", "어", "VA"), ("낮", "아", "VA"), ("볼맞", "아", "VV")]:
