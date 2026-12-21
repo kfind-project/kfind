@@ -220,7 +220,7 @@ fn repository_data_is_complete_and_valid() {
         ),
         (
             "enriched/REPORT.tsv",
-            "291410fd90a1a9464f5e33c00c60ea2521552c5ce3de061c5fa2d93a9ef9ec5c",
+            "e117c67944ff4b9b5feb5d7870a730f93533ed42f22273c62cdd984f82170ebc",
         ),
         (
             "rules/nikl-modern-endings.tsv",

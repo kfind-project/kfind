@@ -101,7 +101,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 거엽스럽다	VA	BToWo					12413:12413001	82408:1	productive-duplicate
 거오스럽다	VA	BToWo					393211:393211001	82411:1	productive-duplicate
 거우르다	VV	ReuDoubleL					14411:14411001	82481:1	review
-거저줍다	VV	BToWo					15410:15410001	441109:1|444529:1	review
+거저줍다	VV	BToWo					15410:15410001	441109:1|444529:1	core-duplicate
 거짓스럽다	VA	BToWo					14391:14391001	82321:1	productive-duplicate
 거창스럽다	VA	BToWo					12385:12385001	523621:1	productive-duplicate
 거추장스럽다	VA	BToWo				23439	392852:392852001	551547:1|554679:1	productive-duplicate
@@ -126,7 +126,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 걸쌈스럽다	VA	BToWo					13838:13838001	3588:1	productive-duplicate
 걸쌍스럽다	VA	BToWo					391474:391474001	83455:1	productive-duplicate
 걸입다	VV	Regular					15641:15641001	339839:1	regular-control
-걸터눕다	VV	BToWo						752790:1	review
+걸터눕다	VV	BToWo						752790:1	core-duplicate
 검누르다	VA	Reo					14993:14993001	83168:1	review
 검뜯다	VV	Regular					13693:13693001	32861:1|3846:1	regular-control
 검뿌옇다	VA	DropH					391693:391693001	450267:1	review
@@ -576,7 +576,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 덥덥스럽다	VA	BToWo					82602:82602001	130552:1	productive-duplicate
 덥디덥다	VA	BToWo						924810:1	review
 덧긋다	VV	DropS					412361:412361001	127763:1	core-duplicate
-덧깁다	VV	BToWo					81957:81957001	127765:1	review
+덧깁다	VV	BToWo					81957:81957001	127765:1	core-duplicate
 덧껴입다	VV	Regular					81960:81960001	127768:1	regular-control
 덧놓다	VV	Regular					81998:81998001	127985:1	regular-control
 덧묻다	VV	Regular					412275:412275001|82306:82306001	128406:1|404727:1|408125:1	regular-control
@@ -616,7 +616,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 동그랗다	VA	DropH				14795	416788:416788001	381964:1	promoted
 동그맣다	VA	DropH				48988			review
 되놓다	VV	Regular					90437:90437001	382039:1	regular-control
-되눕다	VV	BToWo					90721:90721001	38213:1|448:1	review
+되눕다	VV	BToWo					90721:90721001	38213:1|448:1	core-duplicate
 되다랗다	VA	DropH					90165:90165001	134125:1	review
 되돌려받다	VV	Regular					534164:534164001	850129:1	regular-control
 되묻다	VV	DToL				48175	414560:414560001	551204:1|555449:1	promoted
@@ -657,7 +657,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 뒤내려긋다	VV	DropS					91705:91705001	345832:1	core-duplicate
 뒤넘스럽다	VA	BToWo					91709:91709001	419014:1	productive-duplicate
 뒤놓다	VV	Regular					419866:419866001	135857:1	regular-control
-뒤눕다	VV	BToWo					419867:419867001	551343:1	review
+뒤눕다	VV	BToWo					419867:419867001	551343:1	core-duplicate
 뒤닫다	VV	DToL					419513:419513001	367583:1|371681:1	core-duplicate
 뒤따르다	VV	Regular	EU_DROP			14991	415404:415404001	1921:1|38604:1|589364:1	regular-control
 뒤무르다	VA	ReuDoubleL					94339:94339001	137059:1	review
@@ -858,7 +858,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 문지르다	VV	ReuDoubleL				56933	424752:424752001	568703:1	promoted
 묻다	VV	DToL				69471	124951:124951001	552127:1|555698:1	core-duplicate
 묻다	VV	Regular				15722|46165	424557:424557001|424772:424772001	370716:1|374135:1|374990:1|375215:1|40963:1|8891:1	core-duplicate
-묻잡다	VV	BToWa					124445:124445001	157321:1	review
+묻잡다	VV	BToWa					124445:124445001	157321:1	core-duplicate
 물경스럽다	VA	BToWo					125304:125304001	155245:1	productive-duplicate
 물려받다	VV	Regular				56210	124488:124488001	155676:1	regular-control
 물손받다	VV	Regular					424972:424972001	156530:1	regular-control
@@ -1137,7 +1137,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 선겁다	VA	BToWo					181338:181338001	405358:1|408948:1	review
 섣부르다	VA	ReuDoubleL				63207	185860:185860001	198646:1	promoted
 설굳다	VV	Regular					186403:186403001	573008:1	regular-control
-설굽다	VV	BToWo					186406:186406001	388971:1	review
+설굽다	VV	BToWo					186406:186406001	388971:1	core-duplicate
 설듣다	VV	DToL					177965:177965001	196507:1	core-duplicate
 설레발놓다	VV	Regular					443100:443100001	536372:1	regular-control
 설마르다	VV	ReuDoubleL					449009:449009001	197605:1	review
@@ -1389,7 +1389,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 업다	VV	Regular				15184	462175:462175001	370747:1|374270:1|375038:1|375289:1|375324:1	regular-control
 업수놓다	VV	Regular					459689:459689001	224276:1	regular-control
 엇겯다	VV	DToL					228591:228591001	225275:1	core-duplicate
-엇눕다	VV	BToWo					460369:460369001	369238:1|372773:1	review
+엇눕다	VV	BToWo					460369:460369001	369238:1|372773:1	core-duplicate
 엇다	VA	Regular					227470:227470001	502797:1	regular-control
 엇듣다	VV	DToL					228876:228876001	355492:1	core-duplicate
 엇잡다	VV	Regular					230626:230626001	226602:1	regular-control
@@ -1655,7 +1655,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 쟁그랍다	VA	BToWo					480743:480743001	261148:1	review
 저떻다	VA	DropH						665960:1	review
 저렇다	VA	DropH				71226	278774:278774001	359765:1	promoted
-저쑵다	VV	BToWo					477877:477877001	433048:1	review
+저쑵다	VV	BToWo					477877:477877001	433048:1	core-duplicate
 저주롭다	VA	BToWo					286695:286695001	260549:1	productive-duplicate
 저주스럽다	VA	BToWo				74630	473918:473918001	260750:1	productive-duplicate
 저지르다	VV	ReuDoubleL				25022	289096:289096001	261182:1	promoted
@@ -1705,7 +1705,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 좁디좁다	VA	Regular				91038	298210:298210001	272112:1	regular-control
 종결짓다	VV	DropS				76399	301976:301976001	273420:1	promoted
 종요롭다	VA	BToWo					485758:485758001	272815:1	productive-duplicate
-좇잡다	VV	BToWa					301873:301873001	434505:1|596563:1	review
+좇잡다	VV	BToWa					301873:301873001	434505:1|596563:1	core-duplicate
 좋다	VA	Regular				79033	302141:302141001	1331498:1|274523:1|274524:1|274525:1|274526:1|30636:1|30918:1|61820:1|62659:1|69392:1|70568:1|72083:1|72617:1|72673:1|72950:1	core-duplicate
 죄만스럽다	VA	BToWo					300454:300454001	275737:1	productive-duplicate
 죄민스럽다	VA	BToWo					300172:300172001	275961:1	productive-duplicate
@@ -1815,7 +1815,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 철겹다	VA	BToWo					320406:320406001	289754:1	review
 철모르다	VV	ReuDoubleL				81882	486310:486310001	583352:1	promoted
 청승스럽다	VA	BToWo				79307	489773:489773001	399564:1	productive-duplicate
-청쫍다	VV	BToWo					329567:329567001	406666:1|410189:1	review
+청쫍다	VV	BToWo					329567:329567001	406666:1|410189:1	core-duplicate
 초조롭다	VA	BToWo					329141:329141001	293951:1	productive-duplicate
 초조스럽다	VA	BToWo					329145:329145001	510457:1	productive-duplicate
 촉빠르다	VA	ReuDoubleL					489309:489309001	294226:1	review
@@ -1935,7 +1935,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 하차놓다	VV	Regular					362717:362717001	365630:1	regular-control
 한가롭다	VA	BToWo				84077	495047:495047001	314714:1	productive-duplicate
 한가스럽다	VA	BToWo					495208:495208001	314716:1	productive-duplicate
-한금줍다	VV	BToWo					503869:503869001	313643:1	review
+한금줍다	VV	BToWo					503869:503869001	313643:1	core-duplicate
 한등누르다	VV	ReuDoubleL					364721:364721001	315364:1	review
 한만스럽다	VA	BToWo					502040:502040001	438814:1	productive-duplicate
 한숨짓다	VV	DropS				85559	366238:366238001	315753:1	promoted

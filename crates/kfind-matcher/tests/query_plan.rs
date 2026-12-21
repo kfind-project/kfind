@@ -711,6 +711,58 @@ fn dictionary_voice_uses_target_verb_endings_only_in_the_forward_direction() {
 }
 
 #[test]
+fn reviewed_bieup_verbs_preserve_the_stem_only_before_consonants() {
+    for (lemma, vowel, connective, consonant, invalid) in [
+        (
+            "거저줍다",
+            "거저주워",
+            "거저주우니",
+            "거저줍는",
+            "거저줍으니",
+        ),
+        (
+            "걸터눕다",
+            "걸터누워",
+            "걸터누우니",
+            "걸터눕는",
+            "걸터눕으니",
+        ),
+        ("덧깁다", "덧기워", "덧기우니", "덧깁는", "덧깁으니"),
+        ("되눕다", "되누워", "되누우니", "되눕는", "되눕으니"),
+        ("뒤눕다", "뒤누워", "뒤누우니", "뒤눕는", "뒤눕으니"),
+        ("묻잡다", "묻자와", "묻자오니", "묻잡는", "묻잡으니"),
+        ("설굽다", "설구워", "설구우니", "설굽는", "설굽으니"),
+        ("엇눕다", "엇누워", "엇누우니", "엇눕는", "엇눕으니"),
+        ("저쑵다", "저쑤워", "저쑤우니", "저쑵는", "저쑵으니"),
+        ("좇잡다", "좇자와", "좇자오니", "좇잡는", "좇잡으니"),
+        ("청쫍다", "청쪼워", "청쪼우니", "청쫍는", "청쫍으니"),
+        (
+            "한금줍다",
+            "한금주워",
+            "한금주우니",
+            "한금줍는",
+            "한금줍으니",
+        ),
+    ] {
+        let matcher = compile(lemma, CompileOptions::default());
+        for word in [vowel, connective, consonant] {
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(word.as_bytes(), 0)
+                    .map(|m| m.span),
+                Some(0..word.len()),
+                "{lemma} {word}"
+            );
+        }
+        // 모음 앞에 ㅂ을 남긴 규칙 활용은 이 동사의 사전 활용과 충돌한다.
+        assert!(
+            matcher.find_at_with_meta(invalid.as_bytes(), 0).is_none(),
+            "{lemma} {invalid}"
+        );
+    }
+}
+
+#[test]
 fn dictionary_homonyms_keep_distinct_stems_before_particles() {
     for (lemma, past, connective, consonant) in [
         ("되묻다", "되묻었", "되묻으니", "되묻고"),
