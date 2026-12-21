@@ -605,22 +605,28 @@ mod tests {
             voice_record("opendict", "485947:1", "가로물리다", None),
             voice_record("opendict", "485948:1", "가로물리다", None),
         ];
-        let table = include_str!("../../reviewed-voice-senses.tsv")
+        let lines = include_str!("../../reviewed-voice-senses.tsv")
             .lines()
             .filter(|line| line.starts_with("원형\t") || line.starts_with("가로물다\t"))
-            .collect::<Vec<_>>()
-            .join("\n");
+            .collect::<Vec<_>>();
+        let first = [lines[0], lines[1]].join("\n");
+        let second = [lines[0], lines[2]].join("\n");
+        let tables = [first.as_str(), second.as_str()];
         let mut output = Vec::new();
-        crate::reviewed_voice::extend(&records, &mut output, &table).unwrap();
+        crate::reviewed_voice::extend(&records, &mut output, &tables).unwrap();
         assert_eq!(output.len(), 1);
         assert_eq!(
             output[0].evidence.ids("stdict"),
             "source:386082:1|target:1131:1|target:1132:1"
         );
+        // 같은 뜻 쌍이 두 표에 겹치면 중복 승격을 거절한다.
+        let error = crate::reviewed_voice::extend(&records, &mut Vec::new(), &[&first, &first])
+            .unwrap_err();
+        assert!(error.contains("중복된 관계"));
         // 다른 품사와 지역어는 검토한 일반어 동사 ID를 대신할 수 없다.
         records[4].pos = "VA".into();
         records[2].lexical_status = "방언".into();
-        let error = crate::reviewed_voice::extend(&records, &mut Vec::new(), &table).unwrap_err();
+        let error = crate::reviewed_voice::extend(&records, &mut Vec::new(), &tables).unwrap_err();
         assert!(error.contains("485947") && error.contains("1132"));
     }
 
