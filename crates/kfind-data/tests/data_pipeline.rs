@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "5ba153c3a890f694d81488e6b4ceb469a5c2d47db847edbfaf6bd11930b534e0",
+            "8ed761359d93eabe7b60a2bacb2a7e06d2480ae6ba285f2ab40aef60ed017d53",
         ),
         (
             "enriched/REPORT.tsv",
-            "51ec913f44f80dba42f52d99e050f0da047430710bf455ff75ae2d8bf0df07a8",
+            "7b267083cf9a8a20133defc275d1682f6eb66954da053a8f2254ee4d18b5fdd6",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1062);
+    assert_eq!(surface_only.len(), 1063);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        766
+        767
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,31 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn alignment_and_correct_answers_have_distinct_causatives() {
+    let report = read("enriched/REPORT.tsv");
+    let evidence = |target: &str| {
+        report
+            .lines()
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+            .filter(|row| row[0] == "맞다" && row[5] == target)
+            .map(|row| (row[1], row[8]))
+            .collect::<Vec<_>>()
+    };
+    // 기준과 의견의 일치는 동사 어간에 -추-가 붙은 두 뜻으로 확인한다.
+    assert_eq!(
+        evidence("맞추다"),
+        [(
+            "VV",
+            "source:444305:1|source:444339:1|target:407329:1|target:410861:1"
+        )]
+    );
+    let answers = evidence("맞히다");
+    assert_eq!(answers.len(), 1);
+    assert_eq!(answers[0].0, "VV");
+    assert!(answers[0].1.contains("target:145323:1"));
 }
 
 #[test]

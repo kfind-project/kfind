@@ -2726,6 +2726,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 맞걸다	VV	SurfaceOnly			맞걸리다		source:423668:423668001|target:111515:111515001	source:330890:1|source:335136:1|target:1166:1|target:40128:1	dictionary-voice
 맞겯다	VV	SurfaceOnly			맞결리다		source:420724:420724001|target:420725:420725001	source:493975:1|target:145515:1	dictionary-voice
 맞놓다	VV	SurfaceOnly			맞놓이다		source:420542:420542001|target:113353:113353001	source:1176:1|target:145721:1	dictionary-voice
+맞다	VV	SurfaceOnly			맞추다		source:420703:420703001|target:112735:112735001	source:444305:1|source:444339:1|target:407329:1|target:410861:1	dictionary-voice
 맞다	VV	SurfaceOnly			맞히다	66231>57236|66232>57237|66233>57237	source:111365:111365001|source:111572:111572001|source:420703:420703001|target:111420:111420001|target:424467:424467001|target:519085:519085001	source:145722:1|source:145723:1|source:30491:1|source:444208:1|source:444218:1|source:444305:1|source:444339:1|source:447683:1|source:447882:1|source:447899:1|source:447923:1|source:514633:1|source:518948:1|source:521575:1|source:60811:1|source:68759:1|source:70974:1|source:72432:1|target:145323:1|target:145324:1|target:31744:1|target:62265:1|target:69069:1	dictionary-voice
 맞뚫다	VV	SurfaceOnly			맞뚫리다		source:420426:420426001|target:112993:112993001	source:494102:1|target:420197:1	dictionary-voice
 맞물다	VV	SurfaceOnly			맞물리다	53982>57503	source:424064:424064001|target:111493:111493001	source:146591:1|source:30493:1|source:60813:1|target:444209:1|target:447684:1|target:457187:1|target:590085:1	dictionary-voice
