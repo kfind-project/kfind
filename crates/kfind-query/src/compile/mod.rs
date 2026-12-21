@@ -1001,10 +1001,10 @@ fn compile_predicate_with_generated(
             .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?;
         &owned_branches
     };
+    output.reserve(branches.len());
     for branch in branches {
         let environment = predicate_environment(predicate, branch);
-        let mut rule_path = prefix_rules.clone();
-        rule_path.extend(branch.rule_path.iter().cloned());
+        let rule_path = [prefix_rules.as_slice(), &branch.rule_path].concat();
         if expand != ExpandMode::Derivation
             && rule_path
                 .iter()
@@ -1116,9 +1116,9 @@ fn compile_predicate_with_generated(
         stems.dedup_by(|left, right| {
             left.0.anchor == right.0.anchor && left.0.rule_path == right.0.rule_path
         });
+        output.reserve(stems.len());
         for (stem, stem_class, base_state, validate_anchor) in stems {
-            let mut rule_path = prefix_rules.clone();
-            rule_path.extend(stem.rule_path.iter().cloned());
+            let rule_path = [prefix_rules.as_slice(), &stem.rule_path].concat();
             let unsupported = rule_path
                 .iter()
                 .filter(|rule| !is_known_or_internal(rule, known_rule_ids))
