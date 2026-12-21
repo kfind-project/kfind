@@ -118,16 +118,20 @@ def contracted_i_targets(lemma, forms):
     return ()
 
 
+ROUND_CONTRACTIONS = {8 * 28: ("ㅗ", "아", 28), 11 * 28: ("ㅚ", "어", -28), 13 * 28: ("ㅜ", "어", 28)}
+
+
 def contracted_ou_target(lemma, forms):
     stem = lemma[:-1]
     if not stem or not "가" <= stem[-1] <= "힣":
         return None
     vowel = (ord(stem[-1]) - ord("가")) % (21 * 28)
-    if vowel not in (8 * 28, 13 * 28):
+    contraction = ROUND_CONTRACTIONS.get(vowel)
+    if not contraction:
         return None
-    # 받침 없는 ㅗ·ㅜ는 각각 다음 중성인 ㅘ·ㅝ로 줄어든다.
-    pattern, ending = ("ㅗ", "아") if vowel == 8 * 28 else ("ㅜ", "어")
-    contracted = stem[:-1] + chr(ord(stem[-1]) + 28)
+    # ㅗ·ㅜ는 다음 중성인 ㅘ·ㅝ로, ㅚ는 앞 중성인 ㅙ로 줄어든다.
+    pattern, ending, offset = contraction
+    contracted = stem[:-1] + chr(ord(stem[-1]) + offset)
     if all(form in forms for form in (stem + ending, contracted, stem + "니")):
         targets = (stem + "이다",)
         if pattern == "ㅜ":
@@ -310,10 +314,10 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
                   or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
-                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅐ·ㅔ")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (

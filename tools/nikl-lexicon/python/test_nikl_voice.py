@@ -89,6 +89,7 @@ class VoiceTests(unittest.TestCase):
         for stem, contracted, vowel in [
             ("선보", "선봐", "ㅗ"), ("맞쪼", "맞쫘", "ㅗ"), ("뒤꼬", "뒤꽈", "ㅗ"),
             ("꾸", "꿔", "ㅜ"), ("엇바꾸", "엇바꿔", "ㅜ"), ("추", "춰", "ㅜ"),
+            ("죄", "좨", "ㅚ"), ("윽죄", "윽좨", "ㅚ"), ("쬐", "쫴", "ㅚ"),
         ]:
             forms = (stem + ("아" if vowel == "ㅗ" else "어"), contracted, stem + "니")
             targets = (stem + "이다",)
