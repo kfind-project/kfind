@@ -1694,9 +1694,8 @@ impl ConstraintResolver {
         let (final_sound, tail) = match syllable.jongseong {
             JONG_DIGEUT if has_rule("lexical.d-to-l") => (JONG_RIEUL, ""),
             JONG_SIOT if has_rule("lexical.drop-s") => (JONG_NONE, ""),
-            JONG_BIEUP if has_rule("lexical.b-to-wo") || has_rule("lexical.b-to-wa") => {
-                (JONG_NONE, "우")
-            }
+            // ‘와’만으로는 ‘도우니’와 ‘받자오니’의 모음을 구분할 수 없다.
+            JONG_BIEUP if has_rule("lexical.b-to-wo") => (JONG_NONE, "우"),
             _ => return false,
         };
         node_limit > 1
