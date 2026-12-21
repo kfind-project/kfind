@@ -5724,6 +5724,37 @@ fn compound_head_requires_a_complete_continuation() {
 }
 
 #[test]
+fn vowel_auxiliary_discovery_matches_both_host_classes() {
+    use crate::PredicatePos::{Adjective, Verb};
+    let resolver = resolver();
+    for text in [
+        "",
+        "a",
+        "준다고",
+        "줬더라",
+        "죽겠어",
+        "버리세요",
+        "버렸고",
+        "치우고",
+        "보았다",
+        "보셨다",
+        "냈다",
+        "봤다",
+        "준다고A",
+        "버렸고는지",
+        "힣",
+        "😀",
+    ] {
+        assert_eq!(
+            ConstraintResolver::has_any_vowel_auxiliary(text),
+            resolver.has_vowel_auxiliary_inflection(text, Verb)
+                || resolver.has_vowel_auxiliary_inflection(text, Adjective),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn vowel_auxiliary_frame_checks_host_pos_and_complete_inflection() {
     use crate::PredicatePos::{Adjective, Verb};
 

@@ -124,6 +124,7 @@ impl VowelAuxiliaryHost {
 struct VowelAuxiliaryInflection {
     lemma: &'static str,
     host: VowelAuxiliaryHost,
+    initial: Option<char>,
     form: crate::SurfaceBranchSpec,
 }
 
@@ -211,12 +212,33 @@ fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
                 crate::generate_predicate_branches(&entry)
                     .expect("valid dictionary auxiliary")
                     .into_iter()
-                    .map(move |form| VowelAuxiliaryInflection { lemma, host, form })
+                    .map(move |form| VowelAuxiliaryInflection {
+                        initial: form.anchor.chars().next(),
+                        lemma,
+                        host,
+                        form,
+                    })
             })
             .collect();
         forms.sort_unstable_by(|left, right| left.form.anchor.cmp(&right.form.anchor));
         forms
     })
+}
+
+fn vowel_candidates(text: &str) -> &'static [VowelAuxiliaryInflection] {
+    let initial = text.chars().next();
+    if initial.is_none() {
+        return &[];
+    }
+    let forms = vowel_auxiliary_inflections();
+    // Full anchor order also groups the first Unicode scalar, with empty anchors first.
+    let start = forms.partition_point(|entry| entry.initial < initial);
+    let rest = &forms[start..];
+    let count = rest
+        .iter()
+        .take_while(|entry| entry.initial == initial)
+        .count();
+    &rest[..count]
 }
 
 fn auxiliary_inflections() -> &'static AuxiliaryInflections {
@@ -2104,26 +2126,31 @@ impl ConstraintResolver {
                 }))
     }
 
+    pub(super) fn has_any_vowel_auxiliary(text: &str) -> bool {
+        // Token discovery precedes choosing a verb or adjective host. The
+        // relation verifier still checks the specific host on each edge.
+        vowel_candidates(text).iter().any(|entry| {
+            completes_attached_predicate(text, &entry.form)
+                && matches_predicate_branch(text, &entry.form)
+        })
+    }
+
     pub(super) fn has_matching_vowel_auxiliary_inflection(
         text: &str,
         host_pos: PredicatePos,
         accepts_lemma: impl Fn(&str) -> bool,
         accepts_ending: impl Fn(Option<&crate::RuleId>) -> bool,
     ) -> bool {
-        let Some(initial) = text.chars().next() else {
-            return false;
-        };
-        let forms = vowel_auxiliary_inflections();
-        let start = forms.partition_point(|entry| entry.form.anchor.chars().next() < Some(initial));
-        forms[start..]
-            .iter()
-            .take_while(|entry| entry.form.anchor.starts_with(initial))
-            .any(|VowelAuxiliaryInflection { lemma, host, form }| {
+        vowel_candidates(text).iter().any(
+            |VowelAuxiliaryInflection {
+                 lemma, host, form, ..
+             }| {
                 accepts_lemma(lemma)
                     && host.accepts(host_pos)
                     && completes_attached_predicate(text, form)
                     && matches_predicate_branch_with_ending(text, form, &accepts_ending)
-            })
+            },
+        )
     }
 
     #[must_use]
