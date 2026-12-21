@@ -412,16 +412,35 @@ def krdict_related_adverbs(
     return related_by_source
 
 
+def voice_shapes(stem: str) -> set[str]:
+    # 양방향 파생 링크 안에서만 접사 결합과 어간 교체를 대조한다.
+    forms = {stem + suffix + "다" for suffix in "이히리기우구추"}
+    for ending, replacement in (
+        ("르", "ㄹ리"), ("자", "재우"), ("차", "채우"), ("타", "태우"),
+        ("서", "세우"), ("쓰", "씌우"), ("뜨", "띄우"), ("크", "키우"),
+        ("꾸", "뀌"), ("그", "기"), ("으", "이"),
+    ):
+        if stem.endswith(ending):
+            base = stem[:-len(ending)]
+            if replacement.startswith("ㄹ"):
+                if not base or (ord(base[-1]) - 0xAC00) % 28:
+                    continue
+                base = base[:-1] + chr(ord(base[-1]) + 8)
+                replacement = replacement[1:]
+            forms.add(base + replacement + "다")
+    if stem and (ord(stem[-1]) - 0xAC00) % 28 == 7:
+        forms.add(stem[:-1] + chr(ord(stem[-1]) + 1) + "리다")
+    return forms
+
+
 def krdict_related_voice_derivations(
     entries: dict[str, KrDictEntry],
 ) -> dict[str, tuple[tuple[str, str], ...]]:
     related_by_source: dict[str, tuple[tuple[str, str], ...]] = {}
     for source_id, source in entries.items():
-        if source.pos != "동사" or not source.lemma.endswith("다"):
+        if source.pos not in SUPPORTED_POS or not source.lemma.endswith("다"):
             continue
-        voice_lemmas = {
-            f"{source.lemma[:-1]}{suffix}다" for suffix in ("이", "히", "리", "기")
-        }
+        voice_lemmas = voice_shapes(source.lemma[:-1])
         targets = set()
         for relation_type, target_id, written_form in source.related_forms:
             target = entries.get(target_id)

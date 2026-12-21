@@ -46,6 +46,7 @@ pub struct Lexicons {
     rules: Arc<RuleSet>,
     full_pos: Option<DecodedPosLexicon>,
     enriched_predicates_loaded: bool,
+    voice_targets: BTreeSet<Box<str>>,
     curated_pos: BTreeSet<Box<str>>,
     replaced_full_predicates: BTreeSet<Box<str>>,
     replaced_full_nominals: BTreeSet<Box<str>>,
@@ -71,6 +72,7 @@ impl Lexicons {
             rules: Arc::clone(rules),
             full_pos: None,
             enriched_predicates_loaded: false,
+            voice_targets: BTreeSet::new(),
             curated_pos: BTreeSet::new(),
             replaced_full_predicates: BTreeSet::new(),
             replaced_full_nominals: BTreeSet::new(),
@@ -103,6 +105,10 @@ impl Lexicons {
         let (records, _) = parse_predicates_tsv(source, input)?;
         validate_predicates(source, &records, &self.rules)?;
         for record in records {
+            for derivation in &record.derivations {
+                self.voice_targets
+                    .insert(derivation.target_lemma.as_str().into());
+            }
             self.insert_enriched_analysis(
                 record.lemma.clone().into_boxed_str(),
                 predicate_analysis(&record, AnalysisSource::EnrichedLexicon),
@@ -439,6 +445,19 @@ impl Lexicons {
     ) -> (Vec<Analysis>, bool) {
         let (entries, auxiliary) = self.lookup_pos(lemma, Lookup::Query(requested));
         let mut analyses = entries.into_owned();
+        if lemma.ends_with('다')
+            && requested.is_none_or(|pos| pos == CoarsePos::Verb)
+            && !analyses.iter().any(|a| a.fine_pos == FinePos::Verb)
+            && self.voice_targets.contains(lemma)
+            && !self.replaced_full_predicates.contains(lemma)
+        {
+            analyses.push(default_analysis(
+                lemma,
+                DataFinePos::Vv,
+                Some(LexicalAlternation::Regular),
+                AnalysisSource::EnrichedLexicon,
+            ));
+        }
         let surface_positions = analyses
             .iter()
             .filter_map(|analysis| match &analysis.morphology {

@@ -305,9 +305,11 @@ core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형�
 
 사전 피·사동 파생 관계도 같은 enriched TSV의 `SurfaceOnly` 분석에
 `lexical.dictionary-voice=target-lemma`로 저장한다. 이 행은 base의 full POS 분석을 가리지 않고
-target lemma의 일반 활용기를 재사용한다. 한국어기초사전의 일반어 동사 source가 일반어 동사
-target을 `파생어`로 직접 가리키고, target이 source 어간에 `이·히·리·기`와 `다`를 붙인 형태이며,
-표준국어대사전에도 source와 target이 모두 일반어 동사로 있을 때만 자동 승격한다. Source record와
+target 동사의 일반 활용기를 재사용한다. 한국어기초사전의 동사·형용사가 동사를
+`파생어`로 직접 가리키고 역참조 ID와 표기가 일치해야 한다. 이·히·리·기·우·구·추
+접사와 어간 교체형은 생성기의 형태 대조를 거친다. 표준국어대사전에도 양쪽이
+해당 품사의 일반어로 있을 때만 자동 승격한다. 결과 동사 자체를 질의할 때 독립 동사
+분석이 없으면 해당 표제어의 규칙 활용을 사용한다. 사용자 교체를 우선한다. Source record와
 target record ID를 report에 보존하고 정의·예문 문자열은 사용하지 않는다. `smart`는 생성된 target
 활용 표면 전체가 source의 완성된 용언+어미 구조와 일치할 때만 승인한다. 관계가 없는 동사에
 voice 접미사를 추측하거나 target 표면을 base의 단순 alias로 취급하지 않는다. 구조화 필드가

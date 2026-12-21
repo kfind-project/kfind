@@ -173,6 +173,20 @@ class NiklImportTest(unittest.TestCase):
 
         self.assertEqual(krdict_related_voice_derivations(entries), {"1": (("밀리다", "2"),)})
 
+    def test_voice_requires_direct_links_even_with_stem_changes(self) -> None:
+        for base, pos, target in [
+            ("높다", "형용사", "높이다"), ("낮다", "형용사", "낮추다"),
+            ("잠자다", "동사", "잠재우다"), ("흐르다", "동사", "흘리다"),
+            ("싣다", "동사", "실리다"),
+        ]:
+            entries = {
+                "1": KrDictEntry(base, pos, (("파생어", "2", target),)),
+                "2": KrDictEntry(target, "동사", ()),
+            }
+            self.assertEqual(krdict_related_voice_derivations(entries), {})
+            entries["2"] = KrDictEntry(target, "동사", (("☞(가 보라)", "1", base),))
+            self.assertEqual(krdict_related_voice_derivations(entries), {"1": ((target, "2"),)})
+
     def test_generates_bounded_adverbial_i_candidates(self) -> None:
         self.assertEqual(adverbial_i_candidates("같다"), ("같이",))
         self.assertEqual(adverbial_i_candidates("없다"), ("없이",))

@@ -615,6 +615,40 @@ fn compiled_predicate_plan_matches_irregular_and_homonymous_surfaces() {
 }
 
 #[test]
+fn dictionary_voice_uses_target_verb_endings_only_in_the_forward_direction() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    lexicons
+        .load_enriched_predicates(
+            "voice.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, surface, expected) in [
+        ("adj:높다", "높인다", true),
+        ("낮다", "낮췄다", true),
+        ("자다", "재웠다", true),
+        ("내리눌리다", "내리눌렸다", true),
+        ("재우다", "잤다", false),
+        ("높이다", "높다", false),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions::default(),
+            Arc::clone(&lexicons),
+            component_resource_from_entries([component_entry(surface, "VV+EF")]),
+        );
+        assert_eq!(
+            matcher
+                .find_at_with_meta(surface.as_bytes(), 0)
+                .map(|m| m.span),
+            expected.then_some(0..surface.len()),
+            "{query} {surface}"
+        );
+    }
+}
+
+#[test]
 fn dictionary_voice_derivation_matches_the_complete_passive_predicate() {
     let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
     lexicons
