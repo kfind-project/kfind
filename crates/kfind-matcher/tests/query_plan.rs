@@ -649,6 +649,31 @@ fn dictionary_voice_uses_target_verb_endings_only_in_the_forward_direction() {
 }
 
 #[test]
+fn compound_it_stems_drop_s_only_before_vowels() {
+    for prefix in ["맞", "연", "제겨"] {
+        let lemma = format!("{prefix}잇다");
+        let matcher = compile(&lemma, CompileOptions::default());
+        for form in ["이어", "이으니", "이은", "이었다", "잇는", "잇고"] {
+            let text = format!("{prefix}{form}");
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(text.as_bytes(), 0)
+                    .map(|m| m.span),
+                Some(0..text.len()),
+                "{text}"
+            );
+        }
+        for form in ["잇어", "잇으니", "잇은"] {
+            let text = format!("{prefix}{form}");
+            assert!(
+                matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn dictionary_voice_derivation_matches_the_complete_passive_predicate() {
     let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
     lexicons
