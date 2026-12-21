@@ -5,11 +5,12 @@
 같은 `review-input.jsonl`에 대해 양쪽 `upgrade`의 `audit` 결과를 준비합니다.
 아래 명령은 원문과 예측 문자열을 출력하지 않습니다. 반환·기대 범위를 UTF-8 바이트로
 대조하고, Smart에서 잘못 반환한 범위와 누락한 범위가 서로 겹치지 않는 위치를
-판독 원장의 행 ID·종류·시작·끝에 연결합니다. 판정은 통계 출력에만 사용합니다.
+판독 원장의 행 ID·종류·시작·끝에 연결합니다. `LEDGER`에 해당 기준의
+분리 위치 TSV 경로를 지정합니다. 판정은 통계 출력에만 사용합니다.
 
 ```sh
 python3 tools/release/parity/apart_review.py review-input.jsonl before.raw after.raw \
-  docs/benchmarks/2026-12-21-apart.tsv
+  "$LEDGER"
 ```
 
 ## 설치본 대조
