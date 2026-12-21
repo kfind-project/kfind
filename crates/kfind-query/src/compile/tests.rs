@@ -19,6 +19,54 @@ fn analyzer() -> LexiconQueryAnalyzer {
 }
 
 #[test]
+fn derived_predicate_checks_both_prefix_and_individual_ending_rules() {
+    let verb = kfind_morph::PredicateEntry::new(
+        "잡히다",
+        PredicatePos::Verb,
+        kfind_morph::LexicalAlternation::Regular,
+    );
+    let analysis = Analysis {
+        lemma: verb.lemma.clone(),
+        coarse_pos: verb.pos.coarse(),
+        fine_pos: verb.pos.fine(),
+        morphology: Morphology::Predicate(verb),
+        source: AnalysisSource::EnrichedLexicon,
+    };
+    let compile = |prefix| {
+        let mut drafts = Vec::new();
+        let mut excluded = Vec::new();
+        // 종결형만 등록해 나머지 어미 규칙의 누락 진단을 확인한다.
+        compile_predicate(
+            &analysis,
+            0,
+            prefix,
+            ExpandMode::Inflection,
+            true,
+            true,
+            &Arc::from([]),
+            &HashSet::from([Box::<str>::from("ending.final-da")]),
+            &mut excluded,
+            &mut drafts,
+        )
+        .unwrap();
+        (drafts, excluded)
+    };
+    let voice = RuleId::new(DICTIONARY_VOICE_DERIVATION_RULE_ID);
+    let (drafts, excluded) = compile(vec![voice.clone()]);
+    assert!(drafts.iter().any(|d| d.anchor == "잡히다"));
+    assert!(drafts.iter().any(|d| d.anchor == "잡히"));
+    assert!(!excluded.contains(&voice));
+    assert!(excluded.contains(&RuleId::new("ending.connective-go")));
+
+    // 공통 경로 중간의 미등록 규칙은 어미와 구조 어간 양쪽을 배제한다.
+    let unknown = RuleId::new("unknown.derivation");
+    let (drafts, excluded) = compile(vec![voice.clone(), unknown.clone(), voice]);
+    assert!(drafts.is_empty());
+    assert!(excluded.contains(&unknown));
+    assert!(excluded.contains(&RuleId::new("ending.connective-go")));
+}
+
+#[test]
 fn predicate_drafts_reuse_owned_storage_and_preserve_shared_paths() {
     let entry = kfind_morph::PredicateEntry::new(
         "잡히다",
