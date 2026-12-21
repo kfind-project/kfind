@@ -577,7 +577,7 @@ fn structural_neighbor(
     Ok(Some(span))
 }
 
-#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[cfg(feature = "robust")]
 pub(crate) fn checked_adjacent_token_span(
     bytes: &[u8],
     at: usize,

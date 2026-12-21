@@ -192,12 +192,49 @@ pub(super) fn repair_particle<'a>(
     }
 }
 
-pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
+fn transposed_particle(
     matcher: &MorphMatcher,
     resolver: &ConstraintResolver,
     source: &str,
     nominal: &str,
 ) -> Option<String> {
+    let (host, tail) = source.split_at_checked(nominal.len())?;
+    let last = nominal.chars().next_back()?;
+    if tail.len() != '가'.len_utf8()
+        || drop_final(last)? != host.chars().next_back()?
+        || !resolver.has_exact_common_noun_surface(nominal)
+        || resolver.has_attested_predicate_ending_path(source)
+        || resolver.has_attested_nominal_with_verified_particles(source)
+    {
+        return None;
+    }
+    let start = nominal.len() - last.len_utf8();
+    let mut matched = None;
+    super::dubeolsik::transpositions_without_a_shared_edge(&source[start..], |pair| {
+        if let Some(particle) = pair.strip_prefix(last)
+            && particle.len() == tail.len()
+            && matcher
+                .particle_verifier()
+                .verify_exact(nominal, particle)
+                .is_some()
+        {
+            if matched.as_deref().is_some_and(|previous| previous != pair) {
+                matched = None;
+                return false;
+            }
+            matched = Some(pair.to_owned());
+        }
+        true
+    });
+    matched
+}
+
+pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
+    matcher: &MorphMatcher,
+    resolver: &ConstraintResolver,
+    source: &str,
+    nominal: &str,
+) -> Option<(String, RecoveryRule)> {
     let (host, tail) = source.split_at_checked(nominal.len())?;
     let raw = host.chars().next_back()?;
     let corrected = nominal.chars().next_back()?;
@@ -205,6 +242,11 @@ pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
         || kfind_morph::has_final(raw) == kfind_morph::has_final(corrected)
     {
         return None;
+    }
+    if kfind_morph::has_final(corrected)
+        && let Some(pair) = transposed_particle(matcher, resolver, source, nominal)
+    {
+        return Some((pair, RecoveryRule::DubeolsikTransposeKeys));
     }
     let particles = &matcher.plan().particle_allomorphs;
     let kfind_morph::Judgment::Violated(mut conflicts) = matcher
@@ -229,7 +271,10 @@ pub(super) fn changed_coda_particle<const CHECK_SOURCE: bool>(
     {
         return None;
     }
-    Some(format!("{corrected}{}", expected.surface))
+    Some((
+        format!("{corrected}{}", expected.surface),
+        RecoveryRule::ChangeTwoJamo,
+    ))
 }
 
 fn has_fused_nominal_copula(resolver: &ConstraintResolver, surface: &str, tail: &str) -> bool {

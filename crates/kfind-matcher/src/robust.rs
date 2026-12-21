@@ -806,6 +806,16 @@ impl RobustMatcher {
                             for cut in std::iter::once(anchor.start).chain(cuts_after) {
                                 if let Some(word_break) =
                                     WordBreak::new(resolver, text, cut, cut == anchor.start)
+                                        .or_else(|| {
+                                            if cut == anchor.end && anchor == (0..'수'.len_utf8())
+                                            {
+                                                WordBreak::possibility(
+                                                    resolver, input, raw.start, text,
+                                                )
+                                            } else {
+                                                None
+                                            }
+                                        })
                                 {
                                     if has_source_competitor()
                                         || (CHECK_SOURCE
@@ -843,7 +853,7 @@ impl RobustMatcher {
                                     syllable.encode_utf8(&mut [0; 4]),
                                     RecoveryRule::ReplaceJamo,
                                     None,
-                                    EditTarget::Match,
+                                    EditTarget::ShortPast,
                                 );
                             }
                         }
@@ -1249,7 +1259,7 @@ impl RobustMatcher {
                                             )
                                             && let Some(nominal) = branch.final_syllable_host()
                                             && let Some(resolver) = self.resolver.as_ref()
-                                            && let Some(pair) =
+                                            && let Some((pair, pair_rule)) =
                                                 particles::changed_coda_particle::<CHECK_SOURCE>(
                                                     matcher,
                                                     resolver,
@@ -1260,7 +1270,7 @@ impl RobustMatcher {
                                             verify(
                                                 edit.start..window.normalized().len(),
                                                 &pair,
-                                                RecoveryRule::ChangeTwoJamo,
+                                                pair_rule,
                                                 None,
                                                 EditTarget::NominalParticle {
                                                     stem_end: nominal.len(),
@@ -1378,6 +1388,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum EditTarget {
+    ShortPast,
     JoinedParticle,
     Conjunction,
     CopulaEnding { stem_end: usize },
@@ -1430,6 +1441,20 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
+            (EditTarget::ShortPast, _) if span.end < repair.analysis().len() => {
+                span.start == 0
+                    && edit.end < span.end
+                    && site.resolver.is_some_and(|resolver| {
+                        matches!(
+                            WordBreak::new(resolver, repair.analysis(), span.end, false),
+                            Some(WordBreak::AfterAdnominal)
+                        ) && WordBreak::AfterAdnominal.supports(
+                            matcher.plan(),
+                            analysis_match,
+                            &(span.end..span.end),
+                        )
+                    })
+            }
             (EditTarget::JoinedParticle, _) => {
                 span == &(0..repair.analysis().len())
                     && analysis_match
