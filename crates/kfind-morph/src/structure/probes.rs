@@ -1690,12 +1690,14 @@ impl ConstraintResolver {
         let Some(surface) = core.strip_prefix(&stem[..stem.len() - last.len_utf8()]) else {
             return false;
         };
-        // ㄷ·ㅅ의 매개 모음 으는 어미에, ㅂ 교체형 우는 핵심 범위에 속한다.
+        // ㄷ·ㅅ의 매개 모음 으는 어미에, ㅂ 교체형 오·우는 핵심 범위에 속한다.
         let (final_sound, tail) = match syllable.jongseong {
             JONG_DIGEUT if has_rule("lexical.d-to-l") => (JONG_RIEUL, ""),
             JONG_SIOT if has_rule("lexical.drop-s") => (JONG_NONE, ""),
-            // ‘와’만으로는 ‘도우니’와 ‘받자오니’의 모음을 구분할 수 없다.
             JONG_BIEUP if has_rule("lexical.b-to-wo") => (JONG_NONE, "우"),
+            JONG_BIEUP if has_rule("lexical.b-to-wa") => {
+                (JONG_NONE, crate::predicate::wa_stem_vowel(stem))
+            }
             _ => return false,
         };
         node_limit > 1

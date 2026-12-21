@@ -575,7 +575,18 @@ fn lexical_vowel_stem(
 
 fn b_vowel_stem(entry: &PredicateEntry, stem: &str) -> Result<String, GenerateError> {
     let without_b = require_and_drop_final(entry, stem, JONG_BIEUP)?;
-    Ok(format!("{without_b}우"))
+    let vowel = if entry.alternation == LexicalAlternation::BToWa {
+        wa_stem_vowel(stem)
+    } else {
+        "우"
+    };
+    Ok(format!("{without_b}{vowel}"))
+}
+
+// 표준 419817·124445·132002·301873의 겸양·높임 접사 ‘-잡-’은
+// ‘-자와’와 ‘-자오니’가 짝을 이룬다. 규칙 활용 ‘잡다’는 이 경로에 들어오지 않는다.
+pub(crate) fn wa_stem_vowel(stem: &str) -> &'static str {
+    if stem.ends_with('잡') { "오" } else { "우" }
 }
 
 fn require_reu_stem<'a>(entry: &PredicateEntry, stem: &'a str) -> Result<&'a str, GenerateError> {

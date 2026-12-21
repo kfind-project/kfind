@@ -554,6 +554,35 @@ fn multiple_lexicon_analyses_form_a_union() {
 }
 
 #[test]
+fn wa_verbs_distinguish_o_and_u_before_vowel_endings() {
+    for prefix in ["받", "듣", "묻", "좇"] {
+        let forms = surfaces(&entry(
+            &format!("{prefix}잡다"),
+            PredicatePos::Verb,
+            LexicalAlternation::BToWa,
+        ));
+        for suffix in ["자와", "자오니", "자오리라고", "잡는"] {
+            assert!(
+                forms.contains(&format!("{prefix}{suffix}")),
+                "{prefix}{suffix}"
+            );
+        }
+        assert!(
+            !forms
+                .iter()
+                .any(|s| s.starts_with(&format!("{prefix}자우")))
+        );
+    }
+    let regular = surfaces(&entry(
+        "붙잡다",
+        PredicatePos::Verb,
+        LexicalAlternation::Regular,
+    ));
+    assert_has_all(&regular, &["붙잡아", "붙잡으니"]);
+    assert!(!regular.contains("붙자오니"));
+}
+
+#[test]
 fn s_and_b_irregulars_are_lexical() {
     let build = surfaces(&entry(
         "짓다",

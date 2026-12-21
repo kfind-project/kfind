@@ -2047,6 +2047,45 @@ fn irregular_quotative_topic_keeps_the_lexical_stem_and_surface_ending_separate(
 }
 
 #[test]
+fn enriched_wa_verb_uses_o_in_quotative_and_dictionary_forms() {
+    let mut lexicons = full_pos_test_lexicons();
+    lexicons
+        .load_enriched_predicates(
+            "predicates.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .unwrap();
+    let matcher = compile_with_lexicons_and_resource(
+        "v:받잡다",
+        CompileOptions {
+            boundary: BoundaryPolicy::Smart,
+            ..Default::default()
+        },
+        Arc::new(lexicons),
+        component_resource_from_entries([
+            component_entry("받잡", "VV"),
+            component_entry("리라고", "EC"),
+            component_entry("는", "JX"),
+        ]),
+    );
+    for (word, expected) in [
+        ("받자오니", Some("받자오니")),
+        ("받자와", Some("받자와")),
+        ("받자오리라고는", Some("받자오리라고")),
+        ("받자우리라고는", None),
+        ("받자우니", None),
+    ] {
+        assert_eq!(
+            matcher
+                .find_at_with_meta(word.as_bytes(), 0)
+                .map(|m| m.span),
+            expected.map(|s| 0..s.len()),
+            "{word}"
+        );
+    }
+}
+
+#[test]
 fn prospective_quotative_accepts_only_a_topic_particle_source_tail() {
     let matcher = compile_with_full_pos_and_resource(
         "이기다",
@@ -7327,6 +7366,10 @@ fn compile_with_full_pos_and_resource(
     options: CompileOptions,
     resource: Arc<ComponentResource>,
 ) -> MorphMatcher {
+    compile_with_lexicons_and_resource(query, options, Arc::new(full_pos_test_lexicons()), resource)
+}
+
+fn full_pos_test_lexicons() -> Lexicons {
     let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
     let full_data = LexiconData {
         predicates: [
@@ -7355,7 +7398,7 @@ fn compile_with_full_pos_and_resource(
     lexicons
         .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&full_data)).unwrap())
         .expect("test full-POS lexicon must load");
-    compile_with_lexicons_and_resource(query, options, Arc::new(lexicons), resource)
+    lexicons
 }
 
 fn compile_with_lexicons(
