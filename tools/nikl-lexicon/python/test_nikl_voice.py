@@ -11,7 +11,7 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
-    def test_reu_compound_needs_both_alternations_and_passive_links(self):
+    def test_reu_compound_needs_both_alternations_and_matching_voice(self):
         for stem, changed, ending in [("꺼두", "꺼둘", "러"), ("뒤바", "뒤발", "라")]:
             forms = (stem + "르니", changed + ending)
             self.assertEqual(reu_target(stem + "르다", forms), changed + "리다")
@@ -27,7 +27,16 @@ class VoiceTests(unittest.TestCase):
         index.bases["3"] = ("30", "꺼두르다", "VV", ("꺼둘리다",), "르", "휘두르다.")
         # 형태가 같아도 사동 지시로 피동 관계를 만들 수 없다.
         index.links.add(("40", "4", "꺼둘리다", "3", "꺼두르다", "사동", "휘두르게 하다."))
-        self.assertFalse(index.edges())
+        self.assertFalse(list(compound_relations({root, *index.edges()})))
+
+    def test_reu_causative_requires_both_causative_links(self):
+        index = VoiceIndex(True)
+        index.bases["3"] = ("30", "설마르다", "VV", ("설말리다",), "르", "덜 마르다.")
+        index.links.add(("40", "4", "설말리다", "3", "설마르다", "사동", "덜 말리다."))
+        root = ("마르다", "VV", "말리다", "사동", "1", "2", "르")
+        expected = ("설마르다", "VV", "설말리다", "사동", "3", "4", "르")
+        self.assertEqual(list(compound_relations({root, *index.edges()})), [expected])
+        self.assertFalse(list(compound_relations({root})))
 
     def test_compound_needs_its_own_link_and_the_same_root_alternation(self):
         forms = ("엇눕는", "엇누워", "엇누우니")
