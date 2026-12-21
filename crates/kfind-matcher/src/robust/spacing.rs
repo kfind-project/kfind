@@ -118,6 +118,7 @@ pub(super) fn particle_window<'a>(
 pub(super) enum WordBreak {
     BeforeNominal(NominalHost),
     AfterAdnominal,
+    AfterPossibilityNoun,
     BeforeCountedNoun,
     BeforeCausalBoni,
 }
@@ -142,6 +143,41 @@ pub(super) fn has_separate_marked_nominal(
 }
 
 impl WordBreak {
+    pub(super) fn possibility(
+        resolver: &ConstraintResolver,
+        input: &str,
+        start: usize,
+        text: &str,
+    ) -> Option<Self> {
+        let predicate = text.strip_prefix('수')?;
+        if !predicate.starts_with(['있', '없'])
+            || !resolver.has_exact_dependent_noun_surface("수")
+            || !resolver.has_attested_predicate_ending_path(predicate)
+            || resolver.has_attested_predicate_ending_path(text)
+        {
+            return None;
+        }
+        let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
+        let previous = crate::morph::checked_adjacent_token_span(
+            input.as_bytes(),
+            start,
+            crate::morph::AdjacentTokenDirection::Previous,
+            limits.max_raw_bytes,
+        )
+        .ok()??;
+        if !input[previous.end..start]
+            .chars()
+            .all(|c| matches!(c, ' ' | '\t'))
+        {
+            return None;
+        }
+        let window = AnalysisWindowRef::extract(input.as_bytes(), previous, limits).ok()?;
+        let modifier = window.normalized();
+        (kfind_morph::has_rieul_final(modifier.chars().next_back()?)
+            && resolver.has_predicate_adnominal_analysis(modifier))
+        .then_some(Self::AfterPossibilityNoun)
+    }
+
     pub(super) fn new(
         resolver: &ConstraintResolver,
         text: &str,
@@ -251,6 +287,13 @@ impl WordBreak {
         let atom = &plan.atoms[0];
         let origins = matched.atoms.iter().flat_map(|part| &part.origins);
         match self {
+            Self::AfterPossibilityNoun => {
+                matched.span == (0..edit.start)
+                    && origins.into_iter().any(|origin| {
+                        atom.analyses[usize::from(origin.analysis_index)].fine_pos
+                            == FinePos::DependentNoun
+                    })
+            }
             Self::BeforeNominal(host) => {
                 matched.span.start == edit.end
                     && !matches!(host, NominalHost::SeparateEul { head_bytes } if matched.span.len() != head_bytes)

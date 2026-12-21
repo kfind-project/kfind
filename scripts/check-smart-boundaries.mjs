@@ -593,6 +593,25 @@ for (const mode of ["--fuzzy", "--fuzzy-recall"]) {
       );
       assert.equal(blocked.status, 1, blocked.stdout + blocked.stderr);
       assert.equal(blocked.stdout, "");
+      for (const modifier of ["할", "먹을"]) {
+        const prefix = (modifier + " ").normalize(form);
+        const start = Buffer.byteLength(prefix);
+        const end = start + Buffer.byteLength("수".normalize(form));
+        const result = spawnSync(
+          cli,
+          ["--raw", "--json", "--data-dir", data, mode, ...precise, "n:수"],
+          {
+            input: prefix + "수있다 먹고 수있다".normalize(form),
+            encoding: "utf8",
+          },
+        );
+        assert.equal(result.status, 0, result.stderr);
+        const { spans } = JSON.parse(result.stdout);
+        assert.deepEqual(spans.map((span) => span.token), [{ start, end }]);
+        assert.deepEqual(spans[0].recoveries[0].absolute_source_edits, [
+          { start: end, end },
+        ]);
+      }
       for (const [noun, raw] of [
         ["음악", "음아겡"],
         ["수학", "수하겡"],

@@ -806,6 +806,16 @@ impl RobustMatcher {
                             for cut in std::iter::once(anchor.start).chain(cuts_after) {
                                 if let Some(word_break) =
                                     WordBreak::new(resolver, text, cut, cut == anchor.start)
+                                        .or_else(|| {
+                                            if cut == anchor.end && anchor == (0..'수'.len_utf8())
+                                            {
+                                                WordBreak::possibility(
+                                                    resolver, input, raw.start, text,
+                                                )
+                                            } else {
+                                                None
+                                            }
+                                        })
                                 {
                                     if has_source_competitor()
                                         || (CHECK_SOURCE
