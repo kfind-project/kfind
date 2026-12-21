@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "4ccdb9aefba8e6976a1183ffc0cd9e6d3eb722274a17a9691c26f2254d53cb47",
+            "87c1b625dfd545170fcd2e1600743a61d2efdd23a8ac6b2ba808752f58ef10cc",
         ),
         (
             "enriched/REPORT.tsv",
-            "663170b32e6db1ea39e49e46cba4221df3b627af872767f9ea2c338be1128986",
+            "8a559669545215dba52495747ed5e094bb7b5405189c8eb98ec8aa48a25d275a",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1053);
+    assert_eq!(surface_only.len(), 1059);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        757
+        763
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,39 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn reviewed_short_passives_keep_only_the_linked_senses() {
+    let report = read("enriched/REPORT.tsv");
+    let evidence = |lemma: &str, target: &str| {
+        let prefix = format!("{lemma}\tVV\tSurfaceOnly\t\t\t{target}\t");
+        report
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .and_then(|line| line.split('\t').nth(8))
+    };
+    for (lemma, target, count) in [
+        ("모다", "모이다", 7),
+        ("모다", "뫼다", 7),
+        ("모으다", "뫼다", 7),
+        ("짜다", "째다", 5),
+        ("도두보다", "도두뵈다", 1),
+        ("돋보다", "돋뵈다", 1),
+    ] {
+        let sources = evidence(lemma, target).unwrap_or_else(|| panic!("{lemma} → {target}"));
+        assert_eq!(sources.matches("source:").count(), count);
+        assert_eq!(sources.matches("target:").count(), count);
+        // 숨을 들이쉬는 뜻과 독립적인 조화·두드러짐은 피동으로 지시되지 않는다.
+        for unrelated in [
+            "source:71012:",
+            "source:375214:",
+            "target:72365:",
+            "target:589122:",
+        ] {
+            assert!(!sources.contains(unrelated));
+        }
+    }
 }
 
 #[test]
