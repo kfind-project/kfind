@@ -35,7 +35,9 @@ Python adapter는 세 ZIP snapshot을 읽고 source record와 동형이의 ident
 기록합니다.
 
 한국어기초사전의 양방향 파생 관계에서 동사·형용사와 결과 동사 사이의
-이·히·리·기·우·구·추 결합과 어간 교체형을 확인합니다. Rust classifier는 kfind 용언 generator로 진단 활용을
+이·히·리·기·우·구·추 결합과 어간 교체형을 확인합니다. 받침 없는 어간 끝의 ㅏ→ㅐ 교체는
+초성과 앞부분을 유지합니다. 예를 들어 나다→내다와 끝나다→끝내다는 각각 표제어 전체의 파생어 ID·표기와 역참조가 필요합니다.
+Rust classifier는 kfind 용언 generator로 진단 활용을
 만들고 두 사전의 합의를 확인합니다. 우리말샘은 audit evidence로 보존합니다. Core
 중복과 생산적 접사 규칙으로 만들 수 있는 분석은 report에만 기록하고 배포
 artifact에서는 제외합니다.
@@ -50,6 +52,13 @@ artifact에서는 제외합니다.
 뜻풀이의 문형과 용례에서 행위자·대상 변화가 일치하는 뜻을 기록하고 용례가 없으면
 해당 뜻의 피·사동 참조와 문형을 대조합니다. 분류기는 두 사전의 일반어 원천 행을
 확인하고 동일한 원형·품사·결과어의 근거를 합칩니다.
+
+`benchmark_voice.py`는 기준 작업 트리와 현재 생성기에 같은 기초사전 항목을 전달합니다.
+XML 해석 후 피·사동 참조 생성만 예열 한 쌍, 교대 21쌍으로 재고 소요 시간과 참조 ID를 저장합니다.
+
+```sh
+python3 tools/nikl-lexicon/benchmark_voice.py "$baseline" "$krdict" "$output/voice.json"
+```
 
 ```sh
 scripts/build-enriched-predicates.sh
