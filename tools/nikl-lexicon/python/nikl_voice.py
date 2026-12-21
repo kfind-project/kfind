@@ -344,7 +344,9 @@ def write_voice_senses(path, standard, opened, records):
                   or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
-                    or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)}
+                    or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
+                    or (key[6] == "규칙" and len(key[0]) == 2
+                        and key[2].endswith("히다") and key[3] == "사동")}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (
             (a, b, kind, "모음 교체") for a, _, b, kind, _ in confirmed
