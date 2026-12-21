@@ -226,7 +226,7 @@ class VoiceIndex:
         self.word_links = {}
         self.shorts = {}
         self.rieul_shorts = {}
-        self.ui_shorts = set()
+        self.vowel_shorts = set()
         self.pattern_backlinks = set()
         self.backlinks = set()
         self.word_backlinks = set()
@@ -247,7 +247,7 @@ class VoiceIndex:
             elif (target := vowel_causative_target(lemma, forms)) and (
                     record.pos == "VV" or (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28):
                 pattern, targets = "모음 교체", (target,)
-                if record.pos == "VV" and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28:
+                if record.pos == "VV" and (ord(lemma[-2]) - ord("가")) % (21 * 28) in (0, 18 * 28):
                     targets += (lemma[:-1] + "이다",)
             elif record.pos == "VV" and (contracted := contracted_ou_target(lemma, forms)):
                 pattern, targets = contracted
@@ -274,10 +274,10 @@ class VoiceIndex:
             short_stem = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
                           and (ord(lemma[-2]) - ord("가")) % 28 == 8
                           and lemma[:-2] + chr(ord(lemma[-2]) - 8) + "니" in forms)
-            ui_short = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
-                        and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 19 * 28
-                        and lemma[:-1] + "어" in forms and lemma[:-1] + "니" in forms)
-            if not targets and not result and not short_stem and not ui_short:
+            vowel_short = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
+                           and (ord(lemma[-2]) - ord("가")) % (21 * 28) in (28, 19 * 28)
+                           and lemma[:-1] + "어" in forms and lemma[:-1] + "니" in forms)
+            if not targets and not result and not short_stem and not vowel_short:
                 continue
             if record.pos == "VV":
                 code = item.findtext("target_code")
@@ -318,8 +318,8 @@ class VoiceIndex:
                     full, written = match.groups()
                     key = full, normalize_headword(written)[0]
                     self.shorts.setdefault(key, set()).add((lemma, number, identifier))
-                    if ui_short:
-                        self.ui_shorts.add((lemma, number, identifier))
+                    if vowel_short:
+                        self.vowel_shorts.add((lemma, number, identifier))
                     if short_stem:
                         self.rieul_shorts[lemma, number, identifier] = short_patterns.get(number)
                 if result:
@@ -366,7 +366,7 @@ class VoiceIndex:
             if pattern == "모음 교체" and target.endswith("이다"):
                 if kind != "피동":
                     continue
-                pattern = "ㅡ"
+                pattern = "ㅏ" if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 0 else "ㅡ"
             if (pos == "VA" or target.endswith("추다")) and kind != "사동":
                 continue
             if pattern == "ㅣ" and kind != ("사동" if target.endswith("우다") else "피동"):
@@ -404,11 +404,15 @@ class VoiceIndex:
             lemma, pos, target, kind, base, result, pattern = edge
             if repeated:
                 continue
-            if pattern in ("ㅡ", "모음 교체"):
-                expected = lemma[:-2] + chr(ord(lemma[-2]) + 28) + "다"
+            # 싸이다와 쌓이다는 모두 쌔다로 줄지만 본말과 원뜻은 따로 대조한다.
+            ah = (pattern == "규칙" and kind == "피동" and target == lemma[:-1] + "이다"
+                  and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 27)
+            ui_causative = pattern == "모음 교체" and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28
+            if pattern in ("ㅡ", "ㅏ") or ui_causative or ah:
+                expected = lemma[:-2] + chr(ord(lemma[-2]) + (1 if ah else 28)) + "다"
                 for ref in self.shorts.get((result, target), ()):
                     derived, sense, code = ref
-                    if derived != expected or ref not in self.ui_shorts:
+                    if derived != expected or ref not in self.vowel_shorts:
                         continue
                     if (result, sense) not in self.backlinks and (target_id, code) not in self.word_backlinks:
                         continue
@@ -416,7 +420,8 @@ class VoiceIndex:
                     value = (base, sense, source_id, code)
                     if matches.setdefault(key, value) != value:
                         matches[key] = None
-                continue
+                if not ah:
+                    continue
             if pos != "VV" or pattern not in ("규칙", "ㄹ", "르"):
                 continue
             for short, number, identifier in self.shorts.get((base, lemma), ()):
@@ -474,7 +479,7 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅏ", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
                   or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if (key[1] == "VA" and key[6] != "모음 교체") or key[6] in ("ㄷ", "ㄹ", "준말")
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
