@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "python"))
 
+from nikl_voice import VoiceIndex, write_voice_senses
 from nikl_import import (  # noqa: E402
     KRDICT_INVALID_BYTE_LOCATIONS,
     KRDICT_SHA256,
@@ -64,6 +65,7 @@ def main() -> int:
     records = []
     stats = []
     imported_sources = []
+    indexes = {"stdict": VoiceIndex(True), "opendict": VoiceIndex(False)}
     adjective_conjugations: dict[str, set[str]] = defaultdict(set)
     for (
         source,
@@ -83,6 +85,7 @@ def main() -> int:
             expected_invalid_locations,
             expected_sha256,
             args.cache_dir,
+            voice_index=indexes.get(source),
         )
         if source == "krdict":
             imported, related_adverb_count, related_voice_derivation_count = attach_krdict_relations(
@@ -118,6 +121,10 @@ def main() -> int:
         records.extend(imported)
         stats.append(source_stats)
     write_records(args.output, sorted(records))
+    write_voice_senses(
+        args.output.with_name("voice-senses.tsv"),
+        indexes["stdict"].edges(), indexes["opendict"].edges(), records,
+    )
     write_stats(args.stats, stats)
     return 0
 

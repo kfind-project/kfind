@@ -226,6 +226,7 @@ def import_snapshot(
     expected_invalid_locations: tuple[str, ...] | None = None,
     expected_sha256: str | None = None,
     cache_directory: Path | None = None,
+    voice_index=None,
 ) -> tuple[list[PredicateRecord], ImportStats]:
     records: list[PredicateRecord] = []
     item_count = 0
@@ -242,7 +243,11 @@ def import_snapshot(
             if element.tag != element_tag:
                 continue
             item_count += 1
-            records.extend(adapter(element))
+            entries = adapter(element)
+            if voice_index is not None and entries:
+                entries = tuple(entries)
+                voice_index.observe(element, entries)
+            records.extend(entries)
             element.clear()
     if len(sanitized_locations) != expected_invalid_bytes:
         raise ValueError(
