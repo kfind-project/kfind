@@ -137,6 +137,18 @@ def contracted_ou_target(lemma, forms):
     return None
 
 
+def contracted_ae_e_target(lemma, forms):
+    stem = lemma[:-1]
+    if not stem or not "가" <= stem[-1] <= "힣":
+        return None
+    # ㅐ·ㅔ 뒤의 -어가 줄면 마지막 음절은 어간과 같다.
+    if (ord(stem[-1]) - ord("가")) % (21 * 28) not in (28, 5 * 28):
+        return None
+    if all(form in forms for form in (stem + "어", stem, stem + "니")):
+        return stem + "이다"
+    return None
+
+
 def vowel_causative_target(lemma, forms):
     stem = lemma[:-1]
     if not stem or not "가" <= stem[-1] <= "힣" or stem + "니" not in forms:
@@ -216,6 +228,8 @@ class VoiceIndex:
                     targets += (lemma[:-1] + "이다",)
             elif record.pos == "VV" and (contracted := contracted_ou_target(lemma, forms)):
                 pattern, targets = contracted
+            elif record.pos == "VV" and (target := contracted_ae_e_target(lemma, forms)):
+                pattern, targets = "ㅐ·ㅔ", (target,)
             elif record.pos == "VV" and (targets := contracted_i_targets(lemma, forms)):
                 pattern = "ㅣ"
             elif record.pos == "VV" and (targets := wi_targets(lemma, forms)):
@@ -296,9 +310,10 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅜ", "ㅣ", "ㅟ", "ㅡ") or not (standard[key][1] and opened[key][1])}
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
+                  or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
-                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (
