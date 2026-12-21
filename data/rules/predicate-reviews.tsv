@@ -527,3 +527,16 @@
 +	enriched	배꼬다	VV	S135874·434064 피동 배꼬이다
 +	enriched	비꼬다	VV	K60943 피동 비꼬이다
 +	enriched	쪼다	VV	K78009·601323 피동 쪼이다
++	enriched	덧끼다	VV	S412535·82968·82969 사동 덧끼우다와 피동 덧끼이다
++	enriched	밀치다	VV	K56659 피동 밀치이다
++	enriched	들이끼다	VV	S416469·93614·93615·93661·416447·93662 사동 들이끼우다와 피동 들이끼이다
++	enriched	접치다	VV	S477135·477129·294811 피동 접치이다
++	enriched	부딪치다	VV	K85715 피동 부딪치이다
++	enriched	미다	VV	S425325·125427 피동 미이다
++	enriched	짊어지다	VV	K78357 사동 짊어지우다
++	enriched	꽃피다	VV	K601559·600339 사동 꽃피우다
++	enriched	이다	VV	K92457 사동 이우다
++	enriched	부치다	VV	K59653 피동 부치이다
++	enriched	부리다	VV	K59678 피동 부리이다
++	enriched	가리다	VV	K28767 피동 가리이다
++	enriched	내리다	VV	K73353 사동 내리우다
