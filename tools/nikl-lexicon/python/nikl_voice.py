@@ -212,6 +212,9 @@ def confirmed_vowel_roots(edges, direct):
             if key[6] == "모음 교체" and len(key[0]) == 2 and key[:3] in direct and not repeated}
 
 
+SHORT_FORM = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+)’의 준말\.")
+
+
 class VoiceIndex:
     def __init__(self, standard):
         self.standard = standard
@@ -219,6 +222,9 @@ class VoiceIndex:
         self.group_orders = {}
         self.links = set()
         self.word_links = {}
+        self.shorts = {}
+        self.backlinks = set()
+        self.word_backlinks = set()
 
     def observe(self, item, records):
         for record in records:
@@ -260,6 +266,20 @@ class VoiceIndex:
             )
             if not targets and not result:
                 continue
+            if record.pos == "VV":
+                code = item.findtext("target_code")
+                if self.standard:
+                    for link in item.findall("word_info/lexical_info"):
+                        if link.findtext("type") == "준말" and link.findtext("unit") == "어휘":
+                            self.word_backlinks.add((code, link.findtext("link_target_code")))
+                    for sense in item.findall("word_info/pos_info//sense_info"):
+                        for link in sense.findall("lexical_info"):
+                            if link.findtext("type") == "준말" and link.findtext("unit") == "의미":
+                                self.backlinks.add((sense.findtext("sense_code"), link.findtext("link_target_code")))
+                else:
+                    for link in item.findall("senseInfo/relation_info"):
+                        if link.findtext("type") == "준말":
+                            self.backlinks.add((code, link.findtext("link_target_code")))
             for number, identifier, lemma, pos, original in senses(item, self.standard):
                 if pos != record.pos or lemma != record.lemma:
                     continue
@@ -269,6 +289,10 @@ class VoiceIndex:
                     entry = identifier, lemma, pos, targets, pattern, original
                     if self.bases.setdefault(number, entry) != entry:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
+                if pos == "VV" and (match := SHORT_FORM.fullmatch(original)):
+                    full, written = match.groups()
+                    key = full, normalize_headword(written)[0]
+                    self.shorts.setdefault(key, set()).add((lemma, number, identifier))
                 if result and (match := REFERENCE.search(original)):
                     self.links.add((identifier, number, lemma, *match.groups(), original[:match.start()].strip()))
                 elif result and self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
@@ -332,15 +356,49 @@ class VoiceIndex:
                 results[key] = edge, original, definition
         return results
 
+    def shortened(self, edges):
+        matches = {}
+        for edge, ((source_id, target_id), repeated) in edges.items():
+            lemma, pos, target, kind, base, result, pattern = edge
+            if repeated or pos != "VV" or pattern not in ("규칙", "ㄹ", "르"):
+                continue
+            for short, number, identifier in self.shorts.get((base, lemma), ()):
+                if (base, number) not in self.backlinks and (source_id, identifier) not in self.word_backlinks:
+                    continue
+                entry = self.bases.get(number)
+                if not entry or entry[4] != pattern:
+                    continue
+                for derived, sense, code in self.shorts.get((result, target), ()):
+                    if (result, sense) not in self.backlinks and (target_id, code) not in self.word_backlinks:
+                        continue
+                    if derived not in entry[3] or derived[-2:] != target[-2:]:
+                        continue
+                    # 준말의 뜻 순서가 판본마다 달라도 본말 두 뜻이 같아야 한다.
+                    key = edge, short, derived
+                    value = (number, sense, identifier, code)
+                    if matches.setdefault(key, value) != value:
+                        matches[key] = None
+        return matches
+
     def aligned_edges(self, other):
         opened = other.edges()
         standard = self.edges(opened)
+        left_shorts = self.shortened(standard)
+        right_shorts = other.shortened(opened)
         candidates = self.unique_results(standard)
         for key, right in other.unique_results(opened).items():
             left = candidates.get(key)
             if left and right and left[0] != right[0] and left[1:] == right[1:]:
                 # 두 원문과 직접 지시가 일치하면 우리말샘 결과 번호로 대조한다.
                 standard[right[0]] = standard.pop(left[0])
+        for key in left_shorts.keys() & right_shorts.keys():
+            if not left_shorts[key] or not right_shorts[key]:
+                continue
+            edge, lemma, target = key
+            base, result = right_shorts[key][:2]
+            pair = lemma, "VV", target, edge[3], base, result, "준말"
+            standard[pair] = left_shorts[key][2:], False
+            opened[pair] = right_shorts[key][2:], False
         return standard, opened
 
 
@@ -355,7 +413,7 @@ def write_voice_senses(path, standard, opened, records):
         common = {key for key in common
                   if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
                   or not (standard[key][1] and opened[key][1])}
-        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
+        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ", "준말")
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2

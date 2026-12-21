@@ -13,6 +13,59 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_short_form_reference_units(self):
+        item = ET.fromstring("""<item><target_code>224578</target_code>
+            <word_info><word_unit>단어</word_unit><word>어긋물다</word>
+            <conju_info>
+              <conjugation_info><conjugation>어긋물어</conjugation></conjugation_info>
+              <conjugation_info><conjugation>어긋무니</conjugation></conjugation_info>
+              <conjugation_info><conjugation>어긋무오</conjugation></conjugation_info>
+            </conju_info>
+            <pos_info><pos>동사</pos><sense_info>
+              <sense_code>224337</sense_code><type>일반어</type>
+              <definition>서로 어긋나게 물다.</definition>
+              <lexical_info><unit>의미</unit><type>준말</type>
+                <link_target_code>222628</link_target_code></lexical_info>
+            </sense_info></pos_info></word_info></item>""")
+        index = VoiceIndex(True)
+        index.observe(item, stdict_record(item))
+        self.assertEqual(index.backlinks, {("224337", "222628")})
+        self.assertFalse(index.word_backlinks)
+
+    def test_short_forms_require_matching_full_senses_and_backlinks(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index, number, code in ((standard, "30819", "441495"), (opened, "29914", "29914")):
+            index.bases["29884"] = ("435776", "빼앗다", "VV", ("빼앗기다",), "규칙", "가져가다.")
+            index.bases[number] = (code, "뺏다", "VV", ("뺏기다",), "규칙", "준말")
+            index.links.add(("436171", "12483", "빼앗기다", "29884", "빼앗다", "피동", "잃다."))
+            index.shorts["29884", "빼앗다"] = {("뺏다", number, code)}
+            index.shorts["12483", "빼앗기다"] = {("뺏기다", "515874", "441119" if index.standard else "515874")}
+        standard.word_backlinks.add(("435776", "441495"))
+        standard.backlinks.add(("12483", "515874"))
+        opened.backlinks.update({("29884", "29914"), ("12483", "515874")})
+
+        def common():
+            left, right = standard.aligned_edges(opened)
+            return {k: (left[k][0], right[k][0]) for k in left.keys() & right.keys() if k[-1] == "준말"}
+
+        self.assertEqual(common(), {
+            ("뺏다", "VV", "뺏기다", "피동", "29914", "515874", "준말"):
+                (("441495", "441119"), ("29914", "515874"))
+        })
+        # 표제어와 뜻 번호가 뒤바뀌거나 역지시가 없으면 본말의 관계가 있어도 보류한다.
+        standard.backlinks.clear()
+        standard.word_backlinks.add(("12483", "515874"))
+        self.assertFalse(common())
+        standard.backlinks.add(("12483", "515874"))
+        opened.backlinks.remove(("29884", "29914"))
+        self.assertFalse(common())
+        opened.backlinks.add(("29884", "29914"))
+        # 한 표제어의 다른 뜻을 본말의 원뜻에 중복 연결하면 유일한 대응을 정할 수 없다.
+        opened.shorts["29884", "빼앗다"].add(("뺏다", "30819", "30819"))
+        opened.bases["30819"] = ("30819", "뺏다", "VV", ("뺏기다",), "규칙", "다른 뜻")
+        opened.backlinks.add(("29884", "30819"))
+        self.assertFalse(common())
+
     def test_extra_sense_ordinal_must_match_the_referenced_group(self):
         def add(index, number, word, forms, definition):
             conjugations = "".join(
