@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use kfind_data::{
     DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_CONJUGATION_RULE_ID,
-    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID,
-    DICTIONARY_VOICE_DERIVATION_RULE_ID, DataAlternation, DerivationRule, PredicateRecord,
+    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID, DataAlternation,
+    DerivationRule, PredicateRecord,
 };
 use kfind_morph::{
     LexicalAlternation, PredicateEntry, PredicateFlags, PredicatePos, generate_predicate_branches,
@@ -66,12 +66,6 @@ pub struct PredicateDerivationKey {
 pub struct PredicateDerivationCandidate {
     pub key: PredicateDerivationKey,
     pub evidence: Evidence,
-}
-
-impl PredicateDerivationCandidate {
-    pub const fn rule_id(&self) -> &'static str {
-        DICTIONARY_VOICE_DERIVATION_RULE_ID
-    }
 }
 
 #[derive(Clone, Debug, Default)]

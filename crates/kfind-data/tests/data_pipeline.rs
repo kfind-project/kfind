@@ -216,7 +216,7 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "b73d1de0329498d1f0dcf0ab0a2392e83bb97c12b0430150ee7d38fa9642d2a6",
+            "38c2b78b0cf07bfd5b4dea1605f14fcff90e2566526883d04d27aa1b9d6c1a57",
         ),
         (
             "enriched/REPORT.tsv",
@@ -365,6 +365,34 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn dictionary_voice_shorthand_is_scoped_to_surface_derivations() {
+    let compact = read("enriched/predicates.tsv");
+    let expanded = compact.replace("\tvoice=", "\tlexical.dictionary-voice=");
+    assert_ne!(compact, expanded);
+    let parsed = |text: &str| parse_predicates_tsv("predicates.tsv", text).unwrap();
+    assert_eq!(parsed(&compact), parsed(&expanded));
+
+    // 같은 출처를 두 표기로 써도 파생 후보는 하나다.
+    let header = "lemma\tpos\talternation\tflags\toverrides\tderivations\n";
+    let both = format!(
+        "{header}밀다\tVV\tSurfaceOnly\t\t\tvoice=밀리다;lexical.dictionary-voice=밀리다\n"
+    );
+    assert_eq!(parsed(&both).0[0].derivations.len(), 1);
+    // 일반 활용과 표면형 열에서는 짧은 이름을 규칙 ID로 인정하지 않는다.
+    for row in [
+        "밀다\tVV\tRegular\t\t\tvoice=밀리다",
+        "밀다\tVV\tSurfaceOnly\t\tvoice=밀려\t",
+    ] {
+        let error =
+            parse_predicates_tsv("predicates.tsv", &format!("{header}{row}\n")).unwrap_err();
+        assert!(
+            matches!(*error.kind, DataErrorKind::InvalidValue { ref field, ref value, .. }
+            if field == "id" && value == "voice")
+        );
+    }
 }
 
 #[test]
