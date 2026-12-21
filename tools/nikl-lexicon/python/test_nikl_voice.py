@@ -6,11 +6,31 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    regular_targets, reu_target, write_voice_senses,
+    regular_targets, reu_target, rieul_target, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_rieul_causative_needs_alternation_and_direct_reference(self):
+        for lemma, forms in [
+            ("늘줄다", ("늘줄어", "늘주니", "늘주오")),
+            ("모아들다", ("모아들어", "모아드니", "모아드오")),
+            ("살다", ("살아", "사니", "사오")),
+        ]:
+            self.assertEqual(rieul_target(lemma, forms), lemma[:-1] + "이다")
+            # 세 활용 중 하나라도 누락되면 표기만으로 생성하지 않는다.
+            for i in range(3):
+                self.assertIsNone(rieul_target(lemma, forms[:i] + forms[i+1:]))
+        self.assertIsNone(rieul_target("듣다", ("들어", "들으니", "듣는")))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "늘줄다", "VV", ("늘줄이다",), "ㄹ", "차차 줄다.")
+        # 피동 표지와 다른 원뜻 번호를 개별적으로 거절한다.
+        index.links.add(("20", "2", "늘줄이다", "1", "늘줄다", "피동", ""))
+        index.links.add(("20", "2", "늘줄이다", "3", "늘줄다", "사동", ""))
+        self.assertFalse(index.edges())
+        index.links.add(("20", "2", "늘줄이다", "1", "늘줄다", "사동", "차차 줄이다."))
+        self.assertEqual(list(index.edges()), [("늘줄다", "VV", "늘줄이다", "사동", "1", "2", "ㄹ")])
+
     def test_reu_compound_needs_both_alternations_and_matching_voice(self):
         for stem, changed, ending in [("꺼두", "꺼둘", "러"), ("뒤바", "뒤발", "라")]:
             forms = (stem + "르니", changed + ending)
