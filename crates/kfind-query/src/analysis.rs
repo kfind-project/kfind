@@ -258,6 +258,7 @@ impl LexiconQueryAnalyzer {
 
 #[derive(Debug, Clone)]
 pub(crate) struct ParticleCompileRules {
+    pub estimated_matcher_bytes: usize,
     pub known: Arc<HashSet<Box<str>>>,
     pub continuation_gaps: ContinuationRuleGaps,
     pub predicate: Arc<[RuleId]>,
@@ -277,24 +278,45 @@ impl ParticleCompileRules {
             .map(Box::<str>::from)
             .collect::<HashSet<_>>();
         let model = ParticleChainModel::default();
+        let predicate = collect_allowed_rules(&known, |_| true);
+        let particle = collect_allowed_rules(&known, |id| id.starts_with("particle."));
+        let auxiliary =
+            collect_particle_rules(lexicons, |rule| rule.role == ParticleRuleRole::Auxiliary);
+        let adverb_initial = collect_particle_rules(lexicons, |rule| {
+            rule.role == ParticleRuleRole::Auxiliary && rule.hosts.contains(&ParticleHost::Adverb)
+        });
+        let predicate_ending_initial = collect_particle_rules(lexicons, |rule| {
+            rule.role == ParticleRuleRole::Auxiliary
+                && rule.hosts.contains(&ParticleHost::PredicateEnding)
+        });
+        // 모든 질의가 같은 규칙과 이형태를 공유한다. 사전별로 한 번만 크기를 합산한다.
+        let estimated_matcher_bytes = [
+            &predicate,
+            &particle,
+            &auxiliary,
+            &adverb_initial,
+            &predicate_ending_initial,
+        ]
+        .into_iter()
+        .flat_map(|rules| rules.iter())
+        .map(|rule| rule.as_str().len())
+        .sum::<usize>()
+            + model
+                .allomorphs
+                .iter()
+                .map(|form| std::mem::size_of::<ParticleAllomorph>() + form.surface.len())
+                .sum::<usize>();
         Self {
-            predicate: collect_allowed_rules(&known, |_| true),
-            particle: collect_allowed_rules(&known, |id| id.starts_with("particle.")),
+            estimated_matcher_bytes,
+            predicate,
+            particle,
             continuation_gaps: ContinuationRuleGaps::from_known(&known),
             known: Arc::new(known),
             allomorphs: model.allomorphs,
             transitions: model.transitions,
-            auxiliary: collect_particle_rules(lexicons, |rule| {
-                rule.role == ParticleRuleRole::Auxiliary
-            }),
-            adverb_initial: collect_particle_rules(lexicons, |rule| {
-                rule.role == ParticleRuleRole::Auxiliary
-                    && rule.hosts.contains(&ParticleHost::Adverb)
-            }),
-            predicate_ending_initial: collect_particle_rules(lexicons, |rule| {
-                rule.role == ParticleRuleRole::Auxiliary
-                    && rule.hosts.contains(&ParticleHost::PredicateEnding)
-            }),
+            auxiliary,
+            adverb_initial,
+            predicate_ending_initial,
         }
     }
 }
