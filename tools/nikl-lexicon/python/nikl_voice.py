@@ -282,7 +282,7 @@ class VoiceIndex:
             short_stem = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
                           and (ord(lemma[-2]) - ord("가")) % 28 == 8
                           and lemma[:-2] + chr(ord(lemma[-2]) - 8) + "니" in forms)
-            vowel_short = pattern == "ㅣ" or (
+            vowel_short = pattern in ("ㅣ", "ㅚ") or (
                            record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
                            and (ord(lemma[-2]) - ord("가")) % (21 * 28) in (28, 7 * 28, 19 * 28)
                            and lemma[:-1] + "어" in forms and lemma[:-1] + "니" in forms)
@@ -417,9 +417,14 @@ class VoiceIndex:
             ah = (pattern == "규칙" and kind == "피동" and target == lemma[:-1] + "이다"
                   and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 27)
             ui_causative = pattern == "모음 교체" and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28
-            if pattern in ("ㅡ", "ㅏ", "ㅕ") or ui_causative or ah:
+            if pattern in ("ㅡ", "ㅏ", "ㅕ", "ㅗ") or ui_causative or ah:
                 # ㅕ + 이의 준말은 ㅖ(폐다)와 ㅣ(키다)가 각각 등재되어 있다.
-                offsets = (28, 14 * 28) if pattern == "ㅕ" else (1,) if ah else (28,)
+                if pattern == "ㅕ":
+                    offsets = (28, 14 * 28)
+                elif pattern == "ㅗ":
+                    offsets = (3 * 28,)  # ㅗ + 이 → ㅚ
+                else:
+                    offsets = (1,) if ah else (28,)
                 for ref in self.shorts.get((result, target), ()):
                     derived, sense, code = ref
                     if ref not in self.vowel_shorts or not any(
@@ -471,10 +476,16 @@ class VoiceIndex:
             if left and right and left[0] != right[0] and left[1:] == right[1:]:
                 # 두 원문과 직접 지시가 일치하면 우리말샘 결과 번호로 대조한다.
                 standard[right[0]] = standard.pop(left[0])
+        round_compounds = set(compound_relations(
+            {edge for edge in standard.keys() & opened.keys() if edge[6] == "ㅗ"
+             and not (standard[edge][1] and opened[edge][1])}
+        ))
         for key in left_shorts.keys() & right_shorts.keys():
             if not left_shorts[key] or not right_shorts[key]:
                 continue
             edge, lemma, target = key
+            if edge[6] == "ㅗ" and len(lemma) > 2 and edge not in round_compounds:
+                continue
             base, result = right_shorts[key][:2]
             pair = lemma, edge[1], target, edge[3], base, result, "준말"
             standard[pair] = left_shorts[key][2:], False

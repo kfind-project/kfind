@@ -32,6 +32,47 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual([line.split("\t")[2] for line in path.read_text().splitlines()[1:]],
                              ["품기다"])
 
+    def test_o_shorts_keep_the_direction_of_the_full_sense(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            index.bases["29235"] = ("149229", "보다", "VV", ("보이다",), "ㅗ", "눈으로 보다")
+            for kind, full, short in (("피동", "370878", "370741"), ("사동", "30269", "30305")):
+                index.links.add((full, full, "보이다", "29235", "보다", kind, "시각"))
+                index.shorts[full, "보이다"] = {("뵈다", short, short)}
+                index.backlinks.add((full, short))
+                index.vowel_shorts.add(("뵈다", short, short))
+
+        def directions():
+            left, right = standard.aligned_edges(opened)
+            return {(k[3], k[5]) for k in left.keys() & right.keys() if k[6] == "준말"}
+
+        self.assertEqual(directions(), {("피동", "370741"), ("사동", "30305")})
+        # 피동 본말에서 사동 준말로 향하는 참조는 사동의 역참조를 대신할 수 없다.
+        opened.backlinks.remove(("30269", "30305"))
+        opened.backlinks.add(("370878", "30305"))
+        self.assertEqual(directions(), {("피동", "370741")})
+
+    def test_o_compound_short_requires_the_same_root_voice(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            index.bases["110212"] = ("403817", "깔보다", "VV", ("깔보이다",), "ㅗ", "얕보다")
+            index.links.add(("53623", "379442", "깔보이다", "110212", "깔보다", "피동", "무시당하다"))
+            index.shorts["379442", "깔보이다"] = {("깔뵈다", "110214", "52274")}
+            index.backlinks.add(("379442", "110214"))
+            index.vowel_shorts.add(("깔뵈다", "110214", "52274"))
+            index.bases["29235"] = ("149229", "보다", "VV", ("보이다",), "ㅗ", "눈으로 보다")
+            index.links.add(("145776", "30269", "보이다", "29235", "보다", "사동", "보게 하다"))
+
+        def shorts():
+            left, right = standard.aligned_edges(opened)
+            return {k[2] for k in left.keys() & right.keys() if k[6] == "준말"}
+
+        # 후행 어근에 사동만 있으면 전체 동사의 피동 준말을 확정할 수 없다.
+        self.assertEqual(shorts(), set())
+        for index in (standard, opened):
+            index.links.add(("436212", "370878", "보이다", "29235", "보다", "피동", "눈에 띄다"))
+        self.assertEqual(shorts(), {"깔뵈다"})
+
     def test_yeo_passive_shorts_require_matching_senses(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
         for index in (standard, opened):
