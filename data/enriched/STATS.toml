@@ -14,10 +14,10 @@ surface_only_count = 706
 artifact_bytes = 54957
 promoted_count = 278
 mixed_regular_count = 2
-core_duplicate_count = 141
+core_duplicate_count = 226
 productive_duplicate_count = 932
 regular_control_count = 395
-review_count = 321
+review_count = 236
 
 [[classification]]
 name = "DToL"
@@ -74,10 +74,10 @@ name = "BToWo"
 candidate_count = 1124
 promoted_count = 86
 mixed_regular_count = 0
-core_duplicate_count = 20
+core_duplicate_count = 105
 productive_duplicate_count = 932
 regular_control_count = 0
-review_count = 86
+review_count = 1
 
 [[classification]]
 name = "RegularB"
