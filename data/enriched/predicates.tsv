@@ -1115,6 +1115,7 @@ lemma	pos	alternation	flags	overrides	derivations
 엮다	VV	SurfaceOnly			voice=엮이다
 열다	VV	SurfaceOnly			voice=열리다
 엿보다	VV	SurfaceOnly			voice=엿보이다
+오라지다	VV	SurfaceOnly			voice=오라지우다
 오르다	VV	SurfaceOnly			voice=올리다
 옥갈다	VV	SurfaceOnly			voice=옥갈리다
 옥죄다	VV	SurfaceOnly			voice=옥죄이다
