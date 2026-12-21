@@ -569,6 +569,35 @@ mod tests {
     }
 
     #[test]
+    fn reviewed_senses_require_both_dictionaries_and_keep_homonyms() {
+        let mut records = [
+            voice_record("stdict", "386082:1", "가로물다", None),
+            voice_record("stdict", "1131:1", "가로물리다", None),
+            voice_record("stdict", "1132:1", "가로물리다", None),
+            voice_record("opendict", "74023:1", "가로물다", None),
+            voice_record("opendict", "485947:1", "가로물리다", None),
+            voice_record("opendict", "485948:1", "가로물리다", None),
+        ];
+        let table = include_str!("../../reviewed-voice-senses.tsv")
+            .lines()
+            .filter(|line| line.starts_with("원형\t") || line.starts_with("가로물다\t"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut output = Vec::new();
+        crate::reviewed_voice::extend(&records, &mut output, &table).unwrap();
+        assert_eq!(output.len(), 1);
+        assert_eq!(
+            output[0].evidence.ids("stdict"),
+            "source:386082:1|target:1131:1|target:1132:1"
+        );
+        // 다른 품사와 지역어는 검토한 일반어 동사 ID를 대신할 수 없다.
+        records[4].pos = "VA".into();
+        records[2].lexical_status = "방언".into();
+        let error = crate::reviewed_voice::extend(&records, &mut Vec::new(), &table).unwrap_err();
+        assert!(error.contains("485947") && error.contains("1132"));
+    }
+
+    #[test]
     fn promotes_voice_derivation_only_when_both_lemmas_exist_in_required_sources() {
         let records = vec![
             voice_record("krdict", "k1", "밀다", Some(("밀리다", "k2"))),
