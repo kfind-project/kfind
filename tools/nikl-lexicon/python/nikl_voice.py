@@ -304,6 +304,32 @@ class VoiceIndex:
                     raise ValueError(f"표제어 번호 충돌 {key}")
         return edges
 
+    def unique_results(self, edges):
+        definitions = {number: definition for _, number, _, _, _, _, definition in self.links}
+        results = {}
+        for edge in edges:
+            lemma, pos, target, kind, base, result, pattern = edge
+            key = lemma, pos, target, kind, base, pattern
+            # 단어 단위 참조는 결과 번호를 바꾸어 연결할 근거가 없다.
+            original = self.bases[base][-1].split()
+            definition = definitions.get(result, "").split()
+            if key in results or not original or not definition or definition == original:
+                results[key] = None
+            else:
+                results[key] = edge, original, definition
+        return results
+
+    def aligned_edges(self, other):
+        opened = other.edges()
+        standard = self.edges(opened)
+        candidates = self.unique_results(standard)
+        for key, right in other.unique_results(opened).items():
+            left = candidates.get(key)
+            if left and right and left[0] != right[0] and left[1:] == right[1:]:
+                # 두 원문과 직접 지시가 일치하면 우리말샘 결과 번호로 대조한다.
+                standard[right[0]] = standard.pop(left[0])
+        return standard, opened
+
 
 def write_voice_senses(path, standard, opened, records):
     direct = {(r.lemma, r.pos, target) for r in records

@@ -13,6 +13,39 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_renumbered_result_needs_unique_direct_definitions(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+
+        def put(index, number, base="문을 닫다.", result="문이 닫히다."):
+            index.bases["1"] = ("10", "닫다", "VV", ("닫히다",), "규칙", base)
+            index.links.add(("20", number, "닫히다", "1", "닫다", "피동", result))
+
+        put(standard, "2")
+        put(opened, "3", result="문이  닫히다.")
+
+        def common():
+            left, right = standard.aligned_edges(opened)
+            return {key: left[key] for key in left.keys() & right.keys()}
+
+        # 결과 뜻 번호만 이동하면 우리말샘 번호와 표준 단어 ID를 함께 남긴다.
+        self.assertEqual(common(), {
+            ("닫다", "VV", "닫히다", "피동", "1", "3", "규칙"): (("10", "20"), False)
+        })
+        for base, result in [("다른 뜻", "문이 닫히다."), ("문을 닫다.", "다른 결과"),
+                             ("", "문이 닫히다."), ("문을 닫다.", "")]:
+            opened.links.clear()
+            put(opened, "3", base, result)
+            self.assertFalse(common())
+        # 같은 원뜻의 복수 결과, 원뜻 반복, 비어 있는 풀이는 연결하지 않는다.
+        for result in ("문이 닫히다.", "문을 닫다.", ""):
+            standard.links.clear()
+            opened.links.clear()
+            put(standard, "2", result=result)
+            put(opened, "3", result=result)
+            if result == "문이 닫히다.":
+                put(opened, "4")
+            self.assertFalse(common())
+
     def test_ae_e_requires_the_full_and_contracted_forms(self):
         for stem in ("가로채", "걸메", "걸머메", "엇베", "떼"):
             forms = (stem + "어", stem, stem + "니")
