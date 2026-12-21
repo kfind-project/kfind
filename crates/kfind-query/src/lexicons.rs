@@ -441,7 +441,17 @@ impl Lexicons {
             if suppressed_by_curated {
                 continue;
             }
-            let analysis = self.full_pos_analysis(lemma, pos);
+            let mut analysis = self.full_pos_analysis(lemma, pos);
+            const VX_ALTERNATIONS: &[(&str, LexicalAlternation)] =
+                include!("../../../data/rules/mecab-auxiliary-alternations.rs");
+            if pos == DataFinePos::Vx
+                && matches!(query, Lookup::Auxiliary(_))
+                && let Some(&(_, alternation)) =
+                    VX_ALTERNATIONS.iter().find(|&&(key, _)| key == lemma)
+                && let Morphology::Predicate(predicate) = &mut analysis.morphology
+            {
+                predicate.alternation = alternation;
+            }
             if !analyses.contains(&analysis) {
                 analyses.push(analysis);
             }
