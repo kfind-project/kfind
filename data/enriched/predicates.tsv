@@ -937,6 +937,7 @@ lemma	pos	alternation	flags	overrides	derivations
 맞걸다	VV	SurfaceOnly			voice=맞걸리다
 맞겯다	VV	SurfaceOnly			voice=맞결리다
 맞놓다	VV	SurfaceOnly			voice=맞놓이다
+맞다	VV	SurfaceOnly			voice=맞추다
 맞다	VV	SurfaceOnly			voice=맞히다
 맞뚫다	VV	SurfaceOnly			voice=맞뚫리다
 맞물다	VV	SurfaceOnly			voice=맞물리다
