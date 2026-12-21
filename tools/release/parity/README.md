@@ -56,10 +56,15 @@ p=tools/release/parity
 python3 "$p/build.py" upgrade --output "$PWD/target/upgrade"
 python3 "$p/word_transitions.py" target/upgrade "$r" target/quick.jsonl
 python3 "$p/word_transitions.py" target/upgrade "$r" target/full.jsonl --full
+python3 "$p/word_compounds.py" target/upgrade "$r" target/compounds.jsonl
 python3 "$p/word_past.py" target/upgrade "$r" "$RECORDS" target/past.jsonl
 python3 "$p/word_replay.py" "$UD" "$CORRECTED" target/mixed \
   --build before "$OLD_UPGRADE" "$OLD_RESOURCES" --build after target/upgrade "$r"
 ```
+
+합성어 재생기는 등록된 각 분절의 전망 인용형과 조사 결합을 완성형·분해형·혼합형으로
+검사합니다. `차이`에는 피동사 명령 인용형이 성립하는 경우도 포함되므로 분석 출처와
+전체 범위를 함께 확인합니다. 응답이 누락되거나 미완료이면 실패합니다.
 
 `RECORDS`는 `scripts/build-enriched-predicates.sh`가 출력한 후보 디렉터리의
 `records.tsv`입니다. 과거형 검사에서는 먼저 원문 전체를 채점하고 같은 번호의

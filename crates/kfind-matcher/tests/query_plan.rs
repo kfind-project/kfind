@@ -2572,6 +2572,61 @@ fn enriched_wa_verb_uses_o_in_quotative_and_dictionary_forms() {
 }
 
 #[test]
+fn prospective_topic_checks_the_reviewed_compound_and_final_verb() {
+    let resource = component_resource_from_entries([
+        component_entry("뵈", "VV"),
+        component_entry("보내", "VV"),
+        component_entry("열", "VV"),
+        component_entry("잡", "VV"),
+        component_entry("긋", "VV"),
+        component_entry("듣", "VV"),
+        component_entry("리라고", "EC"),
+        component_entry("으리라고", "EC"),
+        component_entry("는", "JX"),
+        component_entry("도", "JX"),
+    ]);
+    for (lemma, form, allowed) in [
+        ("몰라뵈다", "몰라뵈리라고", true),
+        ("건너보내다", "건너보내리라고", true),
+        ("가려잡다", "가려잡으리라고", true),
+        ("여겨듣다", "여겨들으리라고", true),
+        ("건너긋다", "건너그으리라고", true),
+        ("열어젖트리다", "열어젖트리리라고", true),
+        // 후행 동사만 같거나 등록한 후행 어간이 자원에 없으면 승인하지 않는다.
+        ("다시뵈다", "다시뵈리라고", false),
+        ("밀어젖트리다", "밀어젖트리리라고", false),
+        ("갈겨쓰다", "갈겨쓰리라고", false),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            &format!("v:{lemma}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource.clone(),
+        );
+        for (particle, expected) in [("는", allowed), ("도", false), ("은", false)] {
+            for surface in [form.to_owned(), form.nfd().collect()] {
+                let text = format!("{surface}{particle}");
+                let spans: Vec<_> = matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|m| m.span)
+                    .collect();
+                assert_eq!(
+                    spans,
+                    expected
+                        .then_some(0..surface.len())
+                        .into_iter()
+                        .collect::<Vec<_>>(),
+                    "{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn prospective_quotative_accepts_only_a_topic_particle_source_tail() {
     let matcher = compile_with_full_pos_and_resource(
         "이기다",
