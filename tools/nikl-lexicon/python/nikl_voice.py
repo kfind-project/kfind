@@ -39,22 +39,27 @@ def alternating_target(lemma, forms):
     return None
 
 
-def bieup_targets(lemma, forms):
+def bieup_targets(lemma, forms, pos):
     if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣" or (ord(lemma[-2]) - ord("가")) % 28 != 17:
         return ()
     stem = lemma[:-1]
     changed = stem[:-1] + chr(ord(stem[-1]) - 17)
-    if stem + "는" in forms and changed + "워" in forms and changed + "우니" in forms:
+    if changed + "워" not in forms or changed + "우니" not in forms:
+        return ()
+    if pos == "VA":
+        return (stem + "히다",)
+    if pos == "VV" and stem + "는" in forms:
         return stem + "히다", changed + "이다"
     return ()
 
 
 def compound_causatives(edges):
-    roots = {(a, b) for a, _, b, kind, _, _ in edges if len(a) == 2 and kind == "사동"}
+    roots = {(a, b) for a, pos, b, kind, _, _ in edges
+             if pos == "VV" and len(a) == 2 and kind == "사동"}
     for key in edges:
-        lemma, _, target, kind, _, _ = key
+        lemma, pos, target, kind, _, _ = key
         prefix = lemma[:-2]
-        if prefix and kind == "사동" and target.startswith(prefix):
+        if pos == "VV" and prefix and kind == "사동" and target.startswith(prefix):
             if (lemma[-2:], target[len(prefix):]) in roots:
                 yield key
 
@@ -67,17 +72,17 @@ class VoiceIndex:
 
     def observe(self, item, records):
         for record in records:
-            if record.pos != "VV" or record.lexical_status != "일반어":
+            if record.pos not in ("VV", "VA") or record.lexical_status != "일반어":
                 continue
-            target = alternating_target(record.lemma, record.conjugations)
-            targets = (target,) if target else bieup_targets(record.lemma, record.conjugations)
-            if not targets and not record.lemma.endswith(("리다", "히다", "이다")):
+            target = alternating_target(record.lemma, record.conjugations) if record.pos == "VV" else None
+            targets = (target,) if target else bieup_targets(record.lemma, record.conjugations, record.pos)
+            if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다"))):
                 continue
             for number, identifier, lemma, pos, original in senses(item, self.standard):
-                if pos != "VV" or lemma != record.lemma:
+                if pos != record.pos or lemma != record.lemma:
                     continue
                 if targets:
-                    entry = identifier, lemma, targets
+                    entry = identifier, lemma, pos, targets
                     if self.bases.setdefault(number, entry) != entry:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
                 elif match := REFERENCE.search(original):
@@ -88,9 +93,11 @@ class VoiceIndex:
         for target_id, result, target, base, written, kind in self.links:
             if base not in self.bases:
                 continue
-            source_id, lemma, expected = self.bases[base]
+            source_id, lemma, pos, expected = self.bases[base]
+            if pos == "VA" and kind != "사동":
+                continue
             if target in expected and normalize_headword(written)[0] == lemma:
-                key = lemma, "VV", target, kind, base, result
+                key = lemma, pos, target, kind, base, result
                 ids = source_id, target_id
                 if edges.setdefault(key, ids) != ids:
                     raise ValueError(f"표제어 번호 충돌 {key}")
@@ -104,7 +111,7 @@ def write_voice_senses(path, standard, opened, records):
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
         writer.writerow(["원형", "품사", "결과", "표준원형", "표준결과", "우리말샘원뜻", "우리말샘결과뜻", "관계"])
         common = standard.keys() & opened.keys()
-        selected = {key for key in common if key[2].endswith("리다")}
+        selected = {key for key in common if key[1] == "VA" or key[2].endswith("리다")}
         selected.update(compound_causatives(common))
         for key in sorted(selected):
             if key[:3] not in direct:

@@ -526,7 +526,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 늦치르다	VV	Regular	EU_DROP				71661:71661001	491496:1	regular-control
 다급스럽다	VA	BToWo					71492:71492001	564755:1	productive-duplicate
 다다르다	VV	Regular	EU_DROP			41715	410574:410574001	224:1|37561:1	regular-control
-다랍다	VA	BToWo					72342:72342001	37467:1|787:1	review
+다랍다	VA	BToWo					72342:72342001	37467:1|787:1	core-duplicate
 다르다	VA	ReuDoubleL				26824	72210:72210001	37529:1|817:1	core-duplicate
 다변스럽다	VA	BToWo					72484:72484001	122508:1	productive-duplicate
 다복스럽다	VA	BToWo					73393:73393001	122888:1	productive-duplicate
@@ -2492,6 +2492,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 널다	VV	SurfaceOnly			널리다	42812>41103	source:66486:66486001|source:66487:66487001|target:406260:406260001|target:65085:65085001	source:113639:1|source:453559:1|target:114072:1|target:515597:1|target:518546:1	dictionary-voice
 넓다	VA	SurfaceOnly			넓히다	64511>62344	source:411080:411080001|target:405870:405870001	source:331849:1|source:337710:1|source:338305:1|source:596050:1|target:10192:1|target:36756:1|target:63012:1|target:69422:1	dictionary-voice
 넘다	VV	SurfaceOnly			넘기다	64524>28562	source:411046:411046001|target:411059:411059001	source:517937:1|source:518027:1|source:521420:1|source:521441:1|source:522156:1|source:522197:1|source:522414:1|source:522451:1|source:527403:1|target:116425:1|target:31150:1|target:31151:1|target:62460:1|target:62461:1|target:69568:1|target:69569:1|target:71845:1|target:71846:1|target:72143:1|target:72144:1	dictionary-voice
+노엽다	VA	SurfaceOnly			노엽히다		source:66862:66862001|target:66863:66863001	source:120123:1|target:344081:1	dictionary-voice
 녹다	VV	SurfaceOnly			녹이다	28313>28314	source:408835:408835001|target:409096:409096001	source:118888:1|source:30058:1|source:30849:1|source:61085:1|source:62243:1|source:68501:1|source:69060:1|source:70810:1|source:71619:1|source:71946:1|source:72384:1|target:117779:1|target:31205:1|target:62511:1|target:69574:1|target:71849:1|target:72146:1	dictionary-voice
 놀다	VV	SurfaceOnly			놀리다	88353>40784	source:406495:406495001|target:407350:407350001|target:407520:407520001|target:69050:69050001	source:119139:1|source:119140:1|source:30059:1|source:31510:1|source:588880:1|source:61086:1|source:62766:1|source:68502:1|source:68979:1|source:70811:1|source:71947:1|source:72385:1|source:72864:1|source:72918:1|source:72940:1|source:73084:1|source:73217:1|source:73286:1|source:73300:1|target:119373:1|target:331875:1|target:334797:1|target:337647:1|target:338312:1|target:338574:1|target:380447:1|target:588893:1|target:588895:1|target:588896:1	dictionary-voice
 놀라다	VV	SurfaceOnly			놀래다	61607>40793	source:68654:68654001|target:403098:403098001	source:552277:1|source:558161:1|source:558868:1|source:559161:1|target:10258:1|target:36767:1|target:63174:1|target:69428:1	dictionary-voice
@@ -2506,6 +2507,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 늘다	VV	SurfaceOnly			늘리다	64492>61338	source:410148:410148001|target:69749:69749001	source:228:1|source:37852:1|source:64186:1|source:69508:1|source:71718:1|source:72440:1|target:330789:1|target:334907:1|target:337747:1|target:338318:1|target:338575:1|target:338653:1	dictionary-voice
 늦다	VA	SurfaceOnly			늦추다	64526>63278	source:410219:410219002|target:410177:410177001	source:367614:1|source:370856:1|source:374294:1|target:477837:1|target:481894:1|target:484868:1|target:485701:1|target:485779:1	dictionary-voice
 늦다	VV	SurfaceOnly			늦추다	61181>63278	source:410219:410219001|target:410177:410177001	source:417508:1|target:477837:1|target:481894:1|target:484868:1|target:485701:1|target:485779:1	dictionary-voice
+다랍다	VA	SurfaceOnly			다랍히다		source:72342:72342001|target:410580:410580001	source:787:1|target:491336:1	dictionary-voice
 다물다	VV	SurfaceOnly			다물리다	40526>40527	source:72604:72604001|target:410888:410888001|target:72606:72606001	source:417451:1|target:121887:1|target:527940:1	dictionary-voice
 닦다	VV	SurfaceOnly			닦이다	60316>42000	source:412401:412401001|target:412751:412751001|target:73918:73918001	source:1358897:1|source:477824:1|source:481930:1|source:484873:1|source:485452:1|source:485704:1|source:485773:1|source:485780:1|source:485810:1|source:485848:1|source:485855:1|source:485864:1|target:1358900:1|target:37417:1|target:403920:1|target:408046:1|target:411045:1|target:411627:1|target:411863:1|target:784:1	dictionary-voice
 닫다	VV	SurfaceOnly			닫히다	57289>62364	source:413536:413536001|source:413716:413716001|target:413695:413695001	source:124708:1|source:1345:1|source:37422:1|source:597564:1|source:69555:1|target:1346:1|target:37423:1|target:64402:1	dictionary-voice
