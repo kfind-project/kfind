@@ -19,6 +19,32 @@ fn analyzer() -> LexiconQueryAnalyzer {
 }
 
 #[test]
+fn predicate_drafts_reuse_owned_storage_and_preserve_shared_paths() {
+    let entry = kfind_morph::PredicateEntry::new(
+        "잡히다",
+        PredicatePos::Verb,
+        kfind_morph::LexicalAlternation::Regular,
+    );
+    let branch = generate_predicate_branches(&entry)
+        .unwrap()
+        .into_iter()
+        .find(|b| !b.rule_path.is_empty())
+        .unwrap();
+    let original = branch.clone();
+    let prefix = [RuleId::new(DICTIONARY_VOICE_DERIVATION_RULE_ID)];
+    let (anchor, core, path) = branch_parts(Cow::Borrowed(&branch), &prefix);
+    assert_eq!(branch, original);
+    assert_eq!((anchor, core), (branch.anchor.clone(), branch.core_len));
+    assert_eq!(path, [prefix.as_slice(), &branch.rule_path].concat());
+
+    let text_ptr = branch.anchor.as_ptr();
+    let path_ptr = branch.rule_path.as_ptr();
+    let (anchor, _, path) = branch_parts(Cow::Owned(branch), &[]);
+    assert_eq!(anchor.as_ptr(), text_ptr);
+    assert_eq!(path.as_ptr(), path_ptr);
+}
+
+#[test]
 fn attested_saisiot_components_are_sorted_and_match_the_surface_prefix() {
     assert!(
         STDICT_SAISIOT_NOMINAL_COMPONENTS

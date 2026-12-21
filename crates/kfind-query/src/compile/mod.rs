@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
 
@@ -993,18 +994,48 @@ fn compile_predicate_with_generated(
             fallback_stems,
         )?;
     }
-    let owned_branches;
-    let branches = if let Some(branches) = generated_branches {
-        branches
+    let owned = if generated_branches.is_some() {
+        Vec::new()
     } else {
-        owned_branches = generate_predicate_branches(predicate)
-            .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?;
-        &owned_branches
+        generate_predicate_branches(predicate)
+            .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?
     };
-    output.reserve(branches.len());
-    for branch in branches {
-        let environment = predicate_environment(predicate, branch);
-        let rule_path = [prefix_rules.as_slice(), &branch.rule_path].concat();
+    let shared = generated_branches.unwrap_or_default();
+    output.reserve(owned.len() + shared.len());
+    // 같은 앵커의 후보를 합칠 때 독립 어간의 검증 조건이 먼저 오도록 한다.
+    let mut stems = Vec::new();
+    if structural_fallback {
+        let terminal = kfind_morph::ContinuationState::Terminal;
+        if let Some(shared_stems) = generated_fallback_stems {
+            stems.extend(
+                shared_stems
+                    .iter()
+                    .map(|(stem, class)| (Cow::Borrowed(stem), *class, terminal, true)),
+            );
+        } else {
+            let generated = generate_predicate_fallback_stems(predicate)
+                .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?;
+            stems.extend(
+                generated
+                    .into_iter()
+                    .map(|(stem, class)| (Cow::Owned(stem), class, terminal, true)),
+            );
+        }
+    }
+    for branch in owned
+        .into_iter()
+        .map(Cow::Owned)
+        .chain(shared.iter().map(Cow::Borrowed))
+    {
+        let environment = predicate_environment(predicate, &branch);
+        if structural_fallback
+            && is_structural_stem(&branch)
+            && let Some(class) = structural_stem_class(&branch.anchor)
+        {
+            stems.push((branch.clone(), class, branch.continuation, false));
+        }
+        let continuation = branch.continuation;
+        let (anchor, core_len, rule_path) = branch_parts(branch, &prefix_rules);
         if expand != ExpandMode::Derivation
             && rule_path
                 .iter()
@@ -1035,12 +1066,12 @@ fn compile_predicate_with_generated(
                 .iter()
                 .any(|rule| rule.as_str() == "ending.future-adnominal");
         output.push(DraftBranch {
-            anchor: branch.anchor.to_string(),
+            anchor: anchor.into_string(),
             consumption: if dictionary_adverbial {
                 CandidateConsumption::Anchor
             } else {
                 CandidateConsumption::PredicateContinuation {
-                    continuation: branch.continuation,
+                    continuation,
                     pos: predicate.pos.execution(),
                     source_positions: PredicatePosSet::one(predicate.pos),
                     allowed_rule_ids: Arc::clone(allowed_rules),
@@ -1048,7 +1079,7 @@ fn compile_predicate_with_generated(
                     left_context: environment,
                 }
             },
-            core_mapping: CoreMapping::PrefixBytes(branch.core_len),
+            core_mapping: CoreMapping::PrefixBytes(core_len),
             origins: vec![Origin {
                 analysis_index,
                 rule_path,
@@ -1069,56 +1100,13 @@ fn compile_predicate_with_generated(
         let takes_present_neun = predicate.lemma.strip_suffix('다').is_some_and(|stem| {
             kfind_morph::predicate::allows_present_adnominal_neun(predicate, stem)
         });
-        let owned_stems;
-        let fallback_stems = if let Some(stems) = generated_fallback_stems {
-            stems
-        } else {
-            owned_stems = generate_predicate_fallback_stems(predicate)
-                .map_err(|error| CompileError::new(None, CompileErrorKind::Generate(error)))?;
-            &owned_stems
-        };
-        let mut stems = Vec::with_capacity(fallback_stems.len() + branches.len());
-        stems.extend(
-            fallback_stems.iter().map(|(stem, class)| {
-                (stem, *class, kfind_morph::ContinuationState::Terminal, true)
-            }),
-        );
-        stems.extend(
-            branches
-                .iter()
-                .filter(|branch| {
-                    if matches!(
-                        branch.continuation,
-                        kfind_morph::ContinuationState::StemEnding
-                            | kfind_morph::ContinuationState::RieulFinal
-                            | kfind_morph::ContinuationState::BieupFinal
-                            | kfind_morph::ContinuationState::Prospective
-                            | kfind_morph::ContinuationState::NieunEnding
-                            | kfind_morph::ContinuationState::CompletedNieunEnding
-                            | kfind_morph::ContinuationState::Interrogative
-                            | kfind_morph::ContinuationState::CopulaRa
-                            | kfind_morph::ContinuationState::ReportEnding
-                    ) {
-                        return false;
-                    }
-                    branch.continuation != kfind_morph::ContinuationState::Terminal
-                        || branch
-                            .rule_path
-                            .last()
-                            .is_some_and(|rule| rule.as_str() == "ending.connective-go")
-                })
-                .filter_map(|branch| {
-                    structural_stem_class(&branch.anchor)
-                        .map(|class| (branch, class, branch.continuation, false))
-                }),
-        );
         stems.sort_by(|left, right| left.0.anchor.cmp(&right.0.anchor));
         stems.dedup_by(|left, right| {
             left.0.anchor == right.0.anchor && left.0.rule_path == right.0.rule_path
         });
         output.reserve(stems.len());
         for (stem, stem_class, base_state, validate_anchor) in stems {
-            let rule_path = [prefix_rules.as_slice(), &stem.rule_path].concat();
+            let (anchor, core_len, rule_path) = branch_parts(stem, &prefix_rules);
             let unsupported = rule_path
                 .iter()
                 .filter(|rule| !is_known_or_internal(rule, known_rule_ids))
@@ -1129,7 +1117,7 @@ fn compile_predicate_with_generated(
                 continue;
             }
             output.push(DraftBranch {
-                anchor: stem.anchor.to_string(),
+                anchor: anchor.into_string(),
                 consumption: CandidateConsumption::StructuralPredicateEnding {
                     pos: predicate.pos.execution(),
                     source_positions: PredicatePosSet::one(predicate.pos),
@@ -1146,7 +1134,7 @@ fn compile_predicate_with_generated(
                     stem_class,
                     allowed_suffixes: Arc::clone(modern_ending_surfaces()),
                 },
-                core_mapping: CoreMapping::PrefixBytes(stem.core_len),
+                core_mapping: CoreMapping::PrefixBytes(core_len),
                 origins: vec![Origin {
                     analysis_index,
                     rule_path,
@@ -1157,6 +1145,35 @@ fn compile_predicate_with_generated(
         }
     }
     Ok(())
+}
+
+fn branch_parts(
+    branch: Cow<'_, kfind_morph::SurfaceBranchSpec>,
+    prefix: &[RuleId],
+) -> (Box<str>, usize, Vec<RuleId>) {
+    match branch {
+        Cow::Owned(branch) if prefix.is_empty() => {
+            (branch.anchor, branch.core_len, branch.rule_path)
+        }
+        other => (
+            other.anchor.clone(),
+            other.core_len,
+            [prefix, &other.rule_path].concat(),
+        ),
+    }
+}
+
+fn is_structural_stem(branch: &kfind_morph::SurfaceBranchSpec) -> bool {
+    use kfind_morph::ContinuationState::*;
+    match branch.continuation {
+        StemEnding | RieulFinal | BieupFinal | Prospective | NieunEnding | CompletedNieunEnding
+        | Interrogative | CopulaRa | ReportEnding => false,
+        Terminal => branch
+            .rule_path
+            .last()
+            .is_some_and(|rule| rule.as_str() == "ending.connective-go"),
+        _ => true,
+    }
 }
 
 fn structural_stem_class(surface: &str) -> Option<kfind_morph::PredicateStemClass> {
