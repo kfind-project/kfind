@@ -548,19 +548,20 @@ def attach_attested_adverbials(
 
 
 def recover_adverb_links(records: list[PredicateRecord]) -> int:
-    """결과 번호가 없는 기초 파생 표기를 두 사전의 독립 근거로 확인한다."""
+    """기초사전에서 연결되지 않은 부사형을 표준 부표제어와 우리말샘으로 확인한다."""
     pending = {}
     for index, record in enumerate(records):
         if (record.source != "krdict" or record.pos != "VA"
-                or record.lexical_status != "일반어" or not record.adverb_links):
+                or record.lexical_status != "일반어"):
             continue
         for surface in adverbial_i_candidates(record.lemma, record.conjugations):
             ids = {ref for form, ref in record.adverb_links if form == surface}
-            if (ids and ids <= {"", "0"} and surface not in record.related_adverbs
+            if ((not record.adverb_links or (ids and ids <= {"", "0"}))
+                    and surface not in record.related_adverbs
                     and not any(t == surface for t, _ in record.attested_adverbials)):
                 pending.setdefault((record.lemma, surface), []).append(index)
-    standard = set()
-    opened = set()
+    standard = {}
+    opened = {}
     for record in records:
         if record.pos != "VA" or record.lexical_status != "일반어":
             continue
@@ -569,19 +570,32 @@ def recover_adverb_links(records: list[PredicateRecord]) -> int:
             if key not in pending:
                 continue
             if record.source == "opendict":
-                opened.add(key)
+                opened.setdefault(key, set()).add(record.conjugations)
             elif record.source == "stdict":
                 code = target.partition(":")[0]
                 if code not in ("", "0") and (surface, code) in record.adverb_links:
-                    standard.add(key)
+                    standard.setdefault(key, set()).add(record.conjugations)
     count = 0
-    for key in sorted(standard & opened):
+    for key in sorted(standard.keys() & opened.keys()):
         for index in pending[key]:
             record = records[index]
+            if not record.adverb_links and not any(
+                matching_adverb_paradigm(record.conjugations, std, op)
+                for std in standard[key] for op in opened[key]
+            ):
+                continue
             forms = tuple(sorted((*record.related_adverbs, key[1])))
             records[index] = replace(record, related_adverbs=forms)
             count += 1
     return count
+
+
+def matching_adverb_paradigm(
+    basic: tuple[str, ...], standard: tuple[str, ...], opened: tuple[str, ...],
+) -> bool:
+    shared = set(basic).intersection(standard, opened)
+    return (any(form.endswith(("아", "어", "워", "와")) for form in shared)
+            and any(form.endswith(("으니", "우니")) for form in shared))
 
 
 def adverbial_i_candidates(

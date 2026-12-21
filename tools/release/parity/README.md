@@ -109,7 +109,8 @@ mkdir -p "$r"
 cargo run --release --locked -p kfind-data --bin kfind-data-extract-mecab -- "$r/lexicon.bin" "$d"/*.csv
 cargo run --release --locked -p kfind-data --bin kfind-data-build-component -- \
   "$r/morphology-component-compact.kfc" fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330 \
-  data/rules "$d"/*.csv data/rules/stdict-nominal-prefix-components.csv data/rules/attested-nominal-compound-components.csv
+  data/rules "$d"/*.csv data/rules/stdict-nominal-prefix-components.csv \
+  data/rules/attested-nominal-compound-components.csv data/rules/stdict-adverb-components.csv
 ln -s "$PWD/data/frames/krdict.kfpf" "$r/krdict.kfpf"
 ln -s "$PWD/data/enriched/predicates.tsv" "$r/predicates.enriched.tsv"
 shasum -a 256 "$r"/*

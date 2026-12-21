@@ -34,7 +34,8 @@ cargo run --release --locked --package kfind-data --bin kfind-data-build-compone
   "${repo_root}/data/rules" \
   "${source_directory}"/*.csv \
   "${repo_root}/data/rules/stdict-nominal-prefix-components.csv" \
-  "${repo_root}/data/rules/attested-nominal-compound-components.csv"
+  "${repo_root}/data/rules/attested-nominal-compound-components.csv" \
+  "${repo_root}/data/rules/stdict-adverb-components.csv"
 
 resource_sha=$(sha256_file "${resource}")
 if [[ "${refresh_checksum}" == 1 ]]; then
@@ -60,6 +61,9 @@ nominal_prefixes_license = "CC-BY-SA-2.0-KR"
 nominal_suffixes_source = "stdict"
 nominal_suffixes_source_sha256 = "880b31447146df5879c076012b21d4cc3c0c24e70fd91be7fc73f7ff7da34d52"
 nominal_suffixes_license = "CC-BY-SA-2.0-KR"
+adverbs_source = "stdict"
+adverbs_source_sha256 = "880b31447146df5879c076012b21d4cc3c0c24e70fd91be7fc73f7ff7da34d52"
+adverbs_license = "CC-BY-SA-2.0-KR"
 component_sha256 = "${resource_sha}"
 builder = "kfind-data-build-component"
 EOF

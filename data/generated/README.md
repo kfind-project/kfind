@@ -14,7 +14,8 @@ SHA-256입니다. Resource build와 site build가 같은 값을 읽으며 실제
 달라질 때만 갱신합니다.
 
 `scripts/build-component-resource.sh`는 MeCab-Ko 사전,
-표준국어대사전의 접두사·접미사 분석, [별도 출처의 합성어 분석](../rules/attested-nominal-compound-components.csv)을
+표준국어대사전의 접두사·접미사 분석과 [부사 표제어](../rules/stdict-adverb-components.csv),
+[별도 출처의 합성어 분석](../rules/attested-nominal-compound-components.csv)을
 사용해 component resource를 생성합니다.
 두 리소스 생성기는 [국립국어원 사전에 근거한 용언 품사 교정](../rules/mecab-predicate-pos-corrections.rs)을
 MeCab-Ko 항목에 적용합니다.
