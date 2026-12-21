@@ -4,26 +4,59 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from nikl_import import stdict_record
-from nikl_voice import VoiceIndex, alternating_target, write_voice_senses
+from nikl_voice import (
+    VoiceIndex, alternating_target, bieup_targets, compound_relations,
+    regular_hi_target, write_voice_senses,
+)
 
 
 class VoiceTests(unittest.TestCase):
     def test_compound_needs_its_own_link_and_the_same_root_alternation(self):
-        from nikl_voice import compound_causatives, bieup_targets
         forms = ("엇눕는", "엇누워", "엇누우니")
         self.assertEqual(bieup_targets("엇눕다", forms, "VV"), ("엇눕히다", "엇누이다"))
         for i in range(3):
             self.assertFalse(bieup_targets("엇눕다", forms[:i] + forms[i+1:], "VV"))
         self.assertFalse(bieup_targets("굽다", ("굽는", "굽어", "굽으니"), "VV"))
-        root = ("눕다", "VV", "눕히다", "사동", "1", "2")
-        compound = ("엇눕다", "VV", "엇눕히다", "사동", "3", "4")
-        other = ("엇눕다", "VV", "엇누이다", "사동", "3", "5")
-        self.assertEqual(set(compound_causatives({root, compound, other})), {compound})
-        self.assertFalse(list(compound_causatives({root})))
-        self.assertFalse(list(compound_causatives({compound})))
+        root = ("눕다", "VV", "눕히다", "사동", "1", "2", "ㅂ")
+        compound = ("엇눕다", "VV", "엇눕히다", "사동", "3", "4", "ㅂ")
+        other = ("엇눕다", "VV", "엇누이다", "사동", "3", "5", "ㅂ")
+        self.assertEqual(set(compound_relations({root, compound, other})), {compound})
+        self.assertFalse(list(compound_relations({root})))
+        self.assertFalse(list(compound_relations({compound})))
+
+    def test_regular_compound_requires_same_direction_and_pattern(self):
+        for stem, ending in [("둘러막", "아"), ("곱씹", "어")]:
+            forms = [stem + suffix for suffix in ("는", "으니", ending)]
+            self.assertEqual(regular_hi_target(stem + "다", forms), stem + "히다")
+            for i in range(3):
+                self.assertIsNone(regular_hi_target(stem + "다", forms[:i] + forms[i+1:]))
+        self.assertIsNone(regular_hi_target("설잡다", ("설잡는", "설잡으니", "설잡어")))
+        self.assertIsNone(regular_hi_target("눕다", ("눕는", "누우니", "누워")))
+        root = ("잡다", "VV", "잡히다", "피동", "1", "2", "규칙")
+        compound = ("설잡다", "VV", "설잡히다", "피동", "3", "4", "규칙")
+        self.assertEqual(list(compound_relations({root, compound})), [compound])
+        for i, value in [(2, "헛잡히다"), (3, "사동"), (6, "ㅂ")]:
+            wrong = list(compound)
+            wrong[i] = value
+            self.assertFalse(list(compound_relations({root, tuple(wrong)})))
+
+    def test_repeated_gloss_in_both_sources_requires_review(self):
+        root = ("먹다", "VV", "먹히다", "피동", "1", "2", "규칙")
+        compound = ("치먹다", "VV", "치먹히다", "피동", "3", "4", "규칙")
+        index = VoiceIndex(True)
+        index.bases["3"] = ("30", "치먹다", "VV", ("치먹히다",), "규칙", "물건이 팔리다.")
+        index.links.add(("40", "4", "치먹히다", "3", "치먹다", "피동", "물건이  팔리다."))
+        standard = index.edges()
+        standard[root] = (("10", "20"), False)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pairs.tsv"
+            write_voice_senses(path, standard, standard, [])
+            self.assertEqual(len(path.read_text().splitlines()), 1)
+            opened = {**standard, compound: (("3", "4"), False)}
+            write_voice_senses(path, standard, opened, [])
+            self.assertEqual(len(path.read_text().splitlines()), 2)
 
     def test_adjective_requires_both_forms_and_causative_reference(self):
-        from nikl_voice import bieup_targets
         forms = ("노여워", "노여우니")
         targets = bieup_targets("노엽다", forms, "VA")
         self.assertEqual(targets, ("노엽히다",))
@@ -31,9 +64,9 @@ class VoiceTests(unittest.TestCase):
             self.assertFalse(bieup_targets("노엽다", (form,), "VA"))
         self.assertFalse(bieup_targets("좁다", ("좁아", "좁으니"), "VA"))
         index = VoiceIndex(True)
-        index.bases["1"] = ("10", "노엽다", "VA", targets)
-        index.links = {("20", "2", "노엽히다", "1", "노엽다", kind) for kind in ("피동", "사동")}
-        self.assertEqual(index.edges(), {("노엽다", "VA", "노엽히다", "사동", "1", "2"): ("10", "20")})
+        index.bases["1"] = ("10", "노엽다", "VA", targets, "ㅂ", "분하다.")
+        index.links = {("20", "2", "노엽히다", "1", "노엽다", kind, "") for kind in ("피동", "사동")}
+        self.assertEqual(index.edges(), {("노엽다", "VA", "노엽히다", "사동", "1", "2", "ㅂ"): (("10", "20"), False)})
 
     def test_stem_requires_both_alternants(self):
         for stem, changed in [("걷", "걸"), ("되묻", "되물")]:
@@ -63,14 +96,14 @@ class VoiceTests(unittest.TestCase):
         for number, base, word in [("2", "1", "헛듣다"), ("3", "1", "듣다"), ("4", "5", "헛듣다")]:
             observe(index, number, "헛들리다", f"‘<sense_no>{base}</sense_no>{word}’의 피동사.")
         edges = index.edges()
-        key = ("헛듣다", "VV", "헛들리다", "피동", "1", "2")
-        self.assertEqual(edges, {key: ("10", "20")})
+        key = ("헛듣다", "VV", "헛들리다", "피동", "1", "2", "ㄷ")
+        self.assertEqual(edges, {key: (("10", "20"), False)})
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "voice-senses.tsv"
             for field, value in [(3, "사동"), (4, "5"), (5, "6")]:
                 other = list(key)
                 other[field] = value
-                write_voice_senses(path, edges, {tuple(other): ("1", "2")}, [])
+                write_voice_senses(path, edges, {tuple(other): (("1", "2"), False)}, [])
                 self.assertEqual(len(path.read_text().splitlines()), 1)
-            write_voice_senses(path, edges, {key: ("1", "2")}, [])
+            write_voice_senses(path, edges, {key: (("1", "2"), False)}, [])
             self.assertEqual(len(path.read_text().splitlines()), 2)

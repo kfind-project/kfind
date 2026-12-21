@@ -53,14 +53,27 @@ def bieup_targets(lemma, forms, pos):
     return ()
 
 
-def compound_causatives(edges):
-    roots = {(a, b) for a, pos, b, kind, _, _ in edges
-             if pos == "VV" and len(a) == 2 and kind == "사동"}
+def regular_hi_target(lemma, forms):
+    if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
+        return None
+    syllable = ord(lemma[-2]) - ord("가")
+    if syllable % 28 not in (1, 17):
+        return None
+    stem = lemma[:-1]
+    ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
+    if all(stem + suffix in forms for suffix in ("는", "으니", ending)):
+        return stem + "히다"
+    return None
+
+
+def compound_relations(edges):
+    roots = {(a, b, kind, pattern) for a, pos, b, kind, _, _, pattern in edges
+             if pos == "VV" and len(a) == 2}
     for key in edges:
-        lemma, pos, target, kind, _, _ = key
+        lemma, pos, target, kind, _, _, pattern = key
         prefix = lemma[:-2]
-        if pos == "VV" and prefix and kind == "사동" and target.startswith(prefix):
-            if (lemma[-2:], target[len(prefix):]) in roots:
+        if pos == "VV" and prefix and target.startswith(prefix):
+            if (lemma[-2:], target[len(prefix):], kind, pattern) in roots:
                 yield key
 
 
@@ -74,32 +87,38 @@ class VoiceIndex:
         for record in records:
             if record.pos not in ("VV", "VA") or record.lexical_status != "일반어":
                 continue
-            target = alternating_target(record.lemma, record.conjugations) if record.pos == "VV" else None
-            targets = (target,) if target else bieup_targets(record.lemma, record.conjugations, record.pos)
+            lemma, forms = record.lemma, record.conjugations
+            if record.pos == "VV" and (target := alternating_target(lemma, forms)):
+                pattern, targets = "ㄷ", (target,)
+            elif record.pos == "VV" and (target := regular_hi_target(lemma, forms)):
+                pattern, targets = "규칙", (target,)
+            else:
+                pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
             if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다"))):
                 continue
             for number, identifier, lemma, pos, original in senses(item, self.standard):
                 if pos != record.pos or lemma != record.lemma:
                     continue
                 if targets:
-                    entry = identifier, lemma, pos, targets
+                    entry = identifier, lemma, pos, targets, pattern, original
                     if self.bases.setdefault(number, entry) != entry:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
                 elif match := REFERENCE.search(original):
-                    self.links.add((identifier, number, lemma, *match.groups()))
+                    self.links.add((identifier, number, lemma, *match.groups(), original[:match.start()].strip()))
 
     def edges(self):
         edges = {}
-        for target_id, result, target, base, written, kind in self.links:
+        for target_id, result, target, base, written, kind, definition in self.links:
             if base not in self.bases:
                 continue
-            source_id, lemma, pos, expected = self.bases[base]
-            if pos == "VA" and kind != "사동":
+            source_id, lemma, pos, expected, pattern, original = self.bases[base]
+            if pattern == "ㅂ" and kind != "사동":
                 continue
             if target in expected and normalize_headword(written)[0] == lemma:
-                key = lemma, pos, target, kind, base, result
-                ids = source_id, target_id
-                if edges.setdefault(key, ids) != ids:
+                key = lemma, pos, target, kind, base, result, pattern
+                repeated = bool(original) and original.split() == definition.split()
+                evidence = (source_id, target_id), repeated
+                if edges.setdefault(key, evidence) != evidence:
                     raise ValueError(f"표제어 번호 충돌 {key}")
         return edges
 
@@ -111,8 +130,11 @@ def write_voice_senses(path, standard, opened, records):
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
         writer.writerow(["원형", "품사", "결과", "표준원형", "표준결과", "우리말샘원뜻", "우리말샘결과뜻", "관계"])
         common = standard.keys() & opened.keys()
-        selected = {key for key in common if key[1] == "VA" or key[2].endswith("리다")}
-        selected.update(compound_causatives(common))
+        # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
+        common = {key for key in common
+                  if key[6] != "규칙" or not (standard[key][1] and opened[key][1])}
+        selected = {key for key in common if key[1] == "VA" or key[6] == "ㄷ"}
+        selected.update(compound_relations(common))
         for key in sorted(selected):
             if key[:3] not in direct:
-                writer.writerow([*key[:3], *standard[key], *key[4:], key[3]])
+                writer.writerow([*key[:3], *standard[key][0], *key[4:6], key[3]])

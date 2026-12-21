@@ -6,40 +6,44 @@ use crate::surface::{PredicateDerivationCandidate, PredicateDerivationKey};
 pub fn extend(
     records: &[SourceRecord],
     output: &mut Vec<PredicateDerivationCandidate>,
-    table: &str,
+    tables: &[&str],
 ) -> Result<(), String> {
-    let mut lines = table.lines();
-    if lines.next()
-        != Some("원형\t품사\t결과\t표준원형\t표준결과\t우리말샘원뜻\t우리말샘결과뜻\t관계")
-    {
-        return Err("피·사동 검토 목록의 열이 일치하지 않습니다".into());
-    }
     let mut requested = BTreeMap::new();
     let mut pairs = BTreeSet::new();
-    for line in lines {
-        let fields: Vec<_> = line.split('\t').collect();
-        let &[lemma, pos, target, s, t, a, b, voice] = fields.as_slice() else {
-            return Err(format!("열 누락 {line}"));
-        };
-        if !matches!(pos, "VV" | "VA") || !matches!(voice, "피동" | "사동") || !pairs.insert((a, b))
+    for table in tables {
+        let mut lines = table.lines();
+        if lines.next()
+            != Some("원형\t품사\t결과\t표준원형\t표준결과\t우리말샘원뜻\t우리말샘결과뜻\t관계")
         {
-            return Err(format!("잘못되거나 중복된 관계 {line}"));
+            return Err("피·사동 검토 목록의 열이 일치하지 않습니다".into());
         }
-        let key = PredicateDerivationKey {
-            lemma: lemma.into(),
-            pos: pos.into(),
-            target_lemma: target.into(),
-        };
-        for (source, id, word, tag, role) in [
-            ("stdict", s, lemma, pos, "source"),
-            ("stdict", t, target, "VV", "target"),
-            ("opendict", a, lemma, pos, "source"),
-            ("opendict", b, target, "VV", "target"),
-        ] {
-            requested
-                .entry((source, id, word, tag))
-                .or_insert_with(BTreeSet::new)
-                .insert((key.clone(), role));
+        for line in lines {
+            let fields: Vec<_> = line.split('\t').collect();
+            let &[lemma, pos, target, s, t, a, b, voice] = fields.as_slice() else {
+                return Err(format!("열 누락 {line}"));
+            };
+            if !matches!(pos, "VV" | "VA")
+                || !matches!(voice, "피동" | "사동")
+                || !pairs.insert((a, b))
+            {
+                return Err(format!("잘못되거나 중복된 관계 {line}"));
+            }
+            let key = PredicateDerivationKey {
+                lemma: lemma.into(),
+                pos: pos.into(),
+                target_lemma: target.into(),
+            };
+            for (source, id, word, tag, role) in [
+                ("stdict", s, lemma, pos, "source"),
+                ("stdict", t, target, "VV", "target"),
+                ("opendict", a, lemma, pos, "source"),
+                ("opendict", b, target, "VV", "target"),
+            ] {
+                requested
+                    .entry((source, id, word, tag))
+                    .or_insert_with(BTreeSet::new)
+                    .insert((key.clone(), role));
+            }
         }
     }
     let mut reviewed = BTreeMap::<_, Evidence>::new();

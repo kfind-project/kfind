@@ -46,12 +46,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     reviewed_voice::extend(
         &records,
         &mut surfaces.predicate_derivations,
-        &fs::read_to_string(input.with_file_name("voice-senses.tsv"))?,
-    )?;
-    reviewed_voice::extend(
-        &records,
-        &mut surfaces.predicate_derivations,
-        include_str!("../../reviewed-voice-senses.tsv"),
+        &[
+            &fs::read_to_string(input.with_file_name("voice-senses.tsv"))?,
+            include_str!("../../reviewed-voice-senses.tsv"),
+        ],
     )?;
     fs::create_dir_all(&output_directory)?;
     let artifact_bytes = write_predicates(
