@@ -6,7 +6,7 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    regular_targets, reu_target, rieul_target, write_voice_senses,
+    regular_targets, reu_target, rieul_targets, write_voice_senses,
 )
 
 
@@ -17,11 +17,11 @@ class VoiceTests(unittest.TestCase):
             ("모아들다", ("모아들어", "모아드니", "모아드오")),
             ("살다", ("살아", "사니", "사오")),
         ]:
-            self.assertEqual(rieul_target(lemma, forms), lemma[:-1] + "이다")
+            self.assertEqual(rieul_targets(lemma, forms), (lemma[:-1] + "이다", lemma[:-1] + "리다"))
             # 세 활용 중 하나라도 누락되면 표기만으로 생성하지 않는다.
             for i in range(3):
-                self.assertIsNone(rieul_target(lemma, forms[:i] + forms[i+1:]))
-        self.assertIsNone(rieul_target("듣다", ("들어", "들으니", "듣는")))
+                self.assertEqual(rieul_targets(lemma, forms[:i] + forms[i+1:]), ())
+        self.assertEqual(rieul_targets("듣다", ("들어", "들으니", "듣는")), ())
         index = VoiceIndex(True)
         index.bases["1"] = ("10", "늘줄다", "VV", ("늘줄이다",), "ㄹ", "차차 줄다.")
         # 피동 표지와 다른 원뜻 번호를 개별적으로 거절한다.
@@ -30,6 +30,21 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(index.edges())
         index.links.add(("20", "2", "늘줄이다", "1", "늘줄다", "사동", "차차 줄이다."))
         self.assertEqual(list(index.edges()), [("늘줄다", "VV", "늘줄이다", "사동", "1", "2", "ㄹ")])
+
+    def test_rieul_li_preserves_direction_and_result_sense(self):
+        index = VoiceIndex(True)
+        forms = ("옹다물어", "옹다무니", "옹다무오")
+        targets = rieul_targets("옹다물다", forms)
+        index.bases["1"] = ("10", "옹다물다", "VV", targets, "ㄹ", "입을 꼭 다물다.")
+        # 뒤 동사만 지시한 결과는 전체 동사의 피동으로 인정하지 않는다.
+        index.links.add(("20", "2", "옹다물리다", "1", "다물다", "피동", ""))
+        self.assertFalse(index.edges())
+        for number, kind in [("3", "피동"), ("4", "사동")]:
+            index.links.add(("20", number, "옹다물리다", "1", "옹다물다", kind, ""))
+        self.assertEqual(set(index.edges()), {
+            ("옹다물다", "VV", "옹다물리다", "피동", "1", "3", "ㄹ"),
+            ("옹다물다", "VV", "옹다물리다", "사동", "1", "4", "ㄹ"),
+        })
 
     def test_reu_compound_needs_both_alternations_and_matching_voice(self):
         for stem, changed, ending in [("꺼두", "꺼둘", "러"), ("뒤바", "뒤발", "라")]:
