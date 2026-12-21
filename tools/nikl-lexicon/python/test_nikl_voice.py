@@ -132,6 +132,7 @@ class VoiceTests(unittest.TestCase):
             # 품사별 필수 활용이 빠지면 사동을 생성할 수 없다.
             for i in range(len(forms)):
                 self.assertFalse(regular_targets(stem + "다", forms[:i] + forms[i+1:], pos))
+        self.assertEqual(regular_targets("갖다", ("갖는",)), ())
         self.assertNotIn("쫓추다", regular_targets("쫓다", ("쫓아", "쫓으니", "쫓는")))
         index = VoiceIndex(True)
         index.bases["1"] = ("10", "볼맞다", "VV", ("볼맞추다",), "규칙", "서로 맞다.")
@@ -326,6 +327,22 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
         self.assertEqual(regular_targets("되쫓다", ("되쫓는", "되쫓으니", "되쫓어")), ())
         self.assertNotIn("찍기다", regular_targets("찍다", ("찍는", "찍으니", "찍어")))
+
+    def test_regular_single_stem_hi_causatives_require_both_sense_links(self):
+        root = ("늙다", "VV", "늙히다", "사동", "337413", "221", "규칙")
+        other = ("젖다", "VV", "젖히다", "사동", "544539", "53086", "규칙")
+        standard = {root: (("410518", "410683"), False), other: (("289213", "294267"), False)}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pairs.tsv"
+            write_voice_senses(path, standard, standard, [])
+            self.assertEqual([row.split("\t")[0] for row in path.read_text().splitlines()[1:]],
+                             ["늙다", "젖다"])
+            # 한 판본에서 방향 또는 원뜻이 달라지면 단독 사동을 생성할 수 없다.
+            for i, value in [(3, "피동"), (4, "334037"), (5, "37558")]:
+                changed = list(root)
+                changed[i] = value
+                write_voice_senses(path, standard, {tuple(changed): standard[root]}, [])
+                self.assertEqual(len(path.read_text().splitlines()), 1)
 
     def test_repeated_gloss_in_both_sources_requires_review(self):
         root = ("먹다", "VV", "먹히다", "피동", "1", "2", "규칙")

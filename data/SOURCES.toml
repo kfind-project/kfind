@@ -47,14 +47,14 @@ license_notice_path = "enriched/NOTICE.md"
 
 [[artifact]]
 path = "enriched/predicates.tsv"
-artifact_sha256 = "3eafaaee9985aea3822acd082ba65648ff360f03799bd85e2f66f0059a6266c0"
+artifact_sha256 = "d3d3fae0aef9f227734a33c70aa4aa341f77d95b84935c1c9388cd570f2cd488"
 sources = ["krdict", "stdict", "opendict"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "scripts/build-enriched-predicates.sh"
 
 [[artifact]]
 path = "enriched/REPORT.tsv"
-artifact_sha256 = "8f95b9d6906e4c1bb656e2b71024a5c27cbaa7d7960a052036c2037205d2d191"
+artifact_sha256 = "ab9d13e8da862e43454cf89ed9eeb82d38d6c7942c073035b5a9c00836421be5"
 sources = ["krdict", "stdict", "opendict"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "scripts/build-enriched-predicates.sh"
