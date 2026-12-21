@@ -92,7 +92,8 @@ class VoiceTests(unittest.TestCase):
             ("되읽", "어"), ("뒤밟", "아"), ("들이꽂", "아"),
         ]:
             forms = [stem + suffix for suffix in ("는", "으니", ending)]
-            self.assertEqual(regular_targets(stem + "다", forms), (stem + "히다", stem + "이다"))
+            expected = ("히다", "기다", "이다") if stem in ("여닫", "들이꽂") else ("히다", "이다")
+            self.assertEqual(regular_targets(stem + "다", forms), tuple(stem + s for s in expected))
             for i in range(3):
                 self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
         self.assertEqual(regular_targets("설잡다", ("설잡는", "설잡으니", "설잡어")), ())
@@ -108,6 +109,18 @@ class VoiceTests(unittest.TestCase):
             wrong = list(compound)
             wrong[i] = value
             self.assertFalse(list(compound_relations({root, tuple(wrong)})))
+
+    def test_regular_gi_requires_the_unchanged_stem_and_vowel(self):
+        for stem, ending in [
+            ("안", "아"), ("헐뜯", "어"), ("데삶", "아"), ("되감", "아"),
+            ("헐벗", "어"), ("짓찢", "어"), ("되쫓", "아"), ("떠맡", "아"),
+        ]:
+            forms = [stem + suffix for suffix in ("는", "으니", ending)]
+            self.assertIn(stem + "기다", regular_targets(stem + "다", forms))
+            for i in range(3):
+                self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
+        self.assertEqual(regular_targets("되쫓다", ("되쫓는", "되쫓으니", "되쫓어")), ())
+        self.assertNotIn("찍기다", regular_targets("찍다", ("찍는", "찍으니", "찍어")))
 
     def test_repeated_gloss_in_both_sources_requires_review(self):
         root = ("먹다", "VV", "먹히다", "피동", "1", "2", "규칙")

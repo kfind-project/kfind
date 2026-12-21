@@ -77,10 +77,13 @@ def regular_targets(lemma, forms):
     ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
     if not all(stem + suffix in forms for suffix in ("는", "으니", ending)):
         return ()
-    # 두 사전에서 히다의 직접 지시가 있는 ㄱ·ㄵ·ㄷ·ㄺ·ㄼ·ㅂ·ㅈ 받침.
+    # 받침은 대조할 접미사만 정한다. 승인에는 양쪽 사전의 뜻별 지시가 필요하다.
+    targets = []
     if final in (1, 5, 7, 9, 11, 17, 22):
-        return stem + "히다", stem + "이다"
-    return (stem + "이다",)
+        targets.append(stem + "히다")
+    if final in (4, 7, 10, 16, 19, 22, 23, 25):
+        targets.append(stem + "기다")
+    return (*targets, stem + "이다")
 
 
 def reu_target(lemma, forms):
@@ -133,7 +136,7 @@ class VoiceIndex:
                 pattern, targets = "르", (target,)
             else:
                 pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
-            if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다"))):
+            if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다", "기다"))):
                 continue
             for number, identifier, lemma, pos, original in senses(item, self.standard):
                 if pos != record.pos or lemma != record.lemma:
