@@ -54,7 +54,7 @@ generator_command = "scripts/build-enriched-predicates.sh"
 
 [[artifact]]
 path = "enriched/REPORT.tsv"
-artifact_sha256 = "16b359bd220de7c757776ea067ff3b423a1bc3bdeb55772065eb3533a12240af"
+artifact_sha256 = "0dce80ba0d93fdf09ba7bd6979528e4d5b4301b36a9e8a5778e9cda76d166e04"
 sources = ["krdict", "stdict", "opendict"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "scripts/build-enriched-predicates.sh"

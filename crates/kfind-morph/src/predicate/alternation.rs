@@ -316,7 +316,12 @@ pub(super) fn eu_anchor(
     };
     let core_len = altered.len();
     Ok(Some(DerivedSurface {
-        surface: format!("{altered}으"),
+        // 표준국어대사전 284096의 잡수니는 ㅅ 탈락 뒤 으가 붙지 않는다.
+        surface: if entry.alternation == LexicalAlternation::DropS && stem == "잡숫" {
+            altered
+        } else {
+            format!("{altered}으")
+        },
         core_len,
         rules,
     }))

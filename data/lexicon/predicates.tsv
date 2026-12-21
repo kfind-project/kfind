@@ -40,6 +40,7 @@ lemma	pos	alternation	flags	overrides
 덮쳐누르다	VV	ReuDoubleL		
 도르다	VV	ReuDoubleL		
 되다	VV	Regular		
+되묻다	VV	Regular		
 돕다	VV	BToWa		
 되잡아묻다	VV	DToL		
 뒤내려긋다	VV	DropS		
@@ -132,6 +133,7 @@ lemma	pos	alternation	flags	overrides
 이러다	VV	Regular		contraction.deictic-short-aoeo=이래
 이리하다	VV	Ha		contraction.deictic-aoeo=이래
 자르다	VV	ReuDoubleL		
+잡숫다	VV	DropS		
 잣다	VV	DropS		
 재끼다	VX	Regular	CURATED_POS	
 저러다	VV	Regular		contraction.deictic-short-aoeo=저래
@@ -154,6 +156,8 @@ lemma	pos	alternation	flags	overrides
 축짓다	VV	DropS		
 충실하다	VA	Ha		
 춥다	VA	BToWo		
+치걷다	VV	DToL		
+치걷다	VV	Regular		
 치긋다	VV	DropS		
 칩떠오르다	VV	ReuDoubleL		
 커다랗다	VA	DropH		
@@ -166,6 +170,7 @@ lemma	pos	alternation	flags	overrides
 푸르다	VA	Reo		
 하다	VV	Ha		
 헛듣다	VV	DToL		
+헛짓다	VV	DropS		
 헤젓다	VV	DropS		
 환짓다	VV	DropS		
 횡듣다	VV	DToL		

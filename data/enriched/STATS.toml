@@ -14,29 +14,29 @@ surface_only_count = 591
 artifact_bytes = 47353
 promoted_count = 278
 mixed_regular_count = 2
-core_duplicate_count = 123
+core_duplicate_count = 128
 productive_duplicate_count = 932
-regular_control_count = 397
-review_count = 337
+regular_control_count = 395
+review_count = 334
 
 [[classification]]
 name = "DToL"
 candidate_count = 57
 promoted_count = 17
 mixed_regular_count = 0
-core_duplicate_count = 39
+core_duplicate_count = 40
 productive_duplicate_count = 0
 regular_control_count = 0
-review_count = 1
+review_count = 0
 
 [[classification]]
 name = "RegularD"
 candidate_count = 103
 promoted_count = 0
 mixed_regular_count = 0
-core_duplicate_count = 5
+core_duplicate_count = 7
 productive_duplicate_count = 0
-regular_control_count = 98
+regular_control_count = 96
 review_count = 0
 
 [[classification]]
@@ -44,10 +44,10 @@ name = "DropS"
 candidate_count = 63
 promoted_count = 26
 mixed_regular_count = 0
-core_duplicate_count = 35
+core_duplicate_count = 37
 productive_duplicate_count = 0
 regular_control_count = 0
-review_count = 2
+review_count = 0
 
 [[classification]]
 name = "RegularS"
