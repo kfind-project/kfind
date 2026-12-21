@@ -53,6 +53,19 @@ def bieup_targets(lemma, forms, pos):
     return ()
 
 
+def rieul_target(lemma, forms):
+    if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
+        return None
+    syllable = ord(lemma[-2]) - ord("가")
+    if syllable % 28 != 8:
+        return None
+    reduced = lemma[:-2] + chr(ord(lemma[-2]) - 8)
+    ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
+    if lemma[:-1] + ending in forms and reduced + "니" in forms and reduced + "오" in forms:
+        return lemma[:-1] + "이다"
+    return None
+
+
 def regular_targets(lemma, forms):
     if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
         return ()
@@ -111,6 +124,8 @@ class VoiceIndex:
             lemma, forms = record.lemma, record.conjugations
             if record.pos == "VV" and (target := alternating_target(lemma, forms)):
                 pattern, targets = "ㄷ", (target,)
+            elif record.pos == "VV" and (target := rieul_target(lemma, forms)):
+                pattern, targets = "ㄹ", (target,)
             elif record.pos == "VV" and (targets := regular_targets(lemma, forms)):
                 pattern = "규칙"
             elif record.pos == "VV" and (target := reu_target(lemma, forms)):
@@ -135,7 +150,7 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
-            if pattern == "ㅂ" and kind != "사동":
+            if pattern in ("ㅂ", "ㄹ") and kind != "사동":
                 continue
             if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, pos, target, kind, base, result, pattern
@@ -155,8 +170,8 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르") or not (standard[key][1] and opened[key][1])}
-        selected = {key for key in common if key[1] == "VA" or key[6] == "ㄷ"}
+                  if key[6] not in ("규칙", "르", "ㄹ") or not (standard[key][1] and opened[key][1])}
+        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")}
         selected.update(compound_relations(common))
         for key in sorted(selected):
             if key[:3] not in direct:
