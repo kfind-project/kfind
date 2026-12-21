@@ -122,7 +122,7 @@ pub fn write_predicates(
             "{}\t{}\tSurfaceOnly\t\t{}={}\t\n",
             candidate.key.lemma,
             candidate.key.pos,
-            candidate.key.kind.rule_id(),
+            candidate.key.kind.override_key(),
             candidate.key.surface,
         ));
     }

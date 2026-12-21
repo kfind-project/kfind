@@ -216,7 +216,7 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "8ed761359d93eabe7b60a2bacb2a7e06d2480ae6ba285f2ab40aef60ed017d53",
+            "98dc3f86b885341001bdd7081d90fb0112c2c4e388920f062a670e2d7468b617",
         ),
         (
             "enriched/REPORT.tsv",
@@ -497,6 +497,40 @@ fn shoulder_passive_uses_the_corresponding_open_dictionary_sense() {
         .filter_map(|line| line.split('\t').nth(8))
         .collect();
     assert_eq!(evidence, ["source:6383:1|target:404512:1"]);
+}
+
+#[test]
+fn dictionary_adverb_shorthand_is_scoped_to_surface_overrides() {
+    let resource = read("enriched/predicates.tsv");
+    let expanded = resource.replace("\tadverb=", "\tlexical.dictionary-related-adverb=");
+    assert_ne!(resource, expanded);
+    assert_eq!(
+        parse_predicates_tsv("predicates.tsv", &resource).unwrap(),
+        parse_predicates_tsv("predicates.tsv", &expanded).unwrap(),
+    );
+    let header = "lemma\tpos\talternation\tflags\toverrides\tderivations\n";
+    let parse = |row: &str| parse_predicates_tsv("predicates.tsv", &format!("{header}{row}\n"));
+    let row = "갑작스럽다\tVA\tSurfaceOnly\t\tadverb=갑작스레";
+    let compact = parse(&format!("{row}\t")).unwrap();
+    let full = "lexical.dictionary-related-adverb";
+    assert_eq!(compact, parse(&format!("{row};{full}=갑작스레\t")).unwrap());
+    // 같은 출처의 두 표기에 서로 다른 표면형을 주면 기존 충돌 검사를 거쳐야 한다.
+    let conflict = parse(&format!("{row};{full}=갑작스럽게\t")).unwrap_err();
+    assert!(matches!(
+        *conflict.kind,
+        DataErrorKind::OverrideConflict { .. }
+    ));
+    // 일반 활용과 파생 열에는 표면형 단축 이름을 허용하지 않는다.
+    for invalid in [
+        "갑작스럽다\tVA\tRegular\t\tadverb=갑작스레\t",
+        "갑작스럽다\tVA\tSurfaceOnly\t\t\tadverb=갑작스럽다",
+    ] {
+        let error = parse(invalid).unwrap_err();
+        assert!(
+            matches!(*error.kind, DataErrorKind::InvalidValue { ref field, ref value, .. }
+            if field == "id" && value == "adverb")
+        );
+    }
 }
 
 #[test]

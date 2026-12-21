@@ -311,6 +311,9 @@ core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형�
 `-건대` 결합은 독립된 활용 분석에서 생성한다. provenance-only rule id `lexical.dictionary-conjugation`,
 `lexical.dictionary-adverbial-i`, `lexical.dictionary-related-adverb`는 rule registry의 생산
 규칙이 아니며 이 분석에서만 허용한다.
+생성 사전은 `SurfaceOnly`의 표면형 열에서만 `adverb=surface`를
+`lexical.dictionary-related-adverb=surface`로 읽는다. 두 표기는 중복과 충돌을
+검사하기 전에 같은 규칙 ID로 복원하며 검색 결과에는 전체 이름을 남긴다.
 
 사전 피·사동 파생 관계도 같은 enriched TSV의 `SurfaceOnly` 분석에
 `voice=target-lemma`로 저장한다. `SurfaceOnly`의 파생 열에서만 `voice`를

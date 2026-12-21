@@ -2,8 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use kfind_data::{
     DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_CONJUGATION_RULE_ID,
-    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID, DataAlternation,
-    DerivationRule, PredicateRecord,
+    DICTIONARY_RELATED_NOMINAL_RULE_ID, DataAlternation, DerivationRule, PredicateRecord,
 };
 use kfind_morph::{
     LexicalAlternation, PredicateEntry, PredicateFlags, PredicatePos, generate_predicate_branches,
@@ -22,11 +21,11 @@ pub enum SurfaceKind {
 }
 
 impl SurfaceKind {
-    pub const fn rule_id(self) -> &'static str {
+    pub const fn override_key(self) -> &'static str {
         match self {
             Self::Conjugation => DICTIONARY_CONJUGATION_RULE_ID,
             Self::AttestedAdverbial => DICTIONARY_ADVERBIAL_I_RULE_ID,
-            Self::RelatedAdverb => DICTIONARY_RELATED_ADVERB_RULE_ID,
+            Self::RelatedAdverb => "adverb",
             Self::RelatedNominal => DICTIONARY_RELATED_NOMINAL_RULE_ID,
         }
     }

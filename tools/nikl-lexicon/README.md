@@ -51,6 +51,9 @@ artifact에서는 제외합니다.
 분류 보고서에 용언과 명사의 원천 ID를 함께 기록합니다.
 배포 TSV의 `SurfaceOnly` 파생 열에는 `voice=결과어`를 씁니다.
 사전을 읽을 때 분석 출처를 `lexical.dictionary-voice`로 복원합니다.
+같은 분석의 표면형 열에서 `adverb=부사`는 `lexical.dictionary-related-adverb`로
+복원합니다. 전체 이름도 읽을 수 있습니다. 단축 이름을 지원하는 엔진과 그에 맞는
+배포 TSV를 함께 사용합니다.
 
 정규화 단계에서 `records.tsv` 옆에 `voice-senses.tsv`를 생성합니다. ㄷ이 ㄹ로
 바뀌는 원형의 세 활용과 교체 어간에 `리다`가 붙은 결과를 대조합니다.

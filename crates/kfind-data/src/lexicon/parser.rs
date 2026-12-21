@@ -97,7 +97,7 @@ pub fn parse_predicates_tsv(
             pos,
             alternation,
             flags: parse_flags(source, row.line, row.fields[3])?,
-            overrides: parse_overrides(source, row.line, row.fields[4])?,
+            overrides: parse_overrides(source, row.line, row.fields[4], Some(alternation))?,
             derivations: if has_derivations {
                 parse_derivations(source, row.line, row.fields[5], alternation)?
             } else {
@@ -172,7 +172,7 @@ pub fn parse_nominals_tsv(
             lemma: parse_nfc(source, row.line, "lemma", row.fields[0])?,
             pos,
             flags: parse_flags(source, row.line, row.fields[2])?,
-            overrides: parse_overrides(source, row.line, row.fields[3])?,
+            overrides: parse_overrides(source, row.line, row.fields[3], None)?,
         });
     }
     Ok((records, parsed.warnings))
@@ -279,6 +279,7 @@ fn parse_overrides(
     source: &str,
     line: usize,
     value: &str,
+    alternation: Option<DataAlternation>,
 ) -> Result<Vec<SurfaceOverride>, DataError> {
     let mut records = Vec::new();
     let mut seen = std::collections::BTreeMap::<&str, &str>::new();
@@ -291,6 +292,12 @@ fn parse_overrides(
                 item,
                 "`rule.id=surface` 형식이어야 합니다",
             ));
+        };
+        let rule_id = match (alternation, rule_id) {
+            (Some(DataAlternation::SurfaceOnly), "adverb") => {
+                super::DICTIONARY_RELATED_ADVERB_RULE_ID
+            }
+            _ => rule_id,
         };
         require_rule_id(source, rule_id)?;
         require_nfc(source, Some(line), "override surface", surface)?;
