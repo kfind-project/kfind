@@ -39,6 +39,26 @@ def alternating_target(lemma, forms):
     return None
 
 
+def bieup_targets(lemma, forms):
+    if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣" or (ord(lemma[-2]) - ord("가")) % 28 != 17:
+        return ()
+    stem = lemma[:-1]
+    changed = stem[:-1] + chr(ord(stem[-1]) - 17)
+    if stem + "는" in forms and changed + "워" in forms and changed + "우니" in forms:
+        return stem + "히다", changed + "이다"
+    return ()
+
+
+def compound_causatives(edges):
+    roots = {(a, b) for a, _, b, kind, _, _ in edges if len(a) == 2 and kind == "사동"}
+    for key in edges:
+        lemma, _, target, kind, _, _ = key
+        prefix = lemma[:-2]
+        if prefix and kind == "사동" and target.startswith(prefix):
+            if (lemma[-2:], target[len(prefix):]) in roots:
+                yield key
+
+
 class VoiceIndex:
     def __init__(self, standard):
         self.standard = standard
@@ -50,13 +70,14 @@ class VoiceIndex:
             if record.pos != "VV" or record.lexical_status != "일반어":
                 continue
             target = alternating_target(record.lemma, record.conjugations)
-            if not target and not record.lemma.endswith("리다"):
+            targets = (target,) if target else bieup_targets(record.lemma, record.conjugations)
+            if not targets and not record.lemma.endswith(("리다", "히다", "이다")):
                 continue
             for number, identifier, lemma, pos, original in senses(item, self.standard):
                 if pos != "VV" or lemma != record.lemma:
                     continue
-                if target:
-                    entry = identifier, lemma, target
+                if targets:
+                    entry = identifier, lemma, targets
                     if self.bases.setdefault(number, entry) != entry:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
                 elif match := REFERENCE.search(original):
@@ -68,7 +89,7 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, expected = self.bases[base]
-            if target == expected and normalize_headword(written)[0] == lemma:
+            if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, "VV", target, kind, base, result
                 ids = source_id, target_id
                 if edges.setdefault(key, ids) != ids:
@@ -82,6 +103,9 @@ def write_voice_senses(path, standard, opened, records):
     with path.open("w", encoding="utf-8", newline="") as out:
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
         writer.writerow(["원형", "품사", "결과", "표준원형", "표준결과", "우리말샘원뜻", "우리말샘결과뜻", "관계"])
-        for key in sorted(standard.keys() & opened.keys()):
+        common = standard.keys() & opened.keys()
+        selected = {key for key in common if key[2].endswith("리다")}
+        selected.update(compound_causatives(common))
+        for key in sorted(selected):
             if key[:3] not in direct:
                 writer.writerow([*key[:3], *standard[key], *key[4:], key[3]])

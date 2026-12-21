@@ -8,6 +8,20 @@ from nikl_voice import VoiceIndex, alternating_target, write_voice_senses
 
 
 class VoiceTests(unittest.TestCase):
+    def test_compound_needs_its_own_link_and_the_same_root_alternation(self):
+        from nikl_voice import compound_causatives, bieup_targets
+        forms = ("엇눕는", "엇누워", "엇누우니")
+        self.assertEqual(bieup_targets("엇눕다", forms), ("엇눕히다", "엇누이다"))
+        for i in range(3):
+            self.assertFalse(bieup_targets("엇눕다", forms[:i] + forms[i+1:]))
+        self.assertFalse(bieup_targets("굽다", ("굽는", "굽어", "굽으니")))
+        root = ("눕다", "VV", "눕히다", "사동", "1", "2")
+        compound = ("엇눕다", "VV", "엇눕히다", "사동", "3", "4")
+        other = ("엇눕다", "VV", "엇누이다", "사동", "3", "5")
+        self.assertEqual(set(compound_causatives({root, compound, other})), {compound})
+        self.assertFalse(list(compound_causatives({root})))
+        self.assertFalse(list(compound_causatives({compound})))
+
     def test_stem_requires_both_alternants(self):
         for stem, changed in [("걷", "걸"), ("되묻", "되물")]:
             forms = [stem + "는", changed + "어", changed + "으니"]
