@@ -101,6 +101,16 @@ pub(super) fn has_attached_head(
 }
 
 impl ConstraintResolver {
+    pub(super) fn has_reviewed_compound_stem(&self, stem: &str) -> bool {
+        stem.char_indices().skip(1).any(|(end, _)| {
+            relations(&stem[..end]).any(|entry| {
+                !matches!(entry.evidence, StemEvidence::Whole)
+                    && entry.lemma.strip_suffix('다') == Some(stem)
+                    && entry.has_stem_evidence(&self.resource)
+            })
+        })
+    }
+
     /// Preserve only the relations accepted for this origin and its consumed anchor.
     #[doc(hidden)]
     pub fn witness_compound(
@@ -189,17 +199,20 @@ impl Compound {
         text: &str,
         attached_at: Option<usize>,
     ) -> bool {
+        self.accepts_form(text, attached_at, Some(resource)) && self.has_stem_evidence(resource)
+    }
+
+    fn has_stem_evidence(&self, resource: &kfind_data::ComponentResource) -> bool {
         let stem = self.lemma.strip_suffix('다').expect("predicate lemma");
-        self.accepts_form(text, attached_at, Some(resource))
-            && has_exact_sequence(
-                resource,
-                match self.evidence {
-                    StemEvidence::Head => &stem[self.connective.len()..],
-                    StemEvidence::Whole => stem,
-                    StemEvidence::DictionaryPair => self.first.strip_suffix('다').expect("verb"),
-                },
-                &[ComponentPos::VV],
-            )
+        has_exact_sequence(
+            resource,
+            match self.evidence {
+                StemEvidence::Head => &stem[self.connective.len()..],
+                StemEvidence::Whole => stem,
+                StemEvidence::DictionaryPair => self.first.strip_suffix('다').expect("verb"),
+            },
+            &[ComponentPos::VV],
+        )
     }
 
     fn accepts_form(

@@ -1681,6 +1681,16 @@ impl ConstraintResolver {
         use crate::hangul::{
             JONG_BIEUP, JONG_DIGEUT, JONG_NONE, JONG_RIEUL, JONG_SIOT, replace_final,
         };
+        let compound_path = || {
+            node_limit > 2
+                && has_rule("ending.prospective-quotative")
+                && self.has_reviewed_compound_stem(stem)
+                && self.supports_ending_suffix_path(ending, 0, node_limit - 2)
+        };
+        if core == stem {
+            return compound_path()
+                && complete_suffix(&self.resource, particles, StructuralPos::is_particle);
+        }
         let Some(last) = stem.chars().next_back() else {
             return false;
         };
@@ -1703,8 +1713,9 @@ impl ConstraintResolver {
         node_limit > 1
             && replace_final(last, final_sound)
                 .is_some_and(|c| surface.strip_prefix(c) == Some(tail))
-            && has_exact_sequence(&self.resource, stem, &[StructuralPos::VV])
-            && self.supports_ending_suffix_path(ending, 0, node_limit - 1)
+            && ((has_exact_sequence(&self.resource, stem, &[StructuralPos::VV])
+                && self.supports_ending_suffix_path(ending, 0, node_limit - 1))
+                || compound_path())
             && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
     }
 
