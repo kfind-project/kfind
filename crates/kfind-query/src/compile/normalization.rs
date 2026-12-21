@@ -292,7 +292,8 @@ fn normalized_forms(
         .all(|scalar| scalar.is_ascii() || ('가'..='힣').contains(&scalar))
     {
         let decomposed = (mode == NormalizationMode::Canonical).then(|| {
-            let mut text = String::with_capacity(anchor.len());
+            // 한글 한 음절은 분해하면 UTF-8 자모 두 개 또는 세 개가 된다.
+            let mut text = String::with_capacity(anchor.len() * 3);
             let mut mapping = core_mapping;
             for (offset, scalar) in anchor.char_indices() {
                 if core_mapping == CoreMapping::PrefixBytes(offset) {
