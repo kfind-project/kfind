@@ -317,6 +317,14 @@ fn starts_with_daga_particle(following: &str) -> bool {
         .iter()
         .any(|suffix| following.starts_with(suffix.surface))
 }
+const DEON_QUESTION_PARTICLES: &[Suffix] = &[
+    suffix("는", &["particle.topic"]),
+    suffix("를", &["particle.object"]),
+    suffix("도", &["particle.additive"]),
+    suffix("에", &["particle.locative"]),
+    suffix("에는", &["particle.locative", "particle.topic"]),
+    suffix("에도", &["particle.locative", "particle.additive"]),
+];
 const DEON_RECOLLECTION: &[Suffix] = &[
     suffix(
         "던가요",
@@ -3816,7 +3824,23 @@ fn verify_simple_continuation(
     {
         return Some(chain);
     }
-    Some(matched(anchor.len(), suffix))
+    let mut result = matched(anchor.len(), suffix);
+    if let Some(ending) = suffix
+        && ending.surface.ends_with("던가")
+        && ending.rules.last() == Some(&"ending.retrospective-question-deon")
+        && let Some(particle) = DEON_QUESTION_PARTICLES.iter().find(|particle| {
+            following[ending.surface.len()..]
+                .strip_prefix(particle.surface)
+                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        })
+    {
+        result.consumed_bytes += particle.surface.len();
+        result.token_end += particle.surface.len();
+        result
+            .rule_path
+            .extend(particle.rules.iter().copied().map(RuleId::from_static));
+    }
+    Some(result)
 }
 
 macro_rules! go_extensions {
@@ -4375,6 +4399,31 @@ mod tests {
                     .any(|rule| rule.as_str() == "ending.colloquial-rieulramyeon")),
                 expected
             );
+        }
+    }
+
+    #[test]
+    fn retrospective_question_particles_require_a_complete_tail() {
+        let check = |tail| {
+            verify_predicate_continuation(ContinuationState::Past, PredicatePos::Verb, "먹었", tail)
+                .unwrap()
+        };
+        let found = check("던가에도.");
+        assert_eq!(found.token_end, "먹었던가에도".len());
+        assert_eq!(
+            found
+                .rule_path
+                .iter()
+                .map(RuleId::as_str)
+                .collect::<Vec<_>>(),
+            [
+                "ending.retrospective-question-deon",
+                "particle.locative",
+                "particle.additive"
+            ]
+        );
+        for tail in ["던가은", "던가을", "던가에은", "던가에는지", "던가에도_"] {
+            assert_eq!(check(tail).consumed_bytes, "던가".len(), "{tail}");
         }
     }
 
