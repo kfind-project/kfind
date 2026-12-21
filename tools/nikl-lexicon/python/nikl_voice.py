@@ -223,6 +223,8 @@ class VoiceIndex:
         self.links = set()
         self.word_links = {}
         self.shorts = {}
+        self.rieul_shorts = {}
+        self.pattern_backlinks = set()
         self.backlinks = set()
         self.word_backlinks = set()
 
@@ -264,11 +266,27 @@ class VoiceIndex:
                     lemma[:-2] + ending in forms for ending in ("우어", "워", "우니")
                 ))
             )
-            if not targets and not result:
+            # 준말에는 ㄹ 탈락형만 실리기도 한다. 본말과 같은 결과를 쓰는 경우에만 대조한다.
+            short_stem = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
+                          and (ord(lemma[-2]) - ord("가")) % 28 == 8
+                          and lemma[:-2] + chr(ord(lemma[-2]) - 8) + "니" in forms)
+            if not targets and not result and not short_stem:
                 continue
             if record.pos == "VV":
                 code = item.findtext("target_code")
+                short_patterns = {}
                 if self.standard:
+                    if short_stem or pattern == "르":
+                        for group in item.findall("word_info/pos_info/comm_pattern_info"):
+                            numbers = [s.findtext("sense_code") for s in group.findall("sense_info")]
+                            if short_stem:
+                                for number in numbers:
+                                    short_patterns[number] = group.findtext("comm_pattern_code")
+                            for link in group.findall("lexical_info"):
+                                if link.findtext("type") == "준말" and link.findtext("unit") == "공통 문형":
+                                    destination = link.findtext("link_target_code")
+                                    if destination:
+                                        self.pattern_backlinks.update((n, destination) for n in numbers)
                     for link in item.findall("word_info/lexical_info"):
                         if link.findtext("type") == "준말" and link.findtext("unit") == "어휘":
                             self.word_backlinks.add((code, link.findtext("link_target_code")))
@@ -293,6 +311,8 @@ class VoiceIndex:
                     full, written = match.groups()
                     key = full, normalize_headword(written)[0]
                     self.shorts.setdefault(key, set()).add((lemma, number, identifier))
+                    if short_stem:
+                        self.rieul_shorts[lemma, number, identifier] = short_patterns.get(number)
                 if result and (match := REFERENCE.search(original)):
                     self.links.add((identifier, number, lemma, *match.groups(), original[:match.start()].strip()))
                 elif result and self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
@@ -363,10 +383,16 @@ class VoiceIndex:
             if repeated or pos != "VV" or pattern not in ("규칙", "ㄹ", "르"):
                 continue
             for short, number, identifier in self.shorts.get((base, lemma), ()):
-                if (base, number) not in self.backlinks and (source_id, identifier) not in self.word_backlinks:
-                    continue
+                linked = (base, number) in self.backlinks or (source_id, identifier) in self.word_backlinks
+                ref = short, number, identifier
+                if (pattern == "르" and target == short[:-1] + "리다" and ref in self.rieul_shorts
+                        and (linked or (base, self.rieul_shorts[ref]) in self.pattern_backlinks)):
+                    key = edge, short, target
+                    value = (number, result, identifier, target_id)
+                    if matches.setdefault(key, value) != value:
+                        matches[key] = None
                 entry = self.bases.get(number)
-                if not entry or entry[4] != pattern:
+                if not linked or not entry or entry[4] != pattern:
                     continue
                 for derived, sense, code in self.shorts.get((result, target), ()):
                     if (result, sense) not in self.backlinks and (target_id, code) not in self.word_backlinks:
