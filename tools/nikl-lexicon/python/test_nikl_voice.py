@@ -84,6 +84,58 @@ class VoiceTests(unittest.TestCase):
         opened.backlinks.add(("29884", "30819"))
         self.assertFalse(common())
 
+    def test_shared_result_uses_the_common_pattern_containing_the_sense(self):
+        index = VoiceIndex(True)
+        for word, code, forms, pattern, number, definition, link in (
+            ("까부르다", "400607", ("까불러", "까부르니"), "400607001001", "30405",
+             "키를 흔들다.", """<lexical_info><unit>공통 문형</unit><type>준말</type>
+             <link_target_code>53296001001</link_target_code></lexical_info>"""),
+            ("까불다02", "53296", ("까부니",), "53296001001", "30370",
+             "‘<sense_no>30405</sense_no>까부르다’의 준말.", ""),
+        ):
+            conjugations = "".join(
+                f"<conjugation_info><conjugation>{form}</conjugation></conjugation_info>"
+                for form in forms
+            )
+            item = ET.fromstring(f"""<item><target_code>{code}</target_code>
+                <word_info><word_unit>단어</word_unit><word>{word}</word>
+                <conju_info>{conjugations}</conju_info>
+                <pos_info><pos>동사</pos><comm_pattern_info>
+                <comm_pattern_code>{pattern}</comm_pattern_code>{link}
+                <sense_info><sense_code>{number}</sense_code><type>일반어</type>
+                <definition_original><![CDATA[{definition}]]></definition_original>
+                </sense_info></comm_pattern_info></pos_info></word_info></item>""")
+            index.observe(item, stdict_record(item))
+        self.assertEqual(index.pattern_backlinks, {("30405", "53296001001")})
+        self.assertEqual(index.rieul_shorts, {("까불다", "30370", "53296"): "53296001001"})
+
+    def test_reu_and_rieul_share_a_result_only_for_a_linked_short_sense(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            index.bases["30405"] = ("400607", "까부르다", "VV", ("까불리다",), "르", "키를 흔들다.")
+            index.links.add(("403730", "334069", "까불리다", "30405", "까부르다", "피동", "겨가 날리다."))
+            # 본말과 풀이가 같은 사동은 논항 변화를 판정할 수 없다.
+            index.links.add(("53709", "30371", "까불리다", "30405", "까부르다", "사동", "키를 흔들다."))
+            short = ("까불다", "30370", "53296")
+            index.shorts["30405", "까부르다"] = {short}
+            index.rieul_shorts[short] = "53296001001" if index.standard else None
+        standard.pattern_backlinks.add(("30405", "53296001001"))
+        opened.backlinks.add(("30405", "30370"))
+
+        def shared():
+            left, right = standard.aligned_edges(opened)
+            return {k for k in left.keys() & right.keys() if k[-1] == "준말"}
+
+        self.assertEqual(shared(), {("까불다", "VV", "까불리다", "피동", "30370", "334069", "준말")})
+        # 어느 한 판본이라도 ㄹ 탈락형 또는 역참조가 없으면 자동 생성하지 않는다.
+        opened.rieul_shorts.clear()
+        self.assertFalse(shared())
+        opened.rieul_shorts[short] = None
+        standard.pattern_backlinks.clear()
+        # 같은 단어라도 다른 공통 문형에 속한 준말로 연결하지 않는다.
+        standard.pattern_backlinks.add(("30405", "53296001002"))
+        self.assertFalse(shared())
+
     def test_extra_sense_ordinal_must_match_the_referenced_group(self):
         def add(index, number, word, forms, definition):
             conjugations = "".join(
