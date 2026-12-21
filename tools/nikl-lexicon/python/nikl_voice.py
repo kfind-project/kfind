@@ -86,6 +86,22 @@ def regular_targets(lemma, forms):
     return (*targets, stem + "이다")
 
 
+def vowel_causative_target(lemma, forms):
+    stem = lemma[:-1]
+    if not stem or not "가" <= stem[-1] <= "힣" or stem + "니" not in forms:
+        return None
+    # 받침 없는 ㅏ·ㅓ·ㅡ에서 다음 중성인 ㅐ·ㅔ·ㅢ로 교체한다.
+    offset = ord(stem[-1]) - ord("가")
+    if offset % 28 or offset // 28 % 21 not in (0, 4, 18):
+        return None
+    if offset // 28 % 21 == 18:
+        if not any(stem[:-1] + chr(ord(stem[-1]) - distance * 28) in forms for distance in (18, 14)):
+            return None
+    elif stem not in forms:
+        return None
+    return stem[:-1] + chr(ord(stem[-1]) + 28) + "우다"
+
+
 def reu_target(lemma, forms):
     if len(lemma) < 3 or not lemma.endswith("르다") or not "가" <= lemma[-3] <= "힣":
         return None
@@ -99,9 +115,10 @@ def reu_target(lemma, forms):
     return None
 
 
-def compound_relations(edges):
+def compound_relations(edges, vowel_roots=()):
     roots = {(a, b, kind, pattern) for a, pos, b, kind, _, _, pattern in edges
              if pos == "VV"}
+    roots.update(vowel_roots)
     for key in edges:
         lemma, pos, target, kind, _, _, pattern = key
         if pos != "VV":
@@ -113,6 +130,13 @@ def compound_relations(edges):
                     lemma[start:], target[start:], kind, pattern) in roots:
                 yield key
                 break
+
+
+def confirmed_vowel_roots(edges, direct):
+    # 어근은 기초사전의 양방향 참조와 두 사전의 동일 원뜻에 대한 사동 지시를 대조한다.
+    # 결과 뜻 번호는 판본마다 달라질 수 있어 이 근거만으로 결과 행을 내보내지 않는다.
+    return {key[:5] for key, (_, repeated) in edges.items()
+            if key[6] == "모음 교체" and len(key[0]) == 2 and key[:3] in direct and not repeated}
 
 
 class VoiceIndex:
@@ -134,10 +158,18 @@ class VoiceIndex:
                 pattern = "규칙"
             elif record.pos == "VV" and (target := reu_target(lemma, forms)):
                 pattern, targets = "르", (target,)
+            elif record.pos == "VV" and (target := vowel_causative_target(lemma, forms)):
+                pattern, targets = "모음 교체", (target,)
             else:
                 pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
-            if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다", "기다"))):
-                continue
+            if not targets:
+                if record.pos != "VV":
+                    continue
+                if lemma.endswith("우다"):
+                    if not all(lemma[:-2] + ending in forms for ending in ("우어", "워", "우니")):
+                        continue
+                elif not lemma.endswith(("리다", "히다", "이다", "기다")):
+                    continue
             for number, identifier, lemma, pos, original in senses(item, self.standard):
                 if pos != record.pos or lemma != record.lemma:
                     continue
@@ -154,7 +186,7 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
-            if (pattern == "ㅂ" or (pattern == "ㄹ" and target.endswith("이다"))) and kind != "사동":
+            if (pattern in ("ㅂ", "모음 교체") or (pattern == "ㄹ" and target.endswith("이다"))) and kind != "사동":
                 continue
             if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, pos, target, kind, base, result, pattern
@@ -174,9 +206,12 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ") or not (standard[key][1] and opened[key][1])}
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체") or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")}
-        selected.update(compound_relations(common))
+        confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
+        selected.update(compound_relations(common, (
+            (a, b, kind, "모음 교체") for a, _, b, kind, _ in confirmed
+        )))
         for key in sorted(selected):
             if key[:3] not in direct:
                 writer.writerow([*key[:3], *standard[key][0], *key[4:6], key[3]])

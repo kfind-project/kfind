@@ -6,11 +6,44 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    regular_targets, reu_target, rieul_targets, write_voice_senses,
+    confirmed_vowel_roots, regular_targets, reu_target, rieul_targets, vowel_causative_target, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_vowel_causative_needs_inflection_and_whole_word_reference(self):
+        for lemma, form, target in [
+            ("안타다", "안타", "안태우다"),
+            ("다가서다", "다가서", "다가세우다"),
+            ("넘겨쓰다", "넘겨써", "넘겨씌우다"),
+        ]:
+            ending = lemma[:-1] + "니"
+            self.assertEqual(vowel_causative_target(lemma, (ending, form)), target)
+            # 원형의 두 활용 중 하나만 있으면 교체를 확정하지 않는다.
+            for single in (ending, form):
+                self.assertIsNone(vowel_causative_target(lemma, (single,)))
+        self.assertIsNone(vowel_causative_target("보다", ("보니", "봐")))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "다가서다", "VV", ("다가세우다",), "모음 교체", "가까이 서다.")
+        # 어근만 지시하거나 피동으로 지시하면 두 경우 모두 제외한다.
+        index.links.add(("20", "2", "다가세우다", "1", "서다", "사동", ""))
+        index.links.add(("20", "2", "다가세우다", "1", "다가서다", "피동", ""))
+        self.assertFalse(index.edges())
+        index.links.add(("20", "2", "다가세우다", "1", "다가서다", "사동", ""))
+        self.assertEqual(list(index.edges()), [("다가서다", "VV", "다가세우다", "사동", "1", "2", "모음 교체")])
+
+    def test_root_only_confirmation_requires_same_source_sense_and_reverse_link(self):
+        def confirmed(number, result, direct):
+            key = ("서다", "VV", "세우다", "사동", number, result, "모음 교체")
+            return confirmed_vowel_roots({key: (("10", "20"), False)}, direct)
+
+        direct = {("서다", "VV", "세우다")}
+        standard = confirmed("1", "2", direct)
+        self.assertEqual(standard & confirmed("1", "3", direct), {("서다", "VV", "세우다", "사동", "1")})
+        # 다른 원뜻이거나 기초사전의 직접 관계가 빠지면 어근 확인에 쓸 수 없다.
+        self.assertFalse(standard & confirmed("4", "2", direct))
+        self.assertFalse(standard & confirmed("1", "3", set()))
+
     def test_rieul_causative_needs_alternation_and_direct_reference(self):
         for lemma, forms in [
             ("늘줄다", ("늘줄어", "늘주니", "늘주오")),
