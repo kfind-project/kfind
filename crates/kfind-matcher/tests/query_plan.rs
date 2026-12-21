@@ -5855,6 +5855,83 @@ fn lost_span_copula_anchor_requires_the_complete_source_structure() {
 }
 
 #[test]
+fn omitted_copula_go_requires_a_vowel_final_nominal() {
+    let resource = component_resource_from_entries([
+        component_entry("일쑤", "NNG"),
+        component_entry("일쑤", "MAG"),
+        component_entry("아", "NNG"),
+        component_entry("아라", "NNP"),
+        component_entry("아라고", "NNP"),
+        component_entry("보", "NNG"),
+        component_entry("보이", "NNG"),
+        component_entry("모", "NNG"),
+        component_entry("모이", "NNG"),
+        component_entry("달", "NNG"),
+        component_entry("달이", "NNP"),
+        component_entry("하나", "NR"),
+        component_entry("하나이", "NNP"),
+        component_entry("친구", "NNG"),
+        component_entry("학교", "NNG"),
+        component_entry("학생", "NNG"),
+        component_entry("먹", "VV"),
+        component_entry("고", "EC"),
+    ]);
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (text, expected) in [
+        ("굶기가 일쑤고", Some("일쑤고")),
+        ("아라고", Some("아라고")),
+        ("😀 친구고", Some("친구고")),
+        ("학교고", Some("학교고")),
+        ("학생이고", Some("이고")),
+        ("일쑤이고", Some("이고")),
+        // 받침 뒤의 생략과 체언 근거가 없는 동사 연결형은 지정사로 찾지 않는다.
+        ("학생고", None),
+        ("먹고", None),
+    ] {
+        for input in [text.to_string(), text.nfd().collect()] {
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(input.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect();
+            let want: Vec<_> = expected
+                .into_iter()
+                .map(|s| {
+                    let len = if input == text {
+                        s.len()
+                    } else {
+                        s.nfd().collect::<String>().len()
+                    };
+                    input.len() - len..input.len()
+                })
+                .collect();
+            assert_eq!(spans, want, "{input}");
+        }
+    }
+    for word in ["보이고", "모이고", "달이고", "하나이고"] {
+        for input in [word.to_owned(), word.nfd().collect()] {
+            let bytes = input.as_bytes();
+            let start = input.find(['이', 'ᄋ']).unwrap();
+            assert_eq!(
+                matcher.find_at_with_meta(bytes, 0).unwrap().span,
+                0..bytes.len()
+            );
+            assert_eq!(
+                matcher.find_at_with_meta(bytes, start).unwrap().span,
+                start..bytes.len()
+            );
+        }
+    }
+}
+
+#[test]
 fn fused_copula_endings_restore_the_whole_token_in_search_order() {
     let resource = component_resource_from_entries([
         component_entry("누굴까", "NP+VCP+EF"),

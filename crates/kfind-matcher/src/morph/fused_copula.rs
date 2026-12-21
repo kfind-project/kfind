@@ -202,11 +202,12 @@ pub(super) fn accepts_omitted_copula(
     {
         return true;
     }
-    let mut nominal_frame = false;
-    let mut attested_host = false;
     let modifier_or_nominal =
         std::cell::LazyCell::new(|| resolver.has_whole_modifier_or_exact_nominal(token));
-    let accepted = omitted_copula_hosts(token).any(|(host, suffix)| {
+    let predicate =
+        std::cell::LazyCell::new(|| resolver.has_exact_non_copula_predicate_surface(token));
+    // 짧은 어미의 분절이 탈락해도 더 긴 인용형의 체언 근거를 검사한다.
+    omitted_copula_hosts(token).any(|(host, suffix)| {
         if suffix == "요" && !continues_enumeration(host) {
             return false;
         }
@@ -220,12 +221,13 @@ pub(super) fn accepts_omitted_copula(
             || (resolver.has_numeric_unit_surface(host)
                 && (!matches!(suffix, "게" | "네" | "네요") || is_sentence_end()))
         {
-            nominal_frame = true;
-            return true;
+            return !*modifier_or_nominal;
         }
         if matches!(suffix, "라면" | "라도" | "랴" | "렷다") {
-            return resolver.has_exact_nominal_surface(host)
-                || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host));
+            return (resolver.has_exact_nominal_surface(host)
+                || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host)))
+                && !*modifier_or_nominal
+                && !*predicate;
         }
         let quotative = is_quotative_copula_ending(suffix);
         if ((host.ends_with('이') || quotative)
@@ -233,7 +235,6 @@ pub(super) fn accepts_omitted_copula(
             || (quotative
                 && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host)))
         {
-            attested_host = true;
             return true;
         }
         if matches!(suffix, "예요" | "여요") {
@@ -242,7 +243,9 @@ pub(super) fn accepts_omitted_copula(
                     || host.strip_suffix('이').is_some_and(|name| {
                         name.chars().next_back().is_some_and(kfind_morph::has_final)
                             && resolver.has_exact_proper_name_surface(name)
-                    }));
+                    }))
+                && !*modifier_or_nominal
+                && !*predicate;
         }
         if suffix == "게" && *modifier_or_nominal {
             return false;
@@ -285,11 +288,9 @@ pub(super) fn accepts_omitted_copula(
                 resolver.has_exact_non_copula_predicate_surface(&token[..split])
                     && resolver.has_exact_ending_surface(&token[split..])
             }))
-    });
-    accepted
-        && (attested_host
-            || (!*modifier_or_nominal
-                && (nominal_frame || !resolver.has_exact_non_copula_predicate_surface(token))))
+            && !*modifier_or_nominal
+            && !*predicate
+    })
 }
 
 pub(super) fn accepts_fused_explanatory(token: &str, resolver: &ConstraintResolver) -> bool {

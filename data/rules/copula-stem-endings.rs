@@ -6,6 +6,7 @@ pub const COPULA_STEM_ENDINGS: &[CopulaStemEnding] = &[
     ending("게", &["ending.copula-ge"], BareOrHonorific),
     ending("고말고", &["ending.copula-common-final"], Never),
     ending("고요", &["ending.connective-go", "ending.polite-yo"], Never),
+    ending("고", &["ending.connective-go"], BareOrHonorific),
     ending("요", &["ending.copula-enumerative-yo"], Bare),
     ending("언마는", &["ending.copula-concessive-eon"], Never),
     ending("언만", &["ending.copula-concessive-eon"], Never),
