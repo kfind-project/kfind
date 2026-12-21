@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "afb7b2d3255de42a9b2b0f2b74b5ffa240f234c68c504a6c49158ab3471743bb",
+            "aa3d21707f9ac9792659f5baf0ee80ad01be6bfa1e4af32e296de7f8e7e9f129",
         ),
         (
             "enriched/REPORT.tsv",
-            "828db30a6323f7d34c3380c188a33198526f05e03eb9020ba444b758a3d0f33a",
+            "b8d6feec01f8e6ab6d653da81be7139d33e6d473404aee729d50d75c7d5ad36c",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 983);
+    assert_eq!(surface_only.len(), 987);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        686
+        690
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"

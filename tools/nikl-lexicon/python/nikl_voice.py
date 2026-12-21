@@ -233,7 +233,7 @@ class VoiceIndex:
             elif record.pos == "VV" and (contracted := contracted_ou_target(lemma, forms)):
                 pattern, targets = contracted
             elif record.pos == "VV" and (target := contracted_ae_e_target(lemma, forms)):
-                pattern, targets = "ㅐ·ㅔ", (target,)
+                pattern, targets = "ㅐ·ㅔ", (target, lemma[:-1] + "우다")
             elif record.pos == "VV" and (targets := contracted_i_targets(lemma, forms)):
                 pattern = "ㅣ"
             elif record.pos == "VV" and (targets := wi_targets(lemma, forms)):
@@ -292,7 +292,7 @@ class VoiceIndex:
                 continue
             if pattern == "ㅣ" and kind != ("사동" if target.endswith("우다") else "피동"):
                 continue
-            if pattern == "ㅟ" and target.endswith("우다") and kind != "사동":
+            if pattern in ("ㅟ", "ㅐ·ㅔ") and target.endswith("우다") and kind != "사동":
                 continue
             if (pattern in ("ㅂ", "모음 교체") or (pattern == "ㄹ" and target.endswith("이다"))) and kind != "사동":
                 continue
