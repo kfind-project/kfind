@@ -1211,6 +1211,48 @@ fn concessive_and_nominalizer_particles_require_a_verified_right_boundary() {
 }
 
 #[test]
+fn necessity_licenses_final_emphasis_outside_the_predicate() {
+    for (query, predicate) in [
+        ("v:올라가다", "올라가야만"),
+        ("v:읽다", "읽어야만"),
+        ("듣다", "들어야만"),
+        ("가다", "가셔야만"),
+    ] {
+        let matcher = compile_with_full_pos(
+            query,
+            CompileOptions {
+                boundary: BoundaryPolicy::Smart,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+        );
+        for (form, particle) in [
+            (predicate.to_owned(), "이"),
+            (predicate.nfd().collect(), "이"),
+            (predicate.to_owned(), "이"),
+        ] {
+            let text = format!("😀 {form}{particle}.");
+            assert_eq!(
+                matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|m| m.span)
+                    .collect::<Vec<_>>(),
+                vec!["😀 ".len().."😀 ".len() + form.len()],
+                "{query} {text}"
+            );
+        }
+        for tail in ["이름", "가", "이1", "만"] {
+            let word = format!("{predicate}{tail}");
+            assert!(
+                matcher.find_all_with_meta(word.as_bytes()).is_empty(),
+                "{query} {word}"
+            );
+        }
+    }
+}
+
+#[test]
 fn honorific_necessity_and_contracted_negative() {
     check_predicate_words(&[
         ("가다", "가셔야"),

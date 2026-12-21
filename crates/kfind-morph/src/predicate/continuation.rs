@@ -3770,6 +3770,10 @@ fn verify_simple_continuation(
                     || state != ContinuationState::StemEnding
                     || !rejects_unfused_report_connective(pos, state, suffix.surface))
                 && (!requires_token_end
+                    || (suffix.rules.last() == Some(&"ending.necessity-yaman")
+                        && tail.strip_prefix('이').is_some_and(|rest| {
+                            !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                        }))
                     || !tail
                         .chars()
                         .next()

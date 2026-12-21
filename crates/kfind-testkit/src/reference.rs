@@ -4106,6 +4106,12 @@ fn reference_simple_continuation(
                             | "다지"
                             | "자꾸나"
                     )
+                    || (suffix.rules.last() == Some(&"ending.necessity-yaman")
+                        && following[suffix.surface.len()..]
+                            .strip_prefix('이')
+                            .is_some_and(|rest| {
+                                !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                            }))
                     || !following[suffix.surface.len()..]
                         .chars()
                         .next()
