@@ -649,6 +649,51 @@ fn dictionary_voice_uses_target_verb_endings_only_in_the_forward_direction() {
 }
 
 #[test]
+fn dictionary_homonyms_keep_distinct_stems_before_particles() {
+    for (lemma, past, connective, consonant) in [
+        ("되묻다", "되묻었", "되묻으니", "되묻고"),
+        ("치걷다", "치걸었", "치걸으니", "치걷는"),
+        ("치걷다", "치걷었", "치걷으니", "치걷고"),
+        ("잡숫다", "잡수었", "잡수니", "잡숫는"),
+        ("헛짓다", "헛지었", "헛지으니", "헛짓는"),
+    ] {
+        let matcher = compile(lemma, CompileOptions::default());
+        for word in [connective.to_owned(), consonant.to_owned()]
+            .into_iter()
+            .chain(
+                ["더라면야", "다고까지", "다고까지는", "다고까지도"]
+                    .map(|end| format!("{past}{end}")),
+            )
+        {
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(word.as_bytes(), 0)
+                    .map(|m| m.span),
+                Some(0..word.len()),
+                "{lemma} {word}"
+            );
+        }
+    }
+    // 사전에 없는 이중 교체와 잘못된 모음 결합은 일치하지 않는다.
+    for (lemma, word) in [
+        ("되묻다", "되물렀다"),
+        ("치걷다", "치걸렀다"),
+        ("잡숫다", "잡수으니"),
+        ("잡숫다", "잡숫었다"),
+        ("헛짓다", "헛짓었다"),
+        ("헛짓다", "헛졌다"),
+        ("헛짓다", "헛지었다고까지도1"),
+    ] {
+        assert!(
+            compile(lemma, CompileOptions::default())
+                .find_at_with_meta(word.as_bytes(), 0)
+                .is_none(),
+            "{lemma} {word}"
+        );
+    }
+}
+
+#[test]
 fn reviewed_predicates_keep_the_stem_before_consonants_only() {
     for (lemma, vowel, connective) in [
         ("가로닫다", "가로달아", "가로달으니"),
