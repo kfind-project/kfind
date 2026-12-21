@@ -13,6 +13,27 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_ui_short_preserves_source_pos_and_full_sense(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            index.bases["375365"] = ("419352", "뜨다", "VA", ("띄우다",), "모음 교체", "거리가 멀다.")
+            index.links.add(("99734", "753", "띄우다", "375365", "뜨다", "사동", "거리를 멀게 하다."))
+            index.shorts["753", "띄우다"] = {("띄다", "493182", "99218")}
+            index.backlinks.add(("753", "493182"))
+            index.ui_shorts = {("띄다", "493182", "99218")}
+
+        def derived():
+            left, right = standard.aligned_edges(opened)
+            return {k for k in left.keys() & right.keys() if k[-1] == "준말"}
+
+        self.assertEqual(derived(), {("뜨다", "VA", "띄다", "사동", "375365", "493182", "준말")})
+        # 시간 간격 뜻은 같은 표제어지만 공간 간격의 준말을 지시하지 않는다.
+        opened.backlinks = {("39336", "493182")}
+        self.assertFalse(derived())
+        opened.backlinks.add(("753", "493182"))
+        opened.ui_shorts.clear()
+        self.assertFalse(derived())
+
     def test_missing_particle_needs_an_exact_open_reference(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
         for index in (standard, opened):

@@ -226,6 +226,7 @@ class VoiceIndex:
         self.word_links = {}
         self.shorts = {}
         self.rieul_shorts = {}
+        self.ui_shorts = set()
         self.pattern_backlinks = set()
         self.backlinks = set()
         self.word_backlinks = set()
@@ -243,9 +244,10 @@ class VoiceIndex:
                 pattern = "규칙"
             elif target := reu_target(lemma, forms):
                 pattern, targets = "르", (target,)
-            elif record.pos == "VV" and (target := vowel_causative_target(lemma, forms)):
+            elif (target := vowel_causative_target(lemma, forms)) and (
+                    record.pos == "VV" or (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28):
                 pattern, targets = "모음 교체", (target,)
-                if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28:
+                if record.pos == "VV" and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28:
                     targets += (lemma[:-1] + "이다",)
             elif record.pos == "VV" and (contracted := contracted_ou_target(lemma, forms)):
                 pattern, targets = contracted
@@ -272,7 +274,10 @@ class VoiceIndex:
             short_stem = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
                           and (ord(lemma[-2]) - ord("가")) % 28 == 8
                           and lemma[:-2] + chr(ord(lemma[-2]) - 8) + "니" in forms)
-            if not targets and not result and not short_stem:
+            ui_short = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
+                        and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 19 * 28
+                        and lemma[:-1] + "어" in forms and lemma[:-1] + "니" in forms)
+            if not targets and not result and not short_stem and not ui_short:
                 continue
             if record.pos == "VV":
                 code = item.findtext("target_code")
@@ -313,6 +318,8 @@ class VoiceIndex:
                     full, written = match.groups()
                     key = full, normalize_headword(written)[0]
                     self.shorts.setdefault(key, set()).add((lemma, number, identifier))
+                    if ui_short:
+                        self.ui_shorts.add((lemma, number, identifier))
                     if short_stem:
                         self.rieul_shorts[lemma, number, identifier] = short_patterns.get(number)
                 if result:
@@ -395,7 +402,22 @@ class VoiceIndex:
         matches = {}
         for edge, ((source_id, target_id), repeated) in edges.items():
             lemma, pos, target, kind, base, result, pattern = edge
-            if repeated or pos != "VV" or pattern not in ("규칙", "ㄹ", "르"):
+            if repeated:
+                continue
+            if pattern in ("ㅡ", "모음 교체"):
+                expected = lemma[:-2] + chr(ord(lemma[-2]) + 28) + "다"
+                for ref in self.shorts.get((result, target), ()):
+                    derived, sense, code = ref
+                    if derived != expected or ref not in self.ui_shorts:
+                        continue
+                    if (result, sense) not in self.backlinks and (target_id, code) not in self.word_backlinks:
+                        continue
+                    key = edge, lemma, derived
+                    value = (base, sense, source_id, code)
+                    if matches.setdefault(key, value) != value:
+                        matches[key] = None
+                continue
+            if pos != "VV" or pattern not in ("규칙", "ㄹ", "르"):
                 continue
             for short, number, identifier in self.shorts.get((base, lemma), ()):
                 linked = (base, number) in self.backlinks or (source_id, identifier) in self.word_backlinks
@@ -437,7 +459,7 @@ class VoiceIndex:
                 continue
             edge, lemma, target = key
             base, result = right_shorts[key][:2]
-            pair = lemma, "VV", target, edge[3], base, result, "준말"
+            pair = lemma, edge[1], target, edge[3], base, result, "준말"
             standard[pair] = left_shorts[key][2:], False
             opened[pair] = right_shorts[key][2:], False
         return standard, opened
@@ -454,7 +476,7 @@ def write_voice_senses(path, standard, opened, records):
         common = {key for key in common
                   if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
                   or not (standard[key][1] and opened[key][1])}
-        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ", "준말")
+        selected = {key for key in common if (key[1] == "VA" and key[6] != "모음 교체") or key[6] in ("ㄷ", "ㄹ", "준말")
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2
