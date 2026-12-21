@@ -1,10 +1,17 @@
 lemma	pos	alternation	flags	overrides
+가깝디가깝다	VA	BToWo		
 가다	VV	Regular		
 가려듣다	VV	DToL		
 가로닫다	VV	DToL		
 가볍다	VA	BToWo		
+가볍디가볍다	VA	BToWo		
 가새지르다	VV	ReuDoubleL		
+가즈럽다	VA	BToWo		
 갈래짓다	VV	DropS		
+감때사납다	VA	BToWo		
+감사납다	VA	BToWo		
+거볍다	VA	BToWo		
+거볍디거볍다	VA	BToWo		
 거저줍다	VV	BToWo		
 건너긋다	VV	DropS		
 걷다	VV	DToL		
@@ -16,42 +23,65 @@ lemma	pos	alternation	flags	overrides
 결말짓다	VV	DropS		
 고러다	VV	Regular		contraction.deictic-short-aoeo=고래
 곧듣다	VV	DToL		
+곰살갑다	VA	BToWo		
+구덥다	VA	BToWo		
+군단지럽다	VA	BToWo		
+군던지럽다	VA	BToWo		
+군시럽다	VA	BToWo		
+군지럽다	VA	BToWo		
 굴러듣다	VV	DToL		
+굼슬겁다	VA	BToWo		
 귀넘어듣다	VV	DToL		
 귀여겨듣다	VV	DToL		
+귀엽디귀엽다	VA	BToWo		
 그러다	VV	Regular		contraction.deictic-short-aoeo=그래
 그리하다	VV	Ha		contraction.deictic-aoeo=그래
 그렇다	VA	DropH		
+근심겹다	VA	BToWo		
 까지르다	VV	ReuDoubleL		
+깔끄럽다	VA	BToWo		
 깨끗하다	VA	Ha		
+꼴밉다	VA	BToWo		
+꼽다	VA	BToWo		
 끗다	VV	DropS		
+남부럽다	VA	BToWo		
 낫다	VA	DropS		
 내걷다	VV	DToL		
 내긋다	VV	DropS		
 내리닫다	VV	DToL		
 내퍼붓다	VV	DropS		
+냅다	VA	BToWo		
 넘겨듣다	VV	DToL		
+누그럽다	VA	BToWo		
 눌러듣다	VV	DToL		
 눕다	VV	BToWo		
 누르다	VA	Reo		
 누르다	VV	ReuDoubleL		
 다랍다	VA	BToWo		
+다습다	VA	BToWo		
+단지럽다	VA	BToWo		
 닫다	VV	DToL		
 닫다	VV	Regular		
 대지르다	VV	ReuDoubleL		
+던지럽다	VA	BToWo		
+덥디덥다	VA	BToWo		
 덧긋다	VV	DropS		
 덧깁다	VV	BToWo		
 덮쳐누르다	VV	ReuDoubleL		
 도르다	VV	ReuDoubleL		
+도탑다	VA	BToWo		
 되눕다	VV	BToWo		
 되다	VV	Regular		
 되묻다	VV	Regular		
 돕다	VV	BToWa		
 되잡아묻다	VV	DToL		
+두껍디두껍다	VA	BToWo		
 뒤내려긋다	VV	DropS		
 뒤눕다	VV	BToWo		
 뒤닫다	VV	DToL		
 뒤젓다	VV	DropS		
+드습다	VA	BToWo		
+듣그럽다	VA	BToWo		
 듣다	VV	DToL		
 들붓다	VV	DropS		
 들이긋다	VV	DropS		
@@ -63,6 +93,9 @@ lemma	pos	alternation	flags	overrides
 달다	VV	Regular	RIEUL_DROP	
 달다	VX	Suppletive		lexical.suppletive=다오;ending.imperative-ra=달라
 떠싣다	VV	DToL		
+뜨겁디뜨겁다	VA	BToWo		
+뜨습다	VA	BToWo		
+띠껍다	VA	BToWo		
 만들다	VV	Regular	RIEUL_DROP	
 만하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	
 말다	VV	Regular	RIEUL_DROP	ending.prohibitive-short=마;ending.prohibitive-short-polite=마요
@@ -70,6 +103,7 @@ lemma	pos	alternation	flags	overrides
 맛있다	VA	Regular	CURATED_POS	
 맞겯다	VV	DToL		
 멧집짓다	VV	DropS		
+몰골사납다	VA	BToWo		
 못하다	VV	Ha		
 못하다	VA	Ha		
 못하다	VX	Ha		
@@ -78,27 +112,57 @@ lemma	pos	alternation	flags	overrides
 먹다	VV	Regular		
 모르다	VV	ReuDoubleL		
 무겁다	VA	BToWo		
+무겁디무겁다	VA	BToWo		
+무럽다	VA	BToWo		
 무섭다	VA	BToWo		
 묻다	VV	DToL		
 묻다	VV	Regular		
 묻잡다	VV	BToWa		
 뭇다	VV	DropS		
 믿다	VV	Regular		
+밉디밉다	VA	BToWo		
+바끄럽다	VA	BToWo		
+바드럽다	VA	BToWo		
+바잡다	VA	BToWo		
+반드럽다	VA	BToWo		
+반지랍다	VA	BToWo		
 반짓다	VV	DropS		
 번갈아듣다	VV	DToL		
+번드럽다	VA	BToWo		
+번지럽다	VA	BToWo		
 벋쳐오르다	VV	ReuDoubleL		
 법하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	
 보다	VV	Regular		
+볼품사납다	VA	BToWo		
 부르다	VV	ReuDoubleL		
 벗다	VV	Regular		
 비긋다	VV	DropS		
 빗듣다	VV	DToL		
+빛접다	VA	BToWo		
 빠르다	VA	ReuDoubleL		
+빤드럽다	VA	BToWo		
+뻔드럽다	VA	BToWo		
+사랑옵다	VA	BToWo		
+사랑홉다	VA	BToWo		
+산드럽다	VA	BToWo		
 살다	VV	Regular	RIEUL_DROP	
+살보드랍다	VA	BToWo		
+살부드럽다	VA	BToWo		
+상그럽다	VA	BToWo		
+서그럽다	VA	BToWo		
+선겁다	VA	BToWo		
 설굽다	VV	BToWo		
 설듣다	VV	DToL		
 성부르다	VX	ReuDoubleL	AUXILIARY_ADJECTIVE|CURATED_POS	
 성싶다	VX	Regular	AUXILIARY_ADJECTIVE|CURATED_POS	
+소증사납다	VA	BToWo		
+손뜨겁다	VA	BToWo		
+손부끄럽다	VA	BToWo		
+수사납다	VA	BToWo		
+숙부드럽다	VA	BToWo		
+숫접다	VA	BToWo		
+슬겁다	VA	BToWo		
+시름겹다	VA	BToWo		
 싣다	VV	DToL		
 쏟아붓다	VV	DropS		
 쓰다	VV	Regular	EU_DROP	
@@ -134,8 +198,14 @@ lemma	pos	alternation	flags	overrides
 맞잇다	VV	DropS		
 연잇다	VV	DropS		
 일짓다	VV	DropS		
+일쩝다	VA	BToWo		
 잇다	VV	DropS		
 잇닫다	VV	DToL		
+자그럽다	VA	BToWo		
+잔밉다	VA	BToWo		
+장그랍다	VA	BToWo		
+재겹다	VA	BToWo		
+쟁그랍다	VA	BToWo		
 저쑵다	VV	BToWo		
 제겨잇다	VV	DropS		
 오르다	VV	ReuDoubleL		
@@ -160,34 +230,49 @@ lemma	pos	alternation	flags	overrides
 쉽다	VA	BToWo		
 싶다	VX	Regular	AUXILIARY_ADJECTIVE|CURATED_POS	
 짜깁다	VV	BToWo		
+찐덥다	VA	BToWo		
+차갑디차갑다	VA	BToWo		
+채신머리사납다	VA	BToWo		
+채신사납다	VA	BToWo		
+처신사납다	VA	BToWo		
 처싣다	VV	DToL		
 척짓다	VV	DropS		
 척하다	VX	Ha	CURATED_POS	
 처지르다	VV	ReuDoubleL		
+철겹다	VA	BToWo		
 청쫍다	VV	BToWo		
 축짓다	VV	DropS		
+춥디춥다	VA	BToWo		
 충실하다	VA	Ha		
 춥다	VA	BToWo		
 치걷다	VV	DToL		
 치걷다	VV	Regular		
 치긋다	VV	DropS		
+치신머리사납다	VA	BToWo		
+치신사납다	VA	BToWo		
 칩떠오르다	VV	ReuDoubleL		
 커다랗다	VA	DropH		
+커엽다	VA	BToWo		
 크다	VA	Regular	EU_DROP	
 파랗다	VA	DropH		
 파묻다	VV	DToL		
 파묻다	VV	Regular		
 편짓다	VV	DropS		
+포시럽다	VA	BToWo		
 푸다	VV	UToEo		
 푸르다	VA	Reo		
 하다	VV	Ha		
 한금줍다	VV	BToWo		
+할갑다	VA	BToWo		
 헛듣다	VV	DToL		
 헛짓다	VV	DropS		
+헝그럽다	VA	BToWo		
 헤젓다	VV	DropS		
 환짓다	VV	DropS		
 횡듣다	VV	DToL		
+흉업다	VA	BToWo		
 흐르다	VV	ReuDoubleL		
 흘려듣다	VV	DToL		
 흘리젓다	VV	DropS		
+흥그럽다	VA	BToWo		
 희짓다	VV	DropS		
