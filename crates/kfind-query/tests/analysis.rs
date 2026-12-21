@@ -14,6 +14,7 @@ use kfind_query::{
 
 fn atom(value: &str) -> QueryAtom {
     QueryAtom {
+        auxiliary_only: false,
         raw: value.into(),
         forced_pos: None,
         quoted_literal: false,

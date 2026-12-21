@@ -39,6 +39,7 @@ pub struct QueryGraph {
 /// One ordered query atom.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryAtom {
+    pub auxiliary_only: bool,
     pub raw: Box<str>,
     pub forced_pos: Option<CoarsePos>,
     pub quoted_literal: bool,

@@ -21,6 +21,7 @@ pub(crate) fn parse_literal_query(
     }
     Ok(QueryAst {
         atoms: vec![QueryAtom {
+            auxiliary_only: false,
             raw: source.into(),
             forced_pos: Some(CoarsePos::Literal),
             quoted_literal: true,
@@ -122,7 +123,21 @@ pub fn parse_query(source: &str, options: &CompileOptions) -> Result<QueryAst, Q
         ));
     }
 
-    let (atoms, composition, graph) = compose(tokens)?;
+    let (mut atoms, composition, graph) = compose(tokens)?;
+    if let [atom] = atoms.as_mut_slice()
+        && let Some(lemma) = source.trim().strip_prefix("aux:")
+        && atom.raw.as_ref() == source.trim()
+        && !atom.quoted_literal
+    {
+        if lemma.is_empty() {
+            return Err(QueryError::new(
+                QueryErrorKind::EmptyAtom,
+                SourceSpan::new(0, source.len()),
+            ));
+        }
+        atom.raw = lemma.into();
+        atom.auxiliary_only = true;
+    }
 
     Ok(QueryAst {
         atoms,
@@ -207,6 +222,7 @@ fn finish_atom(
 
     tokens.push(LexedToken::Atom {
         value: QueryAtom {
+            auxiliary_only: false,
             raw: atom.value.into_boxed_str(),
             forced_pos: atom.forced_pos,
             quoted_literal: atom.saw_quote,

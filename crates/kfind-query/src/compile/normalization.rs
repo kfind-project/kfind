@@ -333,6 +333,7 @@ pub(super) fn normalize_atom(atom: &QueryAtom, mode: NormalizationMode) -> Query
         }
     };
     QueryAtom {
+        auxiliary_only: atom.auxiliary_only,
         raw,
         forced_pos: atom.forced_pos,
         quoted_literal: atom.quoted_literal,
