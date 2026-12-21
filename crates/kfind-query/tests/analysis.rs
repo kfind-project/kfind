@@ -781,13 +781,24 @@ fn automatic_predicates_yield_to_loaded_analyses_in_either_order() {
                 .count(),
             1
         );
-        assert_eq!(
-            combined
-                .iter()
-                .filter(|a| a.source == AnalysisSource::EnrichedLexicon)
-                .count(),
-            2
-        );
+        let mut surfaces = Vec::new();
+        let mut targets = Vec::new();
+        let mut enriched_count = 0;
+        for analysis in combined
+            .iter()
+            .filter(|a| a.source == AnalysisSource::EnrichedLexicon)
+        {
+            let Morphology::Predicate(entry) = &analysis.morphology else {
+                panic!("보강 용언의 형태 정보가 필요합니다");
+            };
+            enriched_count += 1;
+            surfaces.extend(entry.overrides.iter().map(|form| form.surface.as_ref()));
+            targets.extend(entry.derivations.iter().map(|d| d.target_lemma.as_ref()));
+        }
+        surfaces.sort_unstable();
+        assert_eq!(enriched_count, 3);
+        assert_eq!(surfaces, ["없는", "없이"]);
+        assert_eq!(targets, ["없애다"]);
         outcomes.push(combined);
     }
     assert_eq!(outcomes[0], outcomes[1]);
