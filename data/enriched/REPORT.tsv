@@ -2070,8 +2070,10 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 힘입다	VV	Regular				89924	508499:508499001	444128:1|447696:1|448625:1	regular-control
 가깝다	VA	SurfaceOnly		가까이		65200>62494	385349:385349001>387496:387496001	31506:1>551445:1|31506:1>554617:1|31506:1>558058:1|31777:1>551445:1|31777:1>554617:1|31777:1>558058:1|62354:1>551445:1|62354:1>554617:1|62354:1>558058:1|62762:1>551445:1|62762:1>554617:1|62762:1>558058:1|72852:1>551445:1|72852:1>554617:1|72852:1>558058:1|72853:1>551445:1|72853:1>554617:1|72853:1>558058:1	dictionary-adverbial-i
 가볍다	VA	SurfaceOnly		가벼이		26788>14970	510305:510305001>510300:510300001	589783:1>589766:1|589783:1>589767:1|589783:1>589768:1|589783:1>589769:1|589783:1>589772:1|589783:1>589773:1|589783:1>589774:1|589783:1>589775:1|589783:1>589776:1|589783:1>589777:1|589783:1>589779:1|589783:1>589780:1|589784:1>589766:1|589784:1>589767:1|589784:1>589768:1|589784:1>589769:1|589784:1>589772:1|589784:1>589773:1|589784:1>589774:1|589784:1>589775:1|589784:1>589776:1|589784:1>589777:1|589784:1>589779:1|589784:1>589780:1|589785:1>589766:1|589785:1>589767:1|589785:1>589768:1|589785:1>589769:1|589785:1>589772:1|589785:1>589773:1|589785:1>589774:1|589785:1>589775:1|589785:1>589776:1|589785:1>589777:1|589785:1>589779:1|589785:1>589780:1|589786:1>589766:1|589786:1>589767:1|589786:1>589768:1|589786:1>589769:1|589786:1>589772:1|589786:1>589773:1|589786:1>589774:1|589786:1>589775:1|589786:1>589776:1|589786:1>589777:1|589786:1>589779:1|589786:1>589780:1|589787:1>589766:1|589787:1>589767:1|589787:1>589768:1|589787:1>589769:1|589787:1>589772:1|589787:1>589773:1|589787:1>589774:1|589787:1>589775:1|589787:1>589776:1|589787:1>589777:1|589787:1>589779:1|589787:1>589780:1|589788:1>589766:1|589788:1>589767:1|589788:1>589768:1|589788:1>589769:1|589788:1>589772:1|589788:1>589773:1|589788:1>589774:1|589788:1>589775:1|589788:1>589776:1|589788:1>589777:1|589788:1>589779:1|589788:1>589780:1|589789:1>589766:1|589789:1>589767:1|589789:1>589768:1|589789:1>589769:1|589789:1>589772:1|589789:1>589773:1|589789:1>589774:1|589789:1>589775:1|589789:1>589776:1|589789:1>589777:1|589789:1>589779:1|589789:1>589780:1|589790:1>589766:1|589790:1>589767:1|589790:1>589768:1|589790:1>589769:1|589790:1>589772:1|589790:1>589773:1|589790:1>589774:1|589790:1>589775:1|589790:1>589776:1|589790:1>589777:1|589790:1>589779:1|589790:1>589780:1|589791:1>589766:1|589791:1>589767:1|589791:1>589768:1|589791:1>589769:1|589791:1>589772:1|589791:1>589773:1|589791:1>589774:1|589791:1>589775:1|589791:1>589776:1|589791:1>589777:1|589791:1>589779:1|589791:1>589780:1|589792:1>589766:1|589792:1>589767:1|589792:1>589768:1|589792:1>589769:1|589792:1>589772:1|589792:1>589773:1|589792:1>589774:1|589792:1>589775:1|589792:1>589776:1|589792:1>589777:1|589792:1>589779:1|589792:1>589780:1|589794:1>589766:1|589794:1>589767:1|589794:1>589768:1|589794:1>589769:1|589794:1>589772:1|589794:1>589773:1|589794:1>589774:1|589794:1>589775:1|589794:1>589776:1|589794:1>589777:1|589794:1>589779:1|589794:1>589780:1|589795:1>589766:1|589795:1>589767:1|589795:1>589768:1|589795:1>589769:1|589795:1>589772:1|589795:1>589773:1|589795:1>589774:1|589795:1>589775:1|589795:1>589776:1|589795:1>589777:1|589795:1>589779:1|589795:1>589780:1|589796:1>589766:1|589796:1>589767:1|589796:1>589768:1|589796:1>589769:1|589796:1>589772:1|589796:1>589773:1|589796:1>589774:1|589796:1>589775:1|589796:1>589776:1|589796:1>589777:1|589796:1>589779:1|589796:1>589780:1|589797:1>589766:1|589797:1>589767:1|589797:1>589768:1|589797:1>589769:1|589797:1>589772:1|589797:1>589773:1|589797:1>589774:1|589797:1>589775:1|589797:1>589776:1|589797:1>589777:1|589797:1>589779:1|589797:1>589780:1|589798:1>589766:1|589798:1>589767:1|589798:1>589768:1|589798:1>589769:1|589798:1>589772:1|589798:1>589773:1|589798:1>589774:1|589798:1>589775:1|589798:1>589776:1|589798:1>589777:1|589798:1>589779:1|589798:1>589780:1	dictionary-adverbial-i
+가소롭다	VA	SurfaceOnly		가소로이		14625	source:2663:2663001|target:2664:2664001	source:486042:1|target:74944:1	dictionary-related-adverb
 간데없다	VA	SurfaceOnly		간데없는		56084	5510:5510001		dictionary-conjugation
 간데없다	VA	SurfaceOnly		간데없이		56084>90385	5510:5510001>5511:5511001	559643:1>522890:1|589724:1>522890:1	dictionary-adverbial-i
+감미롭다	VA	SurfaceOnly		감미로이		18994	source:7041:7041001|target:391613:391613001	source:551529:1|source:554677:1|target:31905:1|target:3653:1	dictionary-related-adverb
 감쪽같다	VA	SurfaceOnly		감쪽같이		22422>22429	7662:7662001>7663:7663001	523051:1>339265:1	dictionary-adverbial-i
 갑작스럽다	VA	SurfaceOnly		갑작스레		16188			dictionary-related-adverb
 값있다	VA	SurfaceOnly		값있는		23030	10260:10260001		dictionary-conjugation
@@ -2083,15 +2085,21 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 걱정스럽다	VA	SurfaceOnly		걱정스레		15869			dictionary-related-adverb
 게으르다	VA	SurfaceOnly		게을리		15948>90880	390770:390770001>16163:16163001	376633:1>560512:1	dictionary-adverbial-i
 겸연스럽다	VA	SurfaceOnly		겸연스레		87214			dictionary-related-adverb
+경이롭다	VA	SurfaceOnly		경이로이		30409	source:391801:391801001|target:393815:393815001	source:376970:1|target:87011:1	dictionary-related-adverb
 고러다	VV	SurfaceOnly		고래		91459	22038:22038001		dictionary-conjugation
 고집스럽다	VA	SurfaceOnly		고집스레		27552			dictionary-related-adverb
 곱다	VA	SurfaceOnly		고이		24959>18824	394919:394919001>396520:396520001	33736:1>331218:1|33736:1>334485:1|33736:1>337655:1|33736:1>338331:1|33736:1>338545:1|3893:1>331218:1|3893:1>334485:1|3893:1>337655:1|3893:1>338331:1|3893:1>338545:1|588052:1>331218:1|588052:1>334485:1|588052:1>337655:1|588052:1>338331:1|588052:1>338545:1|63350:1>331218:1|63350:1>334485:1|63350:1>337655:1|63350:1>338331:1|63350:1>338545:1|68931:1>331218:1|68931:1>334485:1|68931:1>337655:1|68931:1>338331:1|68931:1>338545:1|71499:1>331218:1|71499:1>334485:1|71499:1>337655:1|71499:1>338331:1|71499:1>338545:1|72338:1>331218:1|72338:1>334485:1|72338:1>337655:1|72338:1>338331:1|72338:1>338545:1|72352:1>331218:1|72352:1>334485:1|72352:1>337655:1|72352:1>338331:1|72352:1>338545:1|73198:1>331218:1|73198:1>334485:1|73198:1>337655:1|73198:1>338331:1|73198:1>338545:1	dictionary-adverbial-i
+공교롭다	VA	SurfaceOnly		공교로이		19870	source:27205:27205001|target:391036:391036001	source:561414:1|target:92001:1	dictionary-related-adverb
 공연스럽다	VA	SurfaceOnly		공연스레		88305			dictionary-related-adverb
 관계없다	VA	SurfaceOnly		관계없는		22264	398015:398015001		dictionary-conjugation
 관계없다	VA	SurfaceOnly		관계없이		22264>23972	398015:398015001>32432:32432001	33805:1>33806:1|33805:1>4888:1|4842:1>33806:1|4842:1>4888:1	dictionary-adverbial-i
 관계있다	VA	SurfaceOnly		관계있는		22260	398017:398017001		dictionary-conjugation
+광휘롭다	VA	SurfaceOnly		광휘로이		30827	source:33376:33376001|target:33377:33377001	source:478368:1|source:481563:1|target:441358:1|target:444667:1	dictionary-related-adverb
 괜스럽다	VA	SurfaceOnly		괜스레		88322			dictionary-related-adverb
+괴롭다	VA	SurfaceOnly		괴로이		30850	source:398815:398815001|target:33899:33899001	source:377885:1|target:451608:1	dictionary-related-adverb
 구접스럽다	VA	SurfaceOnly		구접스레		35779			dictionary-related-adverb
+굴뚝같다	VA	SurfaceOnly		굴뚝같이		37533	source:40238:40238001|target:40239:40239001	source:414927:1|target:99651:1	dictionary-related-adverb
+권태롭다	VA	SurfaceOnly		권태로이		37401	source:42588:42588001|target:42589:42589001	source:101662:1|target:415167:1	dictionary-related-adverb
 귀신같다	VA	SurfaceOnly		귀신같이		88812>38303	42639:42639001>42640:42640001	101793:1>101794:1	dictionary-adverbial-i
 그러다	VV	SurfaceOnly		그래		37062	403698:403698001		dictionary-conjugation
 그악스럽다	VA	SurfaceOnly		그악스레		34283			dictionary-related-adverb
@@ -2102,6 +2110,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 기껍다	VA	SurfaceOnly		기꺼이		38777>38776	49031:49031001>404903:404903001	106627:1>106626:1	dictionary-adverbial-i
 기탄없다	VA	SurfaceOnly		기탄없는		38471	51968:51968001		dictionary-conjugation
 기탄없다	VA	SurfaceOnly		기탄없이		38471>89878	51968:51968001>51969:51969001	342953:1>342954:1	dictionary-adverbial-i
+까다롭다	VA	SurfaceOnly		까다로이		45185	source:404073:404073001|target:52038:52038001	source:35413:1|source:8533:1|target:35414:1|target:8534:1	dictionary-related-adverb
 까딱없다	VA	SurfaceOnly		까딱없는		45206	52653:52653001		dictionary-conjugation
 까딱없다	VA	SurfaceOnly		까딱없이		45206>89887	52653:52653001>403656:403656001	107938:1>415868:1	dictionary-adverbial-i
 꺼멓다	VA	SurfaceOnly		꺼머니		41571	404349:404349001		dictionary-conjugation
@@ -2116,6 +2125,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 끝없다	VA	SurfaceOnly		끝없는		16281	58033:58033001		dictionary-conjugation
 끝없다	VA	SurfaceOnly		끝없이		16281>16288	58033:58033001>406805:406805001	490332:1>563736:1	dictionary-adverbial-i
 난데없다	VA	SurfaceOnly		난데없이		37258>37264	402869:402869001>59484:59484001	112306:1>112307:1	dictionary-adverbial-i
+날카롭다	VA	SurfaceOnly		날카로이		16556	source:59336:59336001|target:404140:404140001	source:37006:1|source:63574:1|source:69341:1|source:71677:1|source:72402:1|source:9502:1|target:368458:1|target:371495:1|target:374402:1|target:375045:1|target:375285:1|target:375360:1	dictionary-related-adverb
 남다르다	VA	SurfaceOnly		남달리		36949>36996	62251:62251001>62256:62256001	113097:1>113101:1	dictionary-adverbial-i
 너그럽다	VA	SurfaceOnly		너그러이		40249>40248	406433:406433001>64952:64952001	441894:1>453838:1|444932:1>453838:1|448045:1>453838:1|448677:1>453838:1	dictionary-adverbial-i
 너르다	VA	SurfaceOnly		널리		40266>28560	64666:64666001>65084:65084001	10042:1>36481:1|10042:1>9945:1|36600:1>36481:1|36600:1>9945:1	dictionary-adverbial-i
@@ -2168,6 +2178,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 멀겋다	VA	SurfaceOnly		멀거니		54852	110310:110310001|420156:420156001		dictionary-conjugation
 멀겋다	VA	SurfaceOnly		멀게		54852	110310:110310001|420156:420156001		dictionary-conjugation
 멋없다	VA	SurfaceOnly		멋없는		54987	421522:421522001		dictionary-conjugation
+멋없다	VA	SurfaceOnly		멋없이		54987	source:421522:421522001|target:115110:115110001	source:151049:1|target:420737:1	dictionary-related-adverb
 멋있다	VA	SurfaceOnly		멋있는		15989	115111:115111001		dictionary-conjugation
 명예롭다	VA	SurfaceOnly		명예로이		55354>90980	115869:115869001>115870:115870001	148733:1>567744:1	dictionary-adverbial-i
 문제없다	VA	SurfaceOnly		문제없는		56922	424818:424818001		dictionary-conjugation
@@ -2188,7 +2199,9 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 변함없다	VA	SurfaceOnly		변함없는		58764	436097:436097001		dictionary-conjugation
 변함없다	VA	SurfaceOnly		변함없이		58764>58760	436097:436097001>147072:147072001	496557:1>168925:1	dictionary-adverbial-i
 별다르다	VA	SurfaceOnly		별달리		14478>58365	432492:432492001>432493:432493001	170763:1>170766:1	dictionary-adverbial-i
+보배롭다	VA	SurfaceOnly		보배로이		58539	source:432854:432854001|target:145786:145786001	source:169607:1|target:169608:1	dictionary-related-adverb
 보잘것없다	VA	SurfaceOnly		보잘것없는		90388	433972:433972001		dictionary-conjugation
+보잘것없다	VA	SurfaceOnly		보잘것없이		90388	source:433972:433972001|target:143451:143451001	source:169629:1|target:169630:1	dictionary-related-adverb
 볼품없다	VA	SurfaceOnly		볼품없는		60055	152417:152417001		dictionary-conjugation
 볼품없다	VA	SurfaceOnly		볼품없이		60055>59623	152417:152417001>435409:435409001	533586:1>533614:1	dictionary-adverbial-i
 부산스럽다	VA	SurfaceOnly		부산스레		59282			dictionary-related-adverb
@@ -2217,6 +2230,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 상관없다	VA	SurfaceOnly		상관없는		16206	441431:441431001		dictionary-conjugation
 상관없다	VA	SurfaceOnly		상관없이		16206>16217	441431:441431001>170570:170570001	12942:1>12943:1|12942:1>43950:1|43949:1>12943:1|43949:1>43950:1	dictionary-adverbial-i
 상관있다	VA	SurfaceOnly		상관있는		62212	170327:170327001		dictionary-conjugation
+상서롭다	VA	SurfaceOnly		상서로이		61740	source:181961:181961001|target:171383:171383001	source:188652:1|target:461800:1	dictionary-related-adverb
 새롭다	VA	SurfaceOnly		새로이		29029>16233	435588:435588001>181436:181436001	13439:1>13440:1|13439:1>45397:1|45396:1>13440:1|45396:1>45397:1|65391:1>13440:1|65391:1>45397:1	dictionary-adverbial-i
 새삼스럽다	VA	SurfaceOnly		새삼스레		63350			dictionary-related-adverb
 서슴없다	VA	SurfaceOnly		서슴없는		62702	176523:176523001		dictionary-conjugation
@@ -2227,7 +2241,9 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 성화같다	VA	SurfaceOnly		성화같이		91784>63995	447578:447578001>186810:186810001	196612:1>352628:1	dictionary-adverbial-i
 소담스럽다	VA	SurfaceOnly		소담스레		63617			dictionary-related-adverb
 소용없다	VA	SurfaceOnly		소용없는		49245	189855:189855001		dictionary-conjugation
+소용없다	VA	SurfaceOnly		소용없이		49245	source:189855:189855001|target:189856:189856001	source:463049:1|target:536715:1	dictionary-related-adverb
 속없다	VA	SurfaceOnly		속없는		64275	448857:448857001		dictionary-conjugation
+속없다	VA	SurfaceOnly		속없이		64275	source:448857:448857001|target:188087:188087001	source:15078:1|source:45862:1|target:15079:1|target:45863:1	dictionary-related-adverb
 속절없다	VA	SurfaceOnly		속절없는		64268	192162:192162001		dictionary-conjugation
 속절없다	VA	SurfaceOnly		속절없이		64268>64267	192162:192162001>449320:449320001	200814:1>200815:1	dictionary-adverbial-i
 손색없다	VA	SurfaceOnly		손색없이		63797>63798	191908:191908001>191909:191909001	500143:1>426339:1	dictionary-adverbial-i
@@ -2238,6 +2254,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 쉽다	VA	SurfaceOnly		쉬이		66314>65229	449909:449909001>197981:197981001	15282:1>14936:1|15282:1>46444:1|15282:1>65661:1|45944:1>14936:1|45944:1>46444:1|45944:1>65661:1|65602:1>14936:1|65602:1>46444:1|65602:1>65661:1	dictionary-adverbial-i
 스스럼없다	VA	SurfaceOnly		스스럼없는		65065	203661:203661001		dictionary-conjugation
 스스럼없다	VA	SurfaceOnly		스스럼없이		65065>65079	203661:203661001>451271:451271001	390420:1>537682:1	dictionary-adverbial-i
+슬기롭다	VA	SurfaceOnly		슬기로이		65261	source:210033:210033001|target:451942:451942001	source:206863:1|target:574206:1	dictionary-related-adverb
 슬프다	VA	SurfaceOnly		슬피		65103			dictionary-related-adverb
 시급하다	VA	SurfaceOnly		시급히		65849			dictionary-related-adverb
 시꺼멓다	VA	SurfaceOnly		시꺼머니		65936	451748:451748001		dictionary-conjugation
@@ -2251,10 +2268,12 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 시퍼렇다	VA	SurfaceOnly		시퍼러니		65743	451327:451327001		dictionary-conjugation
 시퍼렇다	VA	SurfaceOnly		시퍼레		65743	451327:451327001		dictionary-conjugation
 신랄하다	VA	SurfaceOnly		신랄히		66202			dictionary-related-adverb
+신비롭다	VA	SurfaceOnly		신비로이		65906	source:206521:206521001|target:206522:206522001	source:212104:1|target:212105:1	dictionary-related-adverb
 실낱같다	VA	SurfaceOnly		실낱같이		81676>81677	204644:204644001>451709:451709001	15987:1>15988:1|15987:1>47393:1|47392:1>15988:1|47392:1>47393:1	dictionary-adverbial-i
 실없다	VA	SurfaceOnly		실없는		91368	207470:207470001		dictionary-conjugation
 실없다	VA	SurfaceOnly		실없이		91368>65780	207470:207470001>207483:207483001	209886:1>209887:1	dictionary-adverbial-i
 싹수없다	VA	SurfaceOnly		싹수없는		66116	454473:454473001		dictionary-conjugation
+싹수없다	VA	SurfaceOnly		싹수없이		66116	source:454473:454473001|target:212055:212055001	source:501723:1|target:354722:1	dictionary-related-adverb
 쏜살같다	VA	SurfaceOnly		쏜살같이		66632>66633	453028:453028001>207446:207446001	214855:1>214856:1	dictionary-adverbial-i
 쓸데없다	VA	SurfaceOnly		쓸데없는		16730	208296:208296001		dictionary-conjugation
 쓸데없다	VA	SurfaceOnly		쓸데없이		16730>16732	208296:208296001>208297:208297001	464525:1>501347:1	dictionary-adverbial-i
@@ -2269,6 +2288,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 어김없다	VA	SurfaceOnly		어김없이		67267>67268	227827:227827001>227828:227828001	479661:1>17214:1|479661:1>48350:1|483120:1>17214:1|483120:1>48350:1	dictionary-adverbial-i
 어른스럽다	VA	SurfaceOnly		어른스레		70494			dictionary-related-adverb
 어림없다	VA	SurfaceOnly		어림없는		70506	461095:461095001		dictionary-conjugation
+어림없다	VA	SurfaceOnly		어림없이		70506	source:461095:461095001|target:232085:232085001	source:442712:1|source:446274:1|source:448240:1|target:369286:1|target:372723:1|target:374598:1	dictionary-related-adverb
 어이없다	VA	SurfaceOnly		어이없는		67108	460918:460918001		dictionary-conjugation
 어이없다	VA	SurfaceOnly		어이없이		67108>67109	460918:460918001>224613:224613001	502464:1>465637:1	dictionary-adverbial-i
 어지럽다	VA	SurfaceOnly		어지러이		14588>67086	458446:458446001>227944:227944001	224398:1>369303:1|224398:1>372636:1|224398:1>374701:1|224398:1>375091:1|31027:1>369303:1|31027:1>372636:1|31027:1>374701:1|31027:1>375091:1|62395:1>369303:1|62395:1>372636:1|62395:1>374701:1|62395:1>375091:1|69308:1>369303:1|69308:1>372636:1|69308:1>374701:1|69308:1>375091:1|71708:1>369303:1|71708:1>372636:1|71708:1>374701:1|71708:1>375091:1	dictionary-adverbial-i
@@ -2281,29 +2301,41 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 여지없다	VA	SurfaceOnly		여지없는		70665	456202:456202001		dictionary-conjugation
 여지없다	VA	SurfaceOnly		여지없이		70665>600199	456202:456202001>230689:230689001	539739:1>227135:1	dictionary-adverbial-i
 염치없다	VA	SurfaceOnly		염치없는		67650	237518:237518001		dictionary-conjugation
+염치없다	VA	SurfaceOnly		염치없이		67650	source:237518:237518001|target:464017:464017001	source:576813:1|target:392792:1	dictionary-related-adverb
 영락없다	VA	SurfaceOnly		영락없는		67685	232636:232636001		dictionary-conjugation
 영락없다	VA	SurfaceOnly		영락없이		67685>93468	232636:232636001>460276:460276001	231144:1>231145:1	dictionary-adverbial-i
+영예롭다	VA	SurfaceOnly		영예로이		68422	source:233458:233458001|target:233459:233459001	source:230710:1|target:230711:1	dictionary-related-adverb
+예사롭다	VA	SurfaceOnly		예사로이		71151	source:243334:243334001|target:464646:464646001	source:17797:1|source:48621:1|target:17798:1|target:48622:1	dictionary-related-adverb
 온데간데없다	VA	SurfaceOnly		온데간데없는		68620	459072:459072001		dictionary-conjugation
 온데간데없다	VA	SurfaceOnly		온데간데없이		68620>68621	459072:459072001>237314:237314001	235698:1>503843:1	dictionary-adverbial-i
 외롭다	VA	SurfaceOnly		외로이		67854>68151	466964:466964001>244986:244986001	430345:1>467291:1	dictionary-adverbial-i
 요란스럽다	VA	SurfaceOnly		요란스레		69268			dictionary-related-adverb
 요러다	VV	SurfaceOnly		요래		89713	248700:248700001		dictionary-conjugation
+우애롭다	VA	SurfaceOnly		우애로이		69504	source:249544:249544001|target:249545:249545001	source:242911:1|target:242912:1	dictionary-related-adverb
 울다	VV	SurfaceOnly		울음			247916:247916001>256999001|465180:465180001>256999001		dictionary-related-nominal
 원만하다	VA	SurfaceOnly		원만히		69863			dictionary-related-adverb
 원망스럽다	VA	SurfaceOnly		원망스레		69870			dictionary-related-adverb
 유난스럽다	VA	SurfaceOnly		유난스레		72417			dictionary-related-adverb
 유례없다	VA	SurfaceOnly		유례없는		70451	257637:257637001		dictionary-conjugation
 유례없다	VA	SurfaceOnly		유례없이		70451>70452	257637:257637001>466468:466468001	18674:1>18675:1|18674:1>50924:1|50923:1>18675:1|50923:1>50924:1	dictionary-adverbial-i
+은혜롭다	VA	SurfaceOnly		은혜로이		72571	source:265122:265122001|target:265123:265123001	source:249888:1|target:431795:1	dictionary-related-adverb
+의롭다	VA	SurfaceOnly		의로이		71662	source:260042:260042001|target:469715:469715001	source:431688:1|target:394894:1	dictionary-related-adverb
+의외롭다	VA	SurfaceOnly		의외로이		71923	source:267839:267839001|target:267840:267840001	source:247090:1|target:541871:1	dictionary-related-adverb
 이러다	VV	SurfaceOnly		이래		24838	468305:468305001		dictionary-conjugation
 이상스럽다	VA	SurfaceOnly		이상스레		72000			dictionary-related-adverb
+이채롭다	VA	SurfaceOnly		이채로이		72850	source:264085:264085001|target:264086:264086001	source:252817:1|target:469000:1	dictionary-related-adverb
 인정사정없다	VA	SurfaceOnly		인정사정없는		72544	265483:265483001		dictionary-conjugation
 인정사정없다	VA	SurfaceOnly		인정사정없이		72544>72545	265483:265483001>472232:472232001	251891:1>251892:1	dictionary-adverbial-i
 일없다	VA	SurfaceOnly		일없는		72668	264380:264380001		dictionary-conjugation
 일없다	VA	SurfaceOnly		일없이		72668>72669	264380:264380001>471862:471862001	332943:1>579444:1|336344:1>579444:1	dictionary-adverbial-i
+임의롭다	VA	SurfaceOnly		임의로이		72651	source:473489:473489001|target:271372:271372001	source:20482:1|source:51525:1|target:480017:1|target:483469:1	dictionary-related-adverb
 있다	VA	SurfaceOnly		있는		68797	275069:275069002		dictionary-conjugation
 자랑스럽다	VA	SurfaceOnly		자랑스레		70800			dictionary-related-adverb
+자비롭다	VA	SurfaceOnly		자비로이		73824	source:474819:474819001|target:275744:275744001	source:542994:1|target:257051:1	dictionary-related-adverb
+자애롭다	VA	SurfaceOnly		자애로이		73324	source:471891:471891001|target:274162:274162001	source:359334:1|target:395799:1	dictionary-related-adverb
 자연스럽다	VA	SurfaceOnly		자연스레		69512			dictionary-related-adverb
 자유롭다	VA	SurfaceOnly		자유로이		71198>73574	471736:471736001>270373:270373001	543281:1>469711:1	dictionary-adverbial-i
+자혜롭다	VA	SurfaceOnly		자혜로이		73685	source:276423:276423001|target:276424:276424001	source:396003:1|target:259587:1	dictionary-related-adverb
 잠잠하다	VA	SurfaceOnly		잠잠히		73671			dictionary-related-adverb
 장렬하다	VA	SurfaceOnly		장렬히		73393			dictionary-related-adverb
 재미없다	VA	SurfaceOnly		재미없는		57315	474279:474279001		dictionary-conjugation
@@ -2315,19 +2347,26 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 정성스럽다	VA	SurfaceOnly		정성스레		76548			dictionary-related-adverb
 정신없다	VA	SurfaceOnly		정신없는		75442	296749:296749001		dictionary-conjugation
 정신없다	VA	SurfaceOnly		정신없이		75442>31759	296749:296749001>297064:297064001	21998:1>21999:1|21998:1>54439:1|54438:1>21999:1|54438:1>54439:1	dictionary-adverbial-i
+정의롭다	VA	SurfaceOnly		정의로이		75886	source:481987:481987001|target:295278:295278001	source:270303:1|target:397236:1	dictionary-related-adverb
 조러다	VV	SurfaceOnly		조래		89955	478518:478518001		dictionary-conjugation
 조심스럽다	VA	SurfaceOnly		조심스레		91752			dictionary-related-adverb
+조화롭다	VA	SurfaceOnly		조화로이		76046	source:297571:297571001|target:297572:297572001	source:272535:1|target:272536:1	dictionary-related-adverb
+주옥같다	VA	SurfaceOnly		주옥같이		76983	source:483476:483476001|target:304834:304834001	source:278024:1|target:278025:1	dictionary-related-adverb
 주책없다	VA	SurfaceOnly		주책없는		77098	301404:301404001		dictionary-conjugation
 주책없다	VA	SurfaceOnly		주책없이		77098>77099	301404:301404001>482574:482574001	276057:1>276281:1	dictionary-adverbial-i
 즐겁다	VA	SurfaceOnly		즐거이		62101>77337	483118:483118001>313753:313753001	361670:1>279124:1	dictionary-adverbial-i
 지독스럽다	VA	SurfaceOnly		지독스레		76929			dictionary-related-adverb
 지독하다	VA	SurfaceOnly		지독히		76931			dictionary-related-adverb
+지혜롭다	VA	SurfaceOnly		지혜로이		83772	source:488596:488596001|target:316646:316646001	source:282991:1|target:282992:1	dictionary-related-adverb
 진배없다	VA	SurfaceOnly		진배없는		76262	483357:483357001		dictionary-conjugation
 진배없다	VA	SurfaceOnly		진배없이		76262>76263	483357:483357001>311284:311284001	582746:1>509285:1	dictionary-adverbial-i
 채신없다	VA	SurfaceOnly		채신없는		77925	321401:321401001		dictionary-conjugation
+채신없다	VA	SurfaceOnly		채신없이		77925	source:321401:321401001|target:484121:484121001	source:546488:1|target:288067:1	dictionary-related-adverb
 철석같다	VA	SurfaceOnly		철석같이		81896>81897	487154:487154001>320503:320503001	289995:1>289996:1	dictionary-adverbial-i
 철없다	VA	SurfaceOnly		철없는		81909	487309:487309001		dictionary-conjugation
 철없다	VA	SurfaceOnly		철없이		81909>81910	487309:487309001>328397:328397001	290462:1>399478:1	dictionary-adverbial-i
+철통같다	VA	SurfaceOnly		철통같이		84008	source:329163:329163001|target:490180:490180001	source:288359:1|target:288360:1	dictionary-related-adverb
+추상같다	VA	SurfaceOnly		추상같이		86960	source:494157:494157001|target:334050:334050001	source:294812:1|target:547219:1	dictionary-related-adverb
 태연스럽다	VA	SurfaceOnly		태연스레		80596			dictionary-related-adverb
 터무니없다	VA	SurfaceOnly		터무니없는		80417	492644:492644001		dictionary-conjugation
 터무니없다	VA	SurfaceOnly		터무니없이		80417>80418	492644:492644001>346150:346150001	303568:1>303569:1	dictionary-adverbial-i
@@ -2337,29 +2376,36 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 틀림없다	VA	SurfaceOnly		틀림없이		71301>82627	351941:351941001>348741:348741001	306287:1>306288:1	dictionary-adverbial-i
 퍼렇다	VA	SurfaceOnly		퍼러니		81098	500848:500848001		dictionary-conjugation
 퍼렇다	VA	SurfaceOnly		퍼레		81098	500848:500848001		dictionary-conjugation
+평화롭다	VA	SurfaceOnly		평화로이		83056	source:503466:503466001|target:356982:356982001	source:365184:1|target:401821:1	dictionary-related-adverb
 하나같다	VA	SurfaceOnly		하나같이		84241>84246	360009:360009001>360010:360010001	402133:1>365533:1	dictionary-adverbial-i
 하릴없다	VA	SurfaceOnly		하릴없는		84311	501098:501098001		dictionary-conjugation
 하릴없다	VA	SurfaceOnly		하릴없이		84311>84312	501098:501098001>362240:362240001	27663:1>370458:1|27663:1>373954:1|59316:1>370458:1|59316:1>373954:1	dictionary-adverbial-i
 하염없다	VA	SurfaceOnly		하염없는		84012	501488:501488001		dictionary-conjugation
 하염없다	VA	SurfaceOnly		하염없이		84012>84013	501488:501488001>361312:361312001	27651:1>370480:1|27651:1>373985:1|59396:1>370480:1|59396:1>373985:1	dictionary-adverbial-i
 하잘것없다	VA	SurfaceOnly		하잘것없는		84536	363118:363118001		dictionary-conjugation
+하잘것없다	VA	SurfaceOnly		하잘것없이		84536	source:363118:363118001|target:363119:363119001	source:549333:1|target:314222:1	dictionary-related-adverb
 한가롭다	VA	SurfaceOnly		한가로이		84077>84554	495047:495047001>363026:363026001	314714:1>314715:1	dictionary-adverbial-i
 한결같다	VA	SurfaceOnly		한결같이		84091>84092	504740:504740001>360417:360417001	406935:1>27700:1|406935:1>59403:1|410495:1>27700:1|410495:1>59403:1	dictionary-adverbial-i
 한량없다	VA	SurfaceOnly		한량없는		84882	502976:502976001		dictionary-conjugation
 한량없다	VA	SurfaceOnly		한량없이		84882>84883	502976:502976001>366572:366572001	312769:1>312770:1	dictionary-adverbial-i
 한없다	VA	SurfaceOnly		한없이		85581>85582	366060:366060001>366061:366061001	313010:1>438815:1	dictionary-adverbial-i
+해롭다	VA	SurfaceOnly		해로이		85169	source:365735:365735001|target:365736:365736001	source:318422:1|target:402562:1	dictionary-related-adverb
+향기롭다	VA	SurfaceOnly		향기로이		85074	source:369270:369270001|target:502231:502231001	source:318503:1|target:586491:1	dictionary-related-adverb
 허물없다	VA	SurfaceOnly		허물없는		87713	371524:371524001		dictionary-conjugation
 허물없다	VA	SurfaceOnly		허물없이		87713>87714	371524:371524001>503767:503767001	318052:1>586444:1	dictionary-adverbial-i
 허여멀겋다	VA	SurfaceOnly		허여멀거니		86807	370078:370078001		dictionary-conjugation
 허여멀겋다	VA	SurfaceOnly		허여멀게		86807	370078:370078001		dictionary-conjugation
 형편없다	VA	SurfaceOnly		형편없는		86390	375166:375166001		dictionary-conjugation
 형편없다	VA	SurfaceOnly		형편없이		86390>86391	375166:375166001>375167:375167001	28306:1>321317:1|60676:1>321317:1	dictionary-adverbial-i
+호기롭다	VA	SurfaceOnly		호기로이		86420	source:505806:505806001|target:369990:369990001	source:443950:1|source:447663:1|target:28300:1|target:60663:1	dictionary-related-adverb
 호사스럽다	VA	SurfaceOnly		호사스레		86789			dictionary-related-adverb
+호화롭다	VA	SurfaceOnly		호화로이		88284	source:376272:376272001|target:503245:503245001	source:319975:1|target:319976:1	dictionary-related-adverb
 황당하다	VA	SurfaceOnly		황당히		87402			dictionary-related-adverb
 훌륭하다	VA	SurfaceOnly		훌륭히		73249			dictionary-related-adverb
 훤칠하다	VA	SurfaceOnly		훤칠히		87749			dictionary-related-adverb
 휘둥그렇다	VA	SurfaceOnly		휘둥그러니		87781	380557:380557001		dictionary-conjugation
 휘둥그렇다	VA	SurfaceOnly		휘둥그레		87781	380557:380557001		dictionary-conjugation
+흥겹다	VA	SurfaceOnly		흥겨이		87537	source:506047:506047001|target:385720:385720001	source:477625:1|target:587747:1	dictionary-related-adverb
 희멀겋다	VA	SurfaceOnly		희멀거니		88510	507788:507788001		dictionary-conjugation
 희멀겋다	VA	SurfaceOnly		희멀게		88510	507788:507788001		dictionary-conjugation
 힘없다	VA	SurfaceOnly		힘없는		89922	508132:508132001		dictionary-conjugation

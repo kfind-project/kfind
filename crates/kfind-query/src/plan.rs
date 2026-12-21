@@ -3,7 +3,10 @@ use std::sync::Arc;
 
 pub(crate) const ATTESTED_SAISIOT_COMPONENT_RULE: &str = "structural.attested-saisiot-component";
 
-use kfind_data::{DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID, DataFinePos};
+use kfind_data::{
+    DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_RELATED_ADVERB_RULE_ID,
+    DICTIONARY_RELATED_NOMINAL_RULE_ID, DataFinePos,
+};
 use kfind_morph::{
     CandidateTokenRelation, ComponentCapability, ContinuationState, MorphContinuation,
     ParticleAllomorph, ParticleTransition, PredicateFlags, PredicatePos, PredicatePosSet,
@@ -486,7 +489,7 @@ impl CandidateProgram {
                 .rule_path
                 .iter()
                 .find_map(|rule| match rule.as_str() {
-                    DICTIONARY_ADVERBIAL_I_RULE_ID => Some((
+                    DICTIONARY_ADVERBIAL_I_RULE_ID | DICTIONARY_RELATED_ADVERB_RULE_ID => Some((
                         DataFinePos::Mag,
                         CandidateTokenRelation::Whole,
                         MorphContinuation::Exact,

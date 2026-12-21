@@ -587,6 +587,10 @@ fn dictionary_surfaces_preserve_inflection_and_derivation_boundaries() {
         .expect("dictionary-attested adverbial branch");
     assert_eq!(branch.consumption, CandidateConsumption::Anchor);
     assert_eq!(branch.structural_patterns()[0].fine_pos, DataFinePos::Mag);
+    assert_eq!(
+        branch.structural_patterns()[0].component_capability,
+        kfind_morph::ComponentCapability::WholeOnly
+    );
 
     let default_plan = compile_query("상관없다", &CompileOptions::default(), &analyzer).unwrap();
     assert!(
@@ -600,6 +604,22 @@ fn dictionary_surfaces_preserve_inflection_and_derivation_boundaries() {
         ..CompileOptions::default()
     };
     let derivation = compile_query("상관없다", &derivation_options, &analyzer).unwrap();
+    // 원형에서 파생한 부사에는 원래 용언의 어미를 이어 붙일 수 없다.
+    for program in derivation.atoms[0].programs.iter().filter(|program| {
+        program.origins.iter().any(|origin| {
+            origin
+                .rule_path
+                .iter()
+                .any(|rule| rule.as_str() == "lexical.dictionary-related-adverb")
+        })
+    }) {
+        assert_eq!(program.consumption, CandidateConsumption::Anchor);
+        assert_eq!(program.structural_patterns()[0].fine_pos, DataFinePos::Mag);
+        assert_eq!(
+            program.structural_patterns()[0].component_capability,
+            kfind_morph::ComponentCapability::WholeOnly
+        );
+    }
     assert!(derivation.atoms[0].programs.iter().any(|branch| {
         branch.anchor.as_ref() == "상관없이".as_bytes()
             && branch.origins.iter().any(|origin| {

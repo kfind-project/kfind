@@ -202,6 +202,30 @@ pub fn collect_surfaces(
 
     conjugations.retain(|_, evidence| evidence.has_required_sources());
     disambiguate_present_adnominals(&mut conjugations, records);
+    // 결과 ID를 복원한 부사형의 양쪽 등재 번호를 남긴다. 동형 표제어의
+    // 모든 뜻 조합이 서로 파생된다는 주장을 피하기 위해 양끝을 따로 기록한다.
+    for (key, proof) in &mut related_adverbs {
+        let Some(attested) = attested_adverbials.get(&SurfaceKey {
+            kind: SurfaceKind::AttestedAdverbial,
+            ..key.clone()
+        }) else {
+            continue;
+        };
+        if attested.source_ids.contains_key("krdict")
+            || !attested.source_ids.contains_key("stdict")
+            || !attested.source_ids.contains_key("opendict")
+        {
+            continue;
+        }
+        for (source, links) in &attested.source_ids {
+            for link in links {
+                if let Some((base, target)) = link.split_once('>') {
+                    proof.add(source, &format!("source:{base}"));
+                    proof.add(source, &format!("target:{target}"));
+                }
+            }
+        }
+    }
     attested_adverbials.retain(|_, evidence| evidence.has_required_sources());
     predicate_derivations.retain(|_, evidence| evidence.has_required_sources());
     for key in attested_adverbials.keys() {
