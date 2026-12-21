@@ -742,10 +742,7 @@ impl ConstraintResolver {
             };
             add(found, records, false);
         }
-        if self.has_go_auxiliary_form(word)
-            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
-            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
-        {
+        if self.has_go_auxiliary_form(word) || Self::has_any_vowel_auxiliary(word) {
             add(Role::Auxiliary, Vec::new(), false);
         }
         if initial + observed > limit {
