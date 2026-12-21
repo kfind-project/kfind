@@ -371,19 +371,11 @@ fn normalized_forms(
     Ok((composed, decomposed))
 }
 
-pub(super) fn normalize_atom(atom: &QueryAtom, mode: NormalizationMode) -> QueryAtom {
-    let raw = match mode {
-        NormalizationMode::None => atom.raw.clone(),
-        NormalizationMode::Nfc | NormalizationMode::Canonical => {
-            atom.raw.nfc().collect::<String>().into_boxed_str()
-        }
-    };
-    QueryAtom {
-        auxiliary_only: atom.auxiliary_only,
-        raw,
-        forced_pos: atom.forced_pos,
-        quoted_literal: atom.quoted_literal,
+pub(super) fn normalize_atom(mut atom: QueryAtom, mode: NormalizationMode) -> QueryAtom {
+    if mode != NormalizationMode::None && !is_nfc(&atom.raw) {
+        atom.raw = atom.raw.nfc().collect::<String>().into_boxed_str();
     }
+    atom
 }
 
 #[cfg(test)]

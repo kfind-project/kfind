@@ -293,8 +293,8 @@ UD morphology	regression.contrastive-ji.nominal-complement	주다	verb	Smart	no-
 UD morphology	regression.contrastive-ji.nominal-possibility	주다	verb	Smart	no-match	7..13	7..13	7..13 주지	7	직함 명사와 동형 용언 어미 출처를 확인했다. 용언의 발화 경계와 별도 절의 소속을 가를 근거가 부족하다.	인용·종결·교대 연결의 동형 범위	그가 주지 스님이 될 수도 있다.
 UD morphology	regression.contrastive-ji.double-subject	주다	verb	Smart	no-match	14..20	14..20	14..20 주지	7	직함 명사와 동형 용언 어미 출처를 확인했다. 용언의 발화 경계와 별도 절의 소속을 가를 근거가 부족하다.	인용·종결·교대 연결의 동형 범위	그 마을이 주지 스님이 유명하다.
 UD morphology	regression.counted-conditional.verb-competitor	개다	verb	Smart	no-match	35..41	35..41	35..41 개면	7	단위·시간 명사와 동형 품사의 범위를 대조했다. 유효한 수량구와 별도 절이나 생략에 필요한 성분을 확정할 근거가 부족하다.	그 밖의 경계·품사 대조	이렇게 바쁠 때는 몸이 두 개면 좋겠어.
-UD morphology	regression.final-ya.focus	이다	adjective	Smart	no-match-both	0..9	0..9	0..9 어디야	7	보조사와 생략 지정사의 표면형이 겹친다. 원문에서 독립 발화 경계와 생략을 가를 근거가 부족하다.	인용·종결·교대 연결의 동형 범위	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
-UD morphology	regression.final-ya.focus	이다	adjective	Any	no-match-both	0..9	0..9	0..9 어디야	7	보조사와 생략 지정사의 표면형이 겹친다. 원문에서 독립 발화 경계와 생략을 가를 근거가 부족하다.	인용·종결·교대 연결의 동형 범위	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
+UD morphology	regression.final-ya.focus	이다	adjective	Smart	no-match-both	0..9	0..9, 41..47	0..9 어디야	7	보조사와 생략 지정사의 표면형이 겹친다. 원문에서 독립 발화 경계와 생략을 가를 근거가 부족하다. 쉬고는 표준 197950의 명사에 지정사의 연결형이 붙은 분석도 가능하다.	인용·종결·교대 연결의 동형 범위	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
+UD morphology	regression.final-ya.focus	이다	adjective	Any	no-match-both	0..9	0..9, 41..47	0..9 어디야	7	보조사와 생략 지정사의 표면형이 겹친다. 원문에서 독립 발화 경계와 생략을 가를 근거가 부족하다. 쉬고는 표준 197950의 명사에 지정사의 연결형이 붙은 분석도 가능하다.	인용·종결·교대 연결의 동형 범위	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
 UD morphology	regression.final-ya.address	이다	adjective	Smart	no-match-both	0..12	0..12	0..12 코끼리야	3	호격 조사와 이가 생략된 지정사 종결형은 같은 범위를 갖는다. 부르는 대상인지 별도 판단 발화인지 해석해야 한다.	인용·종결·교대 연결의 동형 범위	코끼리야, 이리 와.
 UD morphology	regression.final-ya.address	이다	adjective	Any	no-match-both	0..12	0..12, 14..20	0..12 코끼리야	3	호격 조사와 이가 생략된 지정사 종결형은 같은 범위를 갖는다. 부르는 대상인지 별도 판단 발화인지 해석해야 한다.	인용·종결·교대 연결의 동형 범위	코끼리야, 이리 와.
 UD morphology	regression.final-ya.address-at-end	이다	adjective	Smart	no-match-both	9..21	9..21	9..21 코끼리야	3	호격 조사와 이가 생략된 지정사 종결형은 같은 범위를 갖는다. 부르는 대상인지 별도 판단 발화인지 해석해야 한다.	인용·종결·교대 연결의 동형 범위	잘 자, 코끼리야.

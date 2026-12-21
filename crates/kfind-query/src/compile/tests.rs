@@ -19,6 +19,54 @@ fn analyzer() -> LexiconQueryAnalyzer {
 }
 
 #[test]
+fn shared_rules_are_counted_once_at_the_matcher_limit() {
+    let analyzer = analyzer();
+    let rules = analyzer.particle_rules();
+    let mut shared = std::mem::size_of_val(rules.allomorphs.as_ref());
+    for form in rules.allomorphs.iter() {
+        shared += form.surface.len();
+    }
+    for set in [
+        &rules.predicate,
+        &rules.particle,
+        &rules.auxiliary,
+        &rules.adverb_initial,
+        &rules.predicate_ending_initial,
+    ] {
+        for rule in set.iter() {
+            shared += rule.as_str().len();
+        }
+    }
+    for query in ["v:먹다", "n:사람 v:먹다"] {
+        let mut options = CompileOptions::default();
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let size = shared
+            + plan
+                .atoms
+                .iter()
+                .flat_map(|atom| &atom.programs)
+                .map(estimate_program_bytes)
+                .sum::<usize>();
+        assert_eq!(plan.estimated_matcher_bytes, size);
+        options.limits.max_matcher_bytes = size;
+        assert_eq!(
+            compile_query(query, &options, &analyzer)
+                .unwrap()
+                .estimated_matcher_bytes,
+            size
+        );
+        // 공통 규칙과 모든 후보를 담기에 한 바이트 부족한 한도는 정확한 추정치로 거절한다.
+        options.limits.max_matcher_bytes = size - 1;
+        let error = compile_query(query, &options, &analyzer).unwrap_err();
+        assert!(
+            matches!(*error.kind, CompileErrorKind::MatcherMemoryExceeded {
+            estimated, limit
+        } if estimated == size && limit == size - 1)
+        );
+    }
+}
+
+#[test]
 fn derived_predicate_checks_both_prefix_and_individual_ending_rules() {
     let verb = kfind_morph::PredicateEntry::new(
         "잡히다",

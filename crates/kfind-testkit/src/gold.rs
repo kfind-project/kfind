@@ -118,11 +118,19 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         spans: &[(0, 9)],
     },
     // KRDict 59392 attests the noun 보고. The subject particle before 있다 can be omitted.
+    // 표준 142889의 보 뒤에서는 이가 생략된 연결형 고도 성립한다.
     ContractSpanReview {
         query: "이다",
         pos: FixturePos::Copula,
         text: "매일 보고 있다.",
-        spans: &[(3, 6)],
+        spans: &[(3, 6), (7, 13)],
+    },
+    // 표준 420650의 마시(말 시장)와 마시다의 어간은 한 어절에서 겹친다.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "차도 안 마시고 그냥 가시게?",
+        spans: &[(11, 20)],
     },
 ];
 
@@ -687,6 +695,8 @@ mod tests {
             entry("매일", "MAG", 0),
             entry("매일", "NNG", 0),
             entry("보고", "NNG", 0),
+            entry("보", "NNG", 5583),
+            entry("마시", "NNG", 2974),
             entry("아니", "VCN", 0),
             entry("라", "EC", 0),
             entry("일", "VCP+ETM", 0),

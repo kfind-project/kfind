@@ -17,8 +17,8 @@ use kfind_data::{
     DICTIONARY_VOICE_DERIVATION_RULE_ID, DerivationRule,
 };
 use kfind_morph::{
-    CoarsePos, ComponentCapability, FinePos, ParticleAllomorph, PredicatePosSet, RuleId,
-    generate_predicate_branches, generate_predicate_fallback_stems,
+    CoarsePos, ComponentCapability, FinePos, PredicatePosSet, RuleId, generate_predicate_branches,
+    generate_predicate_fallback_stems,
 };
 
 mod normalization;
@@ -213,8 +213,6 @@ fn compile_ast(
 
     let particle_rules = analyzer.particle_rules();
     let known_rule_ids = particle_rules.known.as_ref();
-    let allowed_predicate_rules = Arc::clone(&particle_rules.predicate);
-    let allowed_particle_rules = Arc::clone(&particle_rules.particle);
     let particle_allomorphs = Arc::clone(&particle_rules.allomorphs);
     let particle_transitions = Arc::clone(&particle_rules.transitions);
     let allowed_auxiliary_particle_rules = Arc::clone(&particle_rules.auxiliary);
@@ -229,22 +227,17 @@ fn compile_ast(
 
     let mut atom_plans = Vec::with_capacity(ast.atoms.len());
     let mut total_programs = 0;
-    let mut estimated_matcher_bytes = shared_rule_bytes(&[
-        &allowed_predicate_rules,
-        &allowed_particle_rules,
-        &allowed_auxiliary_particle_rules,
-        &allowed_adverb_initial_particle_rules,
-        &allowed_predicate_ending_initial_particle_rules,
-    ]) + particle_allomorphs
-        .iter()
-        .map(|form| std::mem::size_of::<ParticleAllomorph>() + form.surface.len())
-        .sum::<usize>();
+    let mut estimated_matcher_bytes = particle_rules.estimated_matcher_bytes;
     let mut uses_predicate_consumption = false;
     let mut uses_nominal_consumption = false;
-    for (atom_index, atom) in ast.atoms.iter().enumerate() {
+    let explicit_literal = options.expand == crate::ExpandMode::Literal
+        || options.global_pos == Some(kfind_morph::CoarsePos::Literal)
+        || ast.atoms.iter().any(|atom| {
+            atom.quoted_literal || atom.forced_pos == Some(kfind_morph::CoarsePos::Literal)
+        });
+    for (atom_index, atom) in ast.atoms.into_iter().enumerate() {
         let one_scalar_atom = atom.raw.chars().count() == 1;
-        let normalized = normalize_atom(atom, options.normalization);
-        let mut effective = normalized.clone();
+        let mut effective = normalize_atom(atom, options.normalization);
         effective.forced_pos = effective.forced_pos.or(options.global_pos);
         let analyses = analyzer
             .analyze_atom(&effective, options)
@@ -300,8 +293,8 @@ fn compile_ast(
                     analysis,
                     options,
                     analyzer,
-                    &allowed_predicate_rules,
-                    &allowed_particle_rules,
+                    &particle_rules.predicate,
+                    &particle_rules.particle,
                     &allowed_auxiliary_particle_rules,
                     &allowed_adverb_initial_particle_rules,
                     known_rule_ids,
@@ -384,11 +377,7 @@ fn compile_ast(
     }
     Ok(QueryPlan {
         raw_query: source.into(),
-        explicit_literal: options.expand == crate::ExpandMode::Literal
-            || options.global_pos == Some(kfind_morph::CoarsePos::Literal)
-            || ast.atoms.iter().any(|atom| {
-                atom.quoted_literal || atom.forced_pos == Some(kfind_morph::CoarsePos::Literal)
-            }),
+        explicit_literal,
         atoms: atom_plans,
         composition: ast.composition,
         graph: ast.graph,
@@ -1398,14 +1387,6 @@ fn is_unregistered_da_literal(atom: &QueryAtom, analyses: &[Analysis]) -> bool {
         && analyses.len() == 1
         && analyses[0].source == AnalysisSource::Heuristic
         && analyses[0].coarse_pos == kfind_morph::CoarsePos::Literal
-}
-
-fn shared_rule_bytes(rule_sets: &[&[RuleId]]) -> usize {
-    rule_sets
-        .iter()
-        .flat_map(|rules| rules.iter())
-        .map(|rule| rule.as_str().len())
-        .sum()
 }
 
 fn estimate_program_bytes(program: &CandidateProgram) -> usize {

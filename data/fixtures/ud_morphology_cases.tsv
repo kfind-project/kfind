@@ -424,8 +424,8 @@ regression.quotative-ran.explicit	이다	adjective	smart-exact	22	28	심사위�
 regression.quotative-ran.omitted	이다	adjective	smart-exact	10	19	장인은 도구란 이름을 붙였다.
 regression.quotative-ran.nominal-head-with-copula	이다	adjective	smart-exact	0	9	도구란 이름이다.
 regression.quotative-ran.nominal-head-own-copula	이다	adjective	smart-exact	16	22	도구란 이름이다.
-regression.quotative-ran.quoted-truncation	이다	adjective	smart-only-exact	10	19	그는 “도구란…” 하고 말을 흐렸다.
-regression.quotative-ran.quoted-truncation-host-substitution	이다	adjective	smart-only-exact	13	22	그녀는 “유리란…” 하고 말을 멈췄다.
+regression.quotative-ran.quoted-truncation	이다	adjective	smart-only-exact	10	19	그는 “도구란…” 하고 말을 흐렸다.	additional-source-spans	26	32
+regression.quotative-ran.quoted-truncation-host-substitution	이다	adjective	smart-only-exact	13	22	그녀는 “유리란…” 하고 말을 멈췄다.	additional-source-spans	29	35
 regression.quotative-ran.consonant-topic	이다	adjective	no-match	6	12	사람이란 모름지기 서로를 존중해야 한다.
 regression.quotative-ran.vowel-topic	이다	adjective	no-match	6	9	친구란 모름지기 서로 돕는다.
 regression.quotative-ran.topic-pause	이다	adjective	no-match	6	12	행복이란, 나누면 커진다.
@@ -982,7 +982,7 @@ regression.honorific-present-declarative.consonant	먹다	verb	only-exact	0	12	�
 regression.honorific-present-declarative.rieul	살다	verb	only-exact	0	9	사신다.
 regression.honorific-present-declarative.adjective	좋다	adjective	only-exact	0	12	좋으시다.
 regression.honorific-present-declarative.separate	쓰다	verb	only-exact	0	6	쓰신 다짐을 읽었다.
-regression.copula-enumerative-yo.explicit	이다	adjective	only-exact	19	25	그분은 선생님이요, 제 은사로 모시고 있다.
+regression.copula-enumerative-yo.explicit	이다	adjective	only-exact	19	25	그분은 선생님이요, 제 은사로 모시고 있다.	additional-source-spans	41	50
 regression.copula-enumerative-yo.negative-copula	아니다	adjective	only-exact	20	29	여기는 고향이 아니요 잠시 머무는 곳이다.
 regression.copula-enumerative-yo.omitted	이다	adjective	smart-only-exact	34	46	그분은 이 시대의 훌륭한 소설가요 지성인으로 널리 알려져 있다.
 regression.copula-enumerative-yo.polite	이다	adjective	no-match-both	10	22	메뉴는 냉면이요?
@@ -1904,8 +1904,8 @@ regression.explicit-copula.quote-polite	이다	adjective	smart-exact	41	47	제�
 regression.explicit-copula.nominal-subject	이다	adjective	no-match	10	16	관청의 인가가 나왔다.
 regression.explicit-copula.nominal-derived-verb	이다	adjective	no-match	24	30	정부가 그 사업을 인가했다.
 regression.explicit-copula.nominal-object	이다	adjective	no-match	7	13	사업 인가를 받았다.
-regression.interrogative-copula.homograph-numeral-two	이다	adjective	smart-only-exact	77	83	내가 비밀번호 끝자리를 두 손가락으로 알려 주자 그는 ‘인가?’라고 되물었다.
-regression.interrogative-copula.homograph-approval-echo	이다	adjective	smart-only-exact	60	66	내가 사업에 인가가 필요하다고 하자 그는 ‘인가?’라고 되물었다.
+regression.interrogative-copula.homograph-numeral-two	이다	adjective	smart-only-exact	77	83	내가 비밀번호 끝자리를 두 손가락으로 알려 주자 그는 ‘인가?’라고 되물었다.	additional-source-spans	87	93
+regression.interrogative-copula.homograph-approval-echo	이다	adjective	smart-only-exact	60	66	내가 사업에 인가가 필요하다고 하자 그는 ‘인가?’라고 되물었다.	additional-source-spans	70	76
 corpus.ud-kaist.dev.MH2_0069-s25.compound-nominal	사용	noun	smart-exact	14	20	그 상품의 사용가치에 커다란 변화를 줄 수 있다.
 corpus.ud-kaist.dev.MH2_0069-s36.compound-nominal	사용	noun	smart-exact	40	46	정보와 오락성은 언론 상품의 사용가치를 보장한다.
 corpus.ud-kaist.dev.MH2_0069-s37.compound-nominal	사용	noun	smart-exact	23	29	구매자는 새로운 사용가치를 원하게 된다.
@@ -3337,13 +3337,13 @@ regression.copula-raneuni.directive-control	이다	adjective	no-match-both	10	22
 regression.copula-raneuni.parallel-title-first	이다	adjective	smart-exact	21	33	도둑이 결국 김 씨라느니 이 씨라느니 하는 소문만 무성했다.
 regression.copula-raneuni.parallel-title-second	이다	adjective	smart-exact	38	50	도둑이 결국 김 씨라느니 이 씨라느니 하는 소문만 무성했다.
 regression.copula-raneuni.non-adjacent-negation	이다	adjective	smart-only-exact	21	33	도둑이 결국 김 씨라느니 절대 아니라느니 하는 소문만 무성했다.
-regression.copula-final-ra.genitive-head	이다	adjective	smart-only-exact	81	90	백성을 소중히 여기고 나라를 잘 다스리는 것이 군주의 기본 도리라.
+regression.copula-final-ra.genitive-head	이다	adjective	smart-only-exact	81	90	백성을 소중히 여기고 나라를 잘 다스리는 것이 군주의 기본 도리라.	additional-source-spans	20	29
 regression.copula-final-ra.other-genitive-head	이다	adjective	smart-only-exact	27	36	그것이 도시의 안전 관리라.
 regression.copula-final-ra.directive	이다	adjective	no-match-both	18	27	기계를 좀 더 돌리라.
 regression.copula-causal-ra.dictionary	이다	adjective	smart-exact	7	16	제가 바보라 그렇습니다.
 regression.copula-causal-ra.following-adverb	이다	adjective	smart-only-exact	7	16	내가 바보라 자꾸 속는다.
 regression.copula-causal-ra.directive	이다	adjective	no-match-both	14	20	네가 먼저 와라 나는 남겠다.
-regression.copula-ryeoni.compound	이다	adjective	smart-only-exact	25	46	그는 최 씨의 말을 우스갯소리려니 하고 적당히 넘겼다.
+regression.copula-ryeoni.compound	이다	adjective	smart-only-exact	25	46	그는 최 씨의 말을 우스갯소리려니 하고 적당히 넘겼다.	additional-source-spans	47	53
 regression.copula-ryeoni.other-nominal	이다	adjective	smart-only-exact	20	32	그는 처음에는 오해려니 생각했다.
 regression.copula-ryeoni.independent-verb	이다	adjective	no-match-both	24	33	그는 동생이 먼저 보려니 생각했다.
 regression.copula-ryeoni.consonant-host	이다	adjective	no-match-both	18	30	그는 그 말을 거짓려니 생각했다.
