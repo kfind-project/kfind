@@ -1,4 +1,7 @@
 [
+  {"query":"v:보다","text":"🙂 봣을때 먹어봣는데","fuzzy":true},
+  {"query":"n:수","text":"먹을 수있다 먹고 수있다","fuzzy":true,"precise":true},
+  {"query":"n:음악","text":"🙂 음아겡 음악에","fuzzy":true,"precise":true},
   {"query":"v:걷다","text":"🙂 é 걸었다.\r\n걸었다."},
   {"query":"검증하다","text":"검증**했다**","extension":"md"},
   {"query":"(v:걷다|v:걸다)","text":"걸었다"},
