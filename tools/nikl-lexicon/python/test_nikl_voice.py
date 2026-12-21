@@ -275,3 +275,20 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(len(path.read_text().splitlines()), 1)
             write_voice_senses(path, edges, {key: (("1", "2"), False)}, [])
             self.assertEqual(len(path.read_text().splitlines()), 2)
+
+        for stem, ending in [("설맞", "아"), ("설익", "어")]:
+            index = VoiceIndex(True)
+            forms = tuple(stem + e for e in ("는", ending, "으니"))
+            observe(index, "1", stem + "다", "원뜻", forms)
+            # 같은 표기의 다른 단어는 참조한 단어와 구분한다.
+            observe(index, "3", stem + "다", "다른 뜻", forms)
+            observe(index, "2", stem + "히다", f"‘<word_no>10</word_no>{stem}다’의 사동사.",
+                    tuple(stem + e for e in ("히어", "혀", "히니")))
+            key = (stem + "다", "VV", stem + "히다", "사동", "1", "2", "규칙")
+            self.assertFalse(index.edges())
+            self.assertEqual(index.edges([key]), {key: (("10", "20"), False)})
+            # 표기, 방향, 원뜻의 단어 소속 또는 결과 뜻 번호가 다르면 연결하지 않는다.
+            for field, value in [(0, "익다"), (2, "익히다"), (3, "피동"), (4, "3"), (5, "4")]:
+                other = list(key)
+                other[field] = value
+                self.assertFalse(index.edges([tuple(other)]))

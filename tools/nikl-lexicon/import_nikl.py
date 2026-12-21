@@ -121,9 +121,10 @@ def main() -> int:
         records.extend(imported)
         stats.append(source_stats)
     write_records(args.output, sorted(records))
+    opened = indexes["opendict"].edges()
     write_voice_senses(
         args.output.with_name("voice-senses.tsv"),
-        indexes["stdict"].edges(), indexes["opendict"].edges(), records,
+        indexes["stdict"].edges(opened), opened, records,
     )
     write_stats(args.stats, stats)
     return 0
