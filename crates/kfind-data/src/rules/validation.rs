@@ -132,6 +132,7 @@ fn validate_contractions(rules: &RuleSet, locations: &RuleLocations) -> Result<(
         "stem-rewrite",
         "nominal-particle-compose",
         "pronoun-topic-compose",
+        "pronoun-particle-compose",
         "pronoun-object-compose",
         "pronoun-attributive-shortening",
         "locative-pronoun-iss-compose",
@@ -187,6 +188,7 @@ fn validate_contractions(rules: &RuleSet, locations: &RuleLocations) -> Result<(
             rule.kind.as_str(),
             "nominal-particle-compose"
                 | "pronoun-topic-compose"
+                | "pronoun-particle-compose"
                 | "pronoun-object-compose"
                 | "pronoun-attributive-shortening"
                 | "locative-pronoun-iss-compose"

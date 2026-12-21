@@ -137,6 +137,78 @@ result = "건"
 ending_ids = []
 
 [[contraction]]
+id = "contraction.pronoun-particle-topic-igeot"
+kind = "pronoun-particle-compose"
+left = "이것"
+right = "은"
+result = "이건"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-direction-igeot"
+kind = "pronoun-particle-compose"
+left = "이것"
+right = "으로"
+result = "이걸로"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-topic-geugeot"
+kind = "pronoun-particle-compose"
+left = "그것"
+right = "은"
+result = "그건"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-direction-geugeot"
+kind = "pronoun-particle-compose"
+left = "그것"
+right = "으로"
+result = "그걸로"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-topic-jeogeot"
+kind = "pronoun-particle-compose"
+left = "저것"
+right = "은"
+result = "저건"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-direction-jeogeot"
+kind = "pronoun-particle-compose"
+left = "저것"
+right = "으로"
+result = "저걸로"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-dative-na"
+kind = "pronoun-particle-compose"
+left = "나"
+right = "에게는"
+result = "내겐"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-dative-neo"
+kind = "pronoun-particle-compose"
+left = "너"
+right = "에게는"
+result = "네겐"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.pronoun-particle-dative-jeo"
+kind = "pronoun-particle-compose"
+left = "저"
+right = "에게는"
+result = "제겐"
+ending_ids = []
+
+[[contraction]]
 id = "contraction.pronoun-topic-jeo"
 kind = "pronoun-topic-compose"
 left = "저"

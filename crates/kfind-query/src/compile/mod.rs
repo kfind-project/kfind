@@ -753,6 +753,19 @@ fn compile_nominal_contractions(
                     });
                 }
             }
+            "pronoun-particle-compose"
+                if pronoun
+                    && analysis.lemma.as_ref() == rule.left
+                    && boundary != crate::BoundaryPolicy::Token =>
+            {
+                output.push(exact_branch_with_decision(
+                    &rule.result,
+                    analysis_index,
+                    vec![RuleId::from(rule.id.clone())],
+                    true,
+                    DraftDecision::Boundary,
+                ));
+            }
             "pronoun-topic-compose" | "pronoun-object-compose"
                 if pronoun
                     && boundary != crate::BoundaryPolicy::Token

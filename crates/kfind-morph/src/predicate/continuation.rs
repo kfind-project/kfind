@@ -317,6 +317,11 @@ fn starts_with_daga_particle(following: &str) -> bool {
         .iter()
         .any(|suffix| following.starts_with(suffix.surface))
 }
+const QUOTE_LIMIT_PARTICLES: &[Suffix] = &[
+    suffix("까지", &["particle.limit.ggaji"]),
+    suffix("까지는", &["particle.limit.ggaji", "particle.topic"]),
+    suffix("까지도", &["particle.limit.ggaji", "particle.additive"]),
+];
 const DEON_QUESTION_PARTICLES: &[Suffix] = &[
     suffix("는", &["particle.topic"]),
     suffix("를", &["particle.object"]),
@@ -397,6 +402,7 @@ macro_rules! retrospective_endings {
             suffix(concat!($prefix, "더라면서"), &[$($prior,)* "ending.retrospective-deora-report"]),
             suffix(concat!($prefix, "더라지"), &[$($prior,)* "ending.retrospective-deora-report"]),
             suffix(concat!($prefix, "더라면"), &[$($prior,)* "ending.retrospective-deora-condition"]),
+            suffix(concat!($prefix, "더라면야"), &[$($prior,)* "ending.retrospective-deora-condition"]),
             suffix(concat!($prefix, "더라손"), &[$($prior,)* "ending.retrospective-deora-condition"]),
             suffix(concat!($prefix, "더라도"), &[$($prior,)* "ending.concessive-deorado"]),
             suffix(concat!($prefix, "더군요"), &[$($prior,)* "ending.final-deogun", "ending.polite-yo"]),
@@ -2135,7 +2141,11 @@ fn verify_simple_continuation(
         ContinuationState::Past => PAST_SUFFIXES,
         ContinuationState::Future => FUTURE_SUFFIXES,
         ContinuationState::Declarative => {
-            return Some(matched(anchor.len(), declarative_suffix(following)));
+            return Some(with_clause_particle(
+                anchor,
+                following,
+                declarative_suffix(following),
+            ));
         }
         ContinuationState::Eu => EU_SUFFIXES,
         ContinuationState::StemEnding if following.starts_with("고요") => &[GO_YO],
@@ -3721,6 +3731,7 @@ fn verify_simple_continuation(
                     .is_some_and(|rule| rule.starts_with("particle."))
                     && (suffix.rules.contains(&"ending.interrogative-nga")
                         || suffix.rules.contains(&"ending.connective-goseo")))
+                || suffix.surface.ends_with("더라면야")
                 || suffix.surface.ends_with("든가")
                 || matches!(suffix.surface, "자나" | "자손")
                 || (suffix.rules.last() == Some(&"ending.connective-go")
@@ -3824,11 +3835,29 @@ fn verify_simple_continuation(
     {
         return Some(chain);
     }
+    Some(with_clause_particle(anchor, following, suffix))
+}
+
+fn with_clause_particle(
+    anchor: &str,
+    following: &str,
+    suffix: Option<&Suffix>,
+) -> PredicateContinuationMatch {
     let mut result = matched(anchor.len(), suffix);
     if let Some(ending) = suffix
-        && ending.surface.ends_with("던가")
-        && ending.rules.last() == Some(&"ending.retrospective-question-deon")
-        && let Some(particle) = DEON_QUESTION_PARTICLES.iter().find(|particle| {
+        && let Some(particles) = match ending.rules.last().copied() {
+            Some("ending.retrospective-question-deon") if ending.surface.ends_with("던가") => {
+                Some(DEON_QUESTION_PARTICLES)
+            }
+            Some("ending.quotative-go")
+                if ending.surface.ends_with("다고")
+                    || (ending.surface == "고" && anchor.ends_with('다')) =>
+            {
+                Some(QUOTE_LIMIT_PARTICLES)
+            }
+            _ => None,
+        }
+        && let Some(particle) = particles.iter().find(|particle| {
             following[ending.surface.len()..]
                 .strip_prefix(particle.surface)
                 .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
@@ -3840,7 +3869,7 @@ fn verify_simple_continuation(
             .rule_path
             .extend(particle.rules.iter().copied().map(RuleId::from_static));
     }
-    Some(result)
+    result
 }
 
 macro_rules! go_extensions {
