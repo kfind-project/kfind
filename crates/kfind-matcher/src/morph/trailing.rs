@@ -610,6 +610,28 @@ impl MorphMatcher {
             .zip(core)
             .zip(ending)
             .is_some_and(|((token, core), ending)| {
+                if prospective_quotative_topic
+                    && ending_auxiliary_particles
+                    && pos == PredicatePos::Verb
+                    && let Some(suffix) = ending.strip_prefix(core)
+                {
+                    let core = context::normalize_token(core);
+                    let suffix = context::normalize_token(suffix);
+                    for pattern in branch.structural_patterns() {
+                        if pattern.fine_pos == DataFinePos::Vv
+                            && resolver.supports_alternating_verb_ending_particle(
+                                &pattern.lexical_form,
+                                &core,
+                                &suffix,
+                                &normalized_trailing,
+                                has_rule,
+                                DEFAULT_LATTICE_NODE_LIMIT,
+                            )
+                        {
+                            return true;
+                        }
+                    }
+                }
                 if is_nfc(token) {
                     return if ending_auxiliary_particles {
                         source_positions.iter().any(|source_pos| {
