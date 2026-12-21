@@ -11,16 +11,29 @@ class VoiceTests(unittest.TestCase):
     def test_compound_needs_its_own_link_and_the_same_root_alternation(self):
         from nikl_voice import compound_causatives, bieup_targets
         forms = ("엇눕는", "엇누워", "엇누우니")
-        self.assertEqual(bieup_targets("엇눕다", forms), ("엇눕히다", "엇누이다"))
+        self.assertEqual(bieup_targets("엇눕다", forms, "VV"), ("엇눕히다", "엇누이다"))
         for i in range(3):
-            self.assertFalse(bieup_targets("엇눕다", forms[:i] + forms[i+1:]))
-        self.assertFalse(bieup_targets("굽다", ("굽는", "굽어", "굽으니")))
+            self.assertFalse(bieup_targets("엇눕다", forms[:i] + forms[i+1:], "VV"))
+        self.assertFalse(bieup_targets("굽다", ("굽는", "굽어", "굽으니"), "VV"))
         root = ("눕다", "VV", "눕히다", "사동", "1", "2")
         compound = ("엇눕다", "VV", "엇눕히다", "사동", "3", "4")
         other = ("엇눕다", "VV", "엇누이다", "사동", "3", "5")
         self.assertEqual(set(compound_causatives({root, compound, other})), {compound})
         self.assertFalse(list(compound_causatives({root})))
         self.assertFalse(list(compound_causatives({compound})))
+
+    def test_adjective_requires_both_forms_and_causative_reference(self):
+        from nikl_voice import bieup_targets
+        forms = ("노여워", "노여우니")
+        targets = bieup_targets("노엽다", forms, "VA")
+        self.assertEqual(targets, ("노엽히다",))
+        for form in forms:
+            self.assertFalse(bieup_targets("노엽다", (form,), "VA"))
+        self.assertFalse(bieup_targets("좁다", ("좁아", "좁으니"), "VA"))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "노엽다", "VA", targets)
+        index.links = {("20", "2", "노엽히다", "1", "노엽다", kind) for kind in ("피동", "사동")}
+        self.assertEqual(index.edges(), {("노엽다", "VA", "노엽히다", "사동", "1", "2"): ("10", "20")})
 
     def test_stem_requires_both_alternants(self):
         for stem, changed in [("걷", "걸"), ("되묻", "되물")]:

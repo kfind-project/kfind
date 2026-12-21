@@ -703,6 +703,7 @@ lemma	pos	alternation	flags	overrides	derivations
 널다	VV	SurfaceOnly			lexical.dictionary-voice=널리다
 넓다	VA	SurfaceOnly			lexical.dictionary-voice=넓히다
 넘다	VV	SurfaceOnly			lexical.dictionary-voice=넘기다
+노엽다	VA	SurfaceOnly			lexical.dictionary-voice=노엽히다
 녹다	VV	SurfaceOnly			lexical.dictionary-voice=녹이다
 놀다	VV	SurfaceOnly			lexical.dictionary-voice=놀리다
 놀라다	VV	SurfaceOnly			lexical.dictionary-voice=놀래다
@@ -717,6 +718,7 @@ lemma	pos	alternation	flags	overrides	derivations
 늘다	VV	SurfaceOnly			lexical.dictionary-voice=늘리다
 늦다	VA	SurfaceOnly			lexical.dictionary-voice=늦추다
 늦다	VV	SurfaceOnly			lexical.dictionary-voice=늦추다
+다랍다	VA	SurfaceOnly			lexical.dictionary-voice=다랍히다
 다물다	VV	SurfaceOnly			lexical.dictionary-voice=다물리다
 닦다	VV	SurfaceOnly			lexical.dictionary-voice=닦이다
 닫다	VV	SurfaceOnly			lexical.dictionary-voice=닫히다

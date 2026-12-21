@@ -9,15 +9,15 @@ agreed_adverbial_i_count = 111
 related_adverb_count = 153
 surface_related_adverb_count = 63
 related_voice_derivation_count = 332
-predicate_derivation_count = 407
-surface_only_count = 704
-artifact_bytes = 54827
+predicate_derivation_count = 409
+surface_only_count = 706
+artifact_bytes = 54957
 promoted_count = 278
 mixed_regular_count = 2
-core_duplicate_count = 140
+core_duplicate_count = 141
 productive_duplicate_count = 932
 regular_control_count = 395
-review_count = 322
+review_count = 321
 
 [[classification]]
 name = "DToL"
@@ -74,10 +74,10 @@ name = "BToWo"
 candidate_count = 1124
 promoted_count = 86
 mixed_regular_count = 0
-core_duplicate_count = 19
+core_duplicate_count = 20
 productive_duplicate_count = 932
 regular_control_count = 0
-review_count = 87
+review_count = 86
 
 [[classification]]
 name = "RegularB"
