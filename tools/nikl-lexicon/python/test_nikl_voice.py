@@ -6,11 +6,29 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    regular_hi_target, write_voice_senses,
+    regular_hi_target, reu_target, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_reu_compound_needs_both_alternations_and_passive_links(self):
+        for stem, changed, ending in [("꺼두", "꺼둘", "러"), ("뒤바", "뒤발", "라")]:
+            forms = (stem + "르니", changed + ending)
+            self.assertEqual(reu_target(stem + "르다", forms), changed + "리다")
+            for form in forms:
+                self.assertIsNone(reu_target(stem + "르다", (form,)))
+        self.assertIsNone(reu_target("따르다", ("따르니", "따라")))
+        self.assertIsNone(reu_target("꺼둘다", ("꺼두니",)))
+        root = ("두르다", "VV", "둘리다", "피동", "1", "2", "르")
+        compound = ("꺼두르다", "VV", "꺼둘리다", "피동", "3", "4", "르")
+        self.assertEqual(list(compound_relations({root, compound})), [compound])
+        self.assertFalse(list(compound_relations({compound})))
+        index = VoiceIndex(True)
+        index.bases["3"] = ("30", "꺼두르다", "VV", ("꺼둘리다",), "르", "휘두르다.")
+        # 형태가 같아도 사동 지시로 피동 관계를 만들 수 없다.
+        index.links.add(("40", "4", "꺼둘리다", "3", "꺼두르다", "사동", "휘두르게 하다."))
+        self.assertFalse(index.edges())
+
     def test_compound_needs_its_own_link_and_the_same_root_alternation(self):
         forms = ("엇눕는", "엇누워", "엇누우니")
         self.assertEqual(bieup_targets("엇눕다", forms, "VV"), ("엇눕히다", "엇누이다"))

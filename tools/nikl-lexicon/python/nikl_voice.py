@@ -66,15 +66,33 @@ def regular_hi_target(lemma, forms):
     return None
 
 
+def reu_target(lemma, forms):
+    if len(lemma) < 3 or not lemma.endswith("르다") or not "가" <= lemma[-3] <= "힣":
+        return None
+    syllable = ord(lemma[-3]) - ord("가")
+    if syllable % 28:
+        return None
+    changed = lemma[:-3] + chr(ord(lemma[-3]) + 8)
+    ending = "라" if syllable // 28 % 21 in (0, 8) else "러"
+    if lemma[:-1] + "니" in forms and changed + ending in forms:
+        return changed + "리다"
+    return None
+
+
 def compound_relations(edges):
     roots = {(a, b, kind, pattern) for a, pos, b, kind, _, _, pattern in edges
-             if pos == "VV" and len(a) == 2}
+             if pos == "VV"}
     for key in edges:
         lemma, pos, target, kind, _, _, pattern = key
-        prefix = lemma[:-2]
-        if pos == "VV" and prefix and target.startswith(prefix):
-            if (lemma[-2:], target[len(prefix):], kind, pattern) in roots:
+        if pos != "VV":
+            continue
+        # 르 앞 음절까지 교체에 참여하므로 두 음절 이상의 어근을 비교한다.
+        starts = range(1, len(lemma) - 2) if pattern == "르" else (len(lemma) - 2,)
+        for start in starts:
+            if start > 0 and target.startswith(lemma[:start]) and (
+                    lemma[start:], target[start:], kind, pattern) in roots:
                 yield key
+                break
 
 
 class VoiceIndex:
@@ -92,6 +110,8 @@ class VoiceIndex:
                 pattern, targets = "ㄷ", (target,)
             elif record.pos == "VV" and (target := regular_hi_target(lemma, forms)):
                 pattern, targets = "규칙", (target,)
+            elif record.pos == "VV" and (target := reu_target(lemma, forms)):
+                pattern, targets = "르", (target,)
             else:
                 pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
             if not targets and (record.pos != "VV" or not record.lemma.endswith(("리다", "히다", "이다"))):
@@ -114,6 +134,8 @@ class VoiceIndex:
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
             if pattern == "ㅂ" and kind != "사동":
                 continue
+            if pattern == "르" and kind != "피동":
+                continue
             if target in expected and normalize_headword(written)[0] == lemma:
                 key = lemma, pos, target, kind, base, result, pattern
                 repeated = bool(original) and original.split() == definition.split()
@@ -132,7 +154,7 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] != "규칙" or not (standard[key][1] and opened[key][1])}
+                  if key[6] not in ("규칙", "르") or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] == "ㄷ"}
         selected.update(compound_relations(common))
         for key in sorted(selected):
