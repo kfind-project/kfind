@@ -1669,6 +1669,44 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn supports_alternating_verb_ending_particle(
+        &self,
+        stem: &str,
+        core: &str,
+        ending: &str,
+        particles: &str,
+        has_rule: impl Fn(&str) -> bool,
+        node_limit: usize,
+    ) -> bool {
+        use crate::hangul::{
+            JONG_BIEUP, JONG_DIGEUT, JONG_NONE, JONG_RIEUL, JONG_SIOT, replace_final,
+        };
+        let Some(last) = stem.chars().next_back() else {
+            return false;
+        };
+        let Some(syllable) = decompose_syllable(last) else {
+            return false;
+        };
+        let Some(surface) = core.strip_prefix(&stem[..stem.len() - last.len_utf8()]) else {
+            return false;
+        };
+        // ㄷ·ㅅ의 매개 모음 으는 어미에, ㅂ 교체형 우는 핵심 범위에 속한다.
+        let (final_sound, tail) = match syllable.jongseong {
+            JONG_DIGEUT if has_rule("lexical.d-to-l") => (JONG_RIEUL, ""),
+            JONG_SIOT if has_rule("lexical.drop-s") => (JONG_NONE, ""),
+            // ‘와’만으로는 ‘도우니’와 ‘받자오니’의 모음을 구분할 수 없다.
+            JONG_BIEUP if has_rule("lexical.b-to-wo") => (JONG_NONE, "우"),
+            _ => return false,
+        };
+        node_limit > 1
+            && replace_final(last, final_sound)
+                .is_some_and(|c| surface.strip_prefix(c) == Some(tail))
+            && has_exact_sequence(&self.resource, stem, &[StructuralPos::VV])
+            && self.supports_ending_suffix_path(ending, 0, node_limit - 1)
+            && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
+    }
+
+    #[must_use]
     pub fn supports_predicate_ending_particle_path(
         &self,
         text: &str,

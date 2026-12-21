@@ -1995,6 +1995,58 @@ fn derived_predicate_requires_an_aligned_source_before_ending_and_topic() {
 }
 
 #[test]
+fn irregular_quotative_topic_keeps_the_lexical_stem_and_surface_ending_separate() {
+    for (lemma, stem, core, ending) in [
+        ("헛듣다", "헛듣", "헛들", "으리라고"),
+        ("알겯다", "알겯", "알결", "으리라고"),
+        ("내긋다", "내긋", "내그", "으리라고"),
+        ("짜깁다", "짜깁", "짜기우", "리라고"),
+    ] {
+        for (tag, ending_tag, topic_tag, expected) in [
+            ("VV", "EC", "JX", true),
+            ("VA", "EC", "JX", false),
+            ("VV", "NNG", "JX", false),
+            ("VV", "EC", "ETM", false),
+        ] {
+            let matcher = compile_with_full_pos_and_resource(
+                &format!("v:{lemma}"),
+                CompileOptions {
+                    boundary: BoundaryPolicy::Smart,
+                    normalization: NormalizationMode::Canonical,
+                    ..Default::default()
+                },
+                component_resource_from_entries([
+                    component_entry(stem, tag),
+                    component_entry(ending, ending_tag),
+                    component_entry("는", topic_tag),
+                    component_entry("도", "JX"),
+                ]),
+            );
+            let head = format!("{core}{ending}");
+            for (prefix, topic) in [
+                (head.clone(), "는"),
+                (head.nfd().collect(), "는"),
+                (head.clone(), "는"),
+            ] {
+                let word = format!("{prefix}{topic}");
+                assert_eq!(
+                    matcher
+                        .find_at_with_meta(word.as_bytes(), 0)
+                        .map(|m| m.span),
+                    expected.then_some(0..prefix.len()),
+                    "{word} {tag} {ending_tag} {topic_tag}"
+                );
+            }
+            assert!(
+                matcher
+                    .find_at_with_meta(format!("{head}도").as_bytes(), 0)
+                    .is_none()
+            );
+        }
+    }
+}
+
+#[test]
 fn prospective_quotative_accepts_only_a_topic_particle_source_tail() {
     let matcher = compile_with_full_pos_and_resource(
         "이기다",
