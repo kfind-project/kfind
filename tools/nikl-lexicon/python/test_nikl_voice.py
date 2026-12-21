@@ -87,13 +87,17 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(list(compound_relations({compound})))
 
     def test_regular_compound_requires_same_direction_and_pattern(self):
-        for stem, ending in [("둘러막", "아"), ("곱씹", "어")]:
+        for stem, ending in [
+            ("둘러막", "아"), ("곱씹", "어"), ("내앉", "아"), ("여닫", "아"),
+            ("되읽", "어"), ("뒤밟", "아"), ("들이꽂", "아"),
+        ]:
             forms = [stem + suffix for suffix in ("는", "으니", ending)]
             self.assertEqual(regular_targets(stem + "다", forms), (stem + "히다", stem + "이다"))
             for i in range(3):
                 self.assertEqual(regular_targets(stem + "다", forms[:i] + forms[i+1:]), ())
         self.assertEqual(regular_targets("설잡다", ("설잡는", "설잡으니", "설잡어")), ())
         self.assertEqual(regular_targets("눕다", ("눕는", "누우니", "누워")), ())
+        self.assertEqual(regular_targets("되묻다", ("되묻는", "되물으니", "되물어")), ())
         self.assertEqual(regular_targets("덧놓다", ("덧놓는", "덧놓으니", "덧놓아")), ("덧놓이다",))
         self.assertEqual(regular_targets("쌓다", ("쌓는", "쌓으니", "쌓아")), ("쌓이다",))
         self.assertEqual(regular_targets("싸다", ("싸는", "싸니", "싸")), ())

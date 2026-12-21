@@ -672,6 +672,7 @@ lemma	pos	alternation	flags	overrides	derivations
 꺼두르다	VV	SurfaceOnly			voice=꺼둘리다
 꺼들다	VV	SurfaceOnly			voice=꺼들리다
 꺾다	VV	SurfaceOnly			voice=꺾이다
+껴묻다	VV	SurfaceOnly			voice=껴묻히다
 껴입다	VV	SurfaceOnly			voice=껴입히다
 껴잡다	VV	SurfaceOnly			voice=껴잡히다
 꼬다	VV	SurfaceOnly			voice=꼬이다
@@ -682,6 +683,7 @@ lemma	pos	alternation	flags	overrides	derivations
 꽂다	VV	SurfaceOnly			voice=꽂히다
 꾀다	VV	SurfaceOnly			voice=꾀이다
 꿇다	VV	SurfaceOnly			voice=꿇리다
+꿇앉다	VV	SurfaceOnly			voice=꿇앉히다
 꿇어앉다	VV	SurfaceOnly			voice=꿇어앉히다
 꿰다	VV	SurfaceOnly			voice=꿰이다
 꿰뚫다	VV	SurfaceOnly			voice=꿰뚫리다
@@ -692,6 +694,7 @@ lemma	pos	alternation	flags	overrides	derivations
 끝나다	VV	SurfaceOnly			voice=끝내다
 끝장나다	VV	SurfaceOnly			voice=끝장내다
 끼다	VV	SurfaceOnly			voice=끼이다
+끼얹다	VV	SurfaceOnly			voice=끼얹히다
 끼울다	VV	SurfaceOnly			voice=끼울이다
 나누다	VV	SurfaceOnly			voice=나누이다
 나다	VV	SurfaceOnly			voice=내다
@@ -721,6 +724,8 @@ lemma	pos	alternation	flags	overrides	derivations
 내몰다	VV	SurfaceOnly			voice=내몰리다
 내밀다	VV	SurfaceOnly			voice=내밀리다
 내보다	VV	SurfaceOnly			voice=내보이다
+내부딪다	VV	SurfaceOnly			voice=내부딪히다
+내앉다	VV	SurfaceOnly			voice=내앉히다
 내지르다	VV	SurfaceOnly			voice=내질리다
 내쫓다	VV	SurfaceOnly			voice=내쫓기다
 내휘두르다	VV	SurfaceOnly			voice=내휘둘리다
@@ -743,10 +748,12 @@ lemma	pos	alternation	flags	overrides	derivations
 눕다	VV	SurfaceOnly			voice=누이다
 눕다	VV	SurfaceOnly			voice=눕히다
 늘다	VV	SurfaceOnly			voice=늘리다
+늘어앉다	VV	SurfaceOnly			voice=늘어앉히다
 늘줄다	VV	SurfaceOnly			voice=늘줄이다
 늦다	VA	SurfaceOnly			voice=늦추다
 늦다	VV	SurfaceOnly			voice=늦추다
 다가붙다	VV	SurfaceOnly			voice=다가붙이다
+다가앉다	VV	SurfaceOnly			voice=다가앉히다
 다랍다	VA	SurfaceOnly			voice=다랍히다
 다물다	VV	SurfaceOnly			voice=다물리다
 다붙다	VV	SurfaceOnly			voice=다붙이다
@@ -768,6 +775,7 @@ lemma	pos	alternation	flags	overrides	derivations
 덧달다	VV	SurfaceOnly			voice=덧달리다
 덧덮다	VV	SurfaceOnly			voice=덧덮이다
 덧들다	VV	SurfaceOnly			voice=덧들이다
+덧묻다	VV	SurfaceOnly			voice=덧묻히다
 덧붙다	VV	SurfaceOnly			voice=덧붙이다
 덧싣다	VV	SurfaceOnly			voice=덧실리다
 덧쌓다	VV	SurfaceOnly			voice=덧쌓이다
@@ -790,6 +798,8 @@ lemma	pos	alternation	flags	overrides	derivations
 되살다	VV	SurfaceOnly			voice=되살리다
 되술래잡다	VV	SurfaceOnly			voice=되술래잡히다
 되씹다	VV	SurfaceOnly			voice=되씹히다
+되앉다	VV	SurfaceOnly			voice=되앉히다
+되읽다	VV	SurfaceOnly			voice=되읽히다
 되잡다	VV	SurfaceOnly			voice=되잡히다
 되풀다	VV	SurfaceOnly			voice=되풀리다
 두르다	VV	SurfaceOnly			voice=둘리다
@@ -805,6 +815,7 @@ lemma	pos	alternation	flags	overrides	derivations
 뒤몰다	VV	SurfaceOnly			voice=뒤몰리다
 뒤바꾸다	VV	SurfaceOnly			voice=뒤바뀌다
 뒤바르다	VV	SurfaceOnly			voice=뒤발리다
+뒤밟다	VV	SurfaceOnly			voice=뒤밟히다
 뒤볶다	VV	SurfaceOnly			voice=뒤볶이다
 뒤섞다	VV	SurfaceOnly			voice=뒤섞이다
 뒤얽다	VV	SurfaceOnly			voice=뒤얽히다
@@ -823,12 +834,16 @@ lemma	pos	alternation	flags	overrides	derivations
 들다	VV	SurfaceOnly			voice=들이다
 들뜨다	VV	SurfaceOnly			voice=들띄우다
 들볶다	VV	SurfaceOnly			voice=들볶이다
+들앉다	VV	SurfaceOnly			voice=들앉히다
+들어맞다	VV	SurfaceOnly			voice=들어맞히다
 들어앉다	VV	SurfaceOnly			voice=들어앉히다
 들어앉다	VV	SurfaceOnly			voice=들여앉히다
 들여다보다	VV	SurfaceOnly			voice=들여다보이다
+들이꽂다	VV	SurfaceOnly			voice=들이꽂히다
 들이몰다	VV	SurfaceOnly			voice=들이몰리다
 들이밀다	VV	SurfaceOnly			voice=들이밀리다
 들이박다	VV	SurfaceOnly			voice=들이박히다
+들이받다	VV	SurfaceOnly			voice=들이받히다
 들이쌓다	VV	SurfaceOnly			voice=들이쌓이다
 디밀다	VV	SurfaceOnly			voice=디밀리다
 따라잡다	VV	SurfaceOnly			voice=따라잡히다
@@ -867,6 +882,7 @@ lemma	pos	alternation	flags	overrides	derivations
 맞바라보다	VV	SurfaceOnly			voice=맞바라보이다
 맞부딪다	VV	SurfaceOnly			voice=맞부딪히다
 맞붙다	VV	SurfaceOnly			voice=맞붙이다
+맞앉다	VV	SurfaceOnly			voice=맞앉히다
 맞잡다	VV	SurfaceOnly			voice=맞잡히다
 맞접다	VV	SurfaceOnly			voice=맞접히다
 맡다	VV	SurfaceOnly			voice=맡기다
@@ -942,6 +958,7 @@ lemma	pos	alternation	flags	overrides	derivations
 비틀다	VV	SurfaceOnly			voice=비틀리다
 빗놓다	VV	SurfaceOnly			voice=빗놓이다
 빗다	VV	SurfaceOnly			voice=빗기다
+빗맞다	VV	SurfaceOnly			voice=빗맞히다
 빛나다	VV	SurfaceOnly			voice=빛내다
 빨가벗다	VV	SurfaceOnly			voice=빨가벗기다
 빨다	VV	SurfaceOnly			voice=빨리다
@@ -959,6 +976,7 @@ lemma	pos	alternation	flags	overrides	derivations
 서다	VV	SurfaceOnly			voice=세우다
 섞다	VV	SurfaceOnly			voice=섞이다
 선들다	VV	SurfaceOnly			voice=선들이다
+설굳다	VV	SurfaceOnly			voice=설굳히다
 설다	VV	SurfaceOnly			voice=설리다
 설마르다	VV	SurfaceOnly			voice=설말리다
 설익다	VV	SurfaceOnly			voice=설익히다
@@ -1025,6 +1043,7 @@ lemma	pos	alternation	flags	overrides	derivations
 에돌다	VV	SurfaceOnly			voice=에돌리다
 에두르다	VV	SurfaceOnly			voice=에둘리다
 에워싸다	VV	SurfaceOnly			voice=에워싸이다
+여닫다	VV	SurfaceOnly			voice=여닫히다
 여물다	VV	SurfaceOnly			voice=여물리다
 엮다	VV	SurfaceOnly			voice=엮이다
 열다	VV	SurfaceOnly			voice=열리다
@@ -1131,10 +1150,12 @@ lemma	pos	alternation	flags	overrides	derivations
 헛놓다	VV	SurfaceOnly			voice=헛놓이다
 헛돌다	VV	SurfaceOnly			voice=헛돌리다
 헛듣다	VV	SurfaceOnly			voice=헛들리다
+헛맞다	VV	SurfaceOnly			voice=헛맞히다
 헛잡다	VV	SurfaceOnly			voice=헛잡히다
 헛짚다	VV	SurfaceOnly			voice=헛짚이다
 헝클다	VV	SurfaceOnly			voice=헝클리다
 헝클다	VV	SurfaceOnly			voice=헝클이다
+홀맺다	VV	SurfaceOnly			voice=홀맺히다
 훌닦다	VV	SurfaceOnly			voice=훌닦이다
 휘감다	VV	SurfaceOnly			voice=휘감기다
 휘날다	VV	SurfaceOnly			voice=휘날리다
