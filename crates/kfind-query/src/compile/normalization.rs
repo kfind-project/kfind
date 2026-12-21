@@ -298,7 +298,20 @@ fn boundary_proof(
 type NormalizedAnchor = (String, CoreMapping);
 
 fn decompose_hangul(anchor: &str, core_mapping: CoreMapping) -> NormalizedAnchor {
-    let mut text = String::with_capacity(anchor.len() * 3);
+    // ASCII는 한 바이트, 분해된 현대 한글 자모는 각각 세 바이트다.
+    let bytes = anchor
+        .chars()
+        .map(|c| {
+            if c.is_ascii() {
+                1
+            } else if (u32::from(c) - u32::from('가')).is_multiple_of(28) {
+                6
+            } else {
+                9
+            }
+        })
+        .sum();
+    let mut text = String::with_capacity(bytes);
     let mut mapping = core_mapping;
     for (offset, scalar) in anchor.char_indices() {
         if core_mapping == CoreMapping::PrefixBytes(offset) {
@@ -423,6 +436,17 @@ mod tests {
                 limit: 6
             }
         ));
+    }
+
+    #[test]
+    fn hangul_buffer_fits_all_modern_syllables_and_ascii() {
+        let core = ('가'..='힣').collect::<String>();
+        let (text, mapping) =
+            decompose_hangul(&format!("{core}A"), CoreMapping::PrefixBytes(core.len()));
+        let expected = core.nfd().collect::<String>();
+        assert_eq!(mapping, CoreMapping::PrefixBytes(expected.len()));
+        assert_eq!(text, format!("{expected}A"));
+        assert_eq!(text.capacity(), text.len());
     }
 
     #[test]
