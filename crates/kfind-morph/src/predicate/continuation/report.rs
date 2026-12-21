@@ -1,6 +1,6 @@
 use super::{
     DAM, DANDA, DIRECTIVE_RAM, PROPOSITIVE_SE, PROPOSITIVE_SENA, PredicateContinuationMatch,
-    Suffix, suffix, verify_simple_continuation,
+    SHORT_DAN, Suffix, suffix, verify_simple_continuation,
 };
 use crate::{ContinuationState, PredicatePos, RuleId, has_final, has_rieul_final};
 
@@ -51,6 +51,8 @@ pub(super) fn fused_ending_candidates(
             Some(&[PROPOSITIVE_SE, PROPOSITIVE_SENA, DIRECTIVE_RAM])
         }
         '단' if following.starts_with(DANDA.surface) => Some(&[DANDA]),
+        // Only the fused present form carries ㄴ. A bare ㄹ-drop stem does not.
+        '단' if last.is_some_and(has_final) => Some(&[SHORT_DAN]),
         // The connective needs the fused present-declarative coda on this branch.
         '답' if !following.starts_with("답시고") || last.is_some_and(has_final) => {
             Some(DAP_ENDINGS)
