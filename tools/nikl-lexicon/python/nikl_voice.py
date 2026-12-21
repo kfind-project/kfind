@@ -86,6 +86,19 @@ def regular_targets(lemma, forms):
     return (*targets, stem + "이다")
 
 
+def contracted_o_target(lemma, forms):
+    stem = lemma[:-1]
+    if not stem or not "가" <= stem[-1] <= "힣":
+        return None
+    if (ord(stem[-1]) - ord("가")) % (21 * 28) != 8 * 28:
+        return None
+    # 받침 없는 ㅗ에 아가 붙은 원형과 ㅘ로 줄인 형태를 모두 대조한다.
+    contracted = stem[:-1] + chr(ord(stem[-1]) + 28)
+    if all(form in forms for form in (stem + "아", contracted, stem + "니")):
+        return stem + "이다"
+    return None
+
+
 def vowel_causative_target(lemma, forms):
     stem = lemma[:-1]
     if not stem or not "가" <= stem[-1] <= "힣" or stem + "니" not in forms:
@@ -160,6 +173,8 @@ class VoiceIndex:
                 pattern, targets = "르", (target,)
             elif record.pos == "VV" and (target := vowel_causative_target(lemma, forms)):
                 pattern, targets = "모음 교체", (target,)
+            elif record.pos == "VV" and (target := contracted_o_target(lemma, forms)):
+                pattern, targets = "ㅗ", (target,)
             else:
                 pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
             if not targets:
@@ -206,8 +221,9 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체") or not (standard[key][1] and opened[key][1])}
-        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")}
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ") or not (standard[key][1] and opened[key][1])}
+        selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
+                    or (key[6] == "ㅗ" and len(key[0]) == 2)}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (
             (a, b, kind, "모음 교체") for a, _, b, kind, _ in confirmed

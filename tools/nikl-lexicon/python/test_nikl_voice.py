@@ -6,11 +6,27 @@ from pathlib import Path
 from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
-    confirmed_vowel_roots, regular_targets, reu_target, rieul_targets, vowel_causative_target, write_voice_senses,
+    confirmed_vowel_roots, contracted_o_target, regular_targets, reu_target,
+    rieul_targets, vowel_causative_target, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_o_contraction_needs_three_forms_and_same_voice(self):
+        for stem, contracted in [("선보", "선봐"), ("맞쪼", "맞쫘"), ("뒤꼬", "뒤꽈")]:
+            forms = (stem + "아", contracted, stem + "니")
+            self.assertEqual(contracted_o_target(stem + "다", forms), stem + "이다")
+            # 활용 하나가 빠지면 형태 확인이 불완전하다.
+            for i in range(3):
+                self.assertIsNone(contracted_o_target(stem + "다", forms[:i] + forms[i+1:]))
+        self.assertIsNone(contracted_o_target("놓다", ("놓아", "놔", "놓으니")))
+        root = ("보다", "VV", "보이다", "피동", "1", "2", "ㅗ")
+        compound = ("선보다", "VV", "선보이다", "사동", "3", "4", "ㅗ")
+        # 어근의 피동 지시만으로 합성어의 사동을 만들 수 없다.
+        self.assertEqual(list(compound_relations([root, compound])), [])
+        causative = ("보다", "VV", "보이다", "사동", "1", "5", "ㅗ")
+        self.assertEqual(list(compound_relations([root, causative, compound])), [compound])
+
     def test_vowel_causative_needs_inflection_and_whole_word_reference(self):
         for lemma, form, target in [
             ("안타다", "안타", "안태우다"),
