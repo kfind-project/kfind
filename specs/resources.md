@@ -305,7 +305,8 @@ importer의 원시 레코드 grain은 `(source, source_id, raw_homonym, lemma, f
 구조화된 사전 표면형은 기존 enriched predicate TSV 안의 `SurfaceOnly` 분석으로 저장한다.
 별도 전체 활용형 사전이나 런타임 문장 분석기는 추가하지 않는다. `SurfaceOnly`는 같은 품사의
 core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형과 사전에 기록된 정확한
-표면형만 만든다. provenance-only rule id `lexical.dictionary-conjugation`,
+표면형만 만든다. 이 분석의 기본형은 거기서 끝나며 구조 어간, 인용형과
+`-건대` 결합은 독립된 활용 분석에서 생성한다. provenance-only rule id `lexical.dictionary-conjugation`,
 `lexical.dictionary-adverbial-i`, `lexical.dictionary-related-adverb`는 rule registry의 생산
 규칙이 아니며 이 분석에서만 허용한다.
 

@@ -115,13 +115,7 @@ struct DerivedSurface {
     rules: Vec<RuleId>,
 }
 
-/// Compiles a predicate entry into fixed anchors and suffix-verifier start states.
-///
-/// The result intentionally stops at productive continuation states such as
-/// `Past` and `Eu`; it does not enumerate complete ending chains.
-pub fn generate_predicate_branches(
-    entry: &PredicateEntry,
-) -> Result<Vec<SurfaceBranchSpec>, GenerateError> {
+fn predicate_stem(entry: &PredicateEntry) -> Result<&str, GenerateError> {
     let stem = entry
         .lemma
         .strip_suffix('다')
@@ -130,6 +124,17 @@ pub fn generate_predicate_branches(
     if decompose_syllable(stem.chars().next_back().expect("non-empty stem")).is_none() {
         return Err(GenerateError::InvalidLemma(entry.lemma.clone()));
     }
+    Ok(stem)
+}
+
+/// Compiles a predicate entry into fixed anchors and suffix-verifier start states.
+///
+/// The result intentionally stops at productive continuation states such as
+/// `Past` and `Eu`; it does not enumerate complete ending chains.
+pub fn generate_predicate_branches(
+    entry: &PredicateEntry,
+) -> Result<Vec<SurfaceBranchSpec>, GenerateError> {
+    let stem = predicate_stem(entry)?;
     if let Some(form) = entry
         .overrides
         .iter()
@@ -143,7 +148,10 @@ pub fn generate_predicate_branches(
 
     let mut branches = Vec::new();
     compile_stem(entry, stem, &mut branches)?;
-    if entry.pos.is_action() && kfind_data::GEONDAE_STEMS.contains(&stem) {
+    if entry.alternation != LexicalAlternation::SurfaceOnly
+        && entry.pos.is_action()
+        && kfind_data::GEONDAE_STEMS.contains(&stem)
+    {
         push_branch(
             &mut branches,
             entry,
@@ -263,11 +271,11 @@ fn compile_stem(
     stem: &str,
     branches: &mut Vec<SurfaceBranchSpec>,
 ) -> Result<(), GenerateError> {
-    let final_da_continuation = if (matches!(
-        entry.pos,
-        PredicatePos::Adjective | PredicatePos::AuxiliaryAdjective
-    ) || STATE_PREDICATES_WITH_DA_QUOTATIVE
-        .contains(&entry.lemma.as_ref()))
+    let final_da_continuation = if entry.alternation != LexicalAlternation::SurfaceOnly
+        && (matches!(
+            entry.pos,
+            PredicatePos::Adjective | PredicatePos::AuxiliaryAdjective
+        ) || STATE_PREDICATES_WITH_DA_QUOTATIVE.contains(&entry.lemma.as_ref()))
         && !entry
             .flags
             .contains(PredicateFlags::NO_DECLARATIVE_CONTINUATION)
@@ -468,11 +476,10 @@ fn is_contracted_copula_surface(surface: &str) -> bool {
 pub fn generate_predicate_fallback_stems(
     entry: &PredicateEntry,
 ) -> Result<Vec<(SurfaceBranchSpec, PredicateStemClass)>, GenerateError> {
-    let stem = entry
-        .lemma
-        .strip_suffix('다')
-        .filter(|stem| !stem.is_empty())
-        .ok_or_else(|| GenerateError::InvalidLemma(entry.lemma.clone()))?;
+    let stem = predicate_stem(entry)?;
+    if entry.alternation == LexicalAlternation::SurfaceOnly {
+        return Ok(Vec::new());
+    }
     let mut stems = Vec::new();
     push_fallback_stem(&mut stems, entry, stem.to_owned(), stem.len(), Vec::new())?;
     if let Some(contracted) = contract_eoji_stem(entry, stem) {
