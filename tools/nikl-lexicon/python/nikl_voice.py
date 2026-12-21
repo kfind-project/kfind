@@ -54,15 +54,17 @@ def bieup_targets(lemma, forms, pos):
     return ()
 
 
-def rieul_targets(lemma, forms):
+def rieul_targets(lemma, forms, pos="VV"):
     if len(lemma) < 2 or not "가" <= lemma[-2] <= "힣":
         return ()
     syllable = ord(lemma[-2]) - ord("가")
     if syllable % 28 != 8:
         return ()
     reduced = lemma[:-2] + chr(ord(lemma[-2]) - 8)
-    ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
+    ending = "아" if syllable // 28 % 21 in (0, 2, 8, 9) else "어"
     if lemma[:-1] + ending in forms and reduced + "니" in forms and reduced + "오" in forms:
+        if pos == "VA":
+            return (lemma[:-1] + "리다",)
         return lemma[:-1] + "이다", lemma[:-1] + "리다"
     return ()
 
@@ -84,6 +86,8 @@ def regular_targets(lemma, forms, pos="VV"):
         return ()
     # 받침은 대조할 접미사만 정한다. 승인에는 양쪽 사전의 뜻별 지시가 필요하다.
     targets = []
+    if final == 15:  # ㅀ은 ㄹ 탈락 없이 굻어·굻으니·굻는처럼 활용한다.
+        targets.append(stem + "리다")
     if final in (1, 5, 7, 9, 11, 17, 22):
         targets.append(stem + "히다")
     if final in (4, 7, 10, 16, 19, 22, 23, 25):
@@ -220,7 +224,7 @@ class VoiceIndex:
             lemma, forms = record.lemma, record.conjugations
             if record.pos == "VV" and (target := alternating_target(lemma, forms)):
                 pattern, targets = "ㄷ", (target,)
-            elif record.pos == "VV" and (targets := rieul_targets(lemma, forms)):
+            elif targets := rieul_targets(lemma, forms, record.pos):
                 pattern = "ㄹ"
             elif targets := regular_targets(lemma, forms, record.pos):
                 pattern = "규칙"
@@ -346,7 +350,8 @@ def write_voice_senses(path, standard, opened, records):
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2
-                        and key[2].endswith("히다") and key[3] == "사동")}
+                        and (key[2].endswith("리다")
+                             or (key[2].endswith("히다") and key[3] == "사동")))}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (
             (a, b, kind, "모음 교체") for a, _, b, kind, _ in confirmed

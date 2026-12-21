@@ -2432,6 +2432,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 곱먹다	VV	SurfaceOnly			곱먹이다		source:27028:27028001|target:394483:394483001	source:33843:1|source:4003:1|target:441197:1|target:444603:1	dictionary-voice
 곱씹다	VV	SurfaceOnly			곱씹히다		source:397326:397326001|target:28606:28606001	source:33905:1|source:4067:1|target:33906:1|target:4068:1	dictionary-voice
 공먹다	VV	SurfaceOnly			공먹히다		source:394447:394447001|target:28065:28065001	source:5436:1|target:91815:1	dictionary-voice
+괄다	VA	SurfaceOnly			괄리다		source:398208:398208001|target:32238:32238001	source:337683:1|target:377785:1	dictionary-voice
 광나다	VV	SurfaceOnly			광내다	31234>31374	source:398440:398440001|target:34608:34608001	source:34516:1|source:4807:1|target:34517:1|target:4808:1	dictionary-voice
 괴다	VV	SurfaceOnly			괴이다	30846>87220	source:33581:33581001|source:33582:33582001|source:398673:398673001|source:398674:398674001|target:35754:35754001|target:396502:396502001	source:33634:1|source:33635:1|source:33636:1|source:4811:1|source:4812:1|source:4843:1|source:4844:1|source:63602:1|source:68984:1|target:367980:1|target:371168:1|target:451551:1	dictionary-voice
 괴롭다	VA	SurfaceOnly			괴롭히다	30850>24017	source:398815:398815001|target:33900:33900001	source:377885:1|target:95454:1	dictionary-voice
@@ -2441,6 +2442,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 굳다	VA	SurfaceOnly			굳히다		source:405592:405592002|target:402098:402098001	source:31441:1|target:447971:1	dictionary-voice
 굳다	VV	SurfaceOnly			굳히다	36860>36862	source:405592:405592001|target:402098:402098001	source:29285:1|source:61133:1|source:68223:1|source:70689:1|source:72310:1|target:441550:1|target:444744:1|target:447971:1|target:448641:1	dictionary-voice
 굶다	VV	SurfaceOnly			굶기다	36863>36230	source:397461:397461001|target:40851:40851001	source:100396:1|source:30654:1|source:62009:1|target:34842:1|target:6858:1	dictionary-voice
+굻다	VV	SurfaceOnly			굻리다		source:40710:40710001|target:42657:42657001	source:34854:1|source:6902:1|target:34855:1|target:6903:1	dictionary-voice
 굽다	VV	SurfaceOnly			굽히다	36199>36864	source:400649:400649001|source:42193:42193001|source:42194:42194001|target:405394:405394001	source:100557:1|source:34963:1|source:452158:1|source:63200:1|source:69072:1|source:6994:1|source:71554:1|source:72342:1|source:72359:1|target:35307:1|target:4944:1	dictionary-voice
 굽어보다	VV	SurfaceOnly			굽어보이다	36181>36174	source:397244:397244001|target:41504:41504001	source:368182:1|source:371270:1|target:488965:1	dictionary-voice
 그러안다	VV	SurfaceOnly			그러안기다		source:398156:398156001|target:43704:43704001	source:404596:1|source:407721:1|source:410952:1|target:368144:1|target:371232:1|target:374370:1	dictionary-voice
@@ -2508,6 +2510,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 내다보다	VV	SurfaceOnly			내다보이다	28419>41699	source:64380:64380001|target:408110:408110001	source:441904:1|source:444957:1|source:448025:1|target:10032:1|target:36695:1|target:63638:1|target:69380:1	dictionary-voice
 내두르다	VV	SurfaceOnly			내둘리다		source:406385:406385001|target:63378:63378001	source:10133:1|source:36786:1|target:515615:1|target:518579:1	dictionary-voice
 내떨다	VV	SurfaceOnly			내떨리다		source:63384:63384001|target:63385:63385001	source:10188:1|target:416525:1	dictionary-voice
+내뚫다	VV	SurfaceOnly			내뚫리다		source:406479:406479001|target:63233:63233001	source:441922:1|source:444969:1|target:478951:1|target:481873:1	dictionary-voice
 내려다보다	VV	SurfaceOnly			내려다보이다	64372>41870	source:62833:62833001|target:62834:62834001	source:331869:1|source:334808:1|target:10239:1|target:36892:1	dictionary-voice
 내리구르다	VV	SurfaceOnly			내리굴리다		source:62307:62307001|target:408044:408044001	source:114435:1|target:416596:1	dictionary-voice
 내리깔다	VV	SurfaceOnly			내리깔리다	41903>41904	source:62155:62155001|target:402920:402920001	source:36303:1|source:9653:1|target:515566:1|target:518526:1	dictionary-voice
@@ -2568,6 +2571,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 닫다	VV	SurfaceOnly			닫히다	57289>62364	source:413536:413536001|source:413716:413716001|target:413695:413695001	source:124708:1|source:1345:1|source:37422:1|source:597564:1|source:69555:1|target:1346:1|target:37423:1|target:64402:1	dictionary-voice
 닫다	VV	SurfaceOnly			달리다		source:413716:413716001|target:75471:75471001	source:124708:1|target:125148:1	dictionary-voice
 달다	VV	SurfaceOnly			달리다	64533>61300	source:413242:413242001|source:413408:413408001|source:77246:77246001|source:77247:77247001|source:77530:77530001|source:77531:77531001|target:410498:410498001|target:75471:75471001|target:76399:76399001|target:76400:76400001	source:123810:1|source:1476:1|source:344860:1|source:37131:1|source:481114:1|source:484543:1|source:485350:1|source:485607:1|source:485725:1|source:485774:1|source:485818:1|source:485827:1|source:491580:1|source:491581:1|source:564975:1|source:64349:1|source:69553:1|source:71765:1|target:125147:1|target:125148:1|target:125149:1|target:30138:1|target:30937:1|target:30938:1|target:344612:1|target:61176:1|target:61572:1|target:61613:1|target:68553:1|target:70856:1|target:71948:1|target:72387:1|target:72865:1|target:72919:1|target:72941:1|target:73287:1	dictionary-voice
+닳다	VV	SurfaceOnly			닳리다		source:77529:77529001|target:76503:76503001	source:37786:1|source:7501:1|target:331587:1|target:334900:1	dictionary-voice
 담그다	VV	SurfaceOnly			담기다	62832>44174	source:77080:77080001|target:410490:410490001|target:76912:76912001	source:515321:1|source:518690:1|target:37042:1|target:37043:1|target:7603:1|target:7604:1	dictionary-voice
 담다	VV	SurfaceOnly			담기다	73283>66323	source:413990:413990001|target:410490:410490001|target:76912:76912001	source:37044:1|source:7605:1|target:37042:1|target:37043:1|target:7603:1|target:7604:1	dictionary-voice
 대지르다	VV	SurfaceOnly			대질리다		source:81438:81438001|target:81464:81464001	source:491604:1|source:589156:1|target:124670:1|target:1453733:1	dictionary-voice
@@ -2703,6 +2707,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 맞겯다	VV	SurfaceOnly			맞결리다		source:420724:420724001|target:420725:420725001	source:493975:1|target:145515:1	dictionary-voice
 맞놓다	VV	SurfaceOnly			맞놓이다		source:420542:420542001|target:113353:113353001	source:1176:1|target:145721:1	dictionary-voice
 맞다	VV	SurfaceOnly			맞히다	66231>57236|66232>57237|66233>57237	source:111365:111365001|source:111572:111572001|source:420703:420703001|target:111420:111420001|target:424467:424467001|target:519085:519085001	source:145722:1|source:145723:1|source:30491:1|source:444208:1|source:444218:1|source:444305:1|source:444339:1|source:447683:1|source:447882:1|source:447899:1|source:447923:1|source:514633:1|source:518948:1|source:521575:1|source:60811:1|source:68759:1|source:70974:1|source:72432:1|target:145323:1|target:145324:1|target:31744:1|target:62265:1|target:69069:1	dictionary-voice
+맞뚫다	VV	SurfaceOnly			맞뚫리다		source:420426:420426001|target:112993:112993001	source:494102:1|target:420197:1	dictionary-voice
 맞물다	VV	SurfaceOnly			맞물리다	53982>57503	source:424064:424064001|target:111493:111493001	source:146591:1|source:30493:1|source:60813:1|target:444209:1|target:447684:1|target:457187:1|target:590085:1	dictionary-voice
 맞바라보다	VV	SurfaceOnly			맞바라보이다		source:111389:111389001|target:420563:420563001	source:146781:1|target:146782:1	dictionary-voice
 맞부딪다	VV	SurfaceOnly			맞부딪히다		source:420531:420531001|target:420532:420532001	source:518937:1|target:147197:1	dictionary-voice
@@ -2725,6 +2730,7 @@ lemma	pos	alternation	flags	surface	target_lemma	krdict_ids	stdict_ids	opendict_
 모으다	VV	SurfaceOnly			모이다	74137>91162	source:425632:425632001|target:426317:426317001	source:370713:1|source:374131:1|source:374986:1|source:375214:1|source:375315:1|source:375366:1|source:375421:1|source:383961:1|target:29946:1|target:30619:1|target:60904:1|target:62647:1|target:68765:1|target:71013:1|target:72435:1	dictionary-voice
 몰다	VV	SurfaceOnly			몰리다	62328>64780	source:425613:425613001|target:425911:425911001	source:152769:1|source:152770:1|source:30589:1|source:62644:1|target:31748:1|target:31749:1|target:62269:1|target:62270:1|target:69111:1	dictionary-voice
 몰박다	VV	SurfaceOnly			몰박히다		source:426504:426504001|target:120228:120228001	source:6350:1|target:153672:1	dictionary-voice
+몽글다	VA	SurfaceOnly			몽글리다		source:118332:118332001|target:428402:428402001	source:29950:1|target:495033:1	dictionary-voice
 무르다	VV	SurfaceOnly			물리다	55296>56251	source:122518:122518001|source:424047:424047001|target:125360:125360001|target:125896:125896001|target:125897:125897001|target:424861:424861001|target:424862:424862001|target:425047:425047001	source:152620:1|source:29949:1|source:384059:1|source:60907:1|target:155887:1|target:155888:1|target:155889:1|target:29988:1|target:30621:1|target:334027:1|target:337397:1|target:348077:1|target:370717:1|target:374136:1|target:384448:1|target:41120:1|target:60951:1|target:62649:1|target:68804:1|target:71016:1|target:9069:1	dictionary-voice
 무지르다	VV	SurfaceOnly			무질리다		source:431625:431625001|target:121994:121994001	source:41007:1|source:5779:1|target:41054:1|target:5875:1	dictionary-voice
 무찌르다	VV	SurfaceOnly			무찔리다		source:122150:122150001|target:424429:424429001	source:41102:1|source:5884:1|target:41103:1|target:5885:1	dictionary-voice
