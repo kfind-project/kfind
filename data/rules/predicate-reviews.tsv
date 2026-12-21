@@ -174,3 +174,23 @@
 +	enriched	묽다	VA	S428870→127645 사동 묽히다
 +	enriched	얕보다	VV	S232048→232049 피동 얕보이다
 +	enriched	움켜잡다	VV	S247846→247847 피동 움켜잡히다
++	enriched	걷잡다	VV	S391313→14641 피동 걷잡히다
++	enriched	둘러앉다	VV	S92939→92940 사동 둘러앉히다
++	enriched	올려다보다	VV	S237715→517643 피동 올려다보이다
++	enriched	깨물다	VV	S400996→55903 피동 깨물리다
++	enriched	꿰뚫다	VV	S411084→57544 피동 꿰뚫리다
++	enriched	되감다	VV	S414584→90381 피동 되감기다, S414584→90382 사동 되감기다
++	enriched	되씹다	VV	S90725→90726 피동 되씹히다
++	enriched	빨가벗다	VV	S441950→162786 사동 빨가벗기다
++	enriched	치받다	VV	S493682→333673 피동 치받히다
++	enriched	흩다	VV	S382963→383235 피동 흩이다
++	enriched	뒤섞다	VV	S412327→92932 피동 뒤섞이다
++	enriched	둘러싸다	VV	S92920→419663 피동 둘러싸이다
++	enriched	들뜨다	VV	S416000→416001 사동 들띄우다
++	enriched	비추다	VV	S437549→160268 피동 비추이다
++	enriched	삶다	VV	S442006→171746 피동 삶기다
++	enriched	맑다	VA	S423890→423891 사동 맑히다
++	enriched	심다	VV	S454153→454359 피동 심기다
++	enriched	옭다	VV	S463726→462217 피동 옭히다
++	enriched	내놓다	VV	S405781→61401 피동 내놓이다
++	enriched	메다	VV	S421275→113800 피동 메이다, S113762→421713 사동 메우다
