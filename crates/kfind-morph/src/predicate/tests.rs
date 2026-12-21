@@ -23,6 +23,54 @@ fn surfaces(entry: &PredicateEntry) -> BTreeSet<String> {
 }
 
 #[test]
+fn surface_only_does_not_supply_productive_fallback_stems() {
+    for (lemma, target) in [("벌다", "벌리다"), ("들어맞다", "들어맞히다")] {
+        let surface = entry(lemma, PredicatePos::Verb, LexicalAlternation::SurfaceOnly);
+        assert!(surfaces(&surface).contains(lemma));
+        assert!(
+            generate_predicate_fallback_stems(&surface)
+                .unwrap()
+                .is_empty()
+        );
+        for productive in [lemma, target] {
+            let regular = entry(productive, PredicatePos::Verb, LexicalAlternation::Regular);
+            let stem = productive.strip_suffix('다').unwrap();
+            assert!(
+                generate_predicate_fallback_stems(&regular)
+                    .unwrap()
+                    .iter()
+                    .any(|(form, _)| form.anchor.as_ref() == stem)
+            );
+        }
+    }
+}
+
+#[test]
+fn surface_only_keeps_lemma_terminal_without_generating_other_endings() {
+    for (lemma, pos, extra) in [
+        ("듣다", PredicatePos::Verb, "듣건대"),
+        ("보다", PredicatePos::Verb, "보건대"),
+        ("같다", PredicatePos::Adjective, "같다고"),
+        ("있다", PredicatePos::Verb, "있다고"),
+    ] {
+        let stored = entry(lemma, pos, LexicalAlternation::SurfaceOnly);
+        let branches = generate_predicate_branches(&stored).unwrap();
+        assert_eq!(branches.len(), 1, "{lemma}");
+        assert_eq!(branches[0].anchor.as_ref(), lemma);
+        assert_eq!(branches[0].continuation, ContinuationState::Terminal);
+        let alternation = if lemma == "듣다" {
+            LexicalAlternation::DToL
+        } else {
+            LexicalAlternation::Regular
+        };
+        assert!(
+            surfaces(&entry(lemma, pos, alternation)).contains(extra),
+            "{extra}"
+        );
+    }
+}
+
+#[test]
 fn attested_we_contractions_keep_both_stems() {
     for (stem, past) in [("꿰", "뀄다"), ("내리꿰", "내리뀄다")] {
         let forms = surfaces(&entry(
