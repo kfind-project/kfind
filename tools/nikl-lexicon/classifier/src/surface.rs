@@ -202,6 +202,7 @@ pub fn collect_surfaces(
     }
 
     conjugations.retain(|_, evidence| evidence.has_required_sources());
+    disambiguate_present_adnominals(&mut conjugations, records);
     attested_adverbials.retain(|_, evidence| evidence.has_required_sources());
     predicate_derivations.retain(|_, evidence| evidence.has_required_sources());
     for key in attested_adverbials.keys() {
@@ -296,6 +297,70 @@ pub fn collect_surfaces(
             .filter(|record| record.source == "krdict")
             .map(|record| record.related_voice_derivations.len())
             .sum(),
+    }
+}
+
+// 표준국어대사전 -는03(407005)은 일반 형용사의 어간에 직접 붙지 않는다.
+// 단어 공통 활용이 두 품사에 함께 들어왔을 때 우리말샘의 품사별 활용을 대조한다.
+fn disambiguate_present_adnominals(
+    conjugations: &mut BTreeMap<SurfaceKey, Evidence>,
+    records: &[SourceRecord],
+) {
+    #[derive(Default)]
+    struct Attestation {
+        verb_neun: bool,
+        adjective_forms: bool,
+        adjective_neun: bool,
+    }
+    let mut shared = BTreeMap::new();
+    for (key, adjective) in conjugations.iter() {
+        if key.pos != "VA"
+            || ["있다", "없다", "계시다"]
+                .iter()
+                .any(|s| key.lemma.ends_with(s))
+        {
+            continue;
+        }
+        if let Some(stem) = key.surface.strip_suffix('는')
+            && key.lemma.strip_suffix('다') == Some(stem)
+            && let Some(verb) = conjugations.get(&SurfaceKey {
+                pos: "VV".to_owned(),
+                ..key.clone()
+            })
+            && let Some(a) = adjective.source_ids.get("stdict")
+            && let Some(v) = verb.source_ids.get("stdict")
+            && a.iter().any(|id| {
+                id.split_once(':').is_some_and(|(word, _)| {
+                    v.iter()
+                        .any(|other| other.split_once(':').is_some_and(|(base, _)| base == word))
+                })
+            })
+        {
+            shared.insert(key.lemma.clone(), (key.clone(), Attestation::default()));
+        }
+    }
+    if shared.is_empty() {
+        return;
+    }
+    for record in records {
+        if record.source != "opendict" || record.lexical_status != "일반어" {
+            continue;
+        }
+        if let Some((key, forms)) = shared.get_mut(record.lemma.as_str()) {
+            match record.pos.as_str() {
+                "VV" => forms.verb_neun |= record.conjugations.contains(&key.surface),
+                "VA" => {
+                    forms.adjective_forms |= !record.conjugations.is_empty();
+                    forms.adjective_neun |= record.conjugations.contains(&key.surface);
+                }
+                _ => {}
+            }
+        }
+    }
+    for (key, forms) in shared.into_values() {
+        if forms.verb_neun && forms.adjective_forms && !forms.adjective_neun {
+            conjugations.remove(&key);
+        }
     }
 }
 
@@ -535,6 +600,34 @@ mod tests {
         assert_eq!(surfaces.generated_conjugation_count, 3);
         assert_eq!(surfaces.candidates.len(), 1);
         assert_eq!(surfaces.candidates[0].key.surface, "듣자오니");
+    }
+
+    #[test]
+    fn disambiguates_shared_present_adnominals_with_pos_specific_forms() {
+        let mut records = Vec::new();
+        for (lemma, stem) in [("굳다", "굳"), ("밝다", "밝"), ("있다", "있")] {
+            for source in ["krdict", "stdict", "opendict"] {
+                for pos in ["VV", "VA"] {
+                    let mut record = voice_record(source, &format!("{lemma}:{pos}"), lemma, None);
+                    record.pos = pos.to_owned();
+                    let ending = if stem == "밝" { "아" } else { "어" };
+                    record.conjugations.insert(format!("{stem}{ending}"));
+                    // 두 판본에 공동으로 실린 동사 활용을 품사별 기록에서 구별한다.
+                    if source != "opendict" || pos == "VV" || lemma == "있다" {
+                        record.conjugations.insert(format!("{stem}는"));
+                    }
+                    records.push(record);
+                }
+            }
+        }
+        let surfaces = collect_surfaces(&records, &[], &BTreeMap::new(), &CoreEntries::new(), &[]);
+        let present = surfaces
+            .candidates
+            .iter()
+            .filter(|c| c.key.pos == "VA" && c.key.surface.ends_with('는'))
+            .map(|c| c.key.surface.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(present, ["있는"]);
     }
 
     #[test]

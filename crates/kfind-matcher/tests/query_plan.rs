@@ -936,6 +936,44 @@ fn dictionary_voice_uses_target_verb_endings_only_in_the_forward_direction() {
 }
 
 #[test]
+fn shared_headword_conjugations_preserve_adjective_and_verb_roles() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    lexicons
+        .load_enriched_predicates(
+            "shared.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, surface, expected) in [
+        ("adj:굳다", "굳는", false),
+        ("v:굳다", "굳는", true),
+        ("adj:굳다", "굳은", true),
+        ("adj:굳다", "굳혔다", true),
+        ("v:굳다", "굳혔다", true),
+        ("v:굳히다", "굳었다", false),
+        ("adj:밝다", "밝는", false),
+        ("v:밝다", "밝는", true),
+        ("adj:있다", "있는", true),
+        ("adj:재밌다", "재밌는", true),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions::default(),
+            Arc::clone(&lexicons),
+            component_resource_from_entries([component_entry(surface, "VV+ETM")]),
+        );
+        assert_eq!(
+            matcher
+                .find_at_with_meta(surface.as_bytes(), 0)
+                .map(|m| m.span),
+            expected.then_some(0..surface.len()),
+            "{query} {surface}"
+        );
+    }
+}
+
+#[test]
 fn reviewed_bieup_verbs_preserve_the_stem_only_before_consonants() {
     for (lemma, vowel, connective, consonant, invalid) in [
         (
