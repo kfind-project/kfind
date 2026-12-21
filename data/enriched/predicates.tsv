@@ -609,6 +609,7 @@ lemma	pos	alternation	flags	overrides	derivations
 걷다	VV	SurfaceOnly			lexical.dictionary-voice=걸리다
 걷어차다	VV	SurfaceOnly			lexical.dictionary-voice=걷어차이다
 걷어차다	VV	SurfaceOnly			lexical.dictionary-voice=걷어채다
+걷잡다	VV	SurfaceOnly			lexical.dictionary-voice=걷잡히다
 걸다	VV	SurfaceOnly			lexical.dictionary-voice=걸리다
 걸머메다	VV	SurfaceOnly			lexical.dictionary-voice=걸머메이다
 걸머지다	VV	SurfaceOnly			lexical.dictionary-voice=걸머지우다
@@ -655,6 +656,7 @@ lemma	pos	alternation	flags	overrides	derivations
 깔보다	VV	SurfaceOnly			lexical.dictionary-voice=깔보이다
 깨다	VV	SurfaceOnly			lexical.dictionary-voice=깨우다
 깨다	VV	SurfaceOnly			lexical.dictionary-voice=깨이다
+깨물다	VV	SurfaceOnly			lexical.dictionary-voice=깨물리다
 꺾다	VV	SurfaceOnly			lexical.dictionary-voice=꺾이다
 껴입다	VV	SurfaceOnly			lexical.dictionary-voice=껴입히다
 꼬다	VV	SurfaceOnly			lexical.dictionary-voice=꼬이다
@@ -665,6 +667,7 @@ lemma	pos	alternation	flags	overrides	derivations
 꿇다	VV	SurfaceOnly			lexical.dictionary-voice=꿇리다
 꿇어앉다	VV	SurfaceOnly			lexical.dictionary-voice=꿇어앉히다
 꿰다	VV	SurfaceOnly			lexical.dictionary-voice=꿰이다
+꿰뚫다	VV	SurfaceOnly			lexical.dictionary-voice=꿰뚫리다
 끊다	VV	SurfaceOnly			lexical.dictionary-voice=끊기다
 끌다	VV	SurfaceOnly			lexical.dictionary-voice=끌리다
 끓다	VV	SurfaceOnly			lexical.dictionary-voice=끓이다
@@ -681,6 +684,7 @@ lemma	pos	alternation	flags	overrides	derivations
 남다	VV	SurfaceOnly			lexical.dictionary-voice=남기다
 낮다	VA	SurfaceOnly			lexical.dictionary-voice=낮추다
 내걸다	VV	SurfaceOnly			lexical.dictionary-voice=내걸리다
+내놓다	VV	SurfaceOnly			lexical.dictionary-voice=내놓이다
 내다보다	VV	SurfaceOnly			lexical.dictionary-voice=내다보이다
 내두르다	VV	SurfaceOnly			lexical.dictionary-voice=내둘리다
 내려다보다	VV	SurfaceOnly			lexical.dictionary-voice=내려다보이다
@@ -725,11 +729,16 @@ lemma	pos	alternation	flags	overrides	derivations
 도맡다	VV	SurfaceOnly			lexical.dictionary-voice=도맡기다
 돋다	VV	SurfaceOnly			lexical.dictionary-voice=돋우다
 돌다	VV	SurfaceOnly			lexical.dictionary-voice=돌리다
+되감다	VV	SurfaceOnly			lexical.dictionary-voice=되감기다
 되돌다	VV	SurfaceOnly			lexical.dictionary-voice=되돌리다
 되살다	VV	SurfaceOnly			lexical.dictionary-voice=되살리다
+되씹다	VV	SurfaceOnly			lexical.dictionary-voice=되씹히다
 되잡다	VV	SurfaceOnly			lexical.dictionary-voice=되잡히다
+둘러싸다	VV	SurfaceOnly			lexical.dictionary-voice=둘러싸이다
+둘러앉다	VV	SurfaceOnly			lexical.dictionary-voice=둘러앉히다
 뒤덮다	VV	SurfaceOnly			lexical.dictionary-voice=뒤덮이다
 뒤바꾸다	VV	SurfaceOnly			lexical.dictionary-voice=뒤바뀌다
+뒤섞다	VV	SurfaceOnly			lexical.dictionary-voice=뒤섞이다
 뒤얽다	VV	SurfaceOnly			lexical.dictionary-voice=뒤얽히다
 뒤집다	VV	SurfaceOnly			lexical.dictionary-voice=뒤집히다
 뒤집어쓰다	VV	SurfaceOnly			lexical.dictionary-voice=뒤집어씌우다
@@ -741,6 +750,7 @@ lemma	pos	alternation	flags	overrides	derivations
 듣다	VV	SurfaceOnly			lexical.dictionary-voice=들리다
 들다	VV	SurfaceOnly			lexical.dictionary-voice=들리다
 들다	VV	SurfaceOnly			lexical.dictionary-voice=들이다
+들뜨다	VV	SurfaceOnly			lexical.dictionary-voice=들띄우다
 들볶다	VV	SurfaceOnly			lexical.dictionary-voice=들볶이다
 들어앉다	VV	SurfaceOnly			lexical.dictionary-voice=들어앉히다
 들어앉다	VV	SurfaceOnly			lexical.dictionary-voice=들여앉히다
@@ -765,6 +775,7 @@ lemma	pos	alternation	flags	overrides	derivations
 마르다	VV	SurfaceOnly			lexical.dictionary-voice=말리다
 막다	VV	SurfaceOnly			lexical.dictionary-voice=막히다
 말다	VV	SurfaceOnly			lexical.dictionary-voice=말리다
+맑다	VA	SurfaceOnly			lexical.dictionary-voice=맑히다
 맞다	VV	SurfaceOnly			lexical.dictionary-voice=맞히다
 맞물다	VV	SurfaceOnly			lexical.dictionary-voice=맞물리다
 맞바라보다	VV	SurfaceOnly			lexical.dictionary-voice=맞바라보이다
@@ -776,6 +787,8 @@ lemma	pos	alternation	flags	overrides	derivations
 맺다	VV	SurfaceOnly			lexical.dictionary-voice=맺히다
 먹다	VV	SurfaceOnly			lexical.dictionary-voice=먹이다
 먹다	VV	SurfaceOnly			lexical.dictionary-voice=먹히다
+메다	VV	SurfaceOnly			lexical.dictionary-voice=메우다
+메다	VV	SurfaceOnly			lexical.dictionary-voice=메이다
 모으다	VV	SurfaceOnly			lexical.dictionary-voice=모이다
 몰다	VV	SurfaceOnly			lexical.dictionary-voice=몰리다
 무르다	VV	SurfaceOnly			lexical.dictionary-voice=물리다
@@ -813,9 +826,11 @@ lemma	pos	alternation	flags	overrides	derivations
 붙들다	VV	SurfaceOnly			lexical.dictionary-voice=붙들리다
 붙잡다	VV	SurfaceOnly			lexical.dictionary-voice=붙잡히다
 비다	VV	SurfaceOnly			lexical.dictionary-voice=비우다
+비추다	VV	SurfaceOnly			lexical.dictionary-voice=비추이다
 비틀다	VV	SurfaceOnly			lexical.dictionary-voice=비틀리다
 빗다	VV	SurfaceOnly			lexical.dictionary-voice=빗기다
 빛나다	VV	SurfaceOnly			lexical.dictionary-voice=빛내다
+빨가벗다	VV	SurfaceOnly			lexical.dictionary-voice=빨가벗기다
 빨다	VV	SurfaceOnly			lexical.dictionary-voice=빨리다
 빼앗다	VV	SurfaceOnly			lexical.dictionary-voice=빼앗기다
 뻗다	VV	SurfaceOnly			lexical.dictionary-voice=뻗히다
@@ -825,6 +840,7 @@ lemma	pos	alternation	flags	overrides	derivations
 삭다	VV	SurfaceOnly			lexical.dictionary-voice=삭히다
 살다	VV	SurfaceOnly			lexical.dictionary-voice=살리다
 살찌다	VV	SurfaceOnly			lexical.dictionary-voice=살찌우다
+삶다	VV	SurfaceOnly			lexical.dictionary-voice=삶기다
 서다	VV	SurfaceOnly			lexical.dictionary-voice=세우다
 섞다	VV	SurfaceOnly			lexical.dictionary-voice=섞이다
 속다	VV	SurfaceOnly			lexical.dictionary-voice=속이다
@@ -834,6 +850,7 @@ lemma	pos	alternation	flags	overrides	derivations
 식다	VV	SurfaceOnly			lexical.dictionary-voice=식히다
 신다	VV	SurfaceOnly			lexical.dictionary-voice=신기다
 싣다	VV	SurfaceOnly			lexical.dictionary-voice=실리다
+심다	VV	SurfaceOnly			lexical.dictionary-voice=심기다
 싸다	VV	SurfaceOnly			lexical.dictionary-voice=싸이다
 싸잡다	VV	SurfaceOnly			lexical.dictionary-voice=싸잡히다
 쌓다	VV	SurfaceOnly			lexical.dictionary-voice=쌓이다
@@ -869,6 +886,8 @@ lemma	pos	alternation	flags	overrides	derivations
 엿보다	VV	SurfaceOnly			lexical.dictionary-voice=엿보이다
 오르다	VV	SurfaceOnly			lexical.dictionary-voice=올리다
 옥죄다	VV	SurfaceOnly			lexical.dictionary-voice=옥죄이다
+올려다보다	VV	SurfaceOnly			lexical.dictionary-voice=올려다보이다
+옭다	VV	SurfaceOnly			lexical.dictionary-voice=옭히다
 옭매다	VV	SurfaceOnly			lexical.dictionary-voice=옭매이다
 옮다	VV	SurfaceOnly			lexical.dictionary-voice=옮기다
 요절나다	VV	SurfaceOnly			lexical.dictionary-voice=요절내다
@@ -919,6 +938,7 @@ lemma	pos	alternation	flags	overrides	derivations
 차다	VV	SurfaceOnly			lexical.dictionary-voice=채우다
 처박다	VV	SurfaceOnly			lexical.dictionary-voice=처박히다
 치다	VV	SurfaceOnly			lexical.dictionary-voice=치이다
+치받다	VV	SurfaceOnly			lexical.dictionary-voice=치받히다
 치오르다	VV	SurfaceOnly			lexical.dictionary-voice=치올리다
 크다	VV	SurfaceOnly			lexical.dictionary-voice=키우다
 타다	VV	SurfaceOnly			lexical.dictionary-voice=태우다
@@ -945,3 +965,4 @@ lemma	pos	alternation	flags	overrides	derivations
 휩쓸다	VV	SurfaceOnly			lexical.dictionary-voice=휩쓸리다
 흐르다	VV	SurfaceOnly			lexical.dictionary-voice=흘리다
 흔들다	VV	SurfaceOnly			lexical.dictionary-voice=흔들리다
+흩다	VV	SurfaceOnly			lexical.dictionary-voice=흩이다
