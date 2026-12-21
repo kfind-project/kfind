@@ -72,14 +72,14 @@ def regular_targets(lemma, forms, pos="VV"):
         return ()
     syllable = ord(lemma[-2]) - ord("가")
     final = syllable % 28
-    if not final or (pos == "VA" and final != 22):
+    if not final or (pos == "VA" and final not in (9, 11, 22)):
         return ()
     stem = lemma[:-1]
-    ending = "아" if syllable // 28 % 21 in (0, 8) else "어"
+    ending = "아" if syllable // 28 % 21 in (0, 2, 8) else "어"
     if stem + "으니" not in forms or stem + ending not in forms:
         return ()
     if pos == "VA":
-        return (stem + "추다",)
+        return (stem + ("추다" if final == 22 else "히다"),)
     if stem + "는" not in forms:
         return ()
     # 받침은 대조할 접미사만 정한다. 승인에는 양쪽 사전의 뜻별 지시가 필요하다.
@@ -288,7 +288,7 @@ class VoiceIndex:
                 if kind != "피동":
                     continue
                 pattern = "ㅡ"
-            if target.endswith("추다") and kind != "사동":
+            if (pos == "VA" or target.endswith("추다")) and kind != "사동":
                 continue
             if pattern == "ㅣ" and kind != ("사동" if target.endswith("우다") else "피동"):
                 continue

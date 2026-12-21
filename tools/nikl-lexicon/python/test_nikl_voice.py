@@ -102,6 +102,27 @@ class VoiceTests(unittest.TestCase):
         }
         self.assertEqual({(key[3], key[5]) for key in index.edges()}, {("피동", "2"), ("사동", "3")})
 
+    def test_cluster_adjective_needs_regular_forms_and_causative_sense(self):
+        for stem, ending in [("맑", "아"), ("묽", "어"), ("넓", "어"), ("드넓", "어"),
+                             ("얇", "아"), ("얇디얇", "아")]:
+            forms = (stem + ending, stem + "으니")
+            lemma, target = stem + "다", stem + "히다"
+            self.assertEqual(regular_targets(lemma, forms, "VA"), (target,))
+            # 한 가지 활용만으로는 규칙 활용 여부를 확정할 수 없다.
+            for form in forms:
+                self.assertFalse(regular_targets(lemma, (form,), "VA"))
+        # 섧다의 ㅂ 불규칙과 ㅑ 뒤의 잘못된 모음 결합은 규칙 활용 근거가 아니다.
+        self.assertFalse(regular_targets("섧다", ("설워", "설우니"), "VA"))
+        self.assertFalse(regular_targets("얇다", ("얇어", "얇으니"), "VA"))
+        # 적히다의 피동 지시를 동형 형용사로 넘기지 않는다.
+        self.assertFalse(regular_targets("적다", ("적어", "적으니"), "VA"))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "맑다", "VA", ("맑히다",), "규칙", "물이 맑다.")
+        for kind in ("사동", "피동"):
+            # 형용사에 대한 가상의 피동 참조는 거절한다.
+            index.links = {("11", "2", "맑히다", "1", "맑다", kind, "물을 맑게 하다.")}
+            self.assertEqual(bool(index.edges()), kind == "사동")
+
     def test_chu_requires_regular_stem_and_causative_reference(self):
         for stem, ending, pos in [("뒤늦", "어", "VA"), ("낮", "아", "VA"), ("볼맞", "아", "VV")]:
             forms = [stem + ending, stem + "으니"]

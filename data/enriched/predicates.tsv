@@ -712,6 +712,7 @@ lemma	pos	alternation	flags	overrides	derivations
 남다	VV	SurfaceOnly			voice=남기다
 낮다	VA	SurfaceOnly			voice=낮추다
 낮보다	VV	SurfaceOnly			voice=낮보이다
+낯익다	VA	SurfaceOnly			voice=낯익히다
 내걸다	VV	SurfaceOnly			voice=내걸리다
 내놓다	VV	SurfaceOnly			voice=내놓이다
 내다보다	VV	SurfaceOnly			voice=내다보이다
