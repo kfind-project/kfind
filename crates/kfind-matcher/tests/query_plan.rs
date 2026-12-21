@@ -2808,6 +2808,9 @@ fn standalone_auxiliary_queries_preserve_source_ranges() {
     for (q, text, span) in [
         ("aux:싶다", "먹고 싶었다", Some(7..16)),
         ("aux:말다", "하지 마라", Some(7..13)),
+        ("aux:달다", "알려 달라", Some(7..13)),
+        ("aux:달다", "알려 다오", Some(7..13)),
+        ("aux:달다", "달라졌다", None),
         ("aux:싶다", "싶었다", Some(0..9)),
         ("aux:말다", "마라톤", None),
         ("aux:좋다", "좋았다", None),

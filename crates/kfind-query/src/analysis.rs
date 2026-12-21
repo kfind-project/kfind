@@ -348,18 +348,7 @@ impl LexiconQueryAnalyzer {
         }
 
         if atom.auxiliary_only {
-            return Ok(self
-                .lexicons
-                .lookup(&atom.raw)
-                .iter()
-                .filter(|entry| {
-                    matches!(
-                        entry.fine_pos,
-                        FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective
-                    ) && atom.forced_pos.is_none_or(|pos| entry.coarse_pos == pos)
-                })
-                .cloned()
-                .collect());
+            return Ok(self.lexicons.lookup_auxiliary(&atom.raw, atom.forced_pos));
         }
         if let Some(forced_pos) = atom.forced_pos {
             return self.analyze_forced(&atom.raw, forced_pos, options);

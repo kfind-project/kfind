@@ -55,7 +55,7 @@ lemma	pos	alternation	flags	overrides
 듯싶다	VX	Regular	AUXILIARY_ADJECTIVE|CURATED_POS	
 다르다	VA	ReuDoubleL		
 달다	VV	Regular	RIEUL_DROP	
-달다	VX	Suppletive		lexical.suppletive=다오
+달다	VX	Suppletive		lexical.suppletive=다오;ending.imperative-ra=달라
 떠싣다	VV	DToL		
 만들다	VV	Regular	RIEUL_DROP	
 만하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	

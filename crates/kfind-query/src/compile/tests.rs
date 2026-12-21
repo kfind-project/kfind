@@ -274,6 +274,42 @@ fn forced_verb_compiles_only_main_verb_positions() {
 }
 
 #[test]
+fn auxiliary_selector_preserves_full_pos_alongside_builtin_main_verbs() {
+    let data = LexiconData {
+        predicates: ["가다", "먹다"]
+            .map(|lemma| kfind_data::PredicateRecord {
+                lemma: lemma.into(),
+                pos: DataFinePos::Vx,
+                alternation: kfind_data::DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .into(),
+        ..Default::default()
+    };
+    let binary = encode_pos_lexicon(&collect_pos_entries(&data)).unwrap();
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(
+        Lexicons::embedded_with(Some(&binary), None).unwrap(),
+    ));
+    for lemma in ["가다", "먹다"] {
+        for (prefix, expected) in [
+            ("aux:", FinePos::AuxiliaryVerb),
+            ("", FinePos::Verb),
+            ("v:", FinePos::Verb),
+        ] {
+            let plan = compile_query(
+                &format!("{prefix}{lemma}"),
+                &CompileOptions::default(),
+                &analyzer,
+            )
+            .unwrap();
+            assert!(matches!(plan.atoms[0].analyses.as_slice(), [a] if a.fine_pos==expected));
+        }
+    }
+}
+
+#[test]
 fn auxiliary_selector_is_limited_to_a_single_unescaped_query() {
     let options = CompileOptions::default();
     let analyzer = analyzer();
