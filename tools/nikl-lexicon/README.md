@@ -343,6 +343,11 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 `compound_scenarios.py`로 사전과 관계 표를 분리해 비교하고
 `compound_results.py`로 성분과 전체어의 반환 범위를 검산합니다.
 
+`python3 tools/nikl-lexicon/regular_connectives.py "$RECORDS"`는 고정 후보의
+`records.tsv`에서 기초와 표준의 일반어가 같은 품사와 표기로 제시하는 ㄷ·ㅂ·ㅅ·ㅎ
+받침 유지형을 출력합니다. `data/rules/regular-connectives.rs`와 대조합니다.
+검색 시에는 이 표와 성분 사전으로 원인 연결형 뒤 지정사 결합을 확인합니다.
+
 `audit_hanja_nominalizer_hosts.py`는 MeCab의 합성 명사 분절을 표준국어대사전의
 첫 성분 원어와 대조합니다. `--mecab`에 원본 CSV 디렉터리, `--stdict`에 고정
 ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식별자를 TSV로 출력합니다.

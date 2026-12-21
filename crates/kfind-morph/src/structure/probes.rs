@@ -38,6 +38,7 @@ const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
+include!("../../../../data/rules/regular-connectives.rs");
 
 const NEGATIVE_CONNECTIVE_ENDINGS: [char; 2] = ['지', '치'];
 
@@ -638,14 +639,44 @@ impl ConstraintResolver {
         };
         // 성분의 품사만으로 어간 교체를 판정할 수 없는 받침은 활용형 근거가 필요하다.
         use crate::hangul::{JONG_BIEUP, JONG_DIGEUT, JONG_HIEUH, JONG_NONE, JONG_SIOT};
-        !matches!(
+        if last.jongseong == JONG_NONE
+            || !has_exact_sequence(&self.resource, &host[stem.len()..], &[StructuralPos::EC])
+        {
+            return false;
+        }
+        let needs_evidence = matches!(
             last.jongseong,
-            JONG_NONE | JONG_DIGEUT | JONG_BIEUP | JONG_SIOT | JONG_HIEUH
-        ) && crate::predicate::is_light_vowel(last.jungseong) == base.ends_with('아')
-            && has_exact_sequence(&self.resource, &host[stem.len()..], &[StructuralPos::EC])
-            && [StructuralPos::VV, StructuralPos::VA]
-                .into_iter()
-                .any(|pos| has_exact_sequence(&self.resource, stem, &[pos]))
+            JONG_DIGEUT | JONG_BIEUP | JONG_SIOT | JONG_HIEUH
+        );
+        [
+            (StructuralPos::VV, REGULAR_VV_CONNECTIVES),
+            (StructuralPos::VA, REGULAR_VA_CONNECTIVES),
+        ]
+        .into_iter()
+        .any(|(pos, forms)| {
+            let licensed = if needs_evidence {
+                forms.binary_search(&base).is_ok()
+            } else {
+                crate::predicate::is_light_vowel(last.jungseong) == base.ends_with('아')
+            };
+            if !licensed || has_exact_sequence(&self.resource, stem, &[pos]) {
+                return licensed;
+            }
+            // 두 사전의 전체 활용과 후행 동사 활용을 모두 확인한 뒤 분절을 검사한다.
+            needs_evidence
+                && pos == StructuralPos::VV
+                && stem.char_indices().skip(1).any(|(i, _)| {
+                    forms.binary_search(&&base[i..]).is_ok()
+                        && has_exact_sequence(&self.resource, &stem[i..], &[StructuralPos::VV])
+                        && [
+                            &[StructuralPos::NNG][..],
+                            &[StructuralPos::VV, StructuralPos::ETN],
+                            &[StructuralPos::VV, StructuralPos::EC],
+                        ]
+                        .iter()
+                        .any(|tags| has_exact_sequence(&self.resource, &stem[..i], tags))
+                })
+        })
     }
 
     /// Checks the complete connective before a topic or additive particle.
