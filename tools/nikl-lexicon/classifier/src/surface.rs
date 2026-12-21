@@ -179,7 +179,7 @@ pub fn collect_surfaces(
                     let target_ids = general_predicates.get(&(
                         source.to_owned(),
                         target_lemma.clone(),
-                        record.pos.clone(),
+                        "VV".to_owned(),
                     ));
                     if let (Some(source_ids), Some(target_ids)) = (source_ids, target_ids) {
                         for source_id in source_ids {

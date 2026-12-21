@@ -460,7 +460,7 @@ impl PredicateEntry {
             .map(|entry| {
                 PredicateDerivation::new(
                     entry.target_lemma.clone(),
-                    pos,
+                    PredicatePos::Verb,
                     RuleId::from(entry.rule_id.clone()),
                 )
             })

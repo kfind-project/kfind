@@ -951,8 +951,8 @@ fn compile_predicate_with_generated(
         );
         let derived_analysis = Analysis {
             lemma: derivation.target_lemma.clone(),
-            coarse_pos: analysis.coarse_pos,
-            fine_pos: analysis.fine_pos,
+            coarse_pos: derivation.target_pos.coarse(),
+            fine_pos: derivation.target_pos.fine(),
             morphology: Morphology::Predicate(derived_predicate),
             source: AnalysisSource::EnrichedLexicon,
         };

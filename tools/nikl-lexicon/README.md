@@ -34,8 +34,8 @@ Python adapter는 세 ZIP snapshot을 읽고 source record와 동형이의 ident
 표준국어대사전이 형용사와 결과 부사를 모두 독립적으로 등재한 경우에만
 기록합니다.
 
-한국어기초사전의 양방향 파생 관계 중 target 동사가 `-이/-히/-리/-기-` 형태인
-피동·사동 관계도 읽습니다. Rust classifier는 kfind 용언 generator로 진단 활용을
+한국어기초사전의 양방향 파생 관계에서 동사·형용사와 결과 동사 사이의
+이·히·리·기·우·구·추 결합과 어간 교체형을 확인합니다. Rust classifier는 kfind 용언 generator로 진단 활용을
 만들고 두 사전의 합의를 확인합니다. 우리말샘은 audit evidence로 보존합니다. Core
 중복과 생산적 접사 규칙으로 만들 수 있는 분석은 report에만 기록하고 배포
 artifact에서는 제외합니다.

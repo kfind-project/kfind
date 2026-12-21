@@ -3,40 +3,40 @@ generator = "nikl-lexicon-classifier@0.5.0"
 record_count = 220738
 candidate_count = 2069
 agreed_conjugation_count = 12888
-generated_conjugation_count = 12759
-surface_conjugation_count = 129
+generated_conjugation_count = 12767
+surface_conjugation_count = 121
 agreed_adverbial_i_count = 111
 related_adverb_count = 153
 surface_related_adverb_count = 63
-related_voice_derivation_count = 239
-predicate_derivation_count = 225
-surface_only_count = 530
-artifact_bytes = 43550
+related_voice_derivation_count = 313
+predicate_derivation_count = 294
+surface_only_count = 591
+artifact_bytes = 47353
 promoted_count = 278
 mixed_regular_count = 2
-core_duplicate_count = 44
+core_duplicate_count = 68
 productive_duplicate_count = 932
-regular_control_count = 399
-review_count = 414
+regular_control_count = 397
+review_count = 392
 
 [[classification]]
 name = "DToL"
 candidate_count = 57
 promoted_count = 17
 mixed_regular_count = 0
-core_duplicate_count = 7
+core_duplicate_count = 13
 productive_duplicate_count = 0
 regular_control_count = 0
-review_count = 33
+review_count = 27
 
 [[classification]]
 name = "RegularD"
 candidate_count = 103
 promoted_count = 0
 mixed_regular_count = 0
-core_duplicate_count = 3
+core_duplicate_count = 5
 productive_duplicate_count = 0
-regular_control_count = 100
+regular_control_count = 98
 review_count = 0
 
 [[classification]]
@@ -44,10 +44,10 @@ name = "DropS"
 candidate_count = 63
 promoted_count = 26
 mixed_regular_count = 0
-core_duplicate_count = 4
+core_duplicate_count = 6
 productive_duplicate_count = 0
 regular_control_count = 0
-review_count = 33
+review_count = 31
 
 [[classification]]
 name = "RegularS"
@@ -74,10 +74,10 @@ name = "BToWo"
 candidate_count = 1124
 promoted_count = 86
 mixed_regular_count = 0
-core_duplicate_count = 8
+core_duplicate_count = 9
 productive_duplicate_count = 932
 regular_control_count = 0
-review_count = 98
+review_count = 97
 
 [[classification]]
 name = "RegularB"
@@ -114,10 +114,10 @@ name = "ReuDoubleL"
 candidate_count = 280
 promoted_count = 99
 mixed_regular_count = 0
-core_duplicate_count = 10
+core_duplicate_count = 23
 productive_duplicate_count = 0
 regular_control_count = 0
-review_count = 171
+review_count = 158
 
 [[classification]]
 name = "Reo"
