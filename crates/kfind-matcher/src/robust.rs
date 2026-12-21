@@ -6,7 +6,9 @@ use competition::{NominalPolicy, SourceEvidence};
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 #[cfg(feature = "contextual-evidence")]
-pub(crate) use contextual::{PrecisionEvidence, PrecisionObservation, PrecisionObservations};
+pub(crate) use contextual::{
+    PrecisionEvidence, PrecisionObservation, PrecisionObservations, VerifiedReading,
+};
 mod coordinates;
 mod dubeolsik;
 mod particles;

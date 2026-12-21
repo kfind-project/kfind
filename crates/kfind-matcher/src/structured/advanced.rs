@@ -171,23 +171,35 @@ impl AdvancedSearch {
                                     region.cover(atom.token.clone()).start
                                 })
                         },
-                        |mut matched, evidence| {
-                            if !starts.contains(&matched.span.start) {
+                        |primary, alternatives| {
+                            if !starts.contains(&primary.matched.span.start) {
                                 return true;
                             }
-                            if let Some(observation) = &evidence {
-                                region.retain_links(&mut matched.atoms[0], observation);
-                            }
-                            let mut physical = region.project_match(RoutedMatch {
-                                query_atom_indices: (0..matched.atoms.len()).collect(),
-                                matched,
-                            });
-                            if let Some(evidence) = evidence {
+                            let project = |crate::robust::VerifiedReading {
+                                               mut matched,
+                                               evidence,
+                                           }| {
+                                if let Some(observation) = &evidence {
+                                    region.retain_links(&mut matched.atoms[0], observation);
+                                }
+                                let mut physical = region.project_match(RoutedMatch {
+                                    query_atom_indices: (0..matched.atoms.len()).collect(),
+                                    matched,
+                                });
+                                if let Some(evidence) = evidence {
+                                    physical
+                                        .precision
+                                        .push(region.project_precision(0, &evidence));
+                                }
                                 physical
-                                    .precision
-                                    .push(region.project_precision(0, &evidence));
-                            }
-                            emit(physical)
+                            };
+                            let mut hit = project(primary);
+                            hit.alternatives = alternatives
+                                .into_iter()
+                                .map(project)
+                                .map(Into::into)
+                                .collect();
+                            emit(hit)
                         },
                     )
                 {

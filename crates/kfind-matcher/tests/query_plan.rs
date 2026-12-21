@@ -805,6 +805,73 @@ fn compound_it_stems_drop_s_only_before_vowels() {
 }
 
 #[test]
+fn dictionary_voice_keeps_the_source_stem_on_the_same_token() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    lexicons
+        .load_enriched_predicates(
+            "voice.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (query, stem, derived) in [("v:걸다", "걸", "걸리"), ("v:밀다", "밀", "밀리")] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&lexicons),
+            component_resource_from_entries([
+                component_entry("걸리다", "VV+EF"),
+                component_entry("밀리다", "VV+EF"),
+            ]),
+        );
+        for text in [
+            format!("{derived}다"),
+            format!("{derived}다").nfd().collect(),
+            format!("{stem}{}", "리다".nfd().collect::<String>()),
+        ] {
+            let mut count = 0;
+            matcher.visit_with_provenance(
+                text.as_bytes(),
+                &Default::default(),
+                true,
+                |hit, _, others| {
+                    count += 1;
+                    assert_eq!(hit.span, 0..text.len());
+                    assert_eq!(
+                        text[hit.atoms[0].core.clone()].nfc().collect::<String>(),
+                        derived
+                    );
+                    assert!(hit.atoms[0].origins.iter().any(|o| {
+                        o.rule_path
+                            .iter()
+                            .any(|r| r.as_str() == "lexical.dictionary-voice")
+                    }));
+                    assert!(
+                        others.iter().any(|route| {
+                            let atom = &route.matched.atoms[0];
+                            route.query_atom_indices == [0]
+                                && atom.token == hit.span
+                                && text[atom.core.clone()].nfc().collect::<String>() == stem
+                                && atom.origins.iter().any(|o| {
+                                    o.rule_path
+                                        .iter()
+                                        .any(|r| r.as_str() == "ending.prospective-final")
+                                })
+                        }),
+                        "{text}: {others:?}"
+                    );
+                    true
+                },
+            );
+            assert_eq!(count, 1, "{query} {text}");
+        }
+    }
+}
+
+#[test]
 fn dictionary_voice_derivation_matches_the_complete_passive_predicate() {
     let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
     lexicons

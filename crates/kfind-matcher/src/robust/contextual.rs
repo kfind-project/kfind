@@ -20,6 +20,10 @@ use crate::{
 };
 
 pub(crate) type PrecisionObservations = HashMap<(usize, usize), PrecisionObservation>;
+pub(crate) struct VerifiedReading {
+    pub matched: PhraseMatch,
+    pub evidence: Option<PrecisionObservation>,
+}
 
 pub(crate) enum PrecisionEvidence<'a> {
     None,
@@ -106,7 +110,7 @@ impl RobustMatcher {
         frames: Option<&PredicateFrames>,
         details: bool,
         observe_status: impl Fn(&kfind_query::VerifiedSpan) -> bool,
-        emit: impl FnMut(PhraseMatch, Option<PrecisionObservation>) -> bool,
+        emit: impl FnMut(VerifiedReading, Vec<VerifiedReading>) -> bool,
     ) -> Option<Result<(bool, RecoverySearchStatus), ContextualQueryError>> {
         if !self.skips_recovery() {
             return None;

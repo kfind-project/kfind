@@ -558,16 +558,33 @@ impl MorphMatcher {
         let mut structural_cache = StructuralCache::new(Some(diagnostics));
         loop {
             structural_cache.clear_windows();
-            let Some(matched) = self.find_single_atom_best_with_cache(
+            let mut others = Vec::new();
+            let Some(matched) = self.select_single_atom(
                 haystack,
                 at,
                 metadata,
                 &mut structural_cache,
+                preserve_routes.then_some(&mut others),
             ) else {
                 return true;
             };
             at = matched.token.end;
-            if !emit(single_atom_phrase(matched), Vec::new(), Vec::new()) {
+            if !others.is_empty() {
+                // 파생 어간과 원형 어간은 같은 위치에서도 어미의 시작점이 다르다.
+                let primary_voice = has_voice_origin(&matched);
+                others.retain(|span| {
+                    span.core.start == matched.core.start
+                        && (primary_voice || has_voice_origin(span))
+                });
+            }
+            let alternatives = others
+                .into_iter()
+                .map(|span| RoutedMatch {
+                    matched: single_atom_phrase(span),
+                    query_atom_indices: vec![0],
+                })
+                .collect();
+            if !emit(single_atom_phrase(matched), Vec::new(), alternatives) {
                 return false;
             }
         }
@@ -672,6 +689,17 @@ impl MorphMatcher {
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<VerifiedSpan> {
+        self.select_single_atom(haystack, at, metadata, structural_cache, None)
+    }
+
+    fn select_single_atom<'a>(
+        &self,
+        haystack: &'a [u8],
+        at: usize,
+        metadata: MatchMetadata,
+        structural_cache: &mut StructuralCache<'a>,
+        mut alternatives: Option<&mut Vec<VerifiedSpan>>,
+    ) -> Option<VerifiedSpan> {
         let mut best = None;
         for hit in self.anchor_hits(haystack, at) {
             if best.as_ref().is_some_and(|matched: &VerifiedSpan| {
@@ -696,7 +724,7 @@ impl MorphMatcher {
                 ) else {
                     continue;
                 };
-                merge_best_span(&mut best, candidate);
+                merge_best_span(&mut best, candidate, alternatives.as_deref_mut());
             }
         }
         best
@@ -2503,14 +2531,39 @@ fn valid_utf8_suffix(bytes: &[u8]) -> &str {
     }
 }
 
-fn merge_best_span(best: &mut Option<VerifiedSpan>, candidate: VerifiedSpan) {
+fn has_voice_origin(span: &VerifiedSpan) -> bool {
+    span.origins
+        .iter()
+        .flat_map(|origin| &origin.rule_path)
+        .any(|rule| rule.as_str() == kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID)
+}
+
+fn merge_best_span(
+    best: &mut Option<VerifiedSpan>,
+    mut candidate: VerifiedSpan,
+    alternatives: Option<&mut Vec<VerifiedSpan>>,
+) {
     let Some(current) = best else {
         *best = Some(candidate);
         return;
     };
     if same_span(current, &candidate) {
         merge_origins(&mut current.origins, candidate.origins);
+    } else if current.token == candidate.token
+        && let Some(others) = alternatives
+    {
+        if is_better_span(&candidate, current) {
+            std::mem::swap(current, &mut candidate);
+        }
+        if let Some(other) = others.iter_mut().find(|span| span.core == candidate.core) {
+            merge_origins(&mut other.origins, candidate.origins);
+        } else {
+            others.push(candidate);
+        }
     } else if is_better_span(&candidate, current) {
+        if let Some(others) = alternatives {
+            others.clear();
+        }
         *current = candidate;
     }
 }
