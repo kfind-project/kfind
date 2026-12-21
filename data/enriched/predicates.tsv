@@ -929,6 +929,7 @@ lemma	pos	alternation	flags	overrides	derivations
 맞접다	VV	SurfaceOnly			voice=맞접히다
 맞쪼다	VV	SurfaceOnly			voice=맞쪼이다
 맡다	VV	SurfaceOnly			voice=맡기다
+맡다	VV	SurfaceOnly			voice=맡이다
 매다	VV	SurfaceOnly			voice=매이다
 매달다	VV	SurfaceOnly			voice=매달리다
 맴돌다	VV	SurfaceOnly			voice=맴돌리다
@@ -967,6 +968,7 @@ lemma	pos	alternation	flags	overrides	derivations
 바람맞다	VV	SurfaceOnly			voice=바람맞히다
 바로잡다	VV	SurfaceOnly			voice=바로잡히다
 바르다	VV	SurfaceOnly			voice=발리다
+박다	VV	SurfaceOnly			voice=박이다
 박다	VV	SurfaceOnly			voice=박히다
 박지르다	VV	SurfaceOnly			voice=박질리다
 받다	VV	SurfaceOnly			voice=받히다
@@ -974,6 +976,7 @@ lemma	pos	alternation	flags	overrides	derivations
 발가벗다	VV	SurfaceOnly			voice=발가벗기다
 밝다	VA	SurfaceOnly			voice=밝히다
 밟다	VV	SurfaceOnly			voice=밟히다
+밭다	VV	SurfaceOnly			voice=밭이다
 배꼬다	VV	SurfaceOnly			voice=배꼬이다
 배틀다	VV	SurfaceOnly			voice=배틀리다
 버르집다	VV	SurfaceOnly			voice=버르집히다
@@ -1037,6 +1040,7 @@ lemma	pos	alternation	flags	overrides	derivations
 삶다	VV	SurfaceOnly			voice=삶기다
 새다	VV	SurfaceOnly			voice=새우다
 서다	VV	SurfaceOnly			voice=세우다
+석다	VV	SurfaceOnly			voice=석이다
 섞다	VV	SurfaceOnly			voice=섞이다
 섞바꾸다	VV	SurfaceOnly			voice=섞바뀌다
 선들다	VV	SurfaceOnly			voice=선들이다
@@ -1052,6 +1056,7 @@ lemma	pos	alternation	flags	overrides	derivations
 속다	VV	SurfaceOnly			voice=속이다
 손꼽다	VV	SurfaceOnly			voice=손꼽히다
 솟다	VV	SurfaceOnly			voice=솟구다
+숙다	VV	SurfaceOnly			voice=숙이다
 숨다	VV	SurfaceOnly			voice=숨기다
 쉬다	VV	SurfaceOnly			voice=쉬우다
 쉬다	VV	SurfaceOnly			voice=쉬이다
@@ -1245,6 +1250,7 @@ lemma	pos	alternation	flags	overrides	derivations
 풀다	VV	SurfaceOnly			voice=풀리다
 피다	VV	SurfaceOnly			voice=피우다
 할퀴다	VV	SurfaceOnly			voice=할퀴이다
+핥다	VV	SurfaceOnly			voice=핥이다
 해묵다	VV	SurfaceOnly			voice=해묵히다
 허물다	VV	SurfaceOnly			voice=허물리다
 헐다	VV	SurfaceOnly			voice=헐리다
@@ -1260,7 +1266,9 @@ lemma	pos	alternation	flags	overrides	derivations
 헝클다	VV	SurfaceOnly			voice=헝클리다
 헝클다	VV	SurfaceOnly			voice=헝클이다
 홀맺다	VV	SurfaceOnly			voice=홀맺히다
+홅다	VV	SurfaceOnly			voice=홅이다
 훌닦다	VV	SurfaceOnly			voice=훌닦이다
+훑다	VV	SurfaceOnly			voice=훑이다
 휘감다	VV	SurfaceOnly			voice=휘감기다
 휘날다	VV	SurfaceOnly			voice=휘날리다
 휘덮다	VV	SurfaceOnly			voice=휘덮이다

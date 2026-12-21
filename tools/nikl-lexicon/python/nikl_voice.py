@@ -4,7 +4,7 @@ import re
 
 from nikl_import import SUPPORTED_POS, normalize_headword
 
-REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+)’의 (피동|사동)사\.$")
+REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+(?:「[1-9][0-9]*」)?)’의 (피동|사동)사\.$")
 WORD_CAUSATIVE = re.compile(r"‘<word_no>([0-9]+)</word_no>([가-힣-]+)’의 사동사\.$")
 
 
@@ -214,6 +214,7 @@ class VoiceIndex:
     def __init__(self, standard):
         self.standard = standard
         self.bases = {}
+        self.group_orders = {}
         self.links = set()
         self.word_links = {}
 
@@ -261,6 +262,8 @@ class VoiceIndex:
                 if pos != record.pos or lemma != record.lemma:
                     continue
                 if targets:
+                    if not self.standard and (order := item.findtext("group_order")):
+                        self.group_orders[number] = order
                     entry = identifier, lemma, pos, targets, pattern, original
                     if self.bases.setdefault(number, entry) != entry:
                         raise ValueError(f"원뜻 번호 충돌 {number}")
@@ -288,6 +291,10 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
+            if written.endswith("」"):
+                written, _, order = written[:-1].partition("「")
+                if self.group_orders.get(base) != order:
+                    continue
             if pattern == "모음 교체" and target.endswith("이다"):
                 if kind != "피동":
                     continue
@@ -350,7 +357,7 @@ def write_voice_senses(path, standard, opened, records):
                     or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2
-                        and (key[2].endswith("리다")
+                        and (key[2].endswith(("리다", "이다"))
                              or (key[2].endswith("히다") and key[3] == "사동")))}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (

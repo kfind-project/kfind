@@ -3,7 +3,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from nikl_import import stdict_record
+from nikl_import import opendict_record, stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
     confirmed_vowel_roots, contracted_ae_e_target, contracted_i_targets, contracted_ou_target,
@@ -13,6 +13,46 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_extra_sense_ordinal_must_match_the_referenced_group(self):
+        def add(index, number, word, forms, definition):
+            conjugations = "".join(
+                f"<conjugation_info><conjugation>{form}</conjugation></conjugation_info>"
+                for form in forms
+            )
+            item = ET.fromstring(f"""<item><target_code>{number}</target_code>
+                <group_order>2</group_order>
+                <wordInfo><word_unit>어휘</word_unit><word>{word}</word>
+                <conju_info>{conjugations}</conju_info></wordInfo>
+                <senseInfo><pos>동사</pos><type>일반어</type>
+                <definition_original><![CDATA[{definition}]]></definition_original>
+                </senseInfo></item>""")
+            index.observe(item, opendict_record(item))
+
+        index = VoiceIndex(False)
+        add(index, "1", "훑다", ("훑어", "훑으니", "훑는"), "씻어 내다.")
+        for number, word in [("2", "훑다「2」"), ("3", "훑다「1」"), ("4", "홅다「2」")]:
+            add(index, number, "훑이다", ("훑여", "훑이니"),
+                f"‘<sense_no>1</sense_no>{word}’의 피동사.")
+        self.assertEqual(set(index.edges()), {("훑다", "VV", "훑이다", "피동", "1", "2", "규칙")})
+
+    def test_single_regular_verbs_preserve_distinct_voice_senses(self):
+        edges = {}
+        for stem, kind, code in [("핥", "피동", "2"), ("핥", "사동", "3"),
+                                 ("밭", "사동", "4"), ("훑", "피동", "5"),
+                                 ("박", "사동", "6"), ("엎", "피동", "7")]:
+            ending = "어" if stem in ("훑", "엎") else "아"
+            forms = (stem + ending, stem + "으니", stem + "는")
+            self.assertIn(stem + "이다", regular_targets(stem + "다", forms))
+            key = (stem + "다", "VV", stem + "이다", kind, "1", code, "규칙")
+            edges[key] = (("10", code + "0"), False)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "voice-senses.tsv"
+            write_voice_senses(path, edges, edges, [])
+            self.assertEqual({r.split("\t")[-2] for r in path.read_text().splitlines()[1:]},
+                             {"2", "3", "4", "5", "6", "7"})
+            write_voice_senses(path, edges, {}, [])
+            self.assertEqual(len(path.read_text().splitlines()), 1)
+
     def test_renumbered_result_needs_unique_direct_definitions(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
 
