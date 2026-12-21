@@ -546,7 +546,7 @@ impl PayloadLayout {
                 .copied()
                 .map(u32::from);
         }
-        read_u32_at(self.analysis_record(input, record)?, 0)
+        read_u32_at(self.unshared_analysis_record(input, record)?, 0)
     }
 
     pub fn for_each_positions<'a>(
@@ -731,6 +731,10 @@ impl PayloadLayout {
             let id = u16::from_le_bytes([*low.get(i)?, high[i]]);
             return Some(&pool.templates[usize::from(id)]);
         }
+        self.unshared_analysis_record(input, index)
+    }
+
+    fn unshared_analysis_record<'a>(&self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
         if index >= self.analysis_count {
             return None;
         }
