@@ -278,11 +278,10 @@ class KrDictEntry:
     related_forms: tuple[tuple[str, str, str], ...]
 
 
-def attach_krdict_relations(
-    records: Iterable[PredicateRecord],
+def krdict_entries(
     path: Path,
     cache_directory: Path | None,
-) -> tuple[list[PredicateRecord], int, int]:
+) -> dict[str, KrDictEntry]:
     sha256 = file_sha256(path)
     if sha256 != KRDICT_SHA256:
         raise ValueError(f"krdict: expected SHA-256 {KRDICT_SHA256}, found {sha256}")
@@ -319,6 +318,15 @@ def attach_krdict_relations(
                 )
             element.clear()
 
+    return entries
+
+
+def attach_krdict_relations(
+    records: Iterable[PredicateRecord],
+    path: Path,
+    cache_directory: Path | None,
+) -> tuple[list[PredicateRecord], int, int]:
+    entries = krdict_entries(path, cache_directory)
     related_by_source = krdict_related_adverbs(entries)
     voice_derivations_by_source = krdict_related_voice_derivations(entries)
     enriched = [
@@ -428,8 +436,13 @@ def voice_shapes(stem: str) -> set[str]:
                 base = base[:-1] + chr(ord(base[-1]) + 8)
                 replacement = replacement[1:]
             forms.add(base + replacement + "다")
-    if stem and (ord(stem[-1]) - 0xAC00) % 28 == 7:
-        forms.add(stem[:-1] + chr(ord(stem[-1]) + 1) + "리다")
+    if stem and "가" <= stem[-1] <= "힣":
+        offset = ord(stem[-1]) - ord("가")
+        # 한 초성의 첫 음절은 받침 없는 ㅏ다. 종성 한 묶음만큼 옮기면 ㅐ가 된다.
+        if offset % (21 * 28) == 0:
+            forms.add(stem[:-1] + chr(ord(stem[-1]) + 28) + "다")
+        if offset % 28 == 7:
+            forms.add(stem[:-1] + chr(ord(stem[-1]) + 1) + "리다")
     return forms
 
 
@@ -446,7 +459,7 @@ def krdict_related_voice_derivations(
     for source_id, source in entries.items():
         if source.pos not in SUPPORTED_POS or not source.lemma.endswith("다"):
             continue
-        voice_lemmas = voice_shapes(source.lemma[:-1])
+        voice_lemmas = None
         targets = set()
         for relation_type, target_id, written_form in source.related_forms:
             target = entries.get(target_id)
@@ -454,10 +467,13 @@ def krdict_related_voice_derivations(
                 relation_type != "파생어"
                 or target is None
                 or target.pos != "동사"
-                or (target.lemma not in voice_lemmas
-                    and (source_id, source.lemma, target_id, target.lemma) not in reviewed)
                 or written_form != target.lemma
             ):
+                continue
+            if voice_lemmas is None:
+                voice_lemmas = voice_shapes(source.lemma[:-1])
+            if (target.lemma not in voice_lemmas
+                    and (source_id, source.lemma, target_id, target.lemma) not in reviewed):
                 continue
             reverse_matches = any(
                 reverse_id == source_id and reverse_written == source.lemma

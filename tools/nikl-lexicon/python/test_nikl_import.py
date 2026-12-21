@@ -178,6 +178,8 @@ class NiklImportTest(unittest.TestCase):
             ("높다", "형용사", "높이다"), ("낮다", "형용사", "낮추다"),
             ("잠자다", "동사", "잠재우다"), ("흐르다", "동사", "흘리다"),
             ("싣다", "동사", "실리다"),
+            ("끝나다", "동사", "끝내다"), ("걷어차다", "동사", "걷어채다"),
+            ("놀라다", "동사", "놀래다"), ("까다", "동사", "깨다"),
         ]:
             entries = {
                 "1": KrDictEntry(base, pos, (("파생어", "2", target),)),
@@ -186,6 +188,19 @@ class NiklImportTest(unittest.TestCase):
             self.assertEqual(krdict_related_voice_derivations(entries), {})
             entries["2"] = KrDictEntry(target, "동사", (("☞(가 보라)", "1", base),))
             self.assertEqual(krdict_related_voice_derivations(entries), {"1": ((target, "2"),)})
+
+    def test_compound_voice_requires_the_whole_lemma_pair(self) -> None:
+        entries = {
+            "1": KrDictEntry("나다", "동사", (("파생어", "2", "내다"),)),
+            "2": KrDictEntry("내다", "동사", (("☞(가 보라)", "1", "나다"),)),
+            "3": KrDictEntry("빛나다", "동사", ()),
+            "4": KrDictEntry("빛내다", "동사", (("☞(가 보라)", "3", "빛나다"),)),
+        }
+        # 후행 어근만 연결되거나 앞부분, 받침, 초성이 달라지는 대조군은 제외한다.
+        for a, b in [("빛나다", "끝내다"), ("살다", "샐다"), ("차다", "깨다")]:
+            entries["5"] = KrDictEntry(a, "동사", (("파생어", "6", b),))
+            entries["6"] = KrDictEntry(b, "동사", (("☞(가 보라)", "5", a),))
+            self.assertEqual(krdict_related_voice_derivations(entries), {"1": (("내다", "2"),)})
 
     def test_reviewed_voice_stems_require_both_identifiers_and_links(self) -> None:
         entries = {
