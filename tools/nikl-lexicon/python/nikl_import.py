@@ -436,6 +436,12 @@ def voice_shapes(stem: str) -> set[str]:
 def krdict_related_voice_derivations(
     entries: dict[str, KrDictEntry],
 ) -> dict[str, tuple[tuple[str, str], ...]]:
+    review_path = Path(__file__).resolve().parents[1] / "reviewed-voice.tsv"
+    with review_path.open(encoding="utf-8", newline="") as source_file:
+        reviewed = {
+            (row["원형ID"], row["원형"], row["결과ID"], row["결과"])
+            for row in csv.DictReader(source_file, delimiter="\t")
+        }
     related_by_source: dict[str, tuple[tuple[str, str], ...]] = {}
     for source_id, source in entries.items():
         if source.pos not in SUPPORTED_POS or not source.lemma.endswith("다"):
@@ -448,7 +454,8 @@ def krdict_related_voice_derivations(
                 relation_type != "파생어"
                 or target is None
                 or target.pos != "동사"
-                or target.lemma not in voice_lemmas
+                or (target.lemma not in voice_lemmas
+                    and (source_id, source.lemma, target_id, target.lemma) not in reviewed)
                 or written_form != target.lemma
             ):
                 continue

@@ -463,12 +463,28 @@ fn copula_attachment_boundary(haystack: &[u8], start: usize, end: usize) -> Opti
 }
 
 fn has_lemma(branch: &CandidateProgram, atom: &AtomPlan, lemma: &str) -> bool {
+    all_surface_lemmas(branch, atom, |surface| surface == lemma)
+}
+
+fn all_surface_lemmas(
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    accepts: impl Fn(&str) -> bool,
+) -> bool {
     !branch.origins.is_empty()
         && branch.origins.iter().all(|origin| {
-            atom.analyses[usize::from(origin.analysis_index)]
-                .lemma
-                .as_ref()
-                == lemma
+            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+            if let kfind_query::Morphology::Predicate(entry) = &analysis.morphology
+                && !entry.derivations.is_empty()
+                && origin
+                    .rule_path
+                    .iter()
+                    .any(|rule| rule.as_str() == kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID)
+            {
+                // 같은 출처에 결과가 여러 개면 그 모두에서 성립하는 제약만 적용한다.
+                return entry.derivations.iter().all(|d| accepts(&d.target_lemma));
+            }
+            accepts(&analysis.lemma)
         })
 }
 
