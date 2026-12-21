@@ -5923,6 +5923,13 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
         component_entry("있", "VA"),
         component_entry("도와", "VV+EC"),
         component_entry("돕", "VV"),
+        component_entry("받", "VV"),
+        component_entry("씻", "VV"),
+        component_entry("강요", "NNG"),
+        component_entry("내려", "VV+EC"),
+        component_entry("버림", "VV+ETN"),
+        component_entry("듣", "VV"),
+        component_entry("좋", "VA"),
         component_entry("아서", "EC"),
         component_entry("어서", "EC"),
         component_entry("서", "EC"),
@@ -5943,6 +5950,17 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
                 ("먹어서다", Some("다")),
                 ("있어서라면", Some("있어서라면")),
                 ("도와서다", Some("다")),
+                ("받아서다", Some("다")),
+                ("강요받아서다", Some("다")),
+                ("내려받아서다", Some("다")),
+                ("버림받아서다", Some("다")),
+                // 앞 성분이 자원에 없거나 결합 전체의 활용 근거가 없으면 거절한다.
+                ("뒤받아서다", None),
+                ("강요씻어서다", None),
+                ("씻어서다", Some("다")),
+                ("좋아서다", Some("다")),
+                // 듣다에는 모음 앞에서도 ㄷ이 유지되는 일반어 활용이 없다.
+                ("듣어서다", None),
                 // 모음 조화 위반과 ㅂ 교체가 필요한 어간의 규칙형을 거절한다.
                 ("먹아서다", None),
                 ("돕아서다", None),
@@ -5992,6 +6010,55 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
                 assert_eq!(got, want, "{query} {text}");
             }
         }
+    }
+}
+
+#[test]
+fn copula_question_consumes_na_only_after_a_complete_prefinal() {
+    let resource = component_resource_from_entries([
+        component_entry("빵", "NNG"),
+        component_entry("교사", "NNG"),
+        component_entry("돈키호테", "NNP"),
+        component_entry("이", "VCP"),
+        component_entry("였", "VCP+EP"),
+        component_entry("었", "EP"),
+        component_entry("겠", "EP"),
+        component_entry("나", "EF"),
+        component_entry("나요", "EF"),
+        component_entry("으나", "EC"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..Default::default()
+        },
+        resource,
+    );
+    for (word, part) in [
+        ("돈키호테였나", "였나"),
+        ("교사였나요", "였나요"),
+        ("빵이었나마는", "이었나마는"),
+        ("빵이겠나", "이겠나"),
+        ("빵이었으나", "이었으나"),
+    ] {
+        for text in [word.to_owned(), word.nfd().collect()] {
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            let n = if text == word {
+                part.len()
+            } else {
+                part.nfd().collect::<String>().len()
+            };
+            assert_eq!(
+                hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+                vec![text.len() - n..text.len()],
+                "{text}"
+            );
+        }
+    }
+    // 나 뒤에 같은 어절의 음절이 남으면 과거형과 종결형 모두 거절한다.
+    for text in ["교사였나무".to_owned(), "교사였나무".nfd().collect()] {
+        assert!(matcher.find_all_with_meta(text.as_bytes()).is_empty());
     }
 }
 

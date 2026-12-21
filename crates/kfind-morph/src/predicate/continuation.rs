@@ -3087,15 +3087,11 @@ fn verify_simple_continuation(
             &[HONORIFIC_NDAM]
         }
         ContinuationState::Eu if following.starts_with("시담") => &[HONORIFIC_DAM],
-        ContinuationState::Past | ContinuationState::Future
-            if pos != PredicatePos::Copula && following.starts_with('나') =>
-        {
-            &[
-                INTERROGATIVE_NA,
-                INTERROGATIVE_NA_YO,
-                INTERROGATIVE_NA_MANEUN,
-            ]
-        }
+        ContinuationState::Past | ContinuationState::Future if following.starts_with('나') => &[
+            INTERROGATIVE_NA,
+            INTERROGATIVE_NA_YO,
+            INTERROGATIVE_NA_MANEUN,
+        ],
         ContinuationState::StemEnding
             if matches!(
                 pos,
@@ -3134,13 +3130,12 @@ fn verify_simple_continuation(
         {
             &[INTERROGATIVE_NA]
         }
-        ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
+        ContinuationState::StemEnding
             if pos != PredicatePos::Copula
                 && following
                     .strip_prefix('나')
                     .is_some_and(|tail| tail.starts_with('요') || tail.starts_with("마는"))
-                && (state != ContinuationState::StemEnding
-                    || !anchor.chars().next_back().is_some_and(has_rieul_final)) =>
+                && !anchor.chars().next_back().is_some_and(has_rieul_final) =>
         {
             &[INTERROGATIVE_NA_YO, INTERROGATIVE_NA_MANEUN]
         }
