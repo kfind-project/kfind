@@ -94,6 +94,17 @@ def regular_targets(lemma, forms, pos="VV"):
     return tuple(targets)
 
 
+def wi_targets(lemma, forms):
+    stem = lemma[:-1]
+    if not stem or not "가" <= stem[-1] <= "힣":
+        return ()
+    if (ord(stem[-1]) - ord("가")) % (21 * 28) != 16 * 28:
+        return ()
+    if stem + "어" in forms and stem + "니" in forms:
+        return stem + "이다", stem + "우다"
+    return ()
+
+
 def contracted_i_targets(lemma, forms):
     stem = lemma[:-1]
     if not stem or not "가" <= stem[-1] <= "힣":
@@ -195,10 +206,14 @@ class VoiceIndex:
                 pattern, targets = "르", (target,)
             elif record.pos == "VV" and (target := vowel_causative_target(lemma, forms)):
                 pattern, targets = "모음 교체", (target,)
+                if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28:
+                    targets += (lemma[:-1] + "이다",)
             elif record.pos == "VV" and (target := contracted_o_target(lemma, forms)):
                 pattern, targets = "ㅗ", (target,)
             elif record.pos == "VV" and (targets := contracted_i_targets(lemma, forms)):
                 pattern = "ㅣ"
+            elif record.pos == "VV" and (targets := wi_targets(lemma, forms)):
+                pattern = "ㅟ"
             else:
                 pattern, targets = "ㅂ", bieup_targets(lemma, forms, record.pos)
             # -리다·-히다·-이다·-기다도 ㅣ 어간이므로 두 역할을 독립적으로 확인한다.
@@ -244,9 +259,15 @@ class VoiceIndex:
             if base not in self.bases:
                 continue
             source_id, lemma, pos, expected, pattern, original = self.bases[base]
+            if pattern == "모음 교체" and target.endswith("이다"):
+                if kind != "피동":
+                    continue
+                pattern = "ㅡ"
             if target.endswith("추다") and kind != "사동":
                 continue
             if pattern == "ㅣ" and kind != ("사동" if target.endswith("우다") else "피동"):
+                continue
+            if pattern == "ㅟ" and target.endswith("우다") and kind != "사동":
                 continue
             if (pattern in ("ㅂ", "모음 교체") or (pattern == "ㄹ" and target.endswith("이다"))) and kind != "사동":
                 continue
@@ -268,9 +289,9 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅣ") or not (standard[key][1] and opened[key][1])}
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅗ", "ㅣ", "ㅟ", "ㅡ") or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if key[1] == "VA" or key[6] in ("ㄷ", "ㄹ")
-                    or key[2].endswith("추다")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)}
         confirmed = confirmed_vowel_roots(standard, direct) & confirmed_vowel_roots(opened, direct)
         selected.update(compound_relations(common, (

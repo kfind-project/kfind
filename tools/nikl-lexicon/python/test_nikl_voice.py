@@ -7,11 +7,41 @@ from nikl_import import stdict_record
 from nikl_voice import (
     VoiceIndex, alternating_target, bieup_targets, compound_relations,
     confirmed_vowel_roots, contracted_i_targets, contracted_o_target, regular_targets, reu_target,
-    rieul_targets, vowel_causative_target, write_voice_senses,
+    rieul_targets, vowel_causative_target, wi_targets, write_voice_senses,
 )
 
 
 class VoiceTests(unittest.TestCase):
+    def test_eu_separates_unchanged_passive_and_changed_causative(self):
+        index = VoiceIndex(True)
+        # 실제 두 원뜻을 하나의 가상 ID로 묶어 어간별 방향 제약만 검사한다.
+        index.bases["1"] = ("10", "되쓰다", "VV", ("되씌우다", "되쓰이다"), "모음 교체", "")
+        # 방향을 바꾼 참조는 원래 어간과 교체 어간 모두에서 제외한다.
+        index.links = {
+            ("11", "2", target, "1", "되쓰다", kind, "")
+            for target in ("되쓰이다", "되씌우다") for kind in ("피동", "사동")
+        }
+        self.assertEqual({(k[2], k[3]) for k in index.edges()}, {("되쓰이다", "피동"), ("되씌우다", "사동")})
+
+    def test_wi_keeps_passive_and_causative_references_separate(self):
+        for stem in ("쥐", "할퀴", "뉘"):
+            forms = (stem + "어", stem + "니")
+            self.assertEqual(wi_targets(stem + "다", forms), (stem + "이다", stem + "우다"))
+            # 두 활용 중 하나만 보이는 경우와 받침이 있는 경우를 제외한다.
+            for form in forms:
+                self.assertFalse(wi_targets(stem + "다", (form,)))
+        # 가상 받침 어간에 활용 꼴을 맞춰 주어도 모음 어간으로 인정하지 않는다.
+        self.assertFalse(wi_targets("뒹다", ("뒹어", "뒹니")))
+        index = VoiceIndex(True)
+        index.bases["1"] = ("10", "쥐다", "VV", ("쥐이다", "쥐우다"), "ㅟ", "잡다.")
+        index.links = {
+            ("11", "2", "쥐이다", "1", "쥐다", "피동", "잡히다."),
+            ("12", "3", "쥐이다", "1", "쥐다", "사동", "잡게 하다."),
+            # -우- 피동 지시는 일반어 사동을 뒷받침하지 않는다.
+            ("13", "4", "쥐우다", "1", "쥐다", "피동", ""),
+        }
+        self.assertEqual({(key[3], key[5]) for key in index.edges()}, {("피동", "2"), ("사동", "3")})
+
     def test_chu_requires_regular_stem_and_causative_reference(self):
         for stem, ending, pos in [("뒤늦", "어", "VA"), ("낮", "아", "VA"), ("볼맞", "아", "VV")]:
             forms = [stem + ending, stem + "으니"]
