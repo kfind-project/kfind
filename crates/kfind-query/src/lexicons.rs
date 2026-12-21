@@ -55,6 +55,7 @@ pub struct Lexicons {
 #[derive(Clone, Copy)]
 enum Lookup {
     Dictionary,
+    Auxiliary(Option<CoarsePos>),
     Query(Option<CoarsePos>),
 }
 
@@ -155,6 +156,16 @@ impl Lexicons {
         self.lookup_pos(surface, Lookup::Dictionary).0
     }
 
+    pub(crate) fn lookup_auxiliary(
+        &self,
+        surface: &str,
+        requested: Option<CoarsePos>,
+    ) -> Vec<Analysis> {
+        self.lookup_pos(surface, Lookup::Auxiliary(requested))
+            .0
+            .into_owned()
+    }
+
     fn lookup_pos(&self, surface: &str, query: Lookup) -> (Cow<'_, [Analysis]>, bool) {
         let materialized = self
             .materialized_entries
@@ -174,6 +185,10 @@ impl Lexicons {
         let mut auxiliary_for_pos = false;
         let mut main_predicate = false;
         let mut select = |pos: FinePos| {
+            if let Lookup::Auxiliary(requested) = query {
+                return matches!(pos, FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective)
+                    && requested.is_none_or(|p| p == pos.coarse());
+            }
             let Lookup::Query(requested) = query else {
                 return true;
             };
@@ -395,7 +410,8 @@ impl Lexicons {
                 ) && if matches!(query, Lookup::Query(_)) && pos == DataFinePos::Vv {
                     analysis.fine_pos == FinePos::Verb && !is_surface_only_analysis(analysis)
                 } else if pos == DataFinePos::Vx
-                    && kfind_morph::ConstraintResolver::requires_predicate_host(lemma)
+                    && (matches!(query, Lookup::Auxiliary(_))
+                        || kfind_morph::ConstraintResolver::requires_predicate_host(lemma))
                 {
                     analysis.fine_pos == fine_pos
                 } else if pos.is_predicate() {
