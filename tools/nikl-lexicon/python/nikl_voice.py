@@ -4,7 +4,7 @@ import re
 
 from nikl_import import SUPPORTED_POS, normalize_headword
 
-REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+(?:「[1-9][0-9]*」)?)’의 (피동|사동)사\.$")
+REFERENCE = re.compile(r"‘<sense_no>([0-9]+)</sense_no>([가-힣-]+(?:「[1-9][0-9]*」|_)?)’의 (피동|사동)사\.$")
 WORD_CAUSATIVE = re.compile(r"‘<word_no>([0-9]+)</word_no>([가-힣-]+)’의 사동사\.$")
 
 
@@ -314,7 +314,9 @@ class VoiceIndex:
                     if short_stem:
                         self.rieul_shorts[lemma, number, identifier] = short_patterns.get(number)
                 if result and (match := REFERENCE.search(original)):
-                    self.links.add((identifier, number, lemma, *match.groups(), original[:match.start()].strip()))
+                    base, written, kind = match.groups()
+                    self.links.add((identifier, number, lemma, base, written.removesuffix("_"),
+                                    kind, original[:match.start()].strip()))
                 elif result and self.standard and lemma.endswith("히다") and (match := WORD_CAUSATIVE.search(original)):
                     self.word_links[number] = (identifier, lemma, *match.groups(), original[:match.start()].strip())
 

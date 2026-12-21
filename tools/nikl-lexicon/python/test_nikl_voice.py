@@ -158,6 +158,16 @@ class VoiceTests(unittest.TestCase):
                 f"‘<sense_no>1</sense_no>{word}’의 피동사.")
         self.assertEqual(set(index.edges()), {("훑다", "VV", "훑이다", "피동", "1", "2", "규칙")})
 
+        # 어휘 뒤의 표지 한 개만 허용한다. 잘못된 원뜻과 내부·중복 표지는 거부한다.
+        add(index, "5", "물먹다", ("물먹어", "물먹으니", "물먹는"), "시험에 떨어지다.")
+        for number, ref, word in [("6", "5", "물먹다_"), ("7", "5", "물_먹다"),
+                                  ("8", "5", "물먹다__"), ("9", "1", "물먹다_"),
+                                  ("10", "5", "물먹다「2」_")]:
+            add(index, number, "물먹이다", ("물먹여", "물먹이니"),
+                f"‘<sense_no>{ref}</sense_no>{word}’의 사동사.")
+        self.assertEqual({k for k in index.edges() if k[2] == "물먹이다"},
+                         {("물먹다", "VV", "물먹이다", "사동", "5", "6", "규칙")})
+
     def test_single_regular_verbs_preserve_distinct_voice_senses(self):
         edges = {}
         for stem, kind, code in [("핥", "피동", "2"), ("핥", "사동", "3"),
