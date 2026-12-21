@@ -4,11 +4,29 @@ import unittest
 from pathlib import Path
 
 from word_past import forms
+from word_compounds import cases as compound_cases
 from word_replay import compare, inputs
 from word_transitions import cases
 
 
 class WordTests(unittest.TestCase):
+    def test_compound_topic_does_not_consume_the_particle(self):
+        import unicodedata
+        heads = set()
+        for _, lemma, head, tail, text, spans in compound_cases():
+            if lemma not in ("여겨듣다", "건너긋다", "몰라뵈다", "찾아뵙다"):
+                continue
+            heads.add(head)
+            if tail not in ("", "는") or head == "뵙다":
+                self.assertEqual(spans, [])
+                continue
+            expected = {"여겨듣다": "여겨들으리라고", "건너긋다": "건너그으리라고",
+                        "몰라뵈다": "몰라뵈리라고"}[lemma]
+            (start, end), = spans
+            self.assertEqual(start, 0)
+            self.assertEqual(unicodedata.normalize("NFC", text.encode()[:end].decode()), expected)
+        self.assertEqual(heads, {"듣다", "긋다", "뵈다", "뵙다"})
+
     def test_two_sources_share_one_raw_case_and_keep_the_correction(self):
         row = dict(lemma="뜻깊다", lexical_status="일반어", conjugations="뜯깊어|뜻깊고", pos="VA")
         source = [dict(row, source="krdict", source_id="1"),
