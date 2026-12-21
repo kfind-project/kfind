@@ -910,6 +910,59 @@ fn compound_search_preserves_a_recovered_atom_with_incomplete_precision() {
 
 #[test]
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn precision_projects_each_retained_stem_with_its_own_evidence() {
+    let engine = Engine::with_resources(ResourceBundle {
+        component: Some(
+            encode_component_resource(
+                COMPONENT_RESOURCE_SOURCE_DIGEST,
+                &[component_entry("걸리다", "VV+EF")],
+            )
+            .unwrap(),
+        ),
+        enriched_predicates: Some(include_str!("../../../../data/enriched/predicates.tsv")),
+        ..Default::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile(
+            "v:걸다",
+            SearchQueryOptions {
+                precise: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let source = "🙂 걸리다.";
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        ..Default::default()
+    };
+    let simple = matcher.search(source, raw);
+    let detailed = matcher.search(
+        source,
+        SourceOptions {
+            details: true,
+            ..raw
+        },
+    );
+    assert_eq!(simple.progress, detailed.progress);
+    let ([plain], [hit]) = (simple.matches.as_slice(), detailed.matches.as_slice()) else {
+        panic!("expected a single location");
+    };
+    assert_eq!(plain.routed.matched.span, 5..14);
+    assert!(plain.alternatives.is_empty());
+    assert_eq!(hit.routed.matched.atoms[0].core, 5..11);
+    assert_eq!(hit.precision.len(), 1);
+    let [other] = hit.alternatives.as_slice() else {
+        panic!("{hit:?}")
+    };
+    assert_eq!(other.routed.matched.atoms[0].core, 5..8);
+    assert_eq!(other.routed.matched.span, 5..14);
+    assert_eq!(other.precision.len(), 1);
+}
+
+#[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 fn detailed_precision_reports_supported_and_unresolved_interpretations() {
     let component = encode_component_resource(
         COMPONENT_RESOURCE_SOURCE_DIGEST,

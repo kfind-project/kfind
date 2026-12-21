@@ -609,7 +609,10 @@ impl MorphMatcher {
         frames: Option<&PredicateFrames>,
         details: bool,
         observe_status: impl Fn(&VerifiedSpan) -> bool,
-        mut emit: impl FnMut(PhraseMatch, Option<crate::robust::PrecisionObservation>) -> bool,
+        mut emit: impl FnMut(
+            crate::robust::VerifiedReading,
+            Vec<crate::robust::VerifiedReading>,
+        ) -> bool,
     ) -> Result<(bool, crate::SearchStatus), ContextualQueryError> {
         let mut verify =
             self.contextual_verifier(text, resolver, frames, ContextualOutput::Matches)?;
@@ -618,31 +621,43 @@ impl MorphMatcher {
             .transpose()?;
         let mut complete = true;
         let mut status = crate::SearchStatus::Complete;
-        self.visit_matches(
+        self.visit_matches_with_routes(
             text.as_bytes(),
             super::MatchMetadata::Provenance,
             &crate::SearchDiagnostics::default(),
-            |matched, _| {
-                let atom = &matched.atoms[0];
-                let full_token = matched.span == atom.token;
-                let decision = verify(atom, full_token);
-                if observe_status(atom) {
-                    status = status.max(observation_status(&decision));
-                }
-                if complete
-                    && !decision
-                        .is_ok_and(|observation| observation.1 != ContextualDisposition::Retain)
-                {
-                    let evidence = observe.as_mut().map(|observe| {
-                        let observation = observe(atom, full_token);
-                        let status = observation_status(&observation);
-                        crate::robust::PrecisionObservation::project(
-                            unpack_observation(observation).alternatives,
-                            status,
-                            Some,
-                        )
-                    });
-                    complete = emit(matched, evidence);
+            details,
+            |matched, _, alternatives| {
+                let mut reading = |matched: PhraseMatch| {
+                    let atom = &matched.atoms[0];
+                    let full_token = matched.span == atom.token;
+                    let decision = verify(atom, full_token);
+                    if observe_status(atom) {
+                        status = status.max(observation_status(&decision));
+                    }
+                    if complete
+                        && !decision
+                            .is_ok_and(|observation| observation.1 != ContextualDisposition::Retain)
+                    {
+                        let evidence = observe.as_mut().map(|observe| {
+                            let observation = observe(atom, full_token);
+                            let status = observation_status(&observation);
+                            crate::robust::PrecisionObservation::project(
+                                unpack_observation(observation).alternatives,
+                                status,
+                                Some,
+                            )
+                        });
+                        Some(crate::robust::VerifiedReading { matched, evidence })
+                    } else {
+                        None
+                    }
+                };
+                if let Some(primary) = reading(matched) {
+                    let others = alternatives
+                        .into_iter()
+                        .filter_map(|route| reading(route.matched))
+                        .collect();
+                    complete = emit(primary, others);
                 }
                 // The verification status covers the region, even if the
                 // consumer has stopped taking results from it.
