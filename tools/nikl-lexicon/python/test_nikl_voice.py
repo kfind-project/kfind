@@ -13,6 +13,30 @@ from nikl_voice import (
 
 
 class VoiceTests(unittest.TestCase):
+    def test_yeo_passive_shorts_require_matching_senses(self):
+        standard, opened = VoiceIndex(True), VoiceIndex(False)
+        for index in (standard, opened):
+            for source, full, short, lemma, reduced in (
+                ("407278", "406873", "26773", "펴다", "폐다"),
+                ("410167", "298073", "299164", "켜다", "키다"),
+            ):
+                target = lemma[:-1] + "이다"
+                index.bases[source] = (source, lemma, "VV", (target,), "ㅕ", "행위")
+                index.links.add((full, full, target, source, lemma, "피동", "대상의 변화"))
+                index.shorts[full, target] = {(reduced, short, short)}
+                index.backlinks.add((full, short))
+                index.vowel_shorts.add((reduced, short, short))
+
+        def shorts():
+            left, right = standard.aligned_edges(opened)
+            return {k[2] for k in left.keys() & right.keys() if k[6] == "준말"}
+
+        self.assertEqual(shorts(), {"폐다", "키다"})
+        # 나무를 켜는 뜻에서 온 역참조로 갈증의 준말을 승인할 수 없다.
+        opened.backlinks.remove(("298073", "299164"))
+        opened.backlinks.add(("597647", "299164"))
+        self.assertEqual(shorts(), {"폐다"})
+
     def test_ae_passive_short_preserves_distinct_full_verbs(self):
         standard, opened = VoiceIndex(True), VoiceIndex(False)
         for index in (standard, opened):

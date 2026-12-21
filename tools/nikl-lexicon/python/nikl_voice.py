@@ -253,6 +253,10 @@ class VoiceIndex:
                 pattern, targets = contracted
             elif record.pos == "VV" and (target := contracted_ae_e_target(lemma, forms)):
                 pattern, targets = "ㅐ·ㅔ", (target, lemma[:-1] + "우다")
+            elif (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
+                  and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 6 * 28
+                  and lemma[:-1] in forms and lemma[:-1] + "니" in forms):
+                pattern, targets = "ㅕ", (lemma[:-1] + "이다",)
             elif record.pos == "VV" and (targets := contracted_i_targets(lemma, forms)):
                 pattern = "ㅣ"
             elif record.pos == "VV" and (targets := wi_targets(lemma, forms)):
@@ -274,8 +278,9 @@ class VoiceIndex:
             short_stem = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
                           and (ord(lemma[-2]) - ord("가")) % 28 == 8
                           and lemma[:-2] + chr(ord(lemma[-2]) - 8) + "니" in forms)
-            vowel_short = (record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
-                           and (ord(lemma[-2]) - ord("가")) % (21 * 28) in (28, 19 * 28)
+            vowel_short = pattern == "ㅣ" or (
+                           record.pos == "VV" and len(lemma) >= 2 and "가" <= lemma[-2] <= "힣"
+                           and (ord(lemma[-2]) - ord("가")) % (21 * 28) in (28, 7 * 28, 19 * 28)
                            and lemma[:-1] + "어" in forms and lemma[:-1] + "니" in forms)
             if not targets and not result and not short_stem and not vowel_short:
                 continue
@@ -369,7 +374,7 @@ class VoiceIndex:
                 pattern = "ㅏ" if (ord(lemma[-2]) - ord("가")) % (21 * 28) == 0 else "ㅡ"
             if (pos == "VA" or target.endswith("추다")) and kind != "사동":
                 continue
-            if pattern == "ㅣ" and kind != ("사동" if target.endswith("우다") else "피동"):
+            if pattern in ("ㅣ", "ㅕ") and kind != ("사동" if target.endswith("우다") else "피동"):
                 continue
             if pattern in ("ㅟ", "ㅐ·ㅔ") and target.endswith("우다") and kind != "사동":
                 continue
@@ -408,11 +413,14 @@ class VoiceIndex:
             ah = (pattern == "규칙" and kind == "피동" and target == lemma[:-1] + "이다"
                   and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 27)
             ui_causative = pattern == "모음 교체" and (ord(lemma[-2]) - ord("가")) % (21 * 28) == 18 * 28
-            if pattern in ("ㅡ", "ㅏ") or ui_causative or ah:
-                expected = lemma[:-2] + chr(ord(lemma[-2]) + (1 if ah else 28)) + "다"
+            if pattern in ("ㅡ", "ㅏ", "ㅕ") or ui_causative or ah:
+                # ㅕ + 이의 준말은 ㅖ(폐다)와 ㅣ(키다)가 각각 등재되어 있다.
+                offsets = (28, 14 * 28) if pattern == "ㅕ" else (1,) if ah else (28,)
                 for ref in self.shorts.get((result, target), ()):
                     derived, sense, code = ref
-                    if derived != expected or ref not in self.vowel_shorts:
+                    if ref not in self.vowel_shorts or not any(
+                        derived == lemma[:-2] + chr(ord(lemma[-2]) + offset) + "다" for offset in offsets
+                    ):
                         continue
                     if (result, sense) not in self.backlinks and (target_id, code) not in self.word_backlinks:
                         continue
@@ -479,10 +487,10 @@ def write_voice_senses(path, standard, opened, records):
         common = standard.keys() & opened.keys()
         # 두 사전이 모두 원뜻을 반복하면 규칙 동사의 논항 변화를 별도로 검토한다.
         common = {key for key in common
-                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅏ", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ")
+                  if key[6] not in ("규칙", "르", "ㄹ", "모음 교체", "ㅏ", "ㅗ", "ㅚ", "ㅜ", "ㅣ", "ㅟ", "ㅡ", "ㅐ·ㅔ", "ㅕ")
                   or not (standard[key][1] and opened[key][1])}
         selected = {key for key in common if (key[1] == "VA" and key[6] != "모음 교체") or key[6] in ("ㄷ", "ㄹ", "준말")
-                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ")
+                    or key[2].endswith("추다") or key[6] in ("ㅟ", "ㅡ", "ㅜ", "ㅚ", "ㅐ·ㅔ", "ㅕ")
                     or (key[6] in ("ㅗ", "ㅣ") and len(key[0]) == 2)
                     or (key[6] == "규칙" and len(key[0]) == 2
                         and (key[2].endswith(("리다", "이다"))
