@@ -23,6 +23,22 @@ class VoiceTests(unittest.TestCase):
         # 받침 어간에 가상의 세 형태를 갖춰도 ㅐ·ㅔ 모음 어간으로 승인하지 않는다.
         self.assertIsNone(contracted_ae_e_target("맺다", ("맺어", "맺", "맺니")))
 
+    def test_ae_e_u_requires_a_causative_reference(self):
+        index = VoiceIndex(True)
+        # 같은 표기의 다른 뜻에서 -이- 피동과 -우- 사동이 나온다.
+        index.bases["10750"] = ("429852", "베다", "VV", ("베이다", "베우다"), "ㅐ·ㅔ", "자르다.")
+        index.bases["168428"] = ("429707", "베다", "VV", ("베이다", "베우다"), "ㅐ·ㅔ", "받치다.")
+        index.links = {
+            ("141646", "10532", "베이다", "10750", "베다", "피동", "잘리다."),
+            ("141630", "168449", "베우다", "168428", "베다", "사동", "받치게 하다."),
+            # 잘못된 방향의 -우- 피동은 원뜻 번호가 있어도 배제한다.
+            ("141630", "168449", "베우다", "168428", "베다", "피동", "받치게 하다."),
+        }
+        self.assertEqual({k[2:6] for k in index.edges()}, {
+            ("베이다", "피동", "10750", "10532"),
+            ("베우다", "사동", "168428", "168449"),
+        })
+
     def test_eu_separates_unchanged_passive_and_changed_causative(self):
         index = VoiceIndex(True)
         # 실제 두 원뜻을 하나의 가상 ID로 묶어 어간별 방향 제약만 검사한다.
