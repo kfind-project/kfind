@@ -310,6 +310,40 @@ fn auxiliary_selector_preserves_full_pos_alongside_builtin_main_verbs() {
 }
 
 #[test]
+fn standalone_auxiliary_respects_requested_class_and_user_replacement() {
+    let analyzer = analyzer();
+    let plan = compile_query("aux:양하다", &CompileOptions::default(), &analyzer).unwrap();
+    assert_eq!(plan.atoms[0].analyses.len(), 2);
+    for (pos, expected) in [
+        (CoarsePos::Verb, FinePos::AuxiliaryVerb),
+        (CoarsePos::Adjective, FinePos::AuxiliaryAdjective),
+    ] {
+        let options = CompileOptions {
+            global_pos: Some(pos),
+            ..Default::default()
+        };
+        let plan = compile_query("aux:양하다", &options, &analyzer).unwrap();
+        assert!(matches!(&plan.atoms[0].analyses[..], [a] if a.fine_pos == expected));
+    }
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let user = kfind_data::parse_user_lexicon_toml(
+        "user.toml",
+        r#"[[predicate]]
+lemma = "양하다"
+pos = "auxiliary-adjective"
+alternation = "Ha"
+replace = true
+"#,
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&user);
+    let replaced = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    let plan = compile_query("aux:양하다", &CompileOptions::default(), &replaced).unwrap();
+    assert!(matches!(&plan.atoms[0].analyses[..], [a] if a.source == AnalysisSource::UserLexicon));
+}
+
+#[test]
 fn auxiliary_selector_is_limited_to_a_single_unescaped_query() {
     let options = CompileOptions::default();
     let analyzer = analyzer();
