@@ -1249,7 +1249,7 @@ impl RobustMatcher {
                                             )
                                             && let Some(nominal) = branch.final_syllable_host()
                                             && let Some(resolver) = self.resolver.as_ref()
-                                            && let Some(pair) =
+                                            && let Some((pair, pair_rule)) =
                                                 particles::changed_coda_particle::<CHECK_SOURCE>(
                                                     matcher,
                                                     resolver,
@@ -1260,7 +1260,7 @@ impl RobustMatcher {
                                             verify(
                                                 edit.start..window.normalized().len(),
                                                 &pair,
-                                                RecoveryRule::ChangeTwoJamo,
+                                                pair_rule,
                                                 None,
                                                 EditTarget::NominalParticle {
                                                     stem_end: nominal.len(),

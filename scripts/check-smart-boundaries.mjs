@@ -593,6 +593,35 @@ for (const mode of ["--fuzzy", "--fuzzy-recall"]) {
       );
       assert.equal(blocked.status, 1, blocked.stdout + blocked.stderr);
       assert.equal(blocked.stdout, "");
+      for (const [noun, raw] of [
+        ["음악", "음아겡"],
+        ["수학", "수하겡"],
+      ]) {
+        const observed = raw.normalize(form);
+        const result = spawnSync(
+          cli,
+          ["--raw", "--json", "--data-dir", data, mode, ...precise, "n:" + noun],
+          {
+            input: observed + " " + observed + "도",
+            encoding: "utf8",
+          },
+        );
+        assert.equal(result.status, 0, result.stderr);
+        const { spans } = JSON.parse(result.stdout);
+        assert.equal(spans.length, 1);
+        const end = Buffer.byteLength(observed);
+        assert.deepEqual(spans[0].token, { start: 0, end });
+        assert.deepEqual(spans[0].core, {
+          start: 0,
+          end: Buffer.byteLength(raw.slice(0, 2).normalize(form)),
+        });
+        const [edit] = spans[0].recoveries;
+        assert.equal(edit.rule, "dubeolsik.transpose-keys");
+        assert.equal(edit.corrected, noun + "에");
+        assert.deepEqual(edit.absolute_source_edits, [
+          { start: Buffer.byteLength(raw[0].normalize(form)), end },
+        ]);
+      }
     }
   }
 }
