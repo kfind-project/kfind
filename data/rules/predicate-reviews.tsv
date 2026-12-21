@@ -126,3 +126,28 @@
 +	enriched	요절나다	VV	K68862>68867 S244348 직접 파생 요절내다
 +	enriched	욕심나다	VV	K69029>69030 S464491 직접 파생 욕심내다
 +	enriched	작살나다	VV	K73733>73734 S475470 직접 파생 작살내다
++	enriched	가려보다	VV	S386314→155 피동 가려보이다
++	enriched	가로걸다	VV	S1059→1280 피동 가로걸리다
++	enriched	가로물다	VV	S386082→1131 피동 가로물리다·S386082→1132 사동 가로물리다
++	enriched	가로서다	VV	S1528→386330 사동 가로세우다
++	enriched	가로채다	VV	S1651→385283 피동 가로채이다
++	enriched	갈마들다	VV	S6780→388080 사동 갈마들이다
++	enriched	갈아들다	VV	S6384→6385 사동 갈아들이다
++	enriched	갈아서다	VV	S6526→6527 사동 갈아세우다
++	enriched	갈앉다	VV	S387807→5966 사동 갈앉히다
++	enriched	갉다	VV	S387764→387747 피동 갉히다
++	enriched	감빨다	VV	S8901→8902 피동 감빨리다
++	enriched	거머잡다	VV	S13839→392767 피동 거머잡히다
++	enriched	걸머메다	VV	S13889→13890 사동 걸머메이다
++	enriched	걸메다	VV	S15096→15097 피동 걸메이다
++	enriched	걸어앉다	VV	S13768→13769 사동 걸어앉히다
++	enriched	검뜯다	VV	S13693→390395 피동 검뜯기다
++	enriched	겉늙다	VV	S391711→15231 사동 겉늙히다
++	enriched	겯지르다	VV	S15745→15746 피동 겯질리다
++	enriched	겹쌓다	VV	S16835→392024 피동 겹쌓이다
++	enriched	곁달다	VV	S20494→20495 피동 곁달리다
++	enriched	곁따르다	VV	S395022→21874 피동 곁딸리다
++	enriched	곁붙다	VV	S398392→20509 사동 곁붙이다
++	enriched	맞바라보다	VV	S111389→420563 피동 맞바라보이다
++	enriched	옭매다	VV	S238004→238266 피동 옭매이다
++	enriched	쥐어박다	VV	S307427→515051 피동 쥐어박히다
