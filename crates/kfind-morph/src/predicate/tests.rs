@@ -180,6 +180,26 @@ fn test_surfaces(branch: &SurfaceBranchSpec) -> Vec<String> {
 }
 
 #[test]
+fn dictionary_origins_reuse_registry_names_without_changing_rule_identity() {
+    use kfind_data::{DataAlternation, DataFinePos, PredicateRecord};
+    let record = PredicateRecord {
+        lemma: "밀다".into(),
+        pos: DataFinePos::Vv,
+        alternation: DataAlternation::SurfaceOnly,
+        flags: BTreeSet::new(),
+        overrides: vec![],
+        derivations: vec![kfind_data::PredicateDerivation {
+            rule_id: kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID.into(),
+            target_lemma: "밀리다".into(),
+        }],
+    };
+    let predicate = PredicateEntry::from_lexicon_record(&record).unwrap();
+    let rule = predicate.derivations[0].rule_id.clone();
+    assert_eq!(rule, RuleId::from(record.derivations[0].rule_id.clone()));
+    assert_eq!(rule.owned_capacity(), 0);
+}
+
+#[test]
 fn dictionary_derivation_clones_share_generated_forms() {
     let derivation = PredicateDerivation::new(
         "밀리다",
