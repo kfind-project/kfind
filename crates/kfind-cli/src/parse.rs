@@ -28,8 +28,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "query",
-        "Korean lemma, `|` alternatives, short phrase, or tagged query. Groups nest up to 256 levels.",
-        "한국어 표제어, `|` 대안, 짧은 구 또는 품사 태그 쿼리. 괄호는 256단계까지 중첩할 수 있습니다.",
+        "Korean lemma, `|` alternatives, short phrase, or tagged query. Groups nest up to 256 levels. Use aux:싶다 alone for auxiliary forms.",
+        "한국어 표제어, `|` 대안, 짧은 구 또는 품사 태그 쿼리. 괄호는 256단계까지 중첩할 수 있습니다. 보조 용언 활용은 aux:싶다처럼 단독으로 검색합니다.",
     ),
     (
         "paths",

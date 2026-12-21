@@ -10,6 +10,8 @@ An untagged atom uses lexical analyses from the dictionaries. If the dictionarie
 
 ## Selection rules [#selection-order]
 
+As a standalone query, `aux:싶다` finds `싶었다` in `먹고 싶었다`, and `aux:말다` finds `마라` in `하지 마라`. The match identifies a possible form of a dictionary auxiliary. It does not establish a link to the preceding word.
+
 Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 
 Untagged queries, `v:`, and `adj:` expand main predicates. In `읽어야 한다`, the auxiliary `한다` shares a form with the main verb, so both `하다` and `v:하다` match it. Use `lit:마라` to find `마라` in `하지 마라`.

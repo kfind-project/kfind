@@ -239,6 +239,9 @@ intj: interjection
 lit:  literal
 ```
 
+단일 질의 `aux:싶다`는 사전 보조 용언의 활용 후보를 찾는다.
+예를 들어 `printf '먹고 싶었다\n' | kfind --embedded aux:싶다`는 ‘싶었다’에 일치한다.
+
 ### 4.3 구(句) 검색
 
 ```bash

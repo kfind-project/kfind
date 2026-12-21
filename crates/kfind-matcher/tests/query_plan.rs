@@ -2653,6 +2653,29 @@ fn split_auxiliary_needs_a_terminal_ending() {
 }
 
 #[test]
+fn standalone_auxiliary_queries_preserve_source_ranges() {
+    for (q, text, span) in [
+        ("aux:싶다", "먹고 싶었다", Some(7..16)),
+        ("aux:말다", "하지 마라", Some(7..13)),
+        ("aux:싶다", "싶었다", Some(0..9)),
+        ("aux:말다", "마라톤", None),
+        ("aux:좋다", "좋았다", None),
+        ("adj:싶다", "싶었다", None),
+        ("v:말다", "마라", None),
+        ("lit:aux:싶다", "aux:싶다", Some(0..10)),
+    ] {
+        let matcher = compile(q, CompileOptions::default());
+        assert_eq!(
+            matcher
+                .find_at_with_meta(text.as_bytes(), 0)
+                .map(|m| m.span),
+            span,
+            "{q} {text}"
+        );
+    }
+}
+
+#[test]
 fn forced_main_verb_cannot_borrow_an_auxiliary_only_source_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("먹어가", "VV+EC+VX", "먹/VV/*+어/EC/*+가/VX/*"),

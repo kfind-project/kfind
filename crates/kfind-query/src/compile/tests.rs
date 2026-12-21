@@ -274,6 +274,29 @@ fn forced_verb_compiles_only_main_verb_positions() {
 }
 
 #[test]
+fn auxiliary_selector_is_limited_to_a_single_unescaped_query() {
+    let options = CompileOptions::default();
+    let analyzer = analyzer();
+    let plan = compile_query("aux:말다", &options, &analyzer).unwrap();
+    assert!(
+        matches!(plan.atoms[0].analyses.as_slice(), [a] if a.fine_pos == FinePos::AuxiliaryVerb)
+    );
+    for q in ["'aux:싶다'", r"aux\:싶다", "먹다 aux:싶다", "aux:말다|말다"] {
+        assert!(
+            parse_query(q, &options)
+                .unwrap()
+                .atoms
+                .iter()
+                .all(|a| !a.auxiliary_only)
+        );
+    }
+    assert!(matches!(
+        parse_query("aux:", &options).unwrap_err().kind,
+        crate::QueryErrorKind::EmptyAtom
+    ));
+}
+
+#[test]
 fn auxiliary_entries_are_dictionary_evidence_only() {
     use kfind_morph::FinePos;
     let analyzer = analyzer();

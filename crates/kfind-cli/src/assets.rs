@@ -19,6 +19,7 @@ POS lexicon when available.
 .PP
 .EX
 kfind 걷다 src
+kfind aux:싶다 src
 kfind 사용자 src docs
 kfind '걷다 | 사용자 | 검증하다' src docs
 .EE
