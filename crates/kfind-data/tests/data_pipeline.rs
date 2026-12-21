@@ -216,11 +216,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "5eaeadb881e00176cea01bb9fe7c527ae37da97a28c7472155aaa79912009f33",
+            "938aea70239d42ff7c39527b2fb393b552b346aa0ac1da77740f785d674e4dec",
         ),
         (
             "enriched/REPORT.tsv",
-            "1b6d45a26f2b72848aed977c09eb369c25edb223b613da16748aa71e15dc66b1",
+            "aab2fc77dbba9e00b973c60450ca6c9560cadc3278567ad97e8f029805e87930",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -314,7 +314,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1042);
+    assert_eq!(surface_only.len(), 1044);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -356,7 +356,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        746
+        748
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -365,6 +365,23 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                     && derivation.target_lemma == "밀리다"
             })
     }));
+}
+
+#[test]
+fn rieul_causatives_keep_the_reviewed_part_of_speech_and_senses() {
+    let report = read("enriched/REPORT.tsv");
+    for (lemma, target, pos, evidence) in [
+        ("걸다", "걸우다", "VA", "source:3155:1|target:82764:1"),
+        ("벌다", "벌기다", "VV", "source:10292:1|target:167477:1"),
+    ] {
+        let pairs: Vec<_> = report
+            .lines()
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+            .filter(|row| row[0] == lemma && row[5] == target)
+            .map(|row| (row[1], row[8]))
+            .collect();
+        assert_eq!(pairs, [(pos, evidence)], "{lemma} → {target}");
+    }
 }
 
 #[test]
