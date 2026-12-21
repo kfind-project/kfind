@@ -303,7 +303,6 @@ lemma	pos	alternation	flags	overrides	derivations
 관계있다	VA	SurfaceOnly		lexical.dictionary-conjugation=관계있는	
 괜스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=괜스레	
 구접스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=구접스레	
-굳다	VA	SurfaceOnly		lexical.dictionary-conjugation=굳는	
 귀신같다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=귀신같이	
 그러다	VV	SurfaceOnly		lexical.dictionary-conjugation=그래	
 그악스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=그악스레	
@@ -631,6 +630,7 @@ lemma	pos	alternation	flags	overrides	derivations
 고르잡다	VV	SurfaceOnly			voice=고르잡히다
 곤두박다	VV	SurfaceOnly			voice=곤두박이다
 곤두서다	VV	SurfaceOnly			voice=곤두세우다
+곧다	VA	SurfaceOnly			voice=곧추다
 곧이듣다	VV	SurfaceOnly			voice=곧이들리다
 곧추서다	VV	SurfaceOnly			voice=곧추세우다
 곯다	VV	SurfaceOnly			voice=곯리다
@@ -649,6 +649,7 @@ lemma	pos	alternation	flags	overrides	derivations
 구기지르다	VV	SurfaceOnly			voice=구기질리다
 구르다	VV	SurfaceOnly			voice=굴리다
 구어박다	VV	SurfaceOnly			voice=구어박히다
+굳다	VA	SurfaceOnly			voice=굳히다
 굳다	VV	SurfaceOnly			voice=굳히다
 굶다	VV	SurfaceOnly			voice=굶기다
 굽다	VV	SurfaceOnly			voice=굽히다
@@ -997,6 +998,7 @@ lemma	pos	alternation	flags	overrides	derivations
 불다	VV	SurfaceOnly			voice=불리다
 불붙다	VV	SurfaceOnly			voice=불붙이다
 불타다	VV	SurfaceOnly			voice=불태우다
+붉다	VA	SurfaceOnly			voice=붉히다
 붓날다	VV	SurfaceOnly			voice=붓날리다
 붙다	VV	SurfaceOnly			voice=붙이다
 붙들다	VV	SurfaceOnly			voice=붙들리다

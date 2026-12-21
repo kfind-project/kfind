@@ -405,7 +405,10 @@ voice 접미사를 추측하거나 target 표면을 base의 단순 alias로 취�
 `(lemma, fine_pos, surface)`를 지지할 때만 후보로 삼는다. core, 자동 승격된 alternation과
 품사가 확인된 `하다`, `스럽다`, `답다`, `롭다`의 생산 규칙으로 이미 생성되는 surface는
 중복 저장하지 않는다. 단, 형용사의 현재 관형형 ‘-는’과 `BToWa`에서 ‘우’와 구별되는
-‘-오니’는 두 사전의 활용 근거를 보존한다. 이들을 포함한 잔여 surface는 `lexical.dictionary-conjugation`으로 기록하며
+‘-오니’는 두 사전의 활용 근거를 보존한다. 표준의 같은 단어 번호 아래 동사와 형용사에 같은 `-는`이 실린 경우
+우리말샘에서 두 품사의 활용을 모두 확인할 수 있고 동사에만 `-는`이 있으면
+형용사의 근거에서 제외한다. `있다`·`없다` 계열과 `계시다`의 결합은 유지한다.
+이들을 포함한 잔여 surface는 `lexical.dictionary-conjugation`으로 기록하며
 `inflection`과 `derivation`에서 사용할 수 있다.
 
 형용사 `-이` 부사형은 importer가 `-없다`, `-같다` 계열의 `어간 + 이`, `르 → ㄹ리`,
