@@ -374,7 +374,7 @@ fn known_vowel_connectives() -> &'static HashMap<Box<str>, Vec<LocalVowelConnect
             ),
             (
                 "data/enriched/predicates.tsv",
-                include_str!("../../../../../data/enriched/predicates.tsv"),
+                include_str!(concat!(env!("OUT_DIR"), "/lexical.tsv")),
             ),
         ];
         let mut forms = HashMap::<Box<str>, Vec<LocalVowelConnective>>::new();

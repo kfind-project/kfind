@@ -316,6 +316,9 @@ core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형�
 `lexical.dictionary-conjugation`, `lexical.dictionary-adverbial-i`,
 `lexical.dictionary-related-adverb`, `lexical.dictionary-related-nominal`이며
 파생 열의 `v`는 `lexical.dictionary-voice`다.
+내장 문법 판정용으로 빌드 시 현재 관형형이 확인된 형용사와 한 음절 동사의
+피·사동 어간을 추출한다. 모음 연결형 색인에는 생산적 활용을 만드는 행만 넣는다.
+검색용 사전은 리소스 프로필에서 지정한 전체 TSV를 사용한다.
 생성 사전은 `SurfaceOnly`의 표면형 열에서만 `adverb=surface`를
 `lexical.dictionary-related-adverb=surface`로 읽는다. 두 표기는 중복과 충돌을
 검사하기 전에 같은 규칙 ID로 복원하며 검색 결과에는 전체 이름을 남긴다.
