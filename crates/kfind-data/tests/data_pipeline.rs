@@ -216,7 +216,7 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "137146acd28d180c2261b72d7d82341522539d3fc94927304e89eea581875683",
+            "e2d39618b2ac469afbe7525ba2bd369d50a4e4e8d07688f6f4082508304beb16",
         ),
         (
             "enriched/REPORT.tsv",
@@ -502,7 +502,8 @@ fn shoulder_passive_uses_the_corresponding_open_dictionary_sense() {
 #[test]
 fn dictionary_adverb_shorthand_is_scoped_to_surface_overrides() {
     let resource = read("enriched/predicates.tsv");
-    let expanded = resource.replace("\tadverb=", "\tlexical.dictionary-related-adverb=");
+    let expanded =
+        expand_generated(&resource).replace("\tadverb=", "\tlexical.dictionary-related-adverb=");
     assert_ne!(resource, expanded);
     assert_eq!(
         parse_predicates_tsv("predicates.tsv", &resource).unwrap(),
@@ -533,10 +534,47 @@ fn dictionary_adverb_shorthand_is_scoped_to_surface_overrides() {
     }
 }
 
+fn expand_generated(resource: &str) -> String {
+    resource
+        .replace("\tS\t", "\tSurfaceOnly\t")
+        .replace("\tc=", "\tlexical.dictionary-conjugation=")
+        .replace("\ti=", "\tlexical.dictionary-adverbial-i=")
+        .replace("\ta=", "\tadverb=")
+        .replace("\tn=", "\tlexical.dictionary-related-nominal=")
+        .replace("\tv=", "\tvoice=")
+}
+
+#[test]
+fn generated_tags_require_one_result_in_the_correct_column() {
+    let header = "lemma\tpos\talternation\tflags\toverrides\tderivations\n";
+    // 잘린 행, 잘못된 열과 태그, 여러 결과 및 일반 분석의 단축 표기를 거절한다.
+    for fields in [
+        "S\t\t",
+        "S\t\t\t",
+        "S\t\tv=밀리다\t",
+        "S\t\t\ta=밀리다",
+        "S\t\tx=밀려\t",
+        "S\t\tc=밀려\tv=밀리다",
+        "S\t\t\tv=밀리다;v=밀다",
+        "Regular\t\tc=밀려\t",
+        "SurfaceOnly\t\t\tv=밀리다",
+    ] {
+        let input = format!("{header}밀다\tVV\t{fields}\n");
+        let err = parse_predicates_tsv("predicates.tsv", &input).unwrap_err();
+        if fields.starts_with('S') && !fields.starts_with("SurfaceOnly") {
+            assert_eq!(err.location.line, Some(2));
+        } else {
+            assert!(
+                matches!(*err.kind, DataErrorKind::InvalidValue { ref field, .. } if field == "id")
+            );
+        }
+    }
+}
+
 #[test]
 fn dictionary_voice_shorthand_is_scoped_to_surface_derivations() {
     let compact = read("enriched/predicates.tsv");
-    let expanded = compact.replace("\tvoice=", "\tlexical.dictionary-voice=");
+    let expanded = expand_generated(&compact).replace("\tvoice=", "\tlexical.dictionary-voice=");
     assert_ne!(compact, expanded);
     let parsed = |text: &str| parse_predicates_tsv("predicates.tsv", text).unwrap();
     assert_eq!(parsed(&compact), parsed(&expanded));

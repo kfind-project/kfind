@@ -119,7 +119,7 @@ pub fn write_predicates(
     }
     for candidate in &surfaces.candidates {
         output.push_str(&format!(
-            "{}\t{}\tSurfaceOnly\t\t{}={}\t\n",
+            "{}\t{}\tS\t\t{}={}\t\n",
             candidate.key.lemma,
             candidate.key.pos,
             candidate.key.kind.override_key(),
@@ -128,7 +128,7 @@ pub fn write_predicates(
     }
     for candidate in &surfaces.predicate_derivations {
         output.push_str(&format!(
-            "{}\t{}\tSurfaceOnly\t\t\tvoice={}\n",
+            "{}\t{}\tS\t\t\tv={}\n",
             candidate.key.lemma, candidate.key.pos, candidate.key.target_lemma,
         ));
     }

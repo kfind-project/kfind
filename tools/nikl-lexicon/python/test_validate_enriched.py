@@ -42,6 +42,21 @@ class ValidateEnrichedTest(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "distribution limit"):
             validate_candidate(directory, max_artifact_bytes=1)
 
+    def test_compact_distribution_boundary(self) -> None:
+        row = "밀다\tVV\tS\t\t\tv=밀리다\n"
+        for delta in (-1, 0, 1):
+            # 긴 표제어로 파일 전체의 UTF-8 바이트 수를 경계에 맞춘다.
+            size = 65536 + delta
+            directory = self.candidate(
+                HEADER + "x" * (size - len((HEADER + row).encode())) + row,
+                surface_only_count=1,
+            )
+            if delta > 0:
+                with self.assertRaisesRegex(ValidationError, "65537 > 65536"):
+                    validate_candidate(directory)
+            else:
+                self.assertEqual(validate_candidate(directory)["artifact_bytes"], size)
+
     def test_rejects_stats_mismatch(self) -> None:
         directory = self.candidate(HEADER, surface_only_count=1)
 
