@@ -83,7 +83,26 @@ pub fn parse_predicates_tsv(
                 "predicate POS가 아닙니다",
             ));
         }
-        let alternation = DataAlternation::parse(row.fields[2]).ok_or_else(|| {
+        let compact = row.fields[2] == "S" && has_derivations && row.fields[3].is_empty();
+        let tag = if compact {
+            let (surface, target) = (row.fields[4], row.fields[5]);
+            if surface.is_empty() == target.is_empty()
+                || surface.contains(';')
+                || target.contains(';')
+            {
+                return Err(invalid_value(
+                    source,
+                    row.line,
+                    "alternation",
+                    "S",
+                    "결과 하나가 필요합니다",
+                ));
+            }
+            "SurfaceOnly"
+        } else {
+            row.fields[2]
+        };
+        let alternation = DataAlternation::parse(tag).ok_or_else(|| {
             invalid_value(
                 source,
                 row.line,
@@ -97,9 +116,15 @@ pub fn parse_predicates_tsv(
             pos,
             alternation,
             flags: parse_flags(source, row.line, row.fields[3])?,
-            overrides: parse_overrides(source, row.line, row.fields[4], Some(alternation))?,
+            overrides: parse_overrides(
+                source,
+                row.line,
+                row.fields[4],
+                Some(alternation),
+                compact,
+            )?,
             derivations: if has_derivations {
-                parse_derivations(source, row.line, row.fields[5], alternation)?
+                parse_derivations(source, row.line, row.fields[5], alternation, compact)?
             } else {
                 Vec::new()
             },
@@ -113,6 +138,7 @@ fn parse_derivations(
     line: usize,
     value: &str,
     alternation: DataAlternation,
+    compact: bool,
 ) -> Result<Vec<PredicateDerivation>, DataError> {
     let mut records = Vec::new();
     let mut seen = BTreeSet::new();
@@ -127,6 +153,16 @@ fn parse_derivations(
             ));
         };
         let rule_id = match (alternation, rule_id) {
+            (_, "v") if compact => super::DICTIONARY_VOICE_DERIVATION_RULE_ID,
+            _ if compact => {
+                return Err(invalid_value(
+                    source,
+                    line,
+                    "derivations",
+                    item,
+                    "잘못된 파생 태그입니다",
+                ));
+            }
             (DataAlternation::SurfaceOnly, "voice") => super::DICTIONARY_VOICE_DERIVATION_RULE_ID,
             _ => rule_id,
         };
@@ -172,7 +208,7 @@ pub fn parse_nominals_tsv(
             lemma: parse_nfc(source, row.line, "lemma", row.fields[0])?,
             pos,
             flags: parse_flags(source, row.line, row.fields[2])?,
-            overrides: parse_overrides(source, row.line, row.fields[3], None)?,
+            overrides: parse_overrides(source, row.line, row.fields[3], None, false)?,
         });
     }
     Ok((records, parsed.warnings))
@@ -280,6 +316,7 @@ fn parse_overrides(
     line: usize,
     value: &str,
     alternation: Option<DataAlternation>,
+    compact: bool,
 ) -> Result<Vec<SurfaceOverride>, DataError> {
     let mut records = Vec::new();
     let mut seen = std::collections::BTreeMap::<&str, &str>::new();
@@ -294,6 +331,19 @@ fn parse_overrides(
             ));
         };
         let rule_id = match (alternation, rule_id) {
+            (_, "c") if compact => super::DICTIONARY_CONJUGATION_RULE_ID,
+            (_, "i") if compact => super::DICTIONARY_ADVERBIAL_I_RULE_ID,
+            (_, "a") if compact => super::DICTIONARY_RELATED_ADVERB_RULE_ID,
+            (_, "n") if compact => super::DICTIONARY_RELATED_NOMINAL_RULE_ID,
+            _ if compact => {
+                return Err(invalid_value(
+                    source,
+                    line,
+                    "overrides",
+                    item,
+                    "잘못된 표면형 태그입니다",
+                ));
+            }
             (Some(DataAlternation::SurfaceOnly), "adverb") => {
                 super::DICTIONARY_RELATED_ADVERB_RULE_ID
             }

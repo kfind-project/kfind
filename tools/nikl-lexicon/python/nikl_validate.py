@@ -67,7 +67,7 @@ def validate_candidate(
             f"artifact_bytes mismatch: {artifact_bytes} != {reported_artifact_bytes}"
         )
 
-    surface_only_count = sum(row[2] == "SurfaceOnly" for row in rows[1:])
+    surface_only_count = sum(row[2] in ("SurfaceOnly", "S") for row in rows[1:])
     reported_surface_only_count = _required_integer(stats, "surface_only_count")
     if surface_only_count != reported_surface_only_count:
         raise ValidationError(
