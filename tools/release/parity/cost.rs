@@ -34,6 +34,10 @@ use std::{
 fn main() {
     let dir = PathBuf::from(std::env::args_os().nth(1).unwrap());
     let read = |p: &str| fs::read(dir.join(p)).unwrap();
+    if std::env::args().nth(2).as_deref() == Some("phases") {
+        phases(&dir);
+        return;
+    }
     let mut e = Engine::with_resources(ResourceBundle {
         full_pos: Some(&read("lexicon.bin")),
         component: Some(read("morphology-component-compact.kfc")),
@@ -147,5 +151,71 @@ fn main() {
                 times[(n * 95).div_ceil(100) - 1]
             );
         }
+    }
+}
+
+fn measure<T>(name: &str, count: usize, mut run: impl FnMut() -> T) -> T {
+    #[cfg(allocations)]
+    measure::take();
+    let start = Instant::now();
+    for _ in 1..count {
+        black_box(run());
+    }
+    let value = black_box(run());
+    let ns = start.elapsed().as_nanos();
+    #[cfg(allocations)]
+    let (calls, bytes) = measure::take();
+    #[cfg(not(allocations))]
+    let (calls, bytes) = (0, 0);
+    println!("{name} {count} {ns} {calls} {bytes}");
+    value
+}
+
+fn phases(dir: &std::path::Path) {
+    let read = |p: &str| fs::read(dir.join(p)).unwrap();
+    let full = read("lexicon.bin");
+    let mut component = Some(read("morphology-component-compact.kfc"));
+    let enriched = fs::read_to_string(dir.join("predicates.enriched.tsv")).unwrap();
+    let frames = read("krdict.kfpf");
+    measure("parse", 1, || {
+        kfind_data::parse_predicates_tsv("enriched", &enriched).unwrap()
+    });
+    let engine = measure("init", 1, || {
+        let mut e = Engine::with_resources(ResourceBundle {
+            full_pos: Some(&full),
+            component: component.take(),
+            enriched_predicates: Some(&enriched),
+        })
+        .unwrap();
+        e.load_predicate_frames(&frames).unwrap();
+        e
+    });
+    let miss = "바람이 분다. ".repeat(4096);
+    for line in io::stdin().lock().lines() {
+        let row: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        let q = row["query"].as_str().unwrap();
+        let text = row["text"].as_str().unwrap();
+        let compile = || {
+            engine
+                .compile(
+                    q,
+                    SearchQueryOptions {
+                        derived: true,
+                        ..Default::default()
+                    },
+                )
+                .unwrap()
+        };
+        let options = SourceOptions {
+            scope: InputScope::Raw,
+            details: true,
+            ..Default::default()
+        };
+        let matcher = measure(&format!("{q}/cold"), 1, compile);
+        let first = measure(&format!("{q}/first"), 1, || matcher.search(text, options));
+        let next = measure(&format!("{q}/reuse"), 100, || matcher.search(text, options));
+        assert_eq!(format!("{first:?}"), format!("{next:?}"));
+        measure(&format!("{q}/repeat"), 100, compile);
+        measure(&format!("{q}/miss"), 5, || matcher.search(&miss, options));
     }
 }

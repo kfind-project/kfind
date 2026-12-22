@@ -1,5 +1,30 @@
 # 언어별 검색 결과 대조
 
+## 단일 어휘 전수 재생과 재개
+
+입력 JSONL에는 각 행의 `query`, `text`와 원래 ID, 정답을 넣습니다. 리소스
+디렉터리에는 `lexicon.bin`, `morphology-component-compact.kfc`,
+`predicates.enriched.tsv`, `krdict.kfpf`가 필요합니다.
+
+```sh
+python3 tools/release/parity/build.py upgrade --output target/upgrade
+python3 tools/release/parity/word_batch.py target/upgrade resources input.jsonl target/replay --derived
+```
+
+같은 명령을 다시 실행하면 입력, 실행 파일, 스크립트, 리소스와 옵션 해시가 같고
+출력 해시가 일치하는 완료 묶음을 재사용합니다. `--queries`는 프로세스 하나에
+전달할 고유 질의 수입니다. 기본은 256개입니다. 각 질의를 Smart·Precise에서
+한 번씩 컴파일합니다. `--individual`은 입력마다 컴파일하고, `--derived`를
+빼면 활용만 확장합니다. 결과 디렉터리의 `result.jsonl`은 원래 순서로 행 번호,
+입력 행 전체, 두 모드의 결과를 담습니다. 상세 디버그 문자열은 같은 구조의
+빌드 간 비교용입니다.
+
+단계별 비용은 `build.py cost`와 `build.py allocations`로 빌드한 실행 파일에
+`resources phases` 인자를 주고 같은 JSONL을 표준 입력으로 전달해 측정합니다.
+각 행은 단계, 반복 수, 총 나노초, 할당 횟수와 요청 바이트를 출력합니다.
+할당 열은 allocations에서 측정합니다. 첫 질의의 cold만 새 엔진의 첫 컴파일이며
+이후 행의 cold는 같은 엔진에서 그 질의를 처음 컴파일하는 비용입니다.
+
 ## 혼합군의 분리 위치
 
 같은 `review-input.jsonl`에 대해 양쪽 `upgrade`의 `audit` 결과를 준비합니다.

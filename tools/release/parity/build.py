@@ -34,6 +34,8 @@ required = (("kfind_query", "kfind_data", "kfind_morph")
             if args.probe == "origins" else ("kfind", "serde_json"))
 if args.probe == "approval":
     required = ("kfind", "kfind_query", "kfind_data", "kfind_morph")
+if args.probe in ("cost", "allocations"):
+    required = ("kfind", "serde_json", "kfind_data")
 for line in build.stdout.splitlines():
     message = json.loads(line)
     if message["reason"] == "compiler-message":
