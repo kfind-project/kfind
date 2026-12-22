@@ -204,23 +204,31 @@ pub(super) fn normalize_and_merge(
         for m in merged {
             let anchor = m.anchor.as_deref().expect("anchor group");
             let (text, mapping) = decompose_hangul(anchor, m.key.core_mapping);
-            let nfd = MergedProgram {
-                anchor: Some(text.into_boxed_str()),
-                key: ProgramKey {
-                    core_mapping: mapping,
-                    ..m.key.clone()
-                },
-                origins: m.origins.clone(),
-                next_same_anchor: None,
+            let decision = m.key.decision;
+            let (nfc, uses_anchor) = materialize_program(m, &defaults);
+            let mut nfd = CandidateProgram {
+                anchor: text.into_bytes().into_boxed_slice(),
+                core_mapping: mapping,
+                consumption: nfc.consumption.clone(),
+                origins: nfc.origins.clone(),
+                decision: CandidateDecision::Boundary(nfc.boundary()),
             };
-            programs.push(materialize_program(m, &defaults));
-            programs.push(materialize_program(nfd, &defaults));
+            if let DraftDecision::Structural(capability) = decision {
+                // 앵커 표기에서 만든 어휘형은 분해형의 바이트로 다시 구성한다.
+                if uses_anchor {
+                    nfd.apply_structural_pattern_defaults(&defaults, capability);
+                } else {
+                    nfd.decision = nfc.decision.clone();
+                }
+            }
+            programs.push(nfc);
+            programs.push(nfd);
         }
         return Ok(programs);
     }
     Ok(merged
         .into_iter()
-        .map(|merged| materialize_program(merged, &defaults))
+        .map(|merged| materialize_program(merged, &defaults).0)
         .collect())
 }
 
@@ -248,7 +256,7 @@ fn candidate_decision(policy: BoundaryPolicy, requested: DraftDecision) -> Draft
 fn materialize_program(
     merged: MergedProgram,
     defaults: &[Vec<QueryMorphPattern>],
-) -> CandidateProgram {
+) -> (CandidateProgram, bool) {
     let MergedProgram {
         anchor,
         key,
@@ -264,10 +272,13 @@ fn materialize_program(
         origins,
         decision: CandidateDecision::Boundary(key.boundary),
     };
-    if let DraftDecision::Structural(component_capability) = key.decision {
-        program.apply_structural_pattern_defaults(defaults, component_capability);
-    }
-    program
+    let uses_anchor = match key.decision {
+        DraftDecision::Structural(capability) => {
+            program.apply_structural_pattern_defaults(defaults, capability)
+        }
+        DraftDecision::Boundary => false,
+    };
+    (program, uses_anchor)
 }
 
 fn boundary_proof(
@@ -381,6 +392,37 @@ pub(super) fn normalize_atom(mut atom: QueryAtom, mode: NormalizationMode) -> Qu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dictionary_patterns_keep_their_own_normalized_anchor() {
+        let draft = DraftBranch {
+            anchor: "가여이".into(),
+            consumption: CandidateConsumption::Anchor,
+            core_mapping: CoreMapping::WholeAnchor,
+            origins: vec![Origin {
+                analysis_index: 0,
+                rule_path: vec![kfind_morph::RuleId::from(
+                    kfind_data::DICTIONARY_RELATED_ADVERB_RULE_ID,
+                )],
+            }],
+            smart_left: true,
+            decision: DraftDecision::Structural(ComponentCapability::WholeOnly),
+        };
+        let options = crate::CompileOptions {
+            boundary: BoundaryPolicy::Smart,
+            normalization: NormalizationMode::Canonical,
+            ..Default::default()
+        };
+        let programs = normalize_and_merge(vec![draft], &[], &options, false, 0, 0).unwrap();
+        assert_eq!(programs.len(), 2);
+        assert_ne!(programs[0].anchor, programs[1].anchor);
+        for program in programs {
+            assert_eq!(
+                program.structural_patterns()[0].lexical_form.as_bytes(),
+                program.anchor.as_ref()
+            );
+        }
+    }
 
     #[test]
     fn paired_hangul_preserves_program_order_origins_and_core_boundaries() {

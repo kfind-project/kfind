@@ -1,0 +1,43 @@
+use std::{collections::BTreeSet, env, fs, path::PathBuf};
+
+fn main() {
+    println!("cargo:rerun-if-changed=../../data/enriched/predicates.tsv");
+    let dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
+    let mut adjectives = BTreeSet::new();
+    let mut stems = BTreeSet::new();
+    let mut lines = include_str!("../../data/enriched/predicates.tsv").lines();
+    let mut lexical = format!("{}\n", lines.next().expect("predicate header"));
+    for line in lines {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [lemma, pos, tag, _, surface, target] = fields.as_slice() else {
+            panic!("invalid generated predicate row: {line}");
+        };
+        // 사전 표면형은 모음 어미의 생산적 활용을 만들지 않는다.
+        if *tag != "S" {
+            lexical.push_str(line);
+            lexical.push('\n');
+            continue;
+        }
+        let base = lemma.strip_suffix('다').expect("predicate lemma");
+        if *pos == "VA"
+            && surface
+                .strip_prefix("c=")
+                .and_then(|s| s.strip_suffix('는'))
+                == Some(base)
+        {
+            adjectives.insert(*lemma);
+        }
+        if *pos == "VV"
+            && base.chars().count() == 1
+            && let Some(stem) = target.strip_prefix("v=").and_then(|s| s.strip_suffix('다'))
+            && stem.starts_with(base)
+        {
+            stems.insert(stem);
+        }
+    }
+    for (file, items) in [("adnominals.rs", adjectives), ("voice.rs", stems)] {
+        let values: Vec<_> = items.into_iter().collect();
+        fs::write(dir.join(file), format!("&{values:?}")).expect("predicate forms");
+    }
+    fs::write(dir.join("lexical.tsv"), lexical).expect("productive predicates");
+}

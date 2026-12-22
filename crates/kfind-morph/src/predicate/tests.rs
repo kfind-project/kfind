@@ -3,6 +3,57 @@ use std::collections::BTreeSet;
 use super::*;
 use crate::{PredicateFlags, PredicatePos};
 
+#[test]
+fn embedded_forms_match_the_full_generated_dictionary() {
+    let parse = |text| {
+        kfind_data::parse_predicates_tsv("enriched", text)
+            .unwrap()
+            .0
+    };
+    let all = parse(include_str!("../../../../data/enriched/predicates.tsv"));
+    let mut adjectives = BTreeSet::new();
+    let mut stems = BTreeSet::new();
+    for record in &all {
+        let base = record.lemma.strip_suffix('다').unwrap();
+        if record.pos == kfind_data::DataFinePos::Va
+            && record.overrides.iter().any(|form| {
+                form.rule_id == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
+                    && form.surface.strip_suffix('는') == Some(base)
+            })
+        {
+            adjectives.insert(record.lemma.as_str());
+        }
+        if record.pos == kfind_data::DataFinePos::Vv && base.chars().count() == 1 {
+            for form in &record.derivations {
+                if form.rule_id == kfind_data::DICTIONARY_VOICE_DERIVATION_RULE_ID
+                    && let Some(target) = form.target_lemma.strip_suffix('다')
+                    && target.starts_with(base)
+                {
+                    stems.insert(target);
+                }
+            }
+        }
+    }
+    assert_eq!(
+        PRESENT_ADNOMINALS,
+        adjectives.into_iter().collect::<Vec<_>>()
+    );
+    assert_eq!(VOICE_STEMS, stems.into_iter().collect::<Vec<_>>());
+    let mut remaining = all;
+    remaining.retain(|record| {
+        if record.alternation != kfind_data::DataAlternation::SurfaceOnly {
+            return true;
+        }
+        let entry = PredicateEntry::from_lexicon_record(record).unwrap();
+        assert!(vowel_connectives(&entry).is_none_or(|forms| forms.is_empty()));
+        false
+    });
+    assert_eq!(
+        remaining,
+        parse(include_str!(concat!(env!("OUT_DIR"), "/lexical.tsv")))
+    );
+}
+
 fn entry(lemma: &str, pos: PredicatePos, alternation: LexicalAlternation) -> PredicateEntry {
     PredicateEntry {
         lemma: lemma.into(),

@@ -468,21 +468,24 @@ impl CandidateProgram {
         &mut self,
         defaults: &[Vec<QueryMorphPattern>],
         component_capability: ComponentCapability,
-    ) {
+    ) -> bool {
+        let (patterns, uses_anchor) = self.query_morph_patterns(defaults, component_capability);
         self.decision = CandidateDecision::Structural(StructuralConstraint {
-            patterns: self.query_morph_patterns(defaults, component_capability),
+            patterns,
             boundary: self.boundary(),
         });
+        uses_anchor
     }
 
     fn query_morph_patterns(
         &self,
         defaults: &[Vec<QueryMorphPattern>],
         component_capability: ComponentCapability,
-    ) -> Vec<QueryMorphPattern> {
+    ) -> (Vec<QueryMorphPattern>, bool) {
         let Some((token_relation, continuation)) = self.morph_contract() else {
-            return Vec::new();
+            return (Vec::new(), false);
         };
+        let mut uses_anchor = false;
         let mut patterns = Vec::with_capacity(self.origins.len());
         for origin in &self.origins {
             let derived_contract = origin
@@ -500,6 +503,7 @@ impl CandidateProgram {
                     _ => None,
                 });
             if let Some((pos, relation, continuation)) = derived_contract {
+                uses_anchor = true;
                 if let Ok(surface) = std::str::from_utf8(&self.anchor) {
                     let pattern = QueryMorphPattern::new(pos, surface).with_candidate_contract(
                         relation,
@@ -526,7 +530,7 @@ impl CandidateProgram {
                 }
             }
         }
-        patterns
+        (patterns, uses_anchor)
     }
 
     fn morph_contract(&self) -> Option<(CandidateTokenRelation, MorphContinuation)> {
