@@ -125,19 +125,21 @@ fn main() {
         return;
     }
     let modes: &[bool] = match mode.as_deref() {
-        None | Some("audit" | "debug") => &[false, true],
+        None | Some("audit" | "debug" | "replay" | "derived") => &[false, true],
         Some("smart") => &[false],
         Some("precise") => &[true],
-        _ => panic!("expected smart, precise, audit, debug or residual"),
+        _ => panic!("expected smart, precise, audit, debug, replay, derived or residual"),
     };
     let mut previous = None;
+    let individual = std::env::args().nth(3).as_deref() == Some("individual");
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line.unwrap()).unwrap();
         let q = row["query"].as_str().unwrap();
         let text = row["text"].as_str().unwrap();
-        if previous
-            .as_ref()
-            .is_none_or(|(name, _): &(String, _)| name != q)
+        if individual
+            || previous
+                .as_ref()
+                .is_none_or(|(name, _): &(String, _)| name != q)
         {
             previous = Some((
                 q.to_owned(),
@@ -148,6 +150,7 @@ fn main() {
                             q,
                             SearchQueryOptions {
                                 precise,
+                                derived: mode.as_deref() == Some("derived"),
                                 ..Default::default()
                             },
                         )
@@ -158,6 +161,10 @@ fn main() {
         for (&precise, m) in modes.iter().zip(&previous.as_ref().unwrap().1) {
             let m = match m {
                 Ok(m) => m,
+                Err(error) if matches!(mode.as_deref(), Some("replay" | "derived")) => {
+                    println!("{}", json!([row["index"], precise, format!("{error:?}")]));
+                    continue;
+                }
                 Err(kfind::SearchCompileError::Policy(
                     kfind::SearchPolicyError::RequiresMorphology,
                 )) if precise && matches!(mode.as_deref(), Some("audit" | "debug")) => {
@@ -192,6 +199,8 @@ fn main() {
                 println!("{} {precise} {result:?}", row["index"]);
                 continue;
             }
+            let detail = matches!(mode.as_deref(), Some("replay" | "derived"))
+                .then(|| format!("{result:?}"));
             let p = result.progress;
             let mut hits = Vec::new();
             for hit in result.matches {
@@ -251,7 +260,7 @@ fn main() {
                     p.precision_profile.map(|v| v.as_str()),
                     p.presentation_limited,
                     hits,
-                    ns
+                    detail.map_or_else(|| json!(ns), Value::String)
                 ])
             );
         }
