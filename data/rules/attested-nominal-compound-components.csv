@@ -1,3 +1,7 @@
+# 표준국어대사전 336727 치안^유지법과 67253 농산물^가격^유지법의 공통 어절. 유지08(256609)와 법01(430479).
+유지법,0,0,0,NNG,stdict:336727|67253,T,유지법,Compound,NNG,NNG,유지/NNG/*+법/NNG/*
+치안유지법,0,0,0,NNG,stdict:336727,T,치안유지법,Compound,NNG,NNG,치안/NNG/*+유지/NNG/*+법/NNG/*
+농산물가격유지법,0,0,0,NNG,stdict:67253,T,농산물가격유지법,Compound,NNG,NNG,농산물/NNG/*+가격/NNG/*+유지/NNG/*+법/NNG/*
 # 국사편찬위원회 한국 현대 사료 DB FRUS 자료, 1950년 6월 14일 무쵸 대사 전문의 중무장포.
 # 중무장(重武裝)의 첫 성분 경계는 표준국어대사전 310049를 따른다.
 중무장포,0,0,0,XPN+XR+NNG,https://db.history.go.kr/contemp/level.do?itemId=frus&levelId=frus_006r_0010_0530,F,중무장포,Compound,XPN,NNG,중/XPN/*+무장/XR/*+포/NNG/*
