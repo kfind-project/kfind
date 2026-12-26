@@ -1,4 +1,20 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
+regression.compound-suffix.bare	화	noun	no-match	12	15	지구온난화
+regression.compound-suffix.other-base	화	noun	no-match	12	15	농업기계화
+regression.compound-suffix.automation	화	noun	no-match	12	15	공장자동화
+regression.compound-suffix.person	자	noun	no-match	12	15	공동가담자
+regression.compound-suffix.inner	온난화	noun	smart-only-exact	6	15	지구온난화
+regression.change-suffix.compound	화	noun	no-match	12	18	지구온난화는 심각하다.
+regression.change-suffix.spaced	화	noun	no-match	13	19	지구 온난화는 심각하다.
+regression.change-suffix.city	화	noun	no-match	6	12	도시화는 빨랐다.
+regression.change-suffix.automation	화	noun	no-match	6	12	자동화를 추진했다.
+regression.change-suffix.industry	화	noun	no-match	6	12	산업화의 영향
+regression.change-suffix.popular	화	noun	no-match	6	12	대중화에 기여했다.
+regression.change-suffix.verb	화	noun	no-match	6	9	상품화한다.
+regression.change-suffix.host	온난	noun	smart-only-exact	0	6	온난화는 심각하다.
+regression.change-suffix.whole	온난화	noun	smart-only-exact	0	12	온난화는 심각하다.
+regression.change-suffix.painting	화	noun	smart-only-exact	6	12	동양화를 그렸다.
+regression.change-suffix.independent	화	noun	smart-only-exact	0	6	화가 났다.
 regression.loanword-text.context	텍스트	noun	no-match	3	12	콘텍스트
 regression.loanword-text.context-case	텍스트	noun	no-match	3	15	콘텍스트를
 regression.loanword-text.tele	텍스트	noun	no-match	6	15	텔레텍스트

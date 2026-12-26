@@ -929,6 +929,7 @@ impl ConstraintResolver {
     pub fn has_aligned_nominal_suffix(&self, suffix: Range<usize>, text: &str) -> bool {
         let mut aligned_suffix = false;
         let mut aligned_nominal = false;
+        let mut whole_nominal = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
                 if aligned_nominal
@@ -937,6 +938,7 @@ impl ConstraintResolver {
                 {
                     return;
                 }
+                whole_nominal |= end == text.len();
                 let Some(component) = analysis.components().find(|part| part.span == suffix) else {
                     return;
                 };
@@ -961,6 +963,43 @@ impl ConstraintResolver {
                     aligned_suffix |= derives_noun;
                     aligned_nominal |= is_nominal;
                 }
+            });
+        if aligned_suffix || aligned_nominal || whole_nominal || suffix.end != text.len() {
+            return aligned_suffix && !aligned_nominal;
+        }
+        // 조사 없이 명사 두 개가 이어지면 뒷말의 성분 좌표를 어절에 맞춘다.
+        // 다른 분절에서 같은 범위에 명사가 명시되면 그 후보를 보존한다.
+        let mut previous_end = None;
+        self.resource
+            .common_prefix_positions(text.as_bytes(), |end, positions| {
+                if end >= suffix.start
+                    || previous_end == Some(end)
+                    || aligned_nominal
+                    || !matches!(positions, [StructuralPos::NNG | StructuralPos::NNP])
+                {
+                    return;
+                }
+                previous_end = Some(end);
+                let remaining = &text[end..];
+                self.resource
+                    .common_prefix_analysis_refs(remaining.as_bytes(), |len, analysis| {
+                        if len != remaining.len()
+                            || !matches!(
+                                analysis.positions(),
+                                [StructuralPos::NNG | StructuralPos::NNP]
+                            )
+                        {
+                            return;
+                        }
+                        for part in analysis.components() {
+                            if part.span.start + end == suffix.start && part.span.end == len {
+                                aligned_suffix |= part.pos == "XSN";
+                                aligned_nominal |= part.pos == "NNBC"
+                                    || DataFinePos::parse(part.pos)
+                                        .is_some_and(DataFinePos::is_nominal);
+                            }
+                        }
+                    });
             });
         aligned_suffix && !aligned_nominal
     }
