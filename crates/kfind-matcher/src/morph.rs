@@ -1129,7 +1129,7 @@ impl MorphMatcher {
                                             &prefix,
                                             &text,
                                             &pattern.lexical_form,
-                                        )
+                                        ) && !has_voice_origin(&candidate.verified)
                                     },
                                 )
                             },

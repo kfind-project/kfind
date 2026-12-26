@@ -26,6 +26,7 @@ enum StemEvidence {
 }
 
 include!("../../../../data/rules/compound-verbs.rs");
+include!("../../../../data/rules/stdict-lexical-verb-heads.rs");
 
 pub(crate) fn matching_relations(
     lemma: &str,
@@ -137,11 +138,14 @@ impl ConstraintResolver {
     /// A complete independent head analysis must align with the reviewed lexical split.
     #[must_use]
     pub fn has_compound_head(&self, prefix: &str, text: &str, stem: &str) -> bool {
-        text.starts_with(prefix)
-            && relations(prefix).any(|entry| {
-                entry.lemma[prefix.len()..].strip_suffix('다') == Some(stem)
-                    && entry.matches(&self.resource, text, None)
-            })
+        if !text.starts_with(prefix) {
+            return false;
+        }
+        let heads = LEXICAL_HEADS.iter().filter(|entry| entry.first == prefix);
+        relations(prefix).chain(heads).any(|entry| {
+            entry.lemma[prefix.len()..].strip_suffix('다') == Some(stem)
+                && entry.matches(&self.resource, text, None)
+        })
     }
 
     /// The query has already generated this connective. Verify the lexical boundary
@@ -155,6 +159,10 @@ impl ConstraintResolver {
 }
 
 impl Compound {
+    const fn headed(prefix: &'static str, lemma: &'static str) -> Self {
+        Self::supplement(prefix, prefix, lemma, LexicalAlternation::Regular)
+    }
+
     const fn supplement(
         first: &'static str,
         connective: &'static str,

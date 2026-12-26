@@ -373,6 +373,13 @@ pub(super) fn stem_violation(
                 source_positions,
                 DEFAULT_LATTICE_NODE_LIMIT,
             )
+            // 되-살다의 되-처럼 사전이 명시한 앞 성분에는 연결 어미가 필요 없다.
+            && !branch.structural_patterns().iter().any(|pattern| {
+                pattern.fine_pos == kfind_data::DataFinePos::Vv
+                    && pattern.component_capability.allows_runtime()
+                    && resolver.has_compound_head(&prefix, &word, &pattern.lexical_form)
+                    && !crate::morph::has_voice_origin(&candidate.verified)
+            })
         {
             return Some(CompetitionViolation {
                 constraint: LocalConstraint::UnlicensedFusedConnective,
