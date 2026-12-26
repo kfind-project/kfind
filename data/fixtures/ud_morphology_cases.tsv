@@ -356,6 +356,11 @@ regression.archaic-nira.existential	있다	verb	smart-exact	7	19	때가 있느�
 regression.archaic-nira.action-rieul	알다	verb	smart-exact	10	22	누구나 아느니라.
 regression.archaic-nira.past	그렇다	adjective	smart-exact	13	28	예전에는 그랬느니라.
 regression.archaic-nira.copula	이다	adjective	smart-exact	16	25	이것이 진실이니라.
+regression.copula-connective-na.coda	이다	adjective	smart-only-exact	6	12	실정이나 변화가 없다.
+regression.copula-connective-na.vowel	이다	adjective	smart-only-exact	9	15	사용자이나 로그인이 어렵다.
+regression.copula-connective-na.other	이다	adjective	smart-only-exact	6	12	학생이나 일을 한다.
+regression.copula-connective-na.particle	이다	adjective	no-match	0	9	아무나 오세요.
+regression.copula-connective-na.longer	이다	adjective	no-match	0	15	학생이나마 참여한다.
 regression.archaic-nira.omitted	이다	adjective	smart-only-exact	0	15	그림자니라.
 regression.archaic-nira.omitted-truth	이다	adjective	smart-only-exact	0	12	진리니라.
 regression.archaic-nira.omitted-honorific	이다	adjective	smart-only-exact	0	15	교사시니라.

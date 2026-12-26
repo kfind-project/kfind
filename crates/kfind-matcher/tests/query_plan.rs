@@ -6279,13 +6279,16 @@ fn compiled_nominal_plan_covers_dictionary_consensus_particle_families() {
             "rejected dictionary particle family: {text}"
         );
     }
-    for text in [
-        "사용자이나",
-        "사용자이나마",
-        "사용자이랑",
-        "사용자은커녕",
-        "사용자ㄴ커녕",
-    ] {
+    // 모음 뒤 조사 이나는 거절하되, 지정사 이-와 연결 어미 -나 앞의 명사는 보존한다.
+    let particles = kfind_morph::ParticleVerifier::default();
+    assert!(particles.verify_exact("사용자", "이나").is_none());
+    assert!(particles.verify_exact("학생", "이나").is_some());
+    let found = matcher
+        .find_at_with_meta("사용자이나".as_bytes(), 0)
+        .unwrap();
+    assert_eq!(found.atoms[0].token, 0.."사용자".len());
+    for text in ["사용자이나마", "사용자이랑", "사용자은커녕", "사용자ㄴ커녕"]
+    {
         assert!(
             matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
             "accepted invalid dictionary particle allomorph: {text}"

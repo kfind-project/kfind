@@ -4080,8 +4080,11 @@ fn reference_simple_continuation(
                             | "ending.copula-concessive-eon"
                             | "ending.concessive-geonman"
                     )
-                ) && !(suffix.rules.last() == Some(&"ending.connective-go")
-                    && suffix.surface.ends_with('구'))
+                ) && !(pos == PredicatePos::Copula
+                    && state == ContinuationState::StemEnding
+                    && suffix.rules == ["ending.connective-na"])
+                    && !(suffix.rules.last() == Some(&"ending.connective-go")
+                        && suffix.surface.ends_with('구'))
                     && (suffix.rules != ["ending.connective-ni"]
                         || !suffix.surface.starts_with('으')))
                     && !suffix.rules.contains(&"ending.promise-rieulge")

@@ -3726,6 +3726,9 @@ fn verify_simple_continuation(
                         | "ending.colloquial-rieulramyeon"
                 )
             ) || dapsigo
+                || (pos == PredicatePos::Copula
+                    && state == ContinuationState::StemEnding
+                    && suffix.rules == ["ending.connective-na"])
                 || (suffix.rules.last() == Some(&"ending.quotative-adnominal")
                     && suffix.surface.ends_with('단'))
                 || suffix

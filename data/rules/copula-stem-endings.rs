@@ -29,6 +29,8 @@ pub const COPULA_STEM_ENDINGS: &[CopulaStemEnding] = &[
         &["ending.copula-common-final", "ending.polite-yo"],
         BareOrHonorific,
     ),
+    // 표준국어대사전 58355의 대조·나열 연결형은 지정사 어간 뒤에도 붙는다.
+    ending("나", &["ending.connective-na"], Never),
     ending("니", &["ending.copula-common-connective"], BareOrHonorific),
     ending(
         "니까",
