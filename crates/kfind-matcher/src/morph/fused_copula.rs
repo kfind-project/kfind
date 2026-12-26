@@ -201,6 +201,7 @@ pub(super) fn accepts_omitted_copula(
     follows_adnominal: impl Fn() -> bool,
     supports_counted_unit: impl Fn(&str) -> bool,
     supports_adnominal_dependent_noun: impl Fn(&str) -> bool,
+    has_adnominal_analysis: impl Fn() -> bool,
 ) -> bool {
     let OmittedCopulaFollowing {
         is_sentence_end,
@@ -245,7 +246,10 @@ pub(super) fn accepts_omitted_copula(
         if quotative && resolver.has_causal_copula_host(host) {
             return true;
         }
-        if ((host.ends_with('이') || quotative || matches!(suffix, "고" | "시고"))
+        if ((host.ends_with('이')
+            || quotative
+            || matches!(suffix, "고" | "시고")
+            || (suffix == "면" && has_adnominal_analysis()))
             && resolver.has_exact_independent_nominal_surface(host))
             || (quotative
                 && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host)))
