@@ -2402,6 +2402,63 @@ fn competing_whole_predicate_does_not_discard_an_aligned_nominal_component() {
 }
 
 #[test]
+fn adverb_before_derivation_requires_independent_noun_evidence() {
+    let resolver = resolver_from_entries([
+        atomic("거듭", "MAG"),
+        atomic("즉각", "MAG"),
+        atomic("적", "XSN"),
+        atomic("반짝", "MAG"),
+        atomic("계속", "MAG"),
+        atomic("계속", "NNG"),
+        atomic("되", "XSV"),
+        atomic("하", "XSV"),
+        atomic("다", "EF"),
+    ]);
+    for (base, tail, noun) in [
+        ("거듭", "되다", false),
+        ("즉각", "적", false),
+        ("반짝", "하다", false),
+        ("계속", "되다", true),
+    ] {
+        let text = format!("{base}{tail}");
+        for (pos, expected) in [(DataFinePos::Nng, noun), (DataFinePos::Mag, true)] {
+            let decision = resolver.resolve_candidate(
+                BoundedTokenContext::current(&text),
+                CandidateSpans {
+                    core: 0..base.len(),
+                    anchor: 0..base.len(),
+                    consumed: 0..base.len(),
+                    token: 0..text.len(),
+                },
+                &[component_pattern(pos, base)],
+                128,
+            );
+            assert_eq!(
+                ProductPolicy::RecallFirst.accepts(&decision),
+                expected,
+                "{text} {pos:?} {decision:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn attested_nominal_bases_survive_adverb_homographs() {
+    for form in ["곱슬거린다", "곱슬대니", "곱슬한"] {
+        assert!(
+            ConstraintResolver::has_attested_nominal_predicate_component("곱슬", || Some(form)),
+            "{form}"
+        );
+    }
+    // 용언 활용으로 완성되지 않은 입력에는 표제어의 접두 범위를 열지 않는다.
+    assert!(
+        !ConstraintResolver::has_attested_nominal_predicate_component("곱슬", || Some(
+            "곱슬거린다리"
+        ))
+    );
+}
+
+#[test]
 fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
     let resolver = resolver_from_entries([
         atomic("재미", "NNG"),

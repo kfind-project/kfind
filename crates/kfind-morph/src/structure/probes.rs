@@ -287,8 +287,9 @@ impl ConstraintResolver {
         noun: &str,
         normalized_surface: impl FnOnce() -> Option<S>,
     ) -> bool {
-        static FORMS: std::sync::OnceLock<Vec<Vec<crate::SurfaceBranchSpec>>> =
-            std::sync::OnceLock::new();
+        static FORMS: [std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>;
+            NOMINAL_PREDICATE_COMPONENTS.len()] =
+            [const { std::sync::OnceLock::new() }; NOMINAL_PREDICATE_COMPONENTS.len()];
         let start = NOMINAL_PREDICATE_COMPONENTS.partition_point(|&(head, _, _)| head < noun);
         if NOMINAL_PREDICATE_COMPONENTS
             .get(start)
@@ -304,19 +305,13 @@ impl ConstraintResolver {
             .iter()
             .take_while(|&&(head, _, _)| head == noun)
             .enumerate()
-            .any(|(offset, _)| {
-                let forms = FORMS.get_or_init(|| {
-                    NOMINAL_PREDICATE_COMPONENTS
-                        .iter()
-                        .map(|&(_, lemma, pos)| {
-                            let entry =
-                                crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
-                            crate::generate_predicate_branches(&entry)
-                                .expect("valid dictionary compound predicate")
-                        })
-                        .collect()
+            .any(|(offset, &(_, lemma, pos))| {
+                let forms = FORMS[start + offset].get_or_init(|| {
+                    let entry = crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
+                    crate::generate_predicate_branches(&entry)
+                        .expect("valid dictionary compound predicate")
                 });
-                matches_predicate_inflection(surface, &forms[start + offset])
+                matches_predicate_inflection(surface, forms)
             })
     }
 }
