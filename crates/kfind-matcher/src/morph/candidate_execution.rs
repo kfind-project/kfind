@@ -56,13 +56,21 @@ impl MorphMatcher {
             return None;
         }
         let mut verified = candidate.verified;
-        if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding) {
-            let digits = haystack[hit.span.clone()]
-                .iter()
-                .take_while(|byte| byte.is_ascii_digit())
-                .count();
-            verified.core.start += digits;
-            verified.token.start += digits;
+        if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding)
+            && haystack[hit.span.start].is_ascii_digit()
+        {
+            let original = std::str::from_utf8(&haystack[hit.span.clone()]).ok()?;
+            let normalized = context::normalize_token(original);
+            let mixed = self.constraint_resolver.as_ref().and_then(|resolver| {
+                super::fused_copula::omitted_copula_hosts(&normalized)
+                    .find_map(|(host, _)| resolver.mixed_cardinal_unit_start(host))
+            });
+            let count = match mixed {
+                Some(end) => map_normalized_prefix(original, &normalized, end)?,
+                None => original.bytes().take_while(u8::is_ascii_digit).count(),
+            };
+            verified.core.start += count;
+            verified.token.start += count;
         }
         Some(verified)
     }
@@ -1304,7 +1312,7 @@ fn map_normalized_prefix(
     let mut end = 0;
     for wanted in expected.chars() {
         let (next, composed, _) = super::mixed::syllable(original.as_bytes(), end)?;
-        if !matches!(wanted, '가'..='힣') || composed != wanted {
+        if !matches!(wanted, '가'..='힣' | '0'..='9') || composed != wanted {
             return original
                 .char_indices()
                 .map(|(start, character)| start + character.len_utf8())

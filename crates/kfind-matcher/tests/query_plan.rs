@@ -5397,6 +5397,47 @@ fn modifier_led_nominal_path_keeps_exact_tail_but_not_a_whole_adverb_component()
 }
 
 #[test]
+fn mixed_cardinal_copulas_keep_the_unit_boundary() {
+    let plan = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("개", "NNBC"),
+            component_entry("대", "NNBC"),
+            component_entry("명", "NNBC"),
+            component_entry("조", "NNBC"),
+        ]),
+    );
+    for (count, unit, ending, expected) in [
+        ("2백37", "개", "다", "다"),
+        ("3천45", "대", "다", "다"),
+        ("3천2백38", "개", "죠", "개죠"),
+        ("1백43", "대", "냐", "대냐"),
+        ("2만3천", "명", "이다", "이다"),
+        ("37", "개", "죠", "개죠"),
+        ("3", "조", "죠", "조죠"),
+        ("3천5", "조", "죠", "조죠"),
+    ] {
+        let text = format!("{count}{unit}{ending}");
+        let spans = plan.find_all_with_meta(text.as_bytes());
+        let start = text.len() - expected.len();
+        assert_eq!(spans.len(), 1, "{text}");
+        assert_eq!(spans[0].span, start..text.len(), "{text}");
+        assert_eq!(spans[0].atoms[0].core.start, start, "{text}");
+    }
+    // 자릿값 역전, 수량 중간의 일반 글자, 받침 뒤 생략과 불완전한 경계를 거부한다.
+    for text in ["1백2천3개다", "1강3개죠", "2백37명다", "2백37개다음"] {
+        assert!(
+            plan.find_all_with_meta(text.as_bytes()).is_empty(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn mixed_cardinals_license_attached_units_and_complete_endings() {
     let resource = component_resource_from_entries([
         component_entry("개", "NNBC"),

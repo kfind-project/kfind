@@ -1325,6 +1325,9 @@ impl ConstraintResolver {
         if prefix_len == text.len() {
             return false;
         }
+        if digits != 0 && self.mixed_cardinal_unit_start(text).is_some() {
+            return true;
+        }
         Self::is_dictionary_numeric_unit(&text[prefix_len..])
             || (digits != 0
                 && text
@@ -4290,16 +4293,31 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn is_mixed_cardinal(text: &str) -> bool {
+        Self::mixed_cardinal_end(text, |offset| offset == text.len()).is_some()
+    }
+
+    /// 혼합 수량과 단위 명사의 경계. 조·해처럼 자릿값과 겹치는 단위도 확인한다.
+    #[must_use]
+    pub fn mixed_cardinal_unit_start(&self, text: &str) -> Option<usize> {
+        Self::mixed_cardinal_end(text, |offset| {
+            offset < text.len() && self.has_exact_counter(&text[offset..])
+        })
+    }
+
+    fn mixed_cardinal_end(text: &str, accepts: impl Fn(usize) -> bool) -> Option<usize> {
         let mut small_rank = 4;
         let mut large_rank = 6;
         let mut digit_run = false;
         let mut has_digits = false;
         let mut has_rank = false;
-        for character in text.chars() {
+        for (offset, character) in text.char_indices() {
             if character.is_ascii_digit() {
                 digit_run = true;
                 has_digits = true;
                 continue;
+            }
+            if has_rank && accepts(offset) {
+                return Some(offset);
             }
             let (rank, large) = match character {
                 '십' => (1, false),
@@ -4310,10 +4328,10 @@ impl ConstraintResolver {
                 '조' => (3, true),
                 '경' => (4, true),
                 '해' => (5, true),
-                _ => return false,
+                _ => return None,
             };
             if !digit_run && (!large || small_rank == 4) {
-                return false;
+                return None;
             }
             let ceiling = if large {
                 &mut large_rank
@@ -4321,7 +4339,7 @@ impl ConstraintResolver {
                 &mut small_rank
             };
             if rank >= *ceiling {
-                return false;
+                return None;
             }
             *ceiling = rank;
             if large {
@@ -4330,7 +4348,7 @@ impl ConstraintResolver {
             digit_run = false;
             has_rank = true;
         }
-        has_digits && has_rank
+        (has_digits && has_rank && accepts(text.len())).then_some(text.len())
     }
 
     #[must_use]
