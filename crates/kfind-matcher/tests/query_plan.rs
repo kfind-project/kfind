@@ -500,6 +500,43 @@ fn nominal_components_keep_declared_boundaries_and_independent_matches() {
 }
 
 #[test]
+fn a_numeral_prefix_does_not_make_the_final_particle_a_dependent_noun() {
+    for (first, second) in [("시", "원"), ("이", "사"), ("시", "공")] {
+        let root = format!("{first}{second}");
+        let resource = component_resource_from_entries([
+            component_entry(&root, "NNG"),
+            component_entry(first, "NR"),
+            component_entry(second, "NR"),
+            component_entry("합", "NNBC"),
+            component_entry("합", "NNG"),
+            component_entry("니", "JC"),
+            component_entry("니", "NNG"),
+            component_entry("다", "JX"),
+            component_entry("다", "NNG"),
+            component_entry("합니다", "XSV+EF"),
+        ]);
+        let matcher = compile_embedded_with_resource(
+            "n:다",
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        let word = format!("{root}합니다");
+        for text in [word.clone(), word.nfd().collect(), format!("{root}합니다")] {
+            assert!(
+                matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                "{text}"
+            );
+        }
+        let hits = matcher.find_all_with_meta("다".as_bytes());
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].span, 0.."다".len());
+    }
+}
+
+#[test]
 fn separate_endings_after_a_connective_keep_the_compound_noun() {
     for (prefix, noun, first) in [("오간수", "다리", "다"), ("연결", "고리", "고")] {
         let resource = component_resource_from_entries([

@@ -142,7 +142,11 @@ fn bare_dependent_noun_competes_with_suffix(
         && spans.core.start > spans.token.start
         && spans.core.end == spans.token.end
         && spans.consumed == spans.core
-        && !evidence.has_numeral_sequence
+        && !(evidence.has_numeral_sequence
+            && evidence
+                .numeric_spans
+                .iter()
+                .any(|part| part.end == spans.core.start))
         && (evidence
             .leading_predicate_spans
             .iter()
