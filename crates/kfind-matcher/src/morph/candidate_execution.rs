@@ -789,14 +789,8 @@ impl MorphMatcher {
                         branch.consumption,
                         CandidateConsumption::NominalParticleChain { .. }
                     )
-                    && matched
-                        .rule_path
-                        .split_last()
-                        .is_some_and(|(subject, previous)| {
-                            subject.as_str() == "particle.subject"
-                                && (previous.is_empty()
-                                    || matches!(previous, [plural] if plural.as_str() == "particle.plural"))
-                        })
+                    && let Some((subject, previous)) = matched.rule_path.split_last()
+                    && subject.as_str() == "particle.subject"
                     && let Some(subject_offset) =
                         matched.consumed_bytes.checked_sub('이'.len_utf8())
                     && consumption_following.get(subject_offset..matched.consumed_bytes) == Some("이")
@@ -822,7 +816,22 @@ impl MorphMatcher {
                             let Some(ending) = after_core.get(subject_offset..) else {
                                 return false;
                             };
+                            let compound = || {
+                                whole.start < core.start
+                                    && self.constraint_resolver.as_ref().is_some_and(|resolver| {
+                                        super::has_compound_final_noun(
+                                            haystack, &whole, &core, branch.structural_patterns(), resolver,
+                                        )
+                                    })
+                            };
+                            if !previous.is_empty()
+                                && !matches!(previous, [plural] if plural.as_str() == "particle.plural")
+                            {
+                                return compound()
+                                    && super::copula::nominal_copula_at(preceding, ending, haystack, whole.end);
+                            }
                             (whole.start == core.start
+                                || (!previous.is_empty() && compound())
                                 || ((haystack[whole.start].is_ascii_digit()
                                     || is_numeric_unit_prefix(&haystack[whole.start..core.start]))
                                     && self.constraint_resolver.as_ref().is_some_and(|resolver| {
