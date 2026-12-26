@@ -4262,6 +4262,72 @@ fn standalone_auxiliary_queries_preserve_source_ranges() {
 }
 
 #[test]
+fn attached_auxiliary_preserves_contracted_connective_alongside_a_nominal() {
+    let resource = component_resource_from_entries([
+        component_entry("해", "VV+EC"),
+        component_entry("사", "VV+EC"),
+        // MeCab에는 넣어, 구워를 비표준으로 줄인 연결형도 실려 있다.
+        component_entry("너", "VV+EC"),
+        component_entry("궈", "VV+EC"),
+        component_entry("너주", "NNG"),
+        component_entry("궈주", "NNG"),
+        component_entry("해주", "NNP"),
+        component_entry("사주", "NNG"),
+        component_entry("주", "VX"),
+        component_entry("는", "ETM"),
+        component_entry("는", "JX"),
+        component_entry("공주", "NNG"),
+    ]);
+    // 실제 사전처럼 본동사와 보조 동사를 함께 싣는다.
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: [DataFinePos::Vv, DataFinePos::Vx]
+            .into_iter()
+            .map(|pos| PredicateRecord {
+                lemma: "주다".to_owned(),
+                pos,
+                alternation: DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let matcher = compile_with_lexicons_and_resource(
+        "aux:주다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        Arc::new(lexicons),
+        resource,
+    );
+    for text in ["해주는", "사주는"] {
+        for word in [text.to_owned(), text.nfd().collect()] {
+            let hits = matcher.find_all_with_meta(word.as_bytes());
+            assert_eq!(hits.len(), 1, "{word}");
+            assert_eq!(word[hits[0].span.clone()].nfc().collect::<String>(), "주는");
+            assert_eq!(
+                word[hits[0].atoms[0].core.clone()]
+                    .nfc()
+                    .collect::<String>(),
+                "주"
+            );
+        }
+    }
+    for text in ["공주는", "너주는", "궈주는"] {
+        assert!(
+            matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn forced_main_verb_cannot_borrow_an_auxiliary_only_source_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("먹어가", "VV+EC+VX", "먹/VV/*+어/EC/*+가/VX/*"),
