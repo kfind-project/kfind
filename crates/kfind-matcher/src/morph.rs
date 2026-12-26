@@ -1584,14 +1584,7 @@ impl MorphMatcher {
                 CandidateConsumption::PredicateContinuation { .. }
             )
         {
-            let requires_ending_boundary = |rule: &RuleId| {
-                matches!(
-                    rule.as_str(),
-                    "ending.connective-ni"
-                        | "ending.interrogative-ni"
-                        | "ending.hao-respectful-connective"
-                )
-            };
+            use trailing::requires_ending_boundary;
             if candidate.suffix_rules.last().map_or_else(
                 || {
                     !branch.origins.is_empty()
@@ -1606,6 +1599,13 @@ impl MorphMatcher {
             ) {
                 return false;
             }
+            // 같은 표면에 청유형이 남아도 연결형은 뒤 조사까지 허가하지 않는다.
+            candidate.verified.origins.retain(|origin| {
+                !origin
+                    .rule_path
+                    .last()
+                    .is_some_and(requires_ending_boundary)
+            });
             if candidate.consumed.start == whole.start
                 && matches!(haystack.get(candidate.consumed.end..whole.end),
                     Some(tail) if tail == "게".as_bytes() || tail == "게".as_bytes())

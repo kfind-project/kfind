@@ -890,16 +890,35 @@ impl MorphMatcher {
     }
 }
 
+pub(super) fn requires_ending_boundary(rule: &RuleId) -> bool {
+    matches!(
+        rule.as_str(),
+        "ending.connective-ni"
+            | "ending.connective-ja"
+            | "ending.interrogative-ni"
+            | "ending.hao-respectful-connective"
+    )
+}
+
 fn ends_in_final_ending(candidate: &ExecutedCandidate, branch: &CandidateProgram) -> bool {
-    !branch.origins.is_empty()
-        && branch.origins.iter().all(|origin| {
-            let mut rules = origin.rule_path.iter().chain(&candidate.suffix_rules).rev();
-            let terminal = match rules.next() {
-                Some(rule) if rule.as_str() == "ending.polite-yo" => rules.next(),
-                rule => rule,
-            };
-            terminal.is_some_and(|rule| Lexicons::is_final_ending_rule(rule.as_str()))
-        })
+    // 어절 내부에서는 경계가 필요한 출처를 제외한 나머지로 조사 결합을 판정한다.
+    let mut found = false;
+    for origin in &branch.origins {
+        let mut rules = origin.rule_path.iter().chain(&candidate.suffix_rules).rev();
+        let terminal = match rules.next() {
+            Some(rule) if rule.as_str() == "ending.polite-yo" => rules.next(),
+            rule => rule,
+        };
+        let Some(rule) = terminal else { return false };
+        if requires_ending_boundary(rule) {
+            continue;
+        }
+        if !Lexicons::is_final_ending_rule(rule.as_str()) {
+            return false;
+        }
+        found = true;
+    }
+    found
 }
 
 fn contains_rule(rules: &[RuleId], rule: &RuleId) -> bool {
