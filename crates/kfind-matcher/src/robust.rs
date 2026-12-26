@@ -231,23 +231,6 @@ struct RetainedRecoveries<'a> {
     workspace: Option<&'a mut RecoveryWorkspace>,
 }
 
-#[cfg(test)]
-mod workspace_tests {
-    use super::RecoveryWorkspace;
-
-    #[test]
-    fn replacing_evidence_reuses_capacity_and_preserves_peak() {
-        let mut workspace = RecoveryWorkspace::new(100);
-        assert!(workspace.reserve(80));
-        assert!(workspace.replace(60, 72));
-        assert!(workspace.replace(72, 12));
-        assert_eq!(workspace.reserved_from(100), 92);
-        assert!(workspace.reserve(60));
-        assert!(!workspace.reserve(9));
-        assert!(workspace.exhausted());
-    }
-}
-
 impl RetainedRecoveries<'_> {
     fn exhausted(&self) -> bool {
         self.workspace
@@ -1922,4 +1905,21 @@ fn project_match(
         })
         .collect::<Option<_>>()?;
     Some(PhraseMatch { span, atoms })
+}
+
+#[cfg(test)]
+mod workspace_tests {
+    use super::RecoveryWorkspace;
+
+    #[test]
+    fn replacing_evidence_reuses_capacity_and_preserves_peak() {
+        let mut workspace = RecoveryWorkspace::new(100);
+        assert!(workspace.reserve(80));
+        assert!(workspace.replace(60, 72));
+        assert!(workspace.replace(72, 12));
+        assert_eq!(workspace.reserved_from(100), 92);
+        assert!(workspace.reserve(60));
+        assert!(!workspace.reserve(9));
+        assert!(workspace.exhausted());
+    }
 }
