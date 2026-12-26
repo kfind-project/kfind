@@ -200,7 +200,7 @@ pub(super) fn numeric_unit_path_at(
                 if !CALENDAR_UNIT_SUFFIXES.iter().any(|&(suffix, units)| {
                     suffix == &text[unit_end..tail_end]
                         && units.contains(&&text[numeric_end..unit_end])
-                        && closes_calendar_suffix(suffix, &text[tail_end..])
+                        && closes_nominal_suffix(suffix, &text[tail_end..])
                 }) {
                     return;
                 }
@@ -245,7 +245,7 @@ fn select_numeric_unit_path(selected: &mut Option<NumericUnitPath>, candidate: N
     }
 }
 
-fn closes_calendar_suffix(suffix: &str, rest: &str) -> bool {
+pub(super) fn closes_nominal_suffix(suffix: &str, rest: &str) -> bool {
     rest.is_empty()
         || has_grammatical_particle_chain(suffix, rest)
         || suffix
@@ -259,7 +259,7 @@ pub(super) fn calendar_suffix(resource: &ComponentResource, unit: &str, followin
         units.contains(&unit)
             && following.strip_prefix(suffix).is_some_and(|rest| {
                 has_exact_sequence(resource, suffix, &[StructuralPos::XSN])
-                    && closes_calendar_suffix(suffix, rest)
+                    && closes_nominal_suffix(suffix, rest)
             })
     })
 }

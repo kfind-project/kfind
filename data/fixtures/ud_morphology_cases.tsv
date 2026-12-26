@@ -638,6 +638,14 @@ regression.date-suffix.whole	일생	noun	smart-only-exact	4	10	한 일생
 regression.date-suffix.wrong-particle	년	noun	no-match	1	4	1년생를
 regression.date-suffix.copular-unit	일	noun	smart-only-exact	1	4	4일생이다.
 regression.date-suffix.copula	이다	adjective	smart-only-exact	7	13	4일생이다.
+regression.unit-noun.person	세기	noun	smart-only-exact	2	8	14세기인이었던 그에게는
+regression.unit-noun.person-particle	세기	noun	smart-only-exact	2	8	21세기인에게
+regression.unit-noun.division	사단	noun	smart-only-exact	1	7	3사단인에게
+regression.unit-noun.character	세기	noun	smart-only-exact	2	8	21세기적 사고
+regression.unit-noun.invalid-time	사단	noun	no-match	1	7	3사단경
+regression.unit-noun.copula	세기	noun	smart-only-exact	2	8	14세기인 당시에
+regression.unit-noun.invalid-particle	세기	noun	no-match	2	8	14세기인를
+regression.unit-noun.nonunit	도시	noun	no-match	1	7	3도시인이었던
 regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
 regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
 regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.

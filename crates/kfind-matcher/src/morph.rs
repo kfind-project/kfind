@@ -1299,6 +1299,41 @@ impl MorphMatcher {
         if matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
+        ) && core.start > whole.start
+            && haystack[whole.start..core.start]
+                .iter()
+                .all(u8::is_ascii_digit)
+            && patterns.iter().any(|pattern| {
+                pattern.fine_pos == DataFinePos::Nng
+                    && pattern.component_capability.allows_runtime()
+                    && pattern.lexical_form.chars().nth(1).is_some()
+            })
+            && let Some(unit) = context::normalized_token(haystack, core.clone())
+            && ConstraintResolver::is_dictionary_numeric_unit(&unit)
+            && resolver.has_exact_common_noun_surface(&unit)
+            && (candidate.consumed.end == whole.end
+                || context::normalized_token(haystack, candidate.consumed.end..whole.end)
+                    .is_some_and(|tail| {
+                        // 명사 뒤의 임의 성분 때문에 지정사 활용 분기를 초기화하지 않는다.
+                        (candidate.consumed == *core && resolver.has_counted_noun_suffix(&tail))
+                            || ((tail
+                                .starts_with(['이', '인', '일', '입', '임', '여', '였', '다'])
+                                || kfind_morph::is_omitted_copula_ending(&tail))
+                                && self
+                                    .nominal_copula_trailing(
+                                        haystack,
+                                        candidate,
+                                        whole.clone(),
+                                        resolver,
+                                    )
+                                    .is_some())
+                    }))
+        {
+            return true;
+        }
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
         ) && has_attached_cardinal_unit(haystack, &whole, core, patterns, resolver)
             && (candidate.consumed.end == whole.end
                 || self

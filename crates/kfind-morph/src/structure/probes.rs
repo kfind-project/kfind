@@ -1094,6 +1094,17 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_counted_noun_suffix(&self, tail: &str) -> bool {
+        const SUFFIXES: &[&str] = include!("../../../../data/rules/nikl-counted-noun-suffixes.rs");
+        SUFFIXES.iter().any(|&suffix| {
+            tail.strip_prefix(suffix).is_some_and(|rest| {
+                self.has_source_nominal_suffix(suffix)
+                    && super::lexical::closes_nominal_suffix(suffix, rest)
+            })
+        })
+    }
+
+    #[must_use]
     pub fn is_dictionary_numeric_unit(unit: &str) -> bool {
         DICTIONARY_NUMERIC_UNITS.binary_search(&unit).is_ok()
     }
