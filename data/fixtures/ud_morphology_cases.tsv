@@ -618,6 +618,19 @@ regression.nested-affixes.prefix	비	noun	no-match	0	3	비흡연자도 있다.
 regression.nested-affixes.suffix	자	noun	no-match	9	15	비흡연자도 있다.
 regression.nested-affixes.root	흡연	noun	smart-only-exact	3	9	비흡연자도 있다.
 regression.nested-affixes.derived	흡연자	noun	smart-only-exact	3	15	비흡연자도 있다.
+regression.prefixed-compound.actor	여	noun	no-match	0	3	여주인공이 왔다.
+regression.prefixed-compound.role	주인공	noun	smart-only-exact	3	15	여주인공이 왔다.
+regression.prefixed-compound.role-part	주인	noun	smart-only-exact	3	9	여주인공
+regression.prefixed-compound.whole	여주인공	noun	smart-only-exact	0	15	여주인공이 왔다.
+regression.prefixed-compound.light	비	noun	no-match	0	3	비가시광선
+regression.prefixed-compound.optics	가시광선	noun	smart-only-exact	3	15	비가시광선
+regression.prefixed-compound.office	대	noun	no-match	0	3	대검찰청이
+regression.prefixed-compound.organization	검찰청	noun	smart-only-exact	3	15	대검찰청이
+regression.prefixed-compound.independent	여	noun	smart-only-exact	0	6	여와 남
+regression.prefixed-compound.square	정	noun	no-match	0	3	정사각형
+regression.prefixed-compound.triangle	정	noun	no-match	0	3	정삼각형
+regression.prefixed-compound.repeated	대	noun	smart-only-exact	9	15	대지구대도
+regression.prefixed-compound.apparent-particle	비	noun	no-match	0	6	비가시광선이다.
 regression.nested-affixes.other-prefix	총	noun	no-match	0	3	총유권자는 늘었다.
 regression.cost-suffix.living	비	noun	no-match	6	12	생활비가 늘었다.
 regression.cost-suffix.transport	비	noun	no-match	6	12	교통비로 썼다.
