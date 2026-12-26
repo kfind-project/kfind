@@ -27,7 +27,7 @@ pub(super) use punctuated_particle::{preceding_quote, quoted_word_before};
 pub(super) struct ProgramPolicy {
     pub(super) pronoun_context: Option<PronounContext>,
     checks_possibility_subject: bool,
-    attested_saisiot_component: bool,
+    attested_nominal_prefix: bool,
 }
 
 impl ProgramPolicy {
@@ -43,7 +43,13 @@ impl ProgramPolicy {
                 program.decision.is_structural(),
             ),
             checks_possibility_subject: program.checks_possibility_subject(atom),
-            attested_saisiot_component: program.is_attested_saisiot_component(),
+            attested_nominal_prefix: matches!(
+                program.core_mapping,
+                kfind_query::CoreMapping::PrefixBytes(_)
+            ) && matches!(
+                program.consumption,
+                CandidateConsumption::NominalParticleChain { .. }
+            ),
         }
     }
 }
@@ -141,7 +147,7 @@ impl MorphMatcher {
         structural_cache: &mut StructuralCache<'a>,
     ) -> bool {
         let boundary = atom.boundary;
-        if policy.attested_saisiot_component {
+        if policy.attested_nominal_prefix {
             let accepted = is_boundary_before(haystack, candidate.anchor.start)
                 && (is_boundary_after(haystack, candidate.consumed.end) || {
                     let whole = surrounding_token_span(haystack, candidate.anchor.clone());
