@@ -500,6 +500,47 @@ fn nominal_components_keep_declared_boundaries_and_independent_matches() {
 }
 
 #[test]
+fn separate_endings_after_a_connective_keep_the_compound_noun() {
+    for (prefix, noun, first) in [("오간수", "다리", "다"), ("연결", "고리", "고")] {
+        let resource = component_resource_from_entries([
+            component_entry(prefix, "NNG"),
+            component_entry(noun, "NNG"),
+            component_entry(first, "XSV+EC"),
+            component_entry("리", "EP"),
+            component_entry("에", "JKB"),
+            component_entry("는", "JX"),
+            component_entry("에는", "ETM"),
+            component_entry("는", "ETM"),
+            component_entry("물", "NNG"),
+        ]);
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{noun}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for tail in ["에는", "는", "에"] {
+            let host = format!("{prefix}{noun}{tail}");
+            for (word, start) in [
+                (host.clone(), prefix.len()),
+                (host.nfd().collect(), prefix.nfd().collect::<String>().len()),
+                (
+                    format!("{prefix}{}{tail}", noun.nfd().collect::<String>()),
+                    prefix.len(),
+                ),
+            ] {
+                let text = format!("{word} 물");
+                let hits = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(hits.len(), 1, "{text}");
+                assert_eq!(hits[0].span, start..word.len(), "{text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn attested_nominal_suffix_with_copula_survives_a_proper_name() {
     for (root, expected) in [
         ("지속", true),
