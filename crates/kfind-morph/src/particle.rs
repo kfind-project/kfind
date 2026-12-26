@@ -953,6 +953,30 @@ mod tests {
     }
 
     #[test]
+    fn concessive_after_only_uses_the_final_of_the_particle() {
+        let verifier = ParticleVerifier::default();
+        for (host, prefix) in [("하루", ""), ("교양", ""), ("사람", "들"), ("국내", "에서")]
+        {
+            let matched = verifier
+                .verify_exact(host, &format!("{prefix}만이라도"))
+                .expect("만 뒤의 이라도 전체가 보조사다");
+            let rules: Vec<_> = matched.rule_path.iter().map(RuleId::as_str).collect();
+            assert!(rules.ends_with(&["particle.only", "particle.concessive.irado-rado"]));
+            // 앞 체언의 받침과 관계없이 만 뒤의 모음용 이형태는 거절한다.
+            assert!(
+                verifier
+                    .verify_exact(host, &format!("{prefix}만라도"))
+                    .is_none()
+            );
+        }
+        let subject = verifier.verify_exact("사람", "만이").unwrap();
+        assert_eq!(
+            subject.rule_path.last().unwrap().as_str(),
+            "particle.subject"
+        );
+    }
+
+    #[test]
     fn selects_case_after_the_first_nominal_particle_without_changing_its_id() {
         let verifier = ParticleVerifier::default();
         let matched = verifier
