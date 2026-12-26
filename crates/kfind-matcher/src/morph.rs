@@ -1589,7 +1589,18 @@ impl MorphMatcher {
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
         );
-        let contracted_copula = licensed_trailing.is_none()
+        let compound_copula = nominal_particle_chain
+            && whole.start < core.start
+            && candidate.consumed.end < whole.end
+            && matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "particle.subject")
+            && context::normalized_token(haystack, core.end..whole.end).is_some_and(|tail| {
+                tail.starts_with('이')
+                    && context::normalized_token(haystack, core.clone())
+                        .and_then(|host| host.chars().next_back())
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, &tail))
+            });
+        let contracted_copula = !compound_copula
+            && licensed_trailing.is_none()
             && nominal_particle_chain
             && candidate.consumed.end < whole.end
             && contracted_copula_surface_follows(
@@ -1625,7 +1636,11 @@ impl MorphMatcher {
                     Some('이' | '입')
                 ));
         let include_nominal_derivation_predicate = needs_nominal_derivation(patterns);
-        let consumed = licensed_trailing.unwrap_or_else(|| candidate.consumed.clone());
+        let consumed = if compound_copula {
+            core.start..whole.end
+        } else {
+            licensed_trailing.unwrap_or_else(|| candidate.consumed.clone())
+        };
         let consumed_end = consumed.end;
         let rejected_suffix =
             self.has_rejected_structural_suffix(haystack, candidate, &consumed, branch, resolver);
@@ -1743,6 +1758,7 @@ impl MorphMatcher {
         // 격자에서 확인한 복합어 내부 명사도 완결된 지정사 앞에서는 명사만 남긴다.
         if accepted
             && !trim_particle
+            && !compound_copula
             && nominal_particle_chain
             && candidate
                 .suffix_rules
@@ -1767,7 +1783,7 @@ impl MorphMatcher {
                 return false;
             }
             candidate.retain_nominal_core(branch);
-        } else if accepted && trim_particle {
+        } else if accepted && (trim_particle || compound_copula) {
             candidate.retain_nominal_core(branch);
         } else if accepted && include_trailing {
             candidate.verified.token.end = consumed_end;
