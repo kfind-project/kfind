@@ -39,6 +39,19 @@ include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
 include!("../../../../data/rules/regular-connectives.rs");
+include!("../../../../data/rules/stdict-fused-vowel-connectives.rs");
+
+#[test]
+fn fused_vowel_connectives_are_sorted_for_lookup() {
+    for forms in [FUSED_VERB_CONNECTIVES, FUSED_ADJECTIVE_CONNECTIVES] {
+        assert!(forms.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(
+            forms
+                .iter()
+                .all(|form| form.chars().count() == 1 && ends_in_vowel_connective_surface(form))
+        );
+    }
+}
 
 const NEGATIVE_CONNECTIVE_ENDINGS: [char; 2] = ['지', '치'];
 
@@ -126,7 +139,7 @@ struct VowelAuxiliaryInflection {
     lemma: &'static str,
     host: VowelAuxiliaryHost,
     initial: Option<char>,
-    form: crate::SurfaceBranchSpec,
+    form: &'static crate::SurfaceBranchSpec,
 }
 
 pub(crate) fn following_forms(
@@ -160,7 +173,7 @@ pub(crate) fn following_forms(
             check(
                 item.lemma,
                 &PredicateEntry::new(item.lemma, item.form.pos, item.form.alternation),
-                &item.form,
+                item.form,
             );
         }
         return;
@@ -202,17 +215,25 @@ pub(crate) fn following_forms(
     }
 }
 
+fn vowel_auxiliary_forms(index: usize) -> &'static [crate::SurfaceBranchSpec] {
+    static FORMS: [std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>; VOWEL_AUXILIARIES.len()] =
+        [const { std::sync::OnceLock::new() }; VOWEL_AUXILIARIES.len()];
+    FORMS[index].get_or_init(|| {
+        let (lemma, alternation, _) = VOWEL_AUXILIARIES[index];
+        let entry = crate::PredicateEntry::new(lemma, PredicatePos::AuxiliaryVerb, alternation);
+        crate::generate_predicate_branches(&entry).expect("valid dictionary auxiliary")
+    })
+}
+
 fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
     static FORMS: std::sync::OnceLock<Vec<VowelAuxiliaryInflection>> = std::sync::OnceLock::new();
     FORMS.get_or_init(|| {
         let mut forms: Vec<_> = VOWEL_AUXILIARIES
             .iter()
-            .flat_map(|&(lemma, alternation, host)| {
-                let entry =
-                    crate::PredicateEntry::new(lemma, PredicatePos::AuxiliaryVerb, alternation);
-                crate::generate_predicate_branches(&entry)
-                    .expect("valid dictionary auxiliary")
-                    .into_iter()
+            .enumerate()
+            .flat_map(|(index, &(lemma, _, host))| {
+                vowel_auxiliary_forms(index)
+                    .iter()
                     .map(move |form| VowelAuxiliaryInflection {
                         initial: form.anchor.chars().next(),
                         lemma,
@@ -2196,21 +2217,42 @@ impl ConstraintResolver {
         auxiliary: &str,
         auxiliary_stem: &str,
     ) -> bool {
-        host.chars().count() == 2
+        let syllables = host.chars().count();
+        matches!(syllables, 1 | 2)
             && ends_in_vowel_connective_surface(host)
             && [PredicatePos::Verb, PredicatePos::Adjective]
                 .into_iter()
                 .any(|host_pos| {
-                    self.has_derived_predicate_connective_surface(
-                        host,
-                        PredicatePosSet::one(host_pos),
-                    ) && Self::has_matching_vowel_auxiliary_inflection(
-                        auxiliary,
-                        host_pos,
-                        |lemma| lemma.strip_suffix('다') == Some(auxiliary_stem),
-                        |_| true,
-                    )
+                    let positions = PredicatePosSet::one(host_pos);
+                    let connective = if syllables == 1 {
+                        let forms = if host_pos == PredicatePos::Verb {
+                            FUSED_VERB_CONNECTIVES
+                        } else {
+                            FUSED_ADJECTIVE_CONNECTIVES
+                        };
+                        forms.binary_search(&host).is_ok()
+                            && self.has_exact_predicate_connective_path(host, positions)
+                    } else {
+                        self.has_derived_predicate_connective_surface(host, positions)
+                    };
+                    // 어간이 지정된 질의는 해당 보조 용언의 활용만 준비한다.
+                    if !connective {
+                        return false;
+                    }
+                    VOWEL_AUXILIARIES
+                        .iter()
+                        .enumerate()
+                        .any(|(index, &(lemma, _, frame))| {
+                            lemma.strip_suffix('다') == Some(auxiliary_stem)
+                                && frame.accepts(host_pos)
+                                && vowel_auxiliary_forms(index).iter().any(|form| {
+                                    completes_attached_predicate(auxiliary, form)
+                                        && matches_predicate_branch(auxiliary, form)
+                                })
+                        })
                 })
+            && (syllables != 1
+                || self.supports_auxiliary_sequence(auxiliary, crate::DEFAULT_LATTICE_NODE_LIMIT))
     }
 
     #[must_use]
@@ -2433,8 +2475,8 @@ impl ConstraintResolver {
         // Token discovery precedes choosing a verb or adjective host. The
         // relation verifier still checks the specific host on each edge.
         vowel_candidates(text).any(|entry| {
-            completes_attached_predicate(text, &entry.form)
-                && matches_predicate_branch(text, &entry.form)
+            completes_attached_predicate(text, entry.form)
+                && matches_predicate_branch(text, entry.form)
         })
     }
 
