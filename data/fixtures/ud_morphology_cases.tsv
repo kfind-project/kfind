@@ -2085,7 +2085,7 @@ regression.nominal-tail-copula.fishing-copula	터	noun	smart-exact	16	19	이곳�
 regression.nominal-tail-copula.title-copula	명	noun	smart-exact	33	36	안내판에 적힌 것은 작품명이다.
 regression.nominal-tail-copula.king-copula	왕	noun	smart-exact	43	46	이번 대회 우승자는 어린이 저축왕이다.
 regression.nominal-tail-copula.chair	자	noun	no-match	27	30	옆에 놓인 물건은 의자이다.
-regression.nominal-tail-copula.mountain-path	길	noun	no-match	34	37	그가 매일 오르는 길은 산길이다.
+regression.nominal-tail-copula.mountain-path	길	noun	no-match	34	37	그가 매일 오르는 길은 산길이다.	additional-source-spans	24	30
 regression.nominal-tail-copula.extension	실	noun	no-match	19	22	발표자는 기획실장이다.
 regression.nominal-tail-copula.gsd.test-s120.residence	지	noun	smart-exact	90	93	쉐자 구는 평포족 시라야족 소롱사의 지사인 학갑사(學甲社)의 거주지였다.
 regression.nominal-tail-copula.gsd.test-s853.soup	국	noun	smart-exact	53	56	설렁탕을 정말 먹고 싶었는데 국물도 진국이고 아이들이 정말 좋아하는 것 같아요.

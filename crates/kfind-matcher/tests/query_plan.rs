@@ -1749,9 +1749,10 @@ fn concessive_and_nominalizer_particles_require_a_verified_right_boundary() {
 }
 
 #[test]
-fn past_copula_preserves_a_compound_final_noun() {
+fn copula_preserves_a_compound_final_noun() {
     let resource = component_resource_from_entries([
         component_entry("시민", "NNG"),
+        component_entry("지배", "NNG"),
         component_entry("계급", "NNG"),
         component_entry("이", "JKS"),
         component_entry("이", "VCP"),
@@ -1767,12 +1768,39 @@ fn past_copula_preserves_a_compound_final_noun() {
         },
         resource,
     );
-    for text in ["시민계급이었다", "시민계급이었었다"] {
-        let hits = matcher.find_all_with_meta(text.as_bytes());
-        assert_eq!(
-            hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
-            vec!["시민".len().."시민계급".len()],
-            "{text}"
+    for text in [
+        "시민계급이었다",
+        "시민계급이었었다",
+        "시민계급이다",
+        "지배계급이다",
+        "지배계급이고",
+        "지배계급이므로",
+        "지배계급이랬자",
+    ] {
+        for (input, noun) in [
+            (text.to_owned(), "계급".to_owned()),
+            (text.nfd().collect(), "계급".nfd().collect()),
+        ] {
+            let start = input.find(&noun).unwrap();
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+                vec![start..start + noun.len()],
+                "{input}"
+            );
+        }
+    }
+    let input = "지배계급이";
+    let hits = matcher.find_all_with_meta(input.as_bytes());
+    assert_eq!(
+        hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+        vec!["지배".len()..input.len()]
+    );
+    // 미완성 과거와 조사 이형태 오류는 명사 뒤를 완성하지 않는다.
+    for input in ["지배계급이었", "지배계급가"] {
+        assert!(
+            matcher.find_all_with_meta(input.as_bytes()).is_empty(),
+            "{input}"
         );
     }
 }

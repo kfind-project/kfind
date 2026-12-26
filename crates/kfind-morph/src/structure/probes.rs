@@ -812,6 +812,11 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_declared_common_noun_at(&self, span: Range<usize>, text: &str) -> bool {
+        self.has_declared_nominal_component_matching(span, text, |pos| pos == DataFinePos::Nng)
+    }
+
+    #[must_use]
     pub fn has_declared_nominal_determiner_at(&self, span: Range<usize>, text: &str) -> bool {
         self.has_declared_nominal_component_matching(span, text, |pos| pos == DataFinePos::Mm)
     }
