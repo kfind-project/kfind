@@ -6952,6 +6952,7 @@ fn copula_endings_check_nominal_hosts_independently_of_predicate_analyses() {
             component_entry("때", "VV"),
             component_entry("때면", "VV+EC"),
             component_entry("참여", "NNG"),
+            component_entry("참여한", "VV+ETM"),
             component_entry("할", "XSV+ETM"),
             component_entry("내릴", "VV+ETM"),
             component_entry("내일", "NNG"),
@@ -6967,6 +6968,7 @@ fn copula_endings_check_nominal_hosts_independently_of_predicate_analyses() {
     for (input, expected) in [
         ("강아지가 먹을 거라나?", Some("거라나")),
         ("참여할 때면", Some("때면")),
+        ("참여한 때면", Some("때면")),
         ("내일 내릴 비면", Some("비면")),
         ("토끼가 먹을 가지면 충분하다.", Some("가지면")),
         // 받침 뒤의 생략과 체언 근거가 없는 동사 어간을 거절한다.

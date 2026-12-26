@@ -194,19 +194,23 @@ pub(super) struct OmittedCopulaFollowing<SentenceEnd, Enumeration> {
     pub continues_enumeration: Enumeration,
 }
 
-pub(super) fn accepts_omitted_copula(
+pub(super) fn accepts_omitted_copula<'a>(
     token: &str,
     resolver: &ConstraintResolver,
     following: OmittedCopulaFollowing<impl Fn() -> bool, impl Fn(&str) -> bool>,
     follows_adnominal: impl Fn() -> bool,
-    supports_counted_unit: impl Fn(&str) -> bool,
-    supports_adnominal_dependent_noun: impl Fn(&str) -> bool,
-    has_adnominal_analysis: impl Fn() -> bool,
+    previous_word: impl FnOnce() -> Option<Cow<'a, str>>,
 ) -> bool {
     let OmittedCopulaFollowing {
         is_sentence_end,
         continues_enumeration,
     } = following;
+    let previous = std::cell::LazyCell::new(previous_word);
+    let supports_counted_unit = |unit: &str| {
+        previous
+            .as_deref()
+            .is_some_and(|word| resolver.has_counted_unit_frame(word, unit))
+    };
     if let Some(host) = token.strip_suffix("면")
         && vowel_final(host)
         && supports_counted_unit(host)
@@ -249,10 +253,21 @@ pub(super) fn accepts_omitted_copula(
         if ((host.ends_with('이')
             || quotative
             || matches!(suffix, "고" | "시고")
-            || (suffix == "면" && has_adnominal_analysis()))
+            || (suffix == "면"
+                && previous.as_deref().is_some_and(|word| {
+                    // 관형형 어미의 끝소리가 맞을 때만 일반·파생 용언 경로를 검사한다.
+                    word.chars()
+                        .next_back()
+                        .and_then(decompose_syllable)
+                        .is_some_and(|last| matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL))
+                        && resolver.has_predicate_adnominal_analysis(word)
+                })))
             && resolver.has_exact_independent_nominal_surface(host))
             || (quotative
-                && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host)))
+                && (supports_counted_unit(host)
+                    || previous
+                        .as_deref()
+                        .is_some_and(|word| resolver.has_adnominal_dependent_noun(word, host))))
         {
             return true;
         }
