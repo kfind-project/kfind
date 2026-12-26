@@ -6063,6 +6063,48 @@ fn copula_question_consumes_na_only_after_a_complete_prefinal() {
 }
 
 #[test]
+fn explicit_copula_requires_a_nominal_before_the_stem() {
+    let resource = component_resource_from_entries([
+        component_entry("높", "VA"),
+        component_entry("높이", "VV"),
+        component_entry("높이", "NNG"),
+        component_entry("깊", "VA"),
+        component_entry("끓", "VV"),
+        component_entry("낮", "VA"),
+        component_entry("낮", "NNG"),
+        component_entry("학생", "NNG"),
+        component_entry("이", "VCP"),
+        component_entry("기", "ETN"),
+    ]);
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for prefix in ["높", "깊", "끓", "낮", "학생"] {
+        for host in [prefix.to_owned(), prefix.nfd().collect()] {
+            for suffix in ["이기".to_owned(), "이기".nfd().collect()] {
+                let text = format!("{host}{suffix}");
+                let spans: Vec<_> = matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .into_iter()
+                    .map(|hit| hit.span)
+                    .collect();
+                // 낮은 형용사 어간과 명사가 겹친다. 높이의 명사 분석은 지정사 이와 겹친다.
+                let expected: Vec<_> = matches!(prefix, "낮" | "학생")
+                    .then_some(host.len()..text.len())
+                    .into_iter()
+                    .collect();
+                assert_eq!(spans, expected, "{text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn omitted_copula_go_requires_a_vowel_final_nominal() {
     let resource = component_resource_from_entries([
         component_entry("일쑤", "NNG"),
