@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use kfind_morph::{ConstraintResolver, ParticleVerifier, PredicatePos};
+use kfind_morph::{ConstraintResolver, ParticleVerifier, PredicatePos, PredicatePosSet};
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{bounded_surrounding_token_span, is_boundary_after, is_boundary_before};
@@ -53,7 +53,7 @@ pub(super) fn assess_negative_connective(
     })
 }
 
-fn assess_speculative_auxiliary_host(
+fn assess_sipda_host(
     haystack: &[u8],
     core: &Range<usize>,
     resolver: &ConstraintResolver,
@@ -63,9 +63,17 @@ fn assess_speculative_auxiliary_host(
         return None;
     }
     let word = context::normalized_token(haystack, core.clone())?;
-    resolver.has_nga_interrogative(&word).then(|| {
+    // 표준국어대사전 455652의 희망 용법은 동사의 -고를 요구한다.
+    let host = if let Some(stem) = word.strip_suffix('고') {
+        resolver
+            .has_exact_predicate_connective_path(&word, PredicatePosSet::one(PredicatePos::Verb))
+            || resolver.has_exact_action_predicate_surface(stem)
+    } else {
+        resolver.has_nga_interrogative(&word)
+    };
+    host.then(|| {
         CompetitionAssessment::Violated(CompetitionViolation {
-            constraint: LocalConstraint::NominalWithoutSpeculativeAuxiliaryHost,
+            constraint: LocalConstraint::NominalWithoutSipdaHost,
             analysis: core.clone(),
             evidence: core.end..end,
         })
@@ -89,9 +97,11 @@ pub(super) fn assess_nominal_boundary(
     if starts_token && is_boundary_after(haystack, core.end) {
         if candidate.consumed == *core
             && (branch.anchor.ends_with("가".as_bytes())
-                || branch.anchor.ends_with("가".as_bytes()))
+                || branch.anchor.ends_with("가".as_bytes())
+                || branch.anchor.ends_with("고".as_bytes())
+                || branch.anchor.ends_with("고".as_bytes()))
         {
-            return assess_speculative_auxiliary_host(haystack, core, resolver);
+            return assess_sipda_host(haystack, core, resolver);
         }
         return None;
     }

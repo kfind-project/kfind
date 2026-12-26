@@ -42,7 +42,7 @@ enum LocalConstraint {
     ConnectiveInCountedPhrase,
     PredicateInNominalCoordination,
     NominalInsideNegativeConnective,
-    NominalWithoutSpeculativeAuxiliaryHost,
+    NominalWithoutSipdaHost,
 }
 
 #[derive(Debug, PartialEq, Eq)]

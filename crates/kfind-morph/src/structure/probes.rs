@@ -2252,7 +2252,7 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_adnominal_auxiliary_pair(&self, host: &str, modifier: &str) -> bool {
         let compatible = if host.ends_with('고') {
-            matches_predicate_inflection(modifier, go_auxiliary_inflections())
+            go_auxiliary_inflections(modifier).any(|form| matches_predicate_branch(modifier, form))
                 && self.has_complete_connective_path(host)
         } else {
             host.ends_with('지')
@@ -2290,7 +2290,7 @@ impl ConstraintResolver {
         ) {
             return false;
         }
-        matches_predicate_inflection(auxiliary, go_auxiliary_inflections())
+        go_auxiliary_inflections(auxiliary).any(|form| matches_predicate_branch(auxiliary, form))
             && self.supports_auxiliary_sequence_matching(
                 auxiliary,
                 crate::DEFAULT_LATTICE_NODE_LIMIT,
@@ -2302,23 +2302,13 @@ impl ConstraintResolver {
     #[cfg(any(test, feature = "syntax-diagnostics"))]
     #[must_use]
     pub(super) fn has_go_auxiliary_form(&self, text: &str) -> bool {
-        let Some(initial) = text.chars().next() else {
-            return false;
-        };
-        let forms = go_auxiliary_inflections();
-        let start = forms.partition_point(|form| form.anchor.chars().next() < Some(initial));
-        forms[start..]
-            .iter()
-            .take_while(|form| form.anchor.starts_with(initial))
-            .any(|form| matches_predicate_branch(text, form))
+        go_auxiliary_inflections(text).any(|form| matches_predicate_branch(text, form))
     }
 
     #[must_use]
     pub fn has_progressive_auxiliary_inflection(&self, text: &str) -> bool {
         let forms = || {
-            go_auxiliary_inflections()
-                .iter()
-                .filter(|form| form.pos == PredicatePos::AuxiliaryVerb)
+            go_auxiliary_inflections(text).filter(|form| form.pos == PredicatePos::AuxiliaryVerb)
         };
         forms().any(|form| matches_predicate_branch(text, form))
             || (PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES
@@ -4674,7 +4664,7 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_sipda_inflection(text: &str) -> bool {
         text.starts_with('싶')
-            && go_auxiliary_inflections().iter().any(|form| {
+            && go_auxiliary_inflections(text).any(|form| {
                 form.pos == PredicatePos::AuxiliaryAdjective
                     && matches_predicate_branch_with_ending(text, form, |rule| rule.is_some())
             })
