@@ -177,7 +177,7 @@ role = "auxiliary"
 hosts = ["nominal", "adverb", "predicate-ending"]
 forms = ["만"]
 selection = "literal"
-next = ["particle.topic", "particle.additive"]
+next = ["particle.topic", "particle.additive", "particle.concessive.irado-rado"]
 terminal = true
 
 [[particle]]
@@ -186,7 +186,7 @@ role = "auxiliary"
 hosts = ["nominal"]
 forms = []
 selection = "literal"
-next = ["particle.topic", "particle.additive", "particle.subject", "particle.object", "particle.genitive", "particle.direction"]
+next = ["particle.topic", "particle.additive", "particle.subject", "particle.object", "particle.genitive", "particle.direction", "particle.concessive.irado-rado"]
 terminal = true
 
 [[particle]]
