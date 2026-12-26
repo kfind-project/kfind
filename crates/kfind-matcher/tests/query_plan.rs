@@ -500,6 +500,45 @@ fn nominal_components_keep_declared_boundaries_and_independent_matches() {
 }
 
 #[test]
+fn attested_nominal_suffix_with_copula_survives_a_proper_name() {
+    for (root, expected) in [
+        ("지속", true),
+        ("효과", true),
+        ("보편", true),
+        ("이상", true),
+        ("황", false),
+    ] {
+        let phrase = format!("{root}적인");
+        let resource = component_resource_from_entries([
+            component_entry(root, "NNG"),
+            component_entry("적", "XSN"),
+            component_entry("인", "VCP+ETM"),
+            component_entry(&phrase, "NNP"),
+        ]);
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{root}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for (text, core) in [
+            (phrase.clone(), root.to_owned()),
+            (phrase.nfd().collect(), root.nfd().collect()),
+            (format!("{root}적인"), root.to_owned()),
+        ] {
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+                expected.then_some(0..core.len()).as_slice(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn degree_suffix_preserves_nouns_and_requires_a_complete_tail() {
     let resource = component_resource_from_entries([
         component_entry("것", "NNB"),

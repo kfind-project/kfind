@@ -646,8 +646,8 @@ const DICTIONARY_NUMERIC_UNITS: &[&str] = &[
     "호봉",
 ];
 
-const SHORT_NOMINAL_DERIVATIONS: &str =
-    include_str!("../../../../data/rules/stdict-short-nominal-derivations.tsv");
+const NOMINAL_DERIVATIONS: &[(&str, &str, &str)] =
+    include!(concat!(env!("OUT_DIR"), "/nominal_derivations.rs"));
 include!("../../../../data/rules/stdict-attested-nominal-suffix-usages.rs");
 include!("../../../../data/rules/stdict-bound-si-hosts.rs");
 
@@ -1055,22 +1055,28 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_nominal_derivation_root(&self, root: &str) -> bool {
+        NOMINAL_DERIVATIONS
+            .binary_search_by(|&(head, _, _)| head.cmp(root))
+            .is_ok()
+    }
+
+    #[must_use]
     pub fn has_attested_short_nominal_derivation(
         &self,
         root: &str,
         suffix: &str,
         particle: Option<&str>,
     ) -> bool {
-        SHORT_NOMINAL_DERIVATIONS.lines().skip(1).any(|line| {
-            let mut fields = line.split('\t');
-            fields.next() == Some(root)
-                && fields.next() == Some(suffix)
-                && particle.is_none_or(|particle| {
-                    fields
-                        .next_back()
-                        .is_some_and(|prefix| prefix == "*" || particle.starts_with(prefix))
-                })
-        }) && has_exact_sequence(&self.resource, root, &[StructuralPos::NNG])
+        let start = NOMINAL_DERIVATIONS.partition_point(|&(head, _, _)| head < root);
+        NOMINAL_DERIVATIONS[start..]
+            .iter()
+            .take_while(|&&(head, _, _)| head == root)
+            .any(|&(_, affix, prefix)| {
+                affix == suffix
+                    && particle.is_none_or(|particle| prefix == "*" || particle.starts_with(prefix))
+            })
+            && has_exact_sequence(&self.resource, root, &[StructuralPos::NNG])
             && has_exact_sequence(&self.resource, suffix, &[StructuralPos::XSN])
     }
 
