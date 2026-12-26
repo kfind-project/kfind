@@ -66,6 +66,7 @@ fn repository_data_is_complete_and_valid() {
         "particle.dative.deoreo",
         "particle.distributive.mada",
         "particle.extent.mankeum",
+        "particle.limit.torok",
         "particle.exclusive.bakke",
         "particle.dative.bogo",
         "particle.capacity.roseo",

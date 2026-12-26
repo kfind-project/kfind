@@ -1,4 +1,15 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
+regression.torok.lifetime	필생	noun	only-exact	0	12	필생토록 기억했다.
+regression.torok.duration	평생	noun	only-exact	0	12	평생토록 함께했다.
+regression.torok.day	종일	noun	only-exact	0	12	종일토록 일했다.
+regression.torok.whole-life	일생	noun	only-exact	0	12	일생토록 연구했다.
+regression.torok.forever	영원	noun	only-exact	0	12	영원토록 기억하자.
+regression.torok.ore	토록	noun	only-exact	0	9	토록을 주웠다.
+regression.torok.verb	협의하다	verb	only-exact	0	12	협의토록 했다.
+regression.torok.other	연구하다	verb	only-exact	0	12	연구토록 했다.
+regression.torok.sonorant	신청하다	verb	only-exact	0	12	신청토록 했다.
+regression.torok.original	협의하다	verb	only-exact	0	15	협의하도록 했다.
+regression.torok.obstruent	시작하다	verb	no-match-both	0	12	시작토록
 regression.dependent-teo.will	터	noun	only-exact	7	13	버릴 테야.
 regression.dependent-teo.intent	터	noun	only-exact	4	10	갈 테다.
 regression.dependent-teo.reason	터	noun	only-exact	10	16	배고플 테니 식사합시다.

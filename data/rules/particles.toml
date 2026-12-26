@@ -280,6 +280,16 @@ selection = "literal"
 next = ["particle.topic", "particle.additive", "particle.only"]
 terminal = true
 
+# 표준 497061, 한국어기초사전 86121. 기간·정도에 다 차기까지의 한계.
+[[particle]]
+id = "particle.limit.torok"
+role = "auxiliary"
+hosts = ["nominal"]
+forms = ["토록"]
+selection = "literal"
+next = ["particle.topic", "particle.limit.ggaji"]
+terminal = true
+
 [[particle]]
 id = "particle.extent.mankeum"
 role = "auxiliary"
