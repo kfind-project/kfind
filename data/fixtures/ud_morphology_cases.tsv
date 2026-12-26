@@ -715,6 +715,11 @@ regression.declared-tail.cross-job	업자	noun	no-match	3	9	작업자였다.
 regression.declared-tail.cross-science	학자	noun	no-match	3	9	과학자였다.
 regression.declared-tail.subject	업자	noun	smart-only-exact	6	15	인쇄업자가 왔다.
 regression.declared-tail.incomplete	업자	noun	no-match	6	12	인쇄업자였
+regression.extent.concessive-country	일본	noun	smart-only-exact	0	21	일본만큼이라도
+regression.extent.concessive-health	건강	noun	smart-only-exact	0	21	건강만큼이라도
+regression.extent.concessive-heel	발뒤꿈치	noun	smart-only-exact	0	27	발뒤꿈치만큼이라도
+regression.extent.alternative	일본	noun	smart-only-exact	0	18	일본만큼이나
+regression.extent.invalid-allomorph	일본	noun	no-match	0	18	일본만큼라도
 regression.ha-component.work-past	일	noun	smart-only-exact	0	3	일한 셈이다.
 regression.ha-component.work-retrospective	일	noun	smart-only-exact	0	3	일하던 사람
 regression.ha-component.work-formal	일	noun	smart-only-exact	0	3	일했습니다.
