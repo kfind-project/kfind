@@ -9,7 +9,11 @@ use std::ops::Range;
 const MECAB_UNWRITTEN_HA_ANALYSES: &[(&str, &[StructuralPos])] =
     include!("../../../../../data/rules/mecab-unwritten-ha-analyses.rs");
 
+const NOMINAL_ADVERB_COMPONENTS: &[(&str, &str)] =
+    include!("../../../../../data/rules/nikl-nominal-adverb-components.rs");
+
 pub(in crate::structure) fn runtime_nominal_derivation_spans(
+    text: &str,
     graph: &EdgeGraph<'_>,
     complete: &[bool],
     ending_suffix: &[bool],
@@ -28,6 +32,18 @@ pub(in crate::structure) fn runtime_nominal_derivation_spans(
                                 && graph.positions(&edges[next]).first()
                                     == Some(&StructuralPos::XSN)
                         }) =>
+                    {
+                        true
+                    }
+                    // 표준 389244의 부사 파생. 어근과 같은 범위의 명사 근거는 별도로 확인한다.
+                    StructuralPos::XR
+                        if &text[edge.span.end..] == "히"
+                            && !NOMINAL_ADVERB_COMPONENTS
+                                .contains(&(&text[..edge.span.end], text))
+                            && graph.starting_at(0).iter().any(|whole| {
+                                whole.span.end == text.len()
+                                    && graph.positions(whole) == [StructuralPos::MAG]
+                            }) =>
                     {
                         true
                     }

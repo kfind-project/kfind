@@ -186,7 +186,7 @@ impl TokenEvidence {
             &path_facts.terminal_ending_positions,
         );
         let runtime_nominal_derivation_spans =
-            runtime_nominal_derivation_spans(&graph, &complete, &path_facts.ending_suffix);
+            runtime_nominal_derivation_spans(text, &graph, &complete, &path_facts.ending_suffix);
         let nominal_derivation_predicate_prefixes = if include_nominal_derivation_predicate {
             nominal_derivation_predicate_prefixes(text.len(), &graph, &path_facts.ending_suffix)
         } else {
