@@ -33,9 +33,12 @@ const AUXILIARY_STEM_ENDINGS: &[Suffix] = &[
 
 pub(super) fn verify_progression_oda(
     anchor_len: usize,
+    host: PredicatePos,
     following: &str,
 ) -> Option<PredicateContinuationMatch> {
-    let (form, state, rule) = if following.starts_with('온') {
+    let (form, state, rule) = if host.is_action() && following.starts_with("온다") {
+        ("온다", ContinuationState::Declarative, "ending.declarative")
+    } else if following.starts_with('온') {
         (
             "온",
             ContinuationState::CompletedNieunEnding,
