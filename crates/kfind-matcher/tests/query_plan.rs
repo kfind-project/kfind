@@ -5912,6 +5912,7 @@ fn lost_span_copula_anchor_requires_the_complete_source_structure() {
 #[test]
 fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
     let resource = component_resource_from_entries([
+        component_entry("대부", "NNG"),
         component_entry("빵", "NNG"),
         component_entry("교사", "NNG"),
         component_entry("영화", "NNG"),
@@ -5944,6 +5945,15 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
             "adj:이다",
             &[
                 ("빵이라거나", Some("이라거나")),
+                ("<대부>라는", Some("라는")),
+                ("“교사”라고", Some("라고")),
+                ("《영화》라기보다", Some("라기보다")),
+                ("‘빵’이라는", Some("이라는")),
+                // 받침과 붙임, 인용 부호 쌍 및 독립 체언 조건을 각각 검사한다.
+                ("‘빵’라는", None),
+                ("<대부> 라는", None),
+                ("“교사’라고", None),
+                ("“먹”라고", None),
                 ("교사라거나", Some("교사라거나")),
                 ("영화라기보다는", Some("영화라기보다는")),
                 ("교사라기보다", Some("교사라기보다")),

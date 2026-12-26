@@ -21,6 +21,7 @@ use super::{
 
 mod competing_analyses;
 mod punctuated_particle;
+pub(super) use punctuated_particle::{preceding_quote, quoted_word_before};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ProgramPolicy {

@@ -186,6 +186,27 @@ pub(super) fn rejects_quoted_determiner_prefix(
     })
 }
 
+pub(in crate::morph) fn preceding_quote(haystack: &[u8], at: usize) -> Option<(usize, char)> {
+    let close = previous_character(haystack, at)?;
+    let open = if close == '>' {
+        '<'
+    } else {
+        quote_opener(close)?
+    };
+    Some((at - close.len_utf8(), open))
+}
+
+pub(in crate::morph) fn quoted_word_before(haystack: &[u8], at: usize) -> Option<Range<usize>> {
+    let (end, open) = preceding_quote(haystack, at)?;
+    let word = bounded_surrounding_token_span(
+        haystack,
+        end..end,
+        crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
+    )
+    .ok()?;
+    (!word.is_empty() && previous_character(haystack, word.start) == Some(open)).then_some(word)
+}
+
 fn quote_opener(close: char) -> Option<char> {
     match close {
         '〉' => Some('〈'),
