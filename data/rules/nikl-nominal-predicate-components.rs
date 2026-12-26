@@ -9,14 +9,34 @@
     // 표준국어대사전 격03(16423)·격06(16485)의 부표제어 16424·16486.
     // 격05(16426)는 명사가 아닌 어근이므로 형용사에는 적용하지 않는다.
     ("격", "격하다", PredicatePos::Verb),
+    // 표준국어대사전 23873 → 25303.
+    ("고정", "고정하다", PredicatePos::Verb),
     // 표준국어대사전 518865의 명사와 그 부표제어 534844, 534845, 518866.
     ("곱슬", "곱슬거리다", PredicatePos::Verb),
     ("곱슬", "곱슬대다", PredicatePos::Verb),
     ("곱슬", "곱슬하다", PredicatePos::Adjective),
     ("기름", "기름지다", PredicatePos::Adjective),
+    // 표준국어대사전 67971 → 67170.
+    ("노정", "노정하다", PredicatePos::Verb),
     ("멋", "멋지다", PredicatePos::Adjective),
     ("멍", "멍들다", PredicatePos::Verb),
+    // 표준국어대사전 157560 → 157562.
+    ("부정", "부정하다", PredicatePos::Verb),
     ("세모", "세모지다", PredicatePos::Adjective),
     ("숨", "숨지다", PredicatePos::Verb),
+    // 한국어기초사전 65632 → 65635.
+    ("신성", "신성하다", PredicatePos::Adjective),
+    // 표준국어대사전 260451 → 260452. 특별히 잘 대우한다는 뜻의 동사.
+    ("위대", "위대하다", PredicatePos::Verb),
+    // 한국어기초사전 70083 → 70084.
+    ("유일", "유일하다", PredicatePos::Adjective),
+    // 표준국어대사전 260872 → 469284.
+    ("이용", "이용하다", PredicatePos::Verb),
+    // 표준국어대사전 475821 → 280397.
+    ("잘못", "잘못되다", PredicatePos::Verb),
+    // 표준국어대사전 293060 → 480368.
+    ("조정", "조정하다", PredicatePos::Verb),
+    // 표준국어대사전 312739 → 312753.
+    ("진정", "진정하다", PredicatePos::Verb),
     ("힘", "힘들다", PredicatePos::Adjective),
 ]
