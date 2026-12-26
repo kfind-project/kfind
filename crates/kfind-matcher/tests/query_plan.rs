@@ -5914,6 +5914,8 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
     let resource = component_resource_from_entries([
         component_entry("빵", "NNG"),
         component_entry("교사", "NNG"),
+        component_entry("영화", "NNG"),
+        component_entry("질문", "NNG"),
         component_entry("생각", "NNG"),
         component_entry("해서", "XSV+EC+VCP"),
         component_entry("위해서", "VV+EC+VCP"),
@@ -5943,6 +5945,14 @@ fn copula_reporting_and_causal_hosts_require_a_complete_source_path() {
             &[
                 ("빵이라거나", Some("이라거나")),
                 ("교사라거나", Some("교사라거나")),
+                ("영화라기보다는", Some("영화라기보다는")),
+                ("교사라기보다", Some("교사라기보다")),
+                ("질문이라기보다", Some("이라기보다")),
+                ("빵이라기보다는", Some("이라기보다는")),
+                ("있어서라기보다", Some("있어서라기보다")),
+                // 받침 뒤 생략과 비교 표현의 불완전한 앞부분을 거절한다.
+                ("빵라기보다", None),
+                ("교사라기보", None),
                 ("위해서라거나", Some("위해서라거나")),
                 ("기다려서라고", Some("기다려서라고")),
                 ("생각해서다", Some("다")),

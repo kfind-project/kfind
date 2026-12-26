@@ -43,6 +43,12 @@ pub const COPULA_RA_SUFFIXES: &[EndingSurface] = &[
     suffix("거나", &["ending.copula-ra-connective"]),
     suffix("고", &["ending.copula-quotative-go"]),
     suffix("고요", &["ending.copula-quotative-go", "ending.polite-yo"]),
+    // 한국어기초사전 86234·86235의 ‘(이)라고 하기보다’ 준말.
+    suffix("기보다", &["ending.copula-ra-connective"]),
+    suffix(
+        "기보다는",
+        &["ending.copula-ra-connective", "particle.topic"],
+    ),
     suffix("는", &["ending.copula-quotative-adnominal"]),
     suffix(
         "는군",
