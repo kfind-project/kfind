@@ -5451,6 +5451,35 @@ fn composed_nominal_query_rejects_one_node_and_predicate_suffix_paths() {
 #[test]
 fn compiled_nominal_plan_composes_particle_chains_with_copula_grammar() {
     let matcher = compile("사용자", CompileOptions::default());
+    let structural = compile_with_full_pos_and_resource(
+        "n:사용자",
+        CompileOptions::default(),
+        component_resource_from_entries([
+            component_entry("사용자", "NNG"),
+            component_entry("만", "JX"),
+            component_entry("까지", "JX"),
+            component_entry("이", "JKS"),
+            component_entry("이", "VCP"),
+            component_entry("었", "EP"),
+            component_entry("다", "EF"),
+        ]),
+    );
+    for plan in [&matcher, &structural] {
+        for (text, expected) in [
+            ("사용자만이었다", "사용자만"),
+            ("사용자만이다", "사용자만"),
+            ("사용자뿐만이다", "사용자뿐만"),
+            ("사용자까지다", "사용자까지"),
+            ("사용자만이", "사용자만이"),
+        ] {
+            let hits = plan.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+                vec![0..expected.len()],
+                "{text}"
+            );
+        }
+    }
 
     for text in [
         "대상은 사용자뿐이다.",

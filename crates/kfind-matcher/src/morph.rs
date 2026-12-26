@@ -1637,10 +1637,10 @@ impl MorphMatcher {
                 ..
             }
         );
+        let particle_before_copula =
+            nominal_particle_chain && licensed_trailing.is_some() && candidate.consumed != *core;
         let include_nominal_copula = copula_program
-            || (nominal_particle_chain
-                && licensed_trailing.is_some()
-                && candidate.consumed != *core)
+            || particle_before_copula
             || (patterns.iter().any(|pattern| pattern.fine_pos.is_nominal())
                 && matches!(
                     nominal_copula_initial_at(haystack, candidate.verified.core.end, whole.end),
@@ -1747,8 +1747,14 @@ impl MorphMatcher {
         {
             return false;
         }
-        let trim_particle =
-            candidate.verified.token != *core && (compound_prefix || aligned_prefix);
+        // 주격 이가 지정사의 일부와 겹칠 때는 기존 성분 경계를 유지한다.
+        let trim_particle = candidate.verified.token != *core
+            && (compound_prefix || aligned_prefix)
+            && (!particle_before_copula
+                || candidate
+                    .suffix_rules
+                    .last()
+                    .is_some_and(|rule| rule.as_str() == "particle.subject"));
         let decision = context.resolve(StructuralRequest {
             candidate: &candidate.verified,
             anchor: candidate.anchor.clone(),
