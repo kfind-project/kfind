@@ -9022,6 +9022,57 @@ fn direct_particle_plans_validate_the_attached_host_in_smart_mode() {
 }
 
 #[test]
+fn action_ja_preserves_both_origins_on_the_same_span() {
+    let resource = component_resource_from_entries([
+        component_entry("먹", "VV"),
+        component_entry("자", "EF"),
+        component_entry("자", "EC"),
+        component_entry("마는", "JX"),
+        component_entry("크", "VA"),
+        component_expression_entry("커", "VA+EC", "크/VA/*+어/EC/*"),
+        component_entry("지", "VX"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "v:먹다",
+        CompileOptions::default(),
+        Arc::clone(&resource),
+    );
+    let hits = matcher.find_all_with_meta("먹자마는".as_bytes());
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].span, 0.."먹자".len());
+    assert!(hits[0].atoms[0].origins.iter().all(|origin| {
+        origin
+            .rule_path
+            .iter()
+            .all(|rule| rule.as_str() != "ending.connective-ja")
+    }));
+    for (query, text, form) in [
+        ("v:가다", "가자 비가 왔다.", "가자"),
+        ("v:먹다", "먹자 배가 불렀다.", "먹자"),
+        ("aux:지다", "규모가 커지자 나눴다.", "지자"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions::default(),
+            Arc::clone(&resource),
+        );
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        let start = text.find(form).unwrap();
+        assert_eq!(hits.len(), 1, "{query} {text}");
+        assert_eq!(hits[0].span, start..start + form.len());
+        for id in ["ending.connective-ja", "ending.propositive-ja"] {
+            assert!(
+                hits[0].atoms[0]
+                    .origins
+                    .iter()
+                    .any(|origin| origin.rule_path.iter().any(|rule| rule.as_str() == id)),
+                "{query} {id}"
+            );
+        }
+    }
+}
+
+#[test]
 fn untagged_search_preserves_lexical_matches_and_literal_fallback() {
     let smart = compile("이", CompileOptions::default());
     let input = "이 책, 집이, 날씨가";

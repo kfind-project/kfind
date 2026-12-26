@@ -87,6 +87,31 @@ fn surfaces(entry: &PredicateEntry) -> BTreeSet<String> {
 }
 
 #[test]
+fn action_ja_keeps_connective_and_propositive_paths_separate() {
+    for (lemma, form) in [("가다", "가자"), ("먹다", "먹자")] {
+        let verb = entry(lemma, PredicatePos::Verb, LexicalAlternation::Regular);
+        let branches = generate_predicate_branches(&verb).unwrap();
+        for id in ["ending.connective-ja", "ending.propositive-ja"] {
+            assert!(
+                branches.iter().any(|branch| branch.anchor.as_ref() == form
+                    && branch.rule_path.iter().any(|rule| rule.as_str() == id)),
+                "{form} {id}"
+            );
+        }
+        let quoted = format!("{form}고");
+        assert!(!branches.iter().any(|branch| {
+            branch.anchor.as_ref() == quoted
+                && branch
+                    .rule_path
+                    .iter()
+                    .any(|rule| rule.as_str() == "ending.connective-ja")
+        }));
+    }
+    let adjective = entry("좁다", PredicatePos::Adjective, LexicalAlternation::Regular);
+    assert!(!surfaces(&adjective).contains("좁자"));
+}
+
+#[test]
 fn surface_only_does_not_supply_productive_fallback_stems() {
     for (lemma, target) in [("벌다", "벌리다"), ("들어맞다", "들어맞히다")] {
         let surface = entry(lemma, PredicatePos::Verb, LexicalAlternation::SurfaceOnly);

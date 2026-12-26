@@ -832,6 +832,7 @@ fn compile_productive(
     if entry.pos.is_action() {
         for (suffix, rules) in [
             ("자", vec![rule("ending.propositive-ja")]),
+            ("자", vec![rule("ending.connective-ja")]),
             (
                 "자고",
                 vec![rule("ending.propositive-ja"), rule("ending.quotative-go")],
