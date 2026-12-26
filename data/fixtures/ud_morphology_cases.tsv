@@ -1,4 +1,16 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
+regression.dependent-teo.will	터	noun	only-exact	7	13	버릴 테야.
+regression.dependent-teo.intent	터	noun	only-exact	4	10	갈 테다.
+regression.dependent-teo.reason	터	noun	only-exact	10	16	배고플 테니 식사합시다.
+regression.dependent-teo.plan	터	noun	only-exact	7	16	먹을 테니까 기다려.
+regression.dependent-teo.assumption	터	noun	only-exact	7	13	좋을 텐데.
+regression.dependent-teo.polite	터	noun	only-exact	7	16	있을 텐데요.
+regression.dependent-teo.question	터	noun	only-exact	4	10	갈 텐가?
+regression.dependent-teo.explicit	터	noun	smart-only-exact	4	7	갈 터이다.
+regression.dependent-teo.unit	터	noun	no-match-both	4	10	두 테다.
+regression.dependent-teo.without-host	터	noun	no-match-both	0	6	테야.
+regression.dependent-teo.unrelated	터	noun	no-match-both	7	16	먹을 테이블
+regression.dependent-teo.copula	이다	adjective	smart-only-exact	7	13	버릴 테야.
 regression.connector-ni.creation	창조	noun	smart-only-exact	10	19	신한국 창조니 한국병 치료니 하는 말
 regression.connector-ni.treatment	치료	noun	smart-only-exact	30	39	신한국 창조니 한국병 치료니 하는 말
 regression.connector-ni.apple	사과	noun	smart-only-exact	0	9	사과니 배니 과일이 많다.

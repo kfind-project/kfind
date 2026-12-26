@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use kfind_data::DataFinePos;
+use kfind_data::{ComponentPos, DataFinePos};
 use kfind_morph::{ConstraintResolver, verify_copula_surface_after_nominal};
 use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
@@ -174,12 +174,37 @@ impl MorphMatcher {
         else {
             return false;
         };
-        let normalized = anchor.nfc().collect::<String>();
-        self.accepts_token_boundary(haystack, &candidate.verified, branch)
-            && ((pronoun && resolver.has_exact_pronoun_copula_ending_path(&normalized))
-                || (dependent
-                    && follows_predicate_adnominal(haystack, whole.start, resolver)
-                    && resolver.has_exact_dependent_copula_ending_path(&normalized)))
+        if !self.accepts_token_boundary(haystack, &candidate.verified, branch) {
+            return false;
+        }
+        let normalized = context::normalize_token(anchor);
+        if pronoun && resolver.has_exact_pronoun_copula_ending_path(&normalized) {
+            return true;
+        }
+        let teo = branch.origins.iter().any(|origin| {
+            origin
+                .rule_path
+                .last()
+                .is_some_and(|rule| rule.as_str().starts_with("contraction.dependent-teo-"))
+        });
+        if !dependent || !follows_predicate_adnominal(haystack, whole.start, resolver, teo) {
+            return false;
+        }
+        if !teo {
+            return resolver.has_exact_dependent_copula_ending_path(&normalized);
+        }
+        // 테야·테니의 원천 행은 앞 어절의 ㄹ까지 담는다. 어미는 등록된
+        // 축약형으로 검증하고 테·텐의 의존 명사와 지정사 결합을 대조한다.
+        let Some(stem) = normalized.get(..'테'.len_utf8()) else {
+            return false;
+        };
+        let mut fused = false;
+        resolver
+            .resource()
+            .exact_positions(stem.as_bytes(), |positions| {
+                fused |= positions == [ComponentPos::NNB, ComponentPos::VCP];
+            });
+        fused
     }
 
     pub(super) fn accepts_lost_span_copula_ending(
@@ -418,6 +443,7 @@ impl MorphMatcher {
                                 haystack,
                                 candidate.verified.token.start,
                                 resolver,
+                                false,
                             )
                         },
                         || context::previous_word(haystack, candidate.verified.token.start),

@@ -1034,6 +1034,10 @@ impl MorphMatcher {
         if self.accepts_nominal_copula_ending(haystack, candidate, branch, resolver, patterns) {
             return true;
         }
+        // 의존 명사 축약 전용 후보에는 일반 명사의 격자 경로를 적용하지 않는다.
+        if branch.is_dependent_nominal_copula_ending() {
+            return false;
+        }
         if self.accepts_product_copula_frame(haystack, candidate, branch, resolver, patterns) {
             return true;
         }
@@ -2334,8 +2338,22 @@ fn contracted_copula_surface_follows(
         })
 }
 
-fn follows_predicate_adnominal(haystack: &[u8], at: usize, resolver: &ConstraintResolver) -> bool {
-    context::previous_word_with_start(haystack, at).is_some_and(|(start, previous)| {
+fn follows_predicate_adnominal(
+    haystack: &[u8],
+    at: usize,
+    resolver: &ConstraintResolver,
+    require_rieul: bool,
+) -> bool {
+    let preceding = if require_rieul {
+        context::previous_word_on_line(haystack, at).filter(|(_, word)| {
+            word.chars()
+                .next_back()
+                .is_some_and(kfind_morph::has_rieul_final)
+        })
+    } else {
+        context::previous_word_with_start(haystack, at)
+    };
+    preceding.is_some_and(|(start, previous)| {
         resolver.has_predicate_adnominal_surface(&previous)
             && !(resolver.has_object_marked_nominal(&previous)
                 && context::previous_word(haystack, start)

@@ -377,6 +377,136 @@ right = "ㄹ까"
 result = "걸까"
 ending_ids = []
 
+# 표준국어대사전 338527 뜻 26154, 한국어기초사전 72183 뜻 1.
+# 예정·추측·의지의 -ㄹ/을 터 + 이다. 테요는 터이오의 관용적 축약이다.
+[[contraction]]
+id = "contraction.dependent-teo-ya"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "야"
+result = "테야"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-da"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "다"
+result = "테다"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-ni"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "니"
+result = "테니"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-nikka"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "니까"
+result = "테니까"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-nde"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "ㄴ데"
+result = "텐데"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-ndeyo"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "ㄴ데요"
+result = "텐데요"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-ndedo"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "ㄴ데도"
+result = "텐데도"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-nga"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "ㄴ가"
+result = "텐가"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-ngayo"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "ㄴ가요"
+result = "텐가요"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-myeon"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "면"
+result = "테면"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-nya"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "냐"
+result = "테냐"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-jiman"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "지만"
+result = "테지만"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-go"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "고"
+result = "테고"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-ji"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "지"
+result = "테지"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-yo"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "오"
+result = "테요"
+ending_ids = []
+
+[[contraction]]
+id = "contraction.dependent-teo-o"
+kind = "dependent-noun-copula-ending-compose"
+left = "터"
+right = "오"
+result = "테오"
+ending_ids = []
+
 [[contraction]]
 id = "contraction.dependent-geot-formal-declarative"
 kind = "dependent-noun-copula-ending-compose"
