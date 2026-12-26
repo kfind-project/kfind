@@ -216,7 +216,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     for verify in [
         verify_context_homographs,
         verify_copula_conditionals,
-        verify_automatic_quantities,
+        verify_automatic_nominal_components,
     ] {
         if let Err(error) = verify(&enriched_harness) {
             suite_errors.push(error.to_string());
@@ -236,8 +236,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn verify_automatic_quantities(harness: &GoldHarness) -> Result<(), Box<dyn Error>> {
+fn verify_automatic_nominal_components(harness: &GoldHarness) -> Result<(), Box<dyn Error>> {
     for (query, text, surface) in [
+        ("요", "요즈음은 조용하다.", Some("요")),
+        ("즈음", "그즈음에 만났다.", Some("즈음에")),
+        ("즘", "요즘도 바쁘다.", Some("즘도")),
+        ("즘", "이즘이었다.", Some("즘")),
         ("월", "6월에는 장마가 시작된다.", Some("월에는")),
         ("킬로미터", "여기서 2킬로미터 걸었다.", Some("킬로미터")),
         ("수", "길이가 수미터에 이른다.", Some("수")),

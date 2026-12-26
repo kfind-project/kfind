@@ -2329,6 +2329,12 @@ fn has_nominal_component_before_copula(
     }
     has_attached_cardinal_unit(haystack, whole, core, patterns, resolver)
         || has_productive_nominal_component(haystack, whole, core, patterns, resolver)
+        || (patterns.iter().any(|pattern| {
+            pattern.fine_pos == DataFinePos::Nnb && pattern.component_capability.allows_runtime()
+        }) && context::normalized_token(haystack, whole.start..core.end).is_some_and(|host| {
+            context::normalized_token(haystack, core.clone())
+                .is_some_and(|noun| has_declared_determiner_and_bound_noun(resolver, &host, &noun))
+        }))
         || patterns.iter().any(|pattern| {
             pattern.fine_pos == DataFinePos::Nng
                 && pattern.component_capability.allows_runtime()
@@ -2345,6 +2351,34 @@ fn has_nominal_component_before_copula(
                             && resolver.has_exact_nominal_surface(suffix))
                 })
         })
+}
+
+fn has_declared_determiner_and_bound_noun(
+    resolver: &ConstraintResolver,
+    host: &str,
+    noun: &str,
+) -> bool {
+    let Some(prefix) = host.strip_suffix(noun).filter(|s| !s.is_empty()) else {
+        return false;
+    };
+    let mut aligned = false;
+    let mut atomic = false;
+    resolver
+        .resource()
+        .common_prefix_analysis_refs(host.as_bytes(), |end, analysis| {
+            if end != host.len() || !matches!(analysis.positions(), [pos] if pos.is_nominal()) {
+                return;
+            }
+            let mut parts = analysis.components();
+            atomic |= parts.len() == 0;
+            if let (Some(first), Some(last), None) = (parts.next(), parts.next(), parts.next()) {
+                aligned |= first.pos == "MM"
+                    && first.span == (0..prefix.len())
+                    && last.pos == "NNB"
+                    && last.span == (prefix.len()..end);
+            }
+        });
+    aligned && !atomic
 }
 
 fn has_productive_nominal_component(
