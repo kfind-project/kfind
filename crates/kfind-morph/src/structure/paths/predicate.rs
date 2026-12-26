@@ -166,9 +166,14 @@ pub(in crate::structure) fn compound_predicate_components(
                 .binary_search(&edge.span.start)
                 .is_ok()
             && !graph.starting_at(0).iter().any(|head| {
-                head.span.end >= edge.span.end
-                    && graph.positions(head) == [first]
-                    && suffix[head.span.end][CompoundTailState::BareOrAdnominal as usize]
+                (head.span.end == text_len
+                    && edge.span.end == text_len
+                    && first == StructuralPos::VV
+                    && suffix_positions == [StructuralPos::ETM]
+                    && graph.positions(head) == [StructuralPos::VV, StructuralPos::ETM])
+                    || head.span.end >= edge.span.end
+                        && graph.positions(head) == [first]
+                        && suffix[head.span.end][CompoundTailState::BareOrAdnominal as usize]
             })
         {
             continue;
