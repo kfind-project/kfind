@@ -4925,6 +4925,53 @@ fn unambiguous_source_compound_keeps_a_leading_component_before_particles() {
 }
 
 #[test]
+fn modifier_path_ends_before_the_consumed_particle() {
+    let resource = component_resource_from_entries([
+        component_entry("수", "NNB"),
+        component_entry("수", "MM"),
+        component_entry("너", "NP"),
+        component_entry("너", "MM"),
+        component_entry("네", "MM"),
+        component_entry("네", "NP"),
+        component_entry("대로", "JX"),
+        component_entry("대", "NNG"),
+        component_entry("대", "NNBC"),
+        component_entry("로", "NNG"),
+        component_entry("로", "JKB"),
+        component_entry("밖에", "JX"),
+        component_entry("밖", "NNG"),
+        component_entry("에", "NNG"),
+        component_entry("에", "JKB"),
+        component_entry("만", "JX"),
+        component_entry("만", "NNG"),
+        component_entry("칠", "MM"),
+        component_entry("칠", "NR"),
+        component_entry("칠", "NNG"),
+        component_entry("칠월", "NNG"),
+        component_entry("월", "NNBC"),
+        component_entry("월", "NNG"),
+    ]);
+    for (query, text, expected) in [
+        ("n:월", "칠월에", Some(3..9)),
+        ("n:대", "네대로", Some(3..9)),
+        ("n:밖", "수밖에", None),
+        ("n:밖", "너밖에", None),
+        ("n:밖", "수밖에만", None),
+        ("n:밖", "밖에", Some(0..6)),
+        ("n:수", "수밖에", Some(0..9)),
+    ] {
+        let matcher =
+            compile_embedded_with_resource(query, CompileOptions::default(), Arc::clone(&resource));
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        assert_eq!(
+            hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+            expected.as_slice(),
+            "{query} {text}"
+        );
+    }
+}
+
+#[test]
 fn modifier_led_nominal_path_keeps_exact_tail_but_not_a_whole_adverb_component() {
     let resource = component_resource_from_entries([
         component_entry("어", "VV"),

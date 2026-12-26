@@ -245,6 +245,34 @@ pub(in crate::structure) fn has_grammatical_particle_component(
         && has_grammatical_particle_chain(&text[host.clone()], &text[core.clone()])
 }
 
+pub(super) fn overlaps_selected_particle(
+    spans: &CandidateSpans,
+    host: &Range<usize>,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    if has_grammatical_particle_component(&spans.core, host, text, evidence) {
+        return true;
+    }
+    if spans.core == spans.consumed || evidence.has_nominal_source_component(&spans.core) {
+        return false;
+    }
+    let starts = evidence.units.starting_at(spans.core.start);
+    // Independent bound nouns can precede particles, even inside a longer particle spelling.
+    if starts.iter().any(|unit| {
+        unit.span == spans.core
+            && (unit.has_counter_analysis || (unit.aligned_pos && unit.pos == DataFinePos::Nnb))
+    }) {
+        return false;
+    }
+    starts.iter().any(|unit| {
+        unit.pos.is_particle()
+            && unit.span.end > spans.core.end
+            && unit.span.end <= spans.consumed.end
+            && has_grammatical_particle_chain(&text[host.clone()], &text[unit.span.clone()])
+    })
+}
+
 pub(in crate::structure) fn modifier_led_nominal_component_is_on_component_path(
     core: &Range<usize>,
     selected: &Range<usize>,

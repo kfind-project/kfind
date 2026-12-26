@@ -350,11 +350,8 @@ impl StructureSelection {
                                         text,
                                         evidence,
                                     )
-                                    && !has_grammatical_particle_component(
-                                        &spans.core,
-                                        selected,
-                                        text,
-                                        evidence,
+                                    && !components::overlaps_selected_particle(
+                                        spans, selected, text, evidence,
                                     ))))
                             || (spans.core == *selected
                                 && (support.evidence != StructuralEvidence::RuntimeComponent
