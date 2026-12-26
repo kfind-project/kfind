@@ -54,6 +54,16 @@ selection = "final-pair"
 next = []
 terminal = true
 
+# 표준국어대사전 266201, 406528. 한국어기초사전 86136, 80129.
+[[particle]]
+id = "particle.connector-ni"
+role = "case"
+hosts = ["nominal"]
+forms = ["이니", "니"]
+selection = "final-pair"
+next = []
+terminal = true
+
 [[particle]]
 id = "particle.connector-myeon"
 role = "case"

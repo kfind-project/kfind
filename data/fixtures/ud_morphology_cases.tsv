@@ -1,4 +1,12 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
+regression.connector-ni.creation	창조	noun	smart-only-exact	10	19	신한국 창조니 한국병 치료니 하는 말
+regression.connector-ni.treatment	치료	noun	smart-only-exact	30	39	신한국 창조니 한국병 치료니 하는 말
+regression.connector-ni.apple	사과	noun	smart-only-exact	0	9	사과니 배니 과일이 많다.
+regression.connector-ni.consonant	책	noun	smart-only-exact	0	9	책이니 옷이니 선물을 받았다.
+regression.connector-ni.mixed	운동	noun	smart-only-exact	10	22	공부니 운동이니 할 일이 많다.
+regression.connector-ni.copula	이다	adjective	smart-only-exact	0	9	사과니 배니 과일이 많다.
+regression.connector-ni.wrong-final	책	noun	no-match	0	6	책니 옷니
+regression.connector-ni.ending	읽다	verb	smart-only-exact	0	9	읽으니 알겠다.
 regression.inflected-host.나오다	나오다	verb	smart-exact	10	19	국회에 나오셔 가지고 말씀하셨다.
 regression.honorific.necessity	짓다	verb	smart-exact	7	19	집을 지으셔야 합니다.
 regression.honorific.negative	가다	verb	smart-exact	7	22	어제 가셨잖아요.

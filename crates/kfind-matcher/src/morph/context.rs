@@ -764,6 +764,75 @@ pub(super) fn accepts_attributive_pronoun(
             .is_some_and(|next| resolver.has_independent_nominal_head(&next))
 }
 
+pub(super) fn connector_ni(host: &str) -> Option<&'static str> {
+    static RULE: std::sync::LazyLock<&kfind_data::ParticleTransitionRule> =
+        std::sync::LazyLock::new(|| {
+            kfind_morph::EMBEDDED_RULES
+                .as_ref()
+                .expect("validated embedded rules")
+                .particles
+                .iter()
+                .find(|r| r.id == "particle.connector-ni")
+                .expect("enumeration particle")
+        });
+    let last = host.chars().next_back()?;
+    Some(&RULE.forms[usize::from(!kfind_morph::has_final(last))])
+}
+
+pub(super) fn has_parallel_nominal(
+    bytes: &[u8],
+    token: Range<usize>,
+    resolver: Option<&ConstraintResolver>,
+) -> bool {
+    for (direction, start) in [
+        (Direction::Previous, token.start),
+        (Direction::Next, token.end),
+    ] {
+        let mut at = start;
+        let limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes;
+        // 두 이형태가 공유하는 끝음절이 있는 쪽에서만 체언 경로를 조회한다.
+        let window = match direction {
+            Direction::Previous => &bytes[start.saturating_sub(limit)..start],
+            Direction::Next => &bytes[start..bytes.len().min(start.saturating_add(limit))],
+        };
+        if memchr::memmem::find(window, "니".as_bytes()).is_none()
+            && memchr::memmem::find(window, "니".as_bytes()).is_none()
+        {
+            continue;
+        }
+        while let Ok(Some(span)) =
+            adjacent_token_span(bytes, at, direction, limit - start.abs_diff(at))
+        {
+            at = match direction {
+                Direction::Previous => span.start,
+                Direction::Next => span.end,
+            };
+            if start.abs_diff(at) > limit {
+                break;
+            }
+            let Some(word) = normalized_token(bytes, span) else {
+                break;
+            };
+            // 사과니 배니, 공부니 운동이니, 노트북이니 전공 서적이니.
+            for suffix in ["이니", "니"] {
+                if let Some(host) = word.strip_suffix(suffix).filter(|s| !s.is_empty())
+                    && connector_ni(host) == Some(suffix)
+                    && resolver.is_none_or(|r| r.has_complete_nominal_surface(host))
+                {
+                    return true;
+                }
+            }
+            if !resolver.is_some_and(|r| {
+                r.has_whole_modifier_or_exact_nominal(&word)
+                    || r.has_complete_nominal_surface(&word)
+            }) {
+                break;
+            }
+        }
+    }
+    false
+}
+
 pub(super) fn has_preceding_subject_or_topic(
     haystack: &[u8],
     at: usize,

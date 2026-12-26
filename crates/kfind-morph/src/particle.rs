@@ -212,6 +212,10 @@ impl Default for ParticleChainModel {
                 .particles;
             let mut allomorphs = Vec::new();
             for rule in rules {
+                // 나열 상대항이 필요한 접속 조사는 어절 하나의 조사 연쇄에 속하지 않는다.
+                if rule.id == "particle.connector-ni" {
+                    continue;
+                }
                 let role = match rule.role {
                     ParticleRuleRole::Plural => continue,
                     ParticleRuleRole::Case => ParticleRole::Case,
