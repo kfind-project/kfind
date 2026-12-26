@@ -4688,6 +4688,64 @@ fn modifier_led_nominal_path_keeps_exact_tail_but_not_a_whole_adverb_component()
 }
 
 #[test]
+fn mixed_cardinals_license_attached_units_and_complete_endings() {
+    let resource = component_resource_from_entries([
+        component_entry("개", "NNBC"),
+        component_entry("명", "NNBC"),
+        component_entry("을", "JKO"),
+        component_entry("를", "JKO"),
+    ]);
+    for (unit, count, consumed, tail) in [
+        ("개", "1백43", "개", ""),
+        ("개", "38", "개", "였다"),
+        ("개", "3천2백38", "개", "씩"),
+        ("개", "3천2백38", "개", "였다"),
+        ("명", "2천7", "명을", ""),
+        ("명", "2만3천", "명", "이었다"),
+        ("개", "1백43", "개를", ""),
+    ] {
+        let plan = compile_embedded_with_resource(
+            unit,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Noun),
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let text = format!("{count}{consumed}{tail}");
+        assert_eq!(
+            plan.find_all_with_meta(text.as_bytes())
+                .into_iter()
+                .map(|m| m.span)
+                .collect::<Vec<_>>(),
+            vec![count.len()..count.len() + consumed.len()],
+            "{text}"
+        );
+        // 자릿값이 증가하거나 수량이 아닌 글자가 끼면 단위의 앞말로 인정하지 않는다.
+        for invalid in ["2만억", "1백2천", "1강3"] {
+            let bad = format!("{invalid}{consumed}{tail}");
+            assert!(plan.find_at_with_meta(bad.as_bytes(), 0).is_none(), "{bad}");
+        }
+    }
+    let automatic = compile_embedded_with_resource("개", CompileOptions::default(), resource);
+    for (text, start) in [("38개였다", 2), ("1백43개였다", 6)] {
+        assert_eq!(
+            automatic
+                .find_at_with_meta(text.as_bytes(), 0)
+                .map(|m| m.span),
+            Some(start..start + 3)
+        );
+    }
+    // 받침 없는 단위 뒤의 목적격 오류와 미완성 서술에는 부분 일치가 없어야 한다.
+    for invalid in ["1백43개을", "3천2백38개였"] {
+        assert!(
+            automatic.find_at_with_meta(invalid.as_bytes(), 0).is_none(),
+            "{invalid}"
+        );
+    }
+}
+
+#[test]
 fn numeric_unit_path_keeps_only_a_dependent_noun_tail() {
     let resource = component_resource_from_entries([
         component_entry("년", "NNBC"),
