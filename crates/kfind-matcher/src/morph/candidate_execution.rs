@@ -1353,7 +1353,7 @@ fn continuation_nominal_host<'a>(rule_path: &[RuleId], consumed: &'a str) -> Opt
         .flatten()
 }
 
-fn accepts_inanimate_host_particle(rules: &[RuleId]) -> bool {
+pub(super) fn accepts_inanimate_host_particle(rules: &[RuleId]) -> bool {
     !rules.first().is_some_and(|rule| {
         matches!(
             rule.as_str(),

@@ -1187,6 +1187,7 @@ fn compile_rieul_honorific(
         .chain([&continuation::HONORIFIC_NORAMYEON])
         .chain([&continuation::SINEUNDEPSYO])
         .chain([&continuation::HONORIFIC_DAM])
+        .chain([&continuation::HONORIFIC_NOMINALIZER_GI])
         .chain(&continuation::HONORIFIC_NE_ENDINGS)
         .chain(if entry.pos.is_action() {
             continuation::HONORIFIC_HAO_AFTER_ACTION

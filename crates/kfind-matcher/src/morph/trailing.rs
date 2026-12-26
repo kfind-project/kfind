@@ -4,11 +4,12 @@ use kfind_data::DataFinePos;
 use kfind_morph::{
     ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, RuleId,
 };
-use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
+use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_span};
 
+use super::candidate_execution::accepts_inanimate_host_particle;
 use super::candidate_policy::is_request_quotative;
 use super::{
     ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, MorphMatcher, context,
@@ -139,6 +140,7 @@ impl MorphMatcher {
         haystack: &[u8],
         candidate: &ExecutedCandidate,
         branch: &CandidateProgram,
+        atom: &AtomPlan,
         resolver: &ConstraintResolver,
     ) -> (Option<Range<usize>>, bool) {
         if matches!(
@@ -257,13 +259,6 @@ impl MorphMatcher {
                             DEFAULT_LATTICE_NODE_LIMIT,
                         )
                     };
-                    if at_word_start
-                        && !source_auxiliary_suffix
-                        && !vowel_auxiliary
-                        && extended_predicate_prefix()
-                    {
-                        break 'attached false;
-                    }
                     if visible_connective
                         && complete_attached_path
                         && (vowel_auxiliary
@@ -308,28 +303,56 @@ impl MorphMatcher {
                                     || extended_predicate_prefix()
                                     || resolver
                                         .has_unambiguous_attached_auxiliary_whole_path(&token))));
-                    licensed_auxiliary
-                        || (resolver.has_exact_predicate_connective_path(&host, source_positions)
-                            && !branch.origins.iter().all(|origin| {
-                                origin
-                                    .rule_path
-                                    .iter()
-                                    .any(|rule| rule.as_str() == "lexical.dictionary-voice")
-                            })
-                            && trailing.char_indices().skip(1).any(|(split, _)| {
-                                let (auxiliary, particles) = trailing.split_at(split);
-                                self.particle_verifier
-                                    .verify_exact(auxiliary, particles)
-                                    .is_some()
-                                    && resolver.supports_nominalized_auxiliary(
-                                        auxiliary,
-                                        DEFAULT_LATTICE_NODE_LIMIT,
+                    if licensed_auxiliary {
+                        break 'attached true;
+                    }
+                    if branch.origins.iter().all(|origin| {
+                        origin
+                            .rule_path
+                            .iter()
+                            .any(|rule| rule.as_str() == "lexical.dictionary-voice")
+                    }) || !(resolver
+                        .has_exact_predicate_connective_path(&host, source_positions)
+                        || (at_word_start
+                            && visible_connective
+                            && resolver.has_split_predicate_connective(
+                                &host,
+                                core_len,
+                                source_positions,
+                            )))
+                    {
+                        break 'attached false;
+                    }
+                    // 보조 용언과 조사를 같은 명사형 경계에서 검사한다.
+                    trailing.char_indices().skip(1).any(|(split, _)| {
+                        let (auxiliary, particles) = trailing.split_at(split);
+                        let Some(particle) =
+                            self.particle_verifier.verify_exact(auxiliary, particles)
+                        else {
+                            return false;
+                        };
+                        let restricted = || {
+                            pos.is_action()
+                                && branch.origins.iter().any(|origin| {
+                                    let host =
+                                        &atom.analyses[usize::from(origin.analysis_index)].lemma;
+                                    ConstraintResolver::has_restricted_vowel_auxiliary(
+                                        auxiliary, host,
                                     )
-                                    && resolver.has_nominalized_attached_auxiliary_path(
-                                        &token[..host.len() + split],
-                                        DEFAULT_LATTICE_NODE_LIMIT,
-                                    )
-                            }))
+                                })
+                        };
+                        accepts_inanimate_host_particle(&particle.rule_path)
+                            && (resolver.has_vowel_auxiliary_inflection(auxiliary, pos)
+                                || restricted())
+                            && resolver.supports_nominalized_auxiliary(
+                                auxiliary,
+                                DEFAULT_LATTICE_NODE_LIMIT,
+                            )
+                            && resolver.has_nominalized_attached_auxiliary_path(
+                                &token[..host.len() + split],
+                                DEFAULT_LATTICE_NODE_LIMIT,
+                            )
+                    })
                 }
                 _ => false,
             };
