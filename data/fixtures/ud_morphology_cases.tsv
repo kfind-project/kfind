@@ -618,6 +618,18 @@ regression.nested-affixes.prefix	비	noun	no-match	0	3	비흡연자도 있다.
 regression.nested-affixes.suffix	자	noun	no-match	9	15	비흡연자도 있다.
 regression.nested-affixes.root	흡연	noun	smart-only-exact	3	9	비흡연자도 있다.
 regression.nested-affixes.derived	흡연자	noun	smart-only-exact	3	15	비흡연자도 있다.
+regression.time-determiner.same-name	요	noun	smart-only-exact	0	3	요 임금이 요즈음 왔다.
+regression.time-determiner.near	요	noun	no-match	0	3	요즈음은 조용하다.
+regression.time-determiner.past	그	noun	no-match	0	3	그즈음에 만났다.
+regression.time-determiner.short-past	고	noun	no-match	0	3	고즈음
+regression.time-determiner.current	이	noun	no-match	0	3	이즈음에
+regression.time-determiner.abbreviated	요	noun	no-match	0	3	요즘도
+regression.time-determiner.homograph	이	noun	no-match	0	3	이즘
+regression.time-determiner.bound	즈음	noun	smart-only-exact	3	12	요즈음은 조용하다.
+regression.time-determiner.short-bound	즘	noun	smart-only-exact	3	9	요즘도
+regression.time-determiner.current-bound	즈음	noun	smart-only-exact	3	12	이즈음에
+regression.time-determiner.whole	이즘	noun	smart-only-exact	0	6	이즘
+regression.time-determiner.topic	요즈음	noun	smart-only-exact	0	12	요즈음은 조용하다.
 regression.prefixed-compound.actor	여	noun	no-match	0	3	여주인공이 왔다.
 regression.prefixed-compound.role	주인공	noun	smart-only-exact	3	15	여주인공이 왔다.
 regression.prefixed-compound.role-part	주인	noun	smart-only-exact	3	9	여주인공

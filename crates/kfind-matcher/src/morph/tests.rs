@@ -1647,6 +1647,32 @@ fn acronym_nominal_component_keeps_all_complete_noun_ranges() {
 }
 
 #[test]
+fn final_bound_noun_requires_a_determiner_in_the_same_analysis() {
+    let source = [42; 32];
+    let bytes = encode_component_resource(
+        source,
+        &[
+            component_expression_entry("요즘", "NNG", "요/MM/*+즘/NNB/*", 0),
+            component_expression_entry("그즈음", "NNG", "그/MM/*+즈음/NNB/*", 0),
+            component_expression_entry("한편", "NNG", "한/MM/*+편/NNG/*", 0),
+            component_expression_entry("이즘", "NNG", "이/MM/*+즘/NNB/*", 0),
+            component_entry("이즘", "NNG", 1),
+        ],
+    )
+    .unwrap();
+    let resolver = ConstraintResolver::new(Arc::new(
+        decode_component_resource("test", bytes, &source).unwrap(),
+    ));
+    let accepts = |host, noun| has_declared_determiner_and_bound_noun(&resolver, host, noun);
+    assert!(accepts("요즘", "즘"));
+    assert!(accepts("그즈음", "즈음"));
+    assert!(!accepts("그즈음", "음"));
+    assert!(!accepts("한편", "편"));
+    // 같은 표기의 단일 명사 분석이 있으면 전체 구조 검증에 맡긴다.
+    assert!(!accepts("이즘", "즘"));
+}
+
+#[test]
 fn nominal_host_can_precede_a_complete_copula_suffix() {
     let resource = Arc::new(component_resource());
     let result = component_matcher("결과", Arc::clone(&resource));
