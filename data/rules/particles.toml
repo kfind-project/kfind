@@ -276,7 +276,7 @@ role = "auxiliary"
 hosts = ["nominal"]
 forms = ["만큼"]
 selection = "literal"
-next = ["particle.topic", "particle.additive", "particle.only", "particle.alternative.ina-na", "particle.genitive"]
+next = ["particle.topic", "particle.additive", "particle.only", "particle.alternative.ina-na", "particle.concessive.irado-rado", "particle.genitive"]
 terminal = true
 
 [[particle]]

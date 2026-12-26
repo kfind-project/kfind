@@ -4717,6 +4717,7 @@ mod tests {
             ("n:역사", "역사까지를"),
             ("n:원작", "원작만큼의"),
             ("n:고통", "고통만큼이나"),
+            ("n:학교", "학교만큼이라도"),
             ("n:학생", "학생들까지가"),
             ("v:걷다", "걸어서는 걸어선"),
             ("v:읽다", "읽자니 읽자니까"),
@@ -4785,6 +4786,11 @@ mod tests {
                         ],
                     ),
                     ("만큼나", "만큼", &["particle.extent.mankeum"]),
+                    (
+                        "만큼이라도",
+                        "만큼이라도",
+                        &["particle.extent.mankeum", "particle.concessive.irado-rado"],
+                    ),
                 ] {
                     let (bytes, rules) = reference.reference_particles("학교", tail);
                     assert_eq!(bytes, consumed.len(), "{tail}");
