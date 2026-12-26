@@ -722,6 +722,28 @@ impl MorphMatcher {
                         .particle_verifier
                         .verify_prefix(&consumption_anchor, uncontracted_prefix);
                 }
+                if !adverb_host
+                    && matches!(
+                        branch.consumption,
+                        CandidateConsumption::NominalParticleChain { .. }
+                    )
+                    && consumption_following.starts_with(['니', '이'])
+                    && let Some(suffix) = context::connector_ni(&consumption_anchor)
+                    && consumption_following
+                        .strip_prefix(suffix)
+                        .is_some_and(|tail| !tail.starts_with(crate::is_token_character))
+                    && context::has_parallel_nominal(
+                        haystack,
+                        surrounding_token_span(haystack, core.clone()),
+                        self.constraint_resolver.as_ref(),
+                    )
+                {
+                    matched.consumed_bytes = suffix.len();
+                    matched.rule_path.clear();
+                    matched
+                        .rule_path
+                        .push(RuleId::from("particle.connector-ni"));
+                }
                 if let [rule] = matched.rule_path.as_slice()
                     && rule.as_str() == "particle.vocative"
                     && self.constraint_resolver.as_ref().is_some_and(|resolver| {

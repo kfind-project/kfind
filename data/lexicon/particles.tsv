@@ -33,6 +33,7 @@ lemma	pos	rule_id	variants	flags
 을	JKO	particle.object	을|를	
 의	JKG	particle.genitive	의	
 이	JKS	particle.subject	이|가	
+이니	JC	particle.connector-ni	이니|니	
 이면	JC	particle.connector-myeon	이면|면	
 처럼	JKB	particle.similarity.cheoreom	처럼	
 커녕	JX	particle.contrast.keonyeong	커녕	
