@@ -715,6 +715,15 @@ regression.declared-tail.cross-job	업자	noun	no-match	3	9	작업자였다.
 regression.declared-tail.cross-science	학자	noun	no-match	3	9	과학자였다.
 regression.declared-tail.subject	업자	noun	smart-only-exact	6	15	인쇄업자가 왔다.
 regression.declared-tail.incomplete	업자	noun	no-match	6	12	인쇄업자였
+regression.ha-component.work-past	일	noun	smart-only-exact	0	3	일한 셈이다.
+regression.ha-component.work-retrospective	일	noun	smart-only-exact	0	3	일하던 사람
+regression.ha-component.work-formal	일	noun	smart-only-exact	0	3	일했습니다.
+regression.ha-component.work-contract	일	noun	smart-only-exact	0	3	일해도
+regression.ha-component.work-nominal	일	noun	smart-only-exact	0	3	일하기는
+regression.ha-component.work-subject	일	noun	smart-only-exact	0	3	일함이
+regression.ha-component.work-comitative	일	noun	smart-only-exact	0	9	일하고 가정을 돌보다.
+regression.ha-component.work-invalid-particle	일	noun	no-match	0	3	일하기을
+regression.ha-component.work-invalid-tail	일	noun	no-match	0	3	일하늘
 regression.ha-component.lecture	강	noun	smart-only-exact	0	3	강한 내용을 다시 듣다.
 regression.ha-component.lecture-present	강	noun	smart-only-exact	0	3	강하는 자리
 regression.ha-component.weak	약	noun	smart-only-exact	0	3	약한 곳
