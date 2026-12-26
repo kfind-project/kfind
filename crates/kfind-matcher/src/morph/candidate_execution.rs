@@ -828,7 +828,7 @@ impl MorphMatcher {
                                 && !matches!(previous, [plural] if plural.as_str() == "particle.plural")
                             {
                                 return (whole.start == core.start || compound())
-                                    && super::copula::nominal_copula_at(preceding, ending, haystack, whole.end);
+                                    && super::copula::nominal_tail_at(preceding, ending, haystack, whole.end);
                             }
                             (whole.start == core.start
                                 || (!previous.is_empty() && compound())
@@ -850,7 +850,7 @@ impl MorphMatcher {
                                         resolver,
                                     )
                                 }))
-                                && super::copula::nominal_copula_at(preceding, ending, haystack, whole.end)
+                                && super::copula::nominal_tail_at(preceding, ending, haystack, whole.end)
                         })
                 {
                     matched.consumed_bytes = subject_offset;

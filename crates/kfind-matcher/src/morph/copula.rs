@@ -10,17 +10,19 @@ use crate::boundary::{is_sentence_end_after, surrounding_token_span};
 
 use super::{ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula};
 
-pub(super) fn nominal_copula_at(
-    preceding: char,
-    surface: &str,
-    haystack: &[u8],
-    end: usize,
-) -> bool {
+pub(super) fn nominal_tail_at(preceding: char, surface: &str, haystack: &[u8], end: usize) -> bool {
     if verify_copula_surface_after_nominal(preceding, surface) {
         return true;
     }
     if !surface.ends_with('요') {
         return false;
+    }
+    // 표준국어대사전 533672. 발화 끝의 이요는 체언 밖의 보조사다.
+    if surface == "이요"
+        && kfind_morph::has_final(preceding)
+        && is_sentence_end_after(haystack, end)
+    {
+        return true;
     }
     let at = end + usize::from(haystack.get(end) == Some(&b','));
     crate::boundary::next_character_with_end(haystack, at)
@@ -524,7 +526,7 @@ impl MorphMatcher {
             .and_then(|bytes| std::str::from_utf8(bytes).ok())
             .and_then(|consumed| consumed.nfc().last());
         if !preceding.is_some_and(|preceding| {
-            nominal_copula_at(preceding, &suffix, haystack, whole.end)
+            nominal_tail_at(preceding, &suffix, haystack, whole.end)
                 || suffix
                     .strip_suffix('요')
                     .filter(|form| form.ends_with("니다"))
