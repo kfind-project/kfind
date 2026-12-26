@@ -171,6 +171,11 @@ impl Lexicons {
         }
         const STANDALONE: &[(&str, PredicatePos, LexicalAlternation)] =
             include!("../../../data/rules/standalone-auxiliaries.rs");
+        // MeCab의 VX에는 보조 동사·형용사 구별이 없다. 명시된 품사를
+        // 선택하기 전에 VX에서 추론한 동사만 덜어 사용자 분석을 보존한다.
+        if !entries.is_empty() && STANDALONE.iter().any(|&(lemma, _, _)| lemma == surface) {
+            entries.retain(|analysis| analysis.source != AnalysisSource::FullPosLexicon);
+        }
         for &(lemma, pos, alternation) in STANDALONE {
             if lemma == surface && requested.is_none_or(|p| p == pos.coarse()) {
                 entries.push(Analysis {
