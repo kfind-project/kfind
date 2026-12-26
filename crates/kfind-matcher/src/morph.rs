@@ -1563,6 +1563,7 @@ impl MorphMatcher {
         {
             return true;
         }
+        let mut additive_host = false;
         if licensed_trailing.is_some()
             && matches!(
                 branch.consumption,
@@ -1572,10 +1573,19 @@ impl MorphMatcher {
                 .suffix_rules
                 .last()
                 .is_some_and(|rule| rule.as_str() == "particle.additive")
-            && context::normalized_token(haystack, candidate.consumed.clone())
-                .is_some_and(|host| resolver.has_exact_nominal_surface(&host))
+            && let Some(host) = context::normalized_token(haystack, candidate.consumed.clone())
         {
-            return false;
+            // An atomic host such as 정도 cannot supply the shorter noun before 도.
+            let mut segmented = false;
+            resolver.resource().common_prefix_analysis_refs(host.as_bytes(), |end, analysis| {
+                if end == host.len() && matches!(analysis.positions(), [pos] if pos.fine_pos().is_some_and(DataFinePos::is_nominal)) {
+                    additive_host = true;
+                    segmented |= analysis.components().next().is_some();
+                }
+            });
+            if additive_host && (!segmented || core.start != whole.start) {
+                return false;
+            }
         }
         // Completing a past form with a contracted negative licenses its end,
         // but the stem still needs a valid start inside the word.
@@ -1738,8 +1748,11 @@ impl MorphMatcher {
             && context.has_aligned_nominal_prefix_before(
                 core.clone(),
                 candidate.consumed.clone(),
-                !rejected_before_alignment,
+                !rejected_before_alignment || candidate.verified.token != *core,
             );
+        if additive_host && !aligned_prefix {
+            return false;
+        }
         if !compound_prefix
             && !aligned_prefix
             && (contracted_copula
