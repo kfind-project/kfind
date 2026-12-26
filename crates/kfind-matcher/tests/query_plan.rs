@@ -1604,6 +1604,70 @@ fn automatic_nominal_origins_follow_the_declared_component_pos() {
 }
 
 #[test]
+fn lexical_head_does_not_license_a_longer_voice_stem() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    lexicons
+        .load_enriched_predicates(
+            "voice.tsv",
+            include_str!("../../../data/enriched/predicates.tsv"),
+        )
+        .unwrap();
+    let data = LexiconData {
+        predicates: vec![PredicateRecord {
+            lemma: "살다".to_owned(),
+            pos: DataFinePos::Vv,
+            alternation: DataAlternation::Regular,
+            flags: Default::default(),
+            overrides: Vec::new(),
+            derivations: Vec::new(),
+        }],
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let matcher = compile_with_lexicons_and_resource(
+        "v:살다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        Arc::new(lexicons),
+        component_resource_from_entries([
+            component_entry("못", "MAG"),
+            component_entry("살", "VV"),
+            component_entry("리다", "EF"),
+            component_entry("살리", "VV"),
+            component_entry("다", "EF"),
+        ]),
+    );
+    for text in ["못살리다".to_owned(), "못살리다".nfd().collect()] {
+        let mut count = 0;
+        matcher.visit_with_provenance(
+            text.as_bytes(),
+            &Default::default(),
+            true,
+            |hit, _, others| {
+                count += 1;
+                assert_eq!(text[hit.span.clone()].nfc().collect::<String>(), "살리다");
+                for matched in
+                    std::iter::once(&hit).chain(others.iter().map(|route| &route.matched))
+                {
+                    assert_eq!(
+                        text[matched.atoms[0].core.clone()]
+                            .nfc()
+                            .collect::<String>(),
+                        "살"
+                    );
+                }
+                true
+            },
+        );
+        assert_eq!(count, 1);
+    }
+}
+
+#[test]
 fn dictionary_voice_keeps_the_source_stem_on_the_same_token() {
     let mut lexicons = Lexicons::embedded().unwrap();
     lexicons
