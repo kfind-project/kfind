@@ -1733,6 +1733,9 @@ fn aligned_nominal_prefix_requires_source_extent_and_grammatical_tail() {
 #[test]
 fn aligned_nominal_suffix_requires_grammatical_tail_and_preserves_alternative_components() {
     let resolver = resolver_from_entries([
+        atomic("공동", "NNG"),
+        atomic("단독", "NNG"),
+        atomic("단독가담자", "NNG"),
         atomic("자", "XSN"),
         expression("가담자", "NNG", "가담/NNG/*+자/XSN/*"),
         expression("참여자", "NNG", "참여/NNG/*+자/XSN/*"),
@@ -1747,6 +1750,9 @@ fn aligned_nominal_suffix_requires_grammatical_tail_and_preserves_alternative_co
     assert!(!resolver.has_aligned_nominal_suffix(6..9, "가담자이"));
     assert!(!resolver.has_aligned_nominal_suffix(6..9, "가담자수"));
     assert!(!resolver.has_aligned_nominal_suffix(6..9, "참여자는"));
+    assert!(resolver.has_aligned_nominal_suffix(12..15, "공동가담자"));
+    assert!(!resolver.has_aligned_nominal_suffix(12..15, "공동참여자"));
+    assert!(!resolver.has_aligned_nominal_suffix(12..15, "단독가담자"));
 }
 
 #[test]
