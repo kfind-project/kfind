@@ -103,6 +103,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                 // XSN.csv에 같은 접미사가 있으므로 중복된 의존 명사 행만 제외한다.
                 continue;
             }
+            // 표준국어대사전 457523. 수사에 -여가 붙을 때 접미사는 생략되지 않는다.
+            if entry.pos == "NR+XSN"
+                && entry.analysis_type == "Inflect"
+                && entry.expression.strip_suffix("/NR/*+여/XSN/*") == Some(entry.surface.as_str())
+            {
+                entry.surface.push('여');
+            }
             correct_adnominal_ending_pos(&mut entry);
             if !apply_source_predicate_pos(&mut entry) {
                 continue;

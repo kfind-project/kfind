@@ -669,6 +669,20 @@ regression.prefixed-compound.triangle	정	noun	no-match	0	3	정삼각형
 regression.prefixed-compound.repeated	대	noun	smart-only-exact	9	15	대지구대도
 regression.prefixed-compound.apparent-particle	비	noun	no-match	0	6	비가시광선이다.
 regression.nested-affixes.other-prefix	총	noun	no-match	0	3	총유권자는 늘었다.
+regression.numeric-suffix.pale	창백	noun	no-match	0	6	창백한 얼굴
+regression.numeric-suffix.clear	명백	noun	no-match	0	6	명백한 사실
+regression.numeric-suffix.mild	담백	noun	no-match	0	6	담백하다.
+regression.numeric-suffix.reduplicated	명명백백	noun	no-match	0	12	명명백백한 증거
+regression.numeric-suffix.innocence	결백	noun	smart-only-exact	0	6	결백한 사람
+regression.numeric-suffix.adjective	창백하다	adjective	smart-only-exact	0	9	창백한 얼굴
+regression.numeric-suffix.hundred	백	numeral	smart-only-exact	0	3	백 개
+regression.numeric-suffix.over	백	numeral	smart-only-exact	0	3	백여 개
+regression.numeric-suffix.tens	십	numeral	smart-only-exact	0	3	십여 명
+regression.numeric-suffix.twenty	이십	numeral	smart-only-exact	0	6	이십여 년
+regression.numeric-suffix.other-numeral	하나	numeral	no-match	0	6	하나여
+regression.numeric-suffix.other-pos	백	noun	no-match	0	3	백여 개
+regression.numeric-suffix.other	백	numeral	no-match	0	3	백화점
+regression.numeric-suffix.counter	개	noun	smart-only-exact	7	10	백여 개
 regression.occupation.service	직	noun	smart-only-exact	9	15	서비스직에 종사한다.
 regression.occupation.business	직	noun	smart-only-exact	6	12	영업직을 구한다.
 regression.occupation.sales	직	noun	smart-only-exact	6	15	판매직에서 일했다.
