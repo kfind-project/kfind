@@ -1,4 +1,16 @@
 id	query	pos	expected	byte_start	byte_end	text	contract_review
+regression.loanword-text.context	텍스트	noun	no-match	3	12	콘텍스트
+regression.loanword-text.context-case	텍스트	noun	no-match	3	15	콘텍스트를
+regression.loanword-text.tele	텍스트	noun	no-match	6	15	텔레텍스트
+regression.loanword-text.hyper	텍스트	noun	no-match	9	21	하이퍼텍스트가
+regression.loanword-text.para	텍스트	noun	no-match	6	15	파라텍스트
+regression.loanword-text.sub	텍스트	noun	no-match	6	15	서브텍스트
+regression.loanword-text.plain	텍스트	noun	no-match	9	18	플레인텍스트
+regression.loanword-text.inter	텍스트	noun	no-match	6	15	인터텍스트
+regression.loanword-text.whole	콘텍스트	noun	smart-only-exact	0	15	콘텍스트를
+regression.loanword-text.independent	텍스트	noun	smart-only-exact	0	9	텍스트 비평과 콘텍스트 접근
+regression.loanword-text.declared	텍스트	noun	smart-only-exact	3	12	곁텍스트
+regression.loanword-text.hyphen	텍스트	noun	smart-only-exact	6	15	페노텍스트
 regression.torok.lifetime	필생	noun	only-exact	0	12	필생토록 기억했다.
 regression.torok.duration	평생	noun	only-exact	0	12	평생토록 함께했다.
 regression.torok.day	종일	noun	only-exact	0	12	종일토록 일했다.

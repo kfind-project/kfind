@@ -300,6 +300,12 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # 새국어생활과 국가기술표준원이 확인한 외래 명사.
 프로파일링,0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/2015_1/25_0110.pdf,T,프로파일링,*,*,*,*
 아이웨어,0,0,0,NNG,https://www.kats.go.kr/content.do?cid=21874&cmsid=240&mode=view,F,아이웨어,*,*,*,*
+# 우리말샘에서 원어 단위로 등재한 외래 명사. 텔레텍스트와 하이퍼텍스트는 NNG 원천에 있다.
+콘텍스트,0,0,0,NNG,opendict:1349193,F,콘텍스트,*,*,*,*
+파라텍스트,0,0,0,NNG,opendict:1294403,F,파라텍스트,*,*,*,*
+서브텍스트,0,0,0,NNG,opendict:1270467,F,서브텍스트,*,*,*,*
+인터텍스트,0,0,0,NNG,opendict:830402,F,인터텍스트,*,*,*,*
+플레인텍스트,0,0,0,NNG,opendict:1092842,F,플레인텍스트,*,*,*,*
 # 미국 캘리포니아 보건부가 국문·영문을 병기한 Wyeth.
 와이어스,0,0,0,NNP,https://www.dhcs.ca.gov/ko/forms-laws-publications/settlements/,F,와이어스,*,*,*,*
 탐앤탐스,0,0,0,NNP,https://www.tomntoms.com/brand,F,탐앤탐스,*,*,*,*
