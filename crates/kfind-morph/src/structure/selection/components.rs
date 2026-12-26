@@ -245,6 +245,39 @@ pub(in crate::structure) fn has_grammatical_particle_component(
         && has_grammatical_particle_chain(&text[host.clone()], &text[core.clone()])
 }
 
+pub(super) fn unlicensed_bound_noun_before_copula(
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    let core = &spans.core;
+    if core.start == spans.token.start
+        || core.end == spans.token.end
+        || spans.consumed.end != spans.token.end
+    {
+        return false;
+    }
+    // 질의가 생성한 품사와 무관하게, 실제 같은 구간의 명사 분석을 모두 확인한다.
+    let mut bound = false;
+    for unit in evidence.units.starting_at(core.start) {
+        if unit.span == *core && unit.pos.is_nominal() {
+            if unit.pos != DataFinePos::Nnb || unit.has_counter_analysis {
+                return false;
+            }
+            bound |= unit.aligned_pos;
+        }
+    }
+    let host = spans.token.start..core.start;
+    bound
+        && !evidence.has_adnominal_ending_at(core.start)
+        && !evidence.has_nominal_source_component(core)
+        // 수 관형사와 표기가 같아도 단위가 아닌 의존 명사의 관형 어미가 되지는 않는다.
+        && has_grammatical_particle_component(core, &host, text, evidence)
+        && has_nominal_copula_tail(text, core, spans.token.end, evidence)
+        && (evidence.units.starting_at(host.start).iter().any(|unit| unit.span == host && unit.pos.is_nominal())
+            || minimum_unit_path(&host, evidence, DataFinePos::is_nominal).is_some())
+}
+
 pub(super) fn overlaps_selected_particle(
     spans: &CandidateSpans,
     host: &Range<usize>,

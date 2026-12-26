@@ -550,10 +550,18 @@ impl PreparedStructuralContext {
             decision.partial_violation = partial_violation;
             return decision;
         }
+        let bound_noun_conflict = std::cell::OnceCell::new();
         let mut supported = raw
             .into_iter()
             .filter(|support| {
-                selection.accepts(support, &spans, patterns, &token.text, &token.evidence)
+                selection.accepts(
+                    support,
+                    &spans,
+                    patterns,
+                    &token.text,
+                    &token.evidence,
+                    &bound_noun_conflict,
+                )
             })
             .collect::<Vec<_>>();
         supported.sort_unstable_by_key(|support| (support.pattern_index, support.evidence as u8));
