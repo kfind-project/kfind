@@ -80,6 +80,28 @@ impl StructureSelection {
         let Some(pattern) = patterns.get(support.pattern_index) else {
             return false;
         };
+        // 지정사 앞에 용언 어간만 있으면 그 어간을 체언으로 쓸 수 없다.
+        // 지정사의 첫 음절까지 걸친 명사(높이)는 앞말의 근거가 되지 않는다.
+        if support.evidence == StructuralEvidence::RuntimeComponent
+            && pattern.fine_pos == DataFinePos::Vcp
+            && spans.token.start < spans.core.start
+        {
+            let host = spans.token.start..spans.core.start;
+            let mut bare_stem = false;
+            for unit in evidence.units.starting_at(host.start) {
+                if unit.span.end <= host.end && unit.pos.is_nominal() {
+                    bare_stem = false;
+                    break;
+                }
+                // 여러 품사가 한 음절에 융합되면 어간의 끝을 그 음절 끝으로 볼 수 없다.
+                if unit.span == host && unit.aligned_pos && unit.pos.is_predicate() {
+                    bare_stem = true;
+                }
+            }
+            if bare_stem && !evidence.has_nominal_copula_host(&host) {
+                return false;
+            }
+        }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(pattern.fine_pos, DataFinePos::Vv | DataFinePos::Vx)
             && components::crosses_bare_verb_stem(pattern, spans, text, evidence)
