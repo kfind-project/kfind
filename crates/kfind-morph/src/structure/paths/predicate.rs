@@ -1,5 +1,6 @@
 use super::PredicateBoundary;
 use crate::structure::graph::EdgeGraph;
+use crate::structure::lexical::{ends_in_vowel_connective_surface, has_exact_sequence};
 use kfind_data::{ComponentPos as StructuralPos, DataFinePos};
 use std::ops::Range;
 
@@ -175,6 +176,9 @@ pub(in crate::structure) fn compound_predicate_components(
                         && graph.positions(head) == [first]
                         && suffix[head.span.end][CompoundTailState::BareOrAdnominal as usize]
             })
+            && !(first == StructuralPos::VV
+                && suffix_positions == [StructuralPos::EP]
+                && has_contracted_past_stem(resource, &text[..edge.span.end], edge.span.start))
         {
             continue;
         }
@@ -213,6 +217,29 @@ pub(in crate::structure) fn compound_predicate_pos(
     positions: &[StructuralPos],
 ) -> Option<DataFinePos> {
     compound_tail_inside_analysis(positions).map(|(pos, _)| pos)
+}
+
+fn has_contracted_past_stem(
+    resource: &kfind_data::ComponentResource,
+    past: &str,
+    split: usize,
+) -> bool {
+    // 대었 → 댔처럼 어간의 모음이 그대로 남는 합성 경계만 확인한다.
+    let prefix = &past[..split];
+    ends_in_vowel_connective_surface(prefix)
+        && (has_exact_sequence(resource, prefix, &[StructuralPos::VV, StructuralPos::EC])
+            || prefix
+                .strip_suffix(['아', '어', '여'])
+                .is_some_and(|base| has_exact_sequence(resource, base, &[StructuralPos::VV])))
+        && past
+            .chars()
+            .next_back()
+            .and_then(crate::decompose_syllable)
+            .is_some_and(|s| s.jongseong == crate::hangul::JONG_SSANGSIOT)
+        && crate::hangul::drop_last_final(past).is_some_and(|stem| {
+            has_exact_sequence(resource, &stem, &[StructuralPos::VV])
+                && has_exact_sequence(resource, &stem[split..], &[StructuralPos::VV])
+        })
 }
 
 fn compound_tail_inside_analysis(

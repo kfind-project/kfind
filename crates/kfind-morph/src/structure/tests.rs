@@ -3958,6 +3958,32 @@ fn compound_tail_with_a_declared_boundary_survives_a_whole_modifier() {
 }
 
 #[test]
+fn contracted_past_inside_an_ending_requires_both_stems() {
+    // 종결 어미 노드와 동사 활용이 같은 범위를 덮는 격자를 구성한다.
+    let resolver = resolver_from_entries([
+        atomic("들", "VV"),
+        atomic("먹", "VV"),
+        atomic("어", "EC"),
+        // 원천의 동형 EP에서 '갔다' 전체가 EF로 이어지는 경쟁 경로다.
+        atomic("어", "EP"),
+        atomic("들어가", "VV"),
+        atomic("가", "VV"),
+        expression("갔", "VV+EP", "가/VV/*+았/EP/*"),
+        atomic("갔다", "EF"),
+        atomic("다", "EF"),
+    ]);
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    for (word, expected) in [("들어갔다", true), ("먹어갔다", false), ("들어갔", false)]
+    {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(word, 6..9, verb, 128),
+            expected,
+            "{word}",
+        );
+    }
+}
+
+#[test]
 fn compound_tail_requires_a_complete_ending_after_a_prefinal() {
     let resolver = resolver_from_entries([
         expression("돌아오시", "VV+EC+VV+EP", "돌/VV/*+아/EC/*+오/VV/*+시/EP/*"),
