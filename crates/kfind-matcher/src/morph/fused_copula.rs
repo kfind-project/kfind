@@ -162,7 +162,16 @@ fn is_quotative_copula_ending(suffix: &str) -> bool {
     if let Some(tail) = suffix.strip_prefix('라') {
         return matches!(
             tail,
-            "거나" | "나" | "네" | "며" | "면서" | "느니" | "오" | "지"
+            "거나"
+                | "기보다"
+                | "기보다는"
+                | "나"
+                | "네"
+                | "며"
+                | "면서"
+                | "느니"
+                | "오"
+                | "지"
         ) || COPULA_RA_SUFFIXES.iter().any(|entry| {
             entry.surface == tail
                 && entry.rules.iter().any(|rule| {
