@@ -2402,6 +2402,49 @@ fn competing_whole_predicate_does_not_discard_an_aligned_nominal_component() {
 }
 
 #[test]
+fn adverbial_hi_requires_independent_nominal_evidence_for_a_root() {
+    let resolver = resolver_from_entries([
+        atomic("긴밀", "XR"),
+        atomic("깔끔", "XR"),
+        atomic("희귀", "XR"),
+        atomic("깔끔히", "MAG"),
+        atomic("희귀히", "MAG"),
+        atomic("튼튼", "XR"),
+        atomic("강력", "XR"),
+        atomic("강력", "NNG"),
+        atomic("히", "NNG"),
+        atomic("긴밀히", "MAG"),
+        atomic("튼튼히", "MAG"),
+        atomic("강력히", "MAG"),
+    ]);
+    for (root, noun) in [
+        ("긴밀", false),
+        ("튼튼", false),
+        ("강력", true),
+        ("깔끔", true),
+        ("희귀", true),
+    ] {
+        let text = format!("{root}히");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: 0..root.len(),
+                anchor: 0..root.len(),
+                consumed: 0..root.len(),
+                token: 0..text.len(),
+            },
+            &[nominal_pattern(DataFinePos::Nng, root)],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            noun,
+            "{text} {decision:?}"
+        );
+    }
+}
+
+#[test]
 fn adverb_before_derivation_requires_independent_noun_evidence() {
     let resolver = resolver_from_entries([
         atomic("거듭", "MAG"),
