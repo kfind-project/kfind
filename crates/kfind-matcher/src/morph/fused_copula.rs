@@ -144,7 +144,7 @@ fn has_fused_ending(
     })
 }
 
-fn omitted_copula_hosts(token: &str) -> impl Iterator<Item = (&str, &str)> {
+pub(super) fn omitted_copula_hosts(token: &str) -> impl Iterator<Item = (&str, &str)> {
     token
         .rmatch_indices(starts_omitted_copula_ending)
         .filter(move |(start, _)| is_omitted_copula_ending(&token[*start..]))
