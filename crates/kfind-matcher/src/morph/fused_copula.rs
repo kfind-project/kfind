@@ -240,10 +240,10 @@ pub(super) fn accepts_omitted_copula<'a>(
         if suffix == "요" && !continues_enumeration(host) {
             return false;
         }
-        if suffix == "시던고" && !is_sentence_end() {
-            return false;
-        }
-        if matches!(suffix, "게" | "네" | "네요") && !is_sentence_end() {
+        // 표준국어대사전 72301. 생략형 -니라는 문장을 마치는 평서형이다.
+        let nira = matches!(suffix, "니라" | "시니라");
+        if (nira || matches!(suffix, "시던고" | "게" | "네" | "네요")) && !is_sentence_end()
+        {
             return false;
         }
         if (matches!(suffix, "죠" | "지요" | "냐") && supports_counted_unit(host))
@@ -260,11 +260,14 @@ pub(super) fn accepts_omitted_copula<'a>(
                 && !*predicate;
         }
         let quotative = is_quotative_copula_ending(suffix);
+        // 표준국어대사전 39985의 ‘묻는 거니라’. 종결형 앞의 체언은
+        // 동사 어간과 표기가 겹쳐도 독립된 지정사 결합을 이룬다.
         if quotative && resolver.has_causal_copula_host(host) {
             return true;
         }
         if ((host.ends_with('이')
             || quotative
+            || nira
             || matches!(suffix, "고" | "시고")
             || (suffix == "면"
                 && previous.as_deref().is_some_and(|word| {
@@ -276,7 +279,7 @@ pub(super) fn accepts_omitted_copula<'a>(
                         && resolver.has_predicate_adnominal_analysis(word)
                 })))
             && resolver.has_exact_independent_nominal_surface(host))
-            || (quotative
+            || ((quotative || nira)
                 && (supports_counted_unit(host)
                     || previous
                         .as_deref()

@@ -356,6 +356,17 @@ regression.archaic-nira.existential	있다	verb	smart-exact	7	19	때가 있느�
 regression.archaic-nira.action-rieul	알다	verb	smart-exact	10	22	누구나 아느니라.
 regression.archaic-nira.past	그렇다	adjective	smart-exact	13	28	예전에는 그랬느니라.
 regression.archaic-nira.copula	이다	adjective	smart-exact	16	25	이것이 진실이니라.
+regression.archaic-nira.omitted	이다	adjective	smart-only-exact	0	15	그림자니라.
+regression.archaic-nira.omitted-truth	이다	adjective	smart-only-exact	0	12	진리니라.
+regression.archaic-nira.omitted-honorific	이다	adjective	smart-only-exact	0	15	교사시니라.
+regression.archaic-nira.explicit	이다	adjective	smart-only-exact	9	18	그림자이니라.
+regression.archaic-nira.closed-host	이다	adjective	no-match	0	12	학생니라.
+regression.archaic-nira.dependent	이다	adjective	smart-only-exact	7	16	묻는 거니라.
+regression.archaic-nira.pronoun	이다	adjective	smart-only-exact	0	9	너니라.
+regression.archaic-nira.overlap	이다	adjective	smart-only-exact	0	9	나니라.
+regression.archaic-nira.contrast	이다	adjective	smart-only-exact	24	39	님이 아니라 너의 그림자니라.
+regression.archaic-nira.vowel-name	이다	adjective	smart-only-exact	0	9	아니라.
+regression.archaic-nira.medial	이다	adjective	no-match	0	12	진리니라 불렀다.
 regression.archaic-nira.honorific	앉다	verb	smart-exact	13	28	어르신이 앉으시니라.
 regression.polite-honorific.consonant-contracted	읽다	verb	smart-exact	7	19	책을 읽으셔요.
 regression.polite-honorific.consonant-full	앉다	verb	smart-exact	7	22	여기 앉으시어요.
