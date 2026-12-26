@@ -72,6 +72,25 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
         let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
         let is_dependent_source = path.file_name().is_some_and(|name| name == "NNB.csv");
+        let is_noun_source = path.file_name().is_some_and(|name| name == "NNG.csv");
+        let compound_bases = if is_noun_source {
+            let bases = prefixes
+                .iter()
+                .filter_map(|(word, prefix)| word.strip_prefix(prefix.as_deref()?))
+                .collect::<HashSet<_>>();
+            extraction
+                .entries()
+                .iter()
+                .filter(|entry| {
+                    entry.pos == "NNG"
+                        && entry.analysis_type == "Compound"
+                        && bases.contains(entry.surface.as_str())
+                })
+                .map(|entry| (entry.surface.as_str(), entry.expression.as_str()))
+                .collect::<HashSet<_>>()
+        } else {
+            HashSet::new()
+        };
         for mut entry in extraction.entries().iter().cloned() {
             if is_dependent_source
                 && entry.pos == "NNB"
@@ -132,9 +151,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
                 entry.analysis_type = "Compound".to_owned();
             }
-            if path.file_name().is_some_and(|name| name == "NNG.csv")
+            if is_noun_source
                 && let Some(Some(prefix)) = prefixes.get(&entry.surface)
-                && apply_nominal_prefix(&mut entry, prefix, &suffixes)
+                && apply_nominal_prefix(&mut entry, prefix, &suffixes, &compound_bases)
             {
                 refined_noun_prefix_count += 1;
             }
@@ -313,6 +332,7 @@ fn apply_nominal_prefix(
     entry: &mut MecabSourceMorphologyEntry,
     prefix: &str,
     suffixes: &HashMap<&str, &str>,
+    compound_bases: &HashSet<(&str, &str)>,
 ) -> bool {
     if entry.pos != "NNG" || entry.analysis_type != "Compound" {
         return false;
@@ -328,21 +348,20 @@ fn apply_nominal_prefix(
     {
         return false;
     }
+    let Some((head, tail)) = entry.expression.split_once('+') else {
+        return false;
+    };
     let suffix = match rest {
         [_] => None,
         [_, last] => {
-            let Some(&suffix) = suffixes.get(&entry.surface[prefix.len()..]) else {
-                return false;
-            };
-            if last.surface != suffix {
-                return false;
+            let base = &entry.surface[prefix.len()..];
+            match suffixes.get(base) {
+                Some(&suffix) if last.surface == suffix => Some(suffix),
+                None if compound_bases.contains(&(base, tail)) => None,
+                _ => return false,
             }
-            Some(suffix)
         }
         _ => return false,
-    };
-    let Some((head, tail)) = entry.expression.split_once('+') else {
-        return false;
     };
     let Some((surface, feature)) = head.split_once("/NNG/") else {
         return false;
@@ -545,14 +564,55 @@ mod tests {
             assert!(!apply_nominal_prefix(
                 &mut independent,
                 prefix,
-                &HashMap::new()
+                &HashMap::new(),
+                &HashSet::new()
             ));
             assert_eq!(independent, entry);
-            assert!(apply_nominal_prefix(&mut entry, prefix, &suffixes));
+            assert!(apply_nominal_prefix(
+                &mut entry,
+                prefix,
+                &suffixes,
+                &HashSet::new()
+            ));
             assert_eq!(entry.expression, expected);
             assert_eq!(entry.start_pos, "XPN");
             assert_eq!(entry.end_pos, "XSN");
         }
+    }
+
+    #[test]
+    fn prefix_preserves_the_independent_compound_analysis() {
+        let mut entry = MecabSourceMorphologyEntry {
+            surface: "여주인공".to_owned(),
+            pos: "NNG".to_owned(),
+            left_id: 0,
+            right_id: 0,
+            word_cost: 0,
+            analysis_type: "Compound".to_owned(),
+            start_pos: "NNG".to_owned(),
+            end_pos: "NNG".to_owned(),
+            expression: "여/NNG/*+주인/NNG/*+공/NNG/*".to_owned(),
+        };
+        // 같은 표기라도 뒤 명사의 분절이 다르면 원래 분석을 보존한다.
+        let other = HashSet::from([("주인공", "주/NNG/*+인공/NNG/*")]);
+        let original = entry.clone();
+        assert!(!apply_nominal_prefix(
+            &mut entry,
+            "여",
+            &HashMap::new(),
+            &other
+        ));
+        assert_eq!(entry, original);
+        let bases = HashSet::from([("주인공", "주인/NNG/*+공/NNG/*")]);
+        assert!(apply_nominal_prefix(
+            &mut entry,
+            "여",
+            &HashMap::new(),
+            &bases
+        ));
+        assert_eq!(entry.expression, "여/XPN/*+주인/NNG/*+공/NNG/*");
+        assert_eq!(entry.start_pos, "XPN");
+        assert_eq!(entry.end_pos, "NNG");
     }
 
     #[test]
@@ -569,7 +629,12 @@ mod tests {
             expression: "대/NNG/*+법원/NNG/기관".to_owned(),
         };
         let mut corrected = noun.clone();
-        assert!(apply_nominal_prefix(&mut corrected, "대", &HashMap::new()));
+        assert!(apply_nominal_prefix(
+            &mut corrected,
+            "대",
+            &HashMap::new(),
+            &HashSet::new()
+        ));
         assert_eq!(corrected.expression, "대/XPN/*+법원/NNG/기관");
         assert_eq!(corrected.start_pos, "XPN");
         assert_eq!(corrected.end_pos, "NNG");
@@ -588,7 +653,12 @@ mod tests {
             },
         ] {
             let before = entry.clone();
-            assert!(!apply_nominal_prefix(&mut entry, "대", &HashMap::new()));
+            assert!(!apply_nominal_prefix(
+                &mut entry,
+                "대",
+                &HashMap::new(),
+                &HashSet::new()
+            ));
             assert_eq!(entry, before);
         }
     }
