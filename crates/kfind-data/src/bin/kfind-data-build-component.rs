@@ -119,7 +119,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             if path.file_name().is_some_and(|name| name == "NNG.csv")
                 && let Some(Some(prefix)) = prefixes.get(&entry.surface)
-                && apply_nominal_prefix(&mut entry, prefix)
+                && apply_nominal_prefix(&mut entry, prefix, &suffixes)
             {
                 refined_noun_prefix_count += 1;
             }
@@ -294,17 +294,38 @@ fn correct_adnominal_ending_pos(entry: &mut MecabSourceMorphologyEntry) {
     }
 }
 
-fn apply_nominal_prefix(entry: &mut MecabSourceMorphologyEntry, prefix: &str) -> bool {
+fn apply_nominal_prefix(
+    entry: &mut MecabSourceMorphologyEntry,
+    prefix: &str,
+    suffixes: &HashMap<&str, &str>,
+) -> bool {
     if entry.pos != "NNG" || entry.analysis_type != "Compound" {
         return false;
     }
     let alignment = align_morphology_expression(&entry.surface, &entry.expression);
+    let [first, rest @ ..] = alignment.components.as_slice() else {
+        return false;
+    };
     if alignment.kind != MorphologyExpressionAlignmentKind::SpanAligned
-        || !matches!(alignment.components.as_slice(), [head, tail]
-            if head.surface == prefix && head.pos == "NNG" && tail.pos == "NNG")
+        || first.surface != prefix
+        || first.pos != "NNG"
+        || !rest.iter().all(|part| part.pos == "NNG")
     {
         return false;
     }
+    let suffix = match rest {
+        [_] => None,
+        [_, last] => {
+            let Some(&suffix) = suffixes.get(&entry.surface[prefix.len()..]) else {
+                return false;
+            };
+            if last.surface != suffix {
+                return false;
+            }
+            Some(suffix)
+        }
+        _ => return false,
+    };
     let Some((head, tail)) = entry.expression.split_once('+') else {
         return false;
     };
@@ -314,6 +335,9 @@ fn apply_nominal_prefix(entry: &mut MecabSourceMorphologyEntry, prefix: &str) ->
     entry.expression = format!("{surface}/XPN/{feature}+{tail}");
     if entry.start_pos == "NNG" {
         entry.start_pos = "XPN".to_owned();
+    }
+    if let Some(suffix) = suffix {
+        apply_nominal_suffix(entry, suffix);
     }
     true
 }
@@ -475,6 +499,48 @@ mod tests {
     }
 
     #[test]
+    fn a_prefix_and_a_derived_noun_require_both_boundaries() {
+        let suffixes = HashMap::from([("흡연자", "자"), ("유권자", "자")]);
+        for (word, prefix, expression, expected) in [
+            (
+                "비흡연자",
+                "비",
+                "비/NNG/*+흡연/NNG/행위+자/NNG/*",
+                "비/XPN/*+흡연/NNG/행위+자/XSN/*",
+            ),
+            (
+                "총유권자",
+                "총",
+                "총/NNG/*+유권/NNG/*+자/NNG/*",
+                "총/XPN/*+유권/NNG/*+자/XSN/*",
+            ),
+        ] {
+            let mut entry = MecabSourceMorphologyEntry {
+                surface: word.to_owned(),
+                pos: "NNG".to_owned(),
+                left_id: 0,
+                right_id: 0,
+                word_cost: 0,
+                analysis_type: "Compound".to_owned(),
+                start_pos: "NNG".to_owned(),
+                end_pos: "NNG".to_owned(),
+                expression: expression.to_owned(),
+            };
+            let mut independent = entry.clone();
+            assert!(!apply_nominal_prefix(
+                &mut independent,
+                prefix,
+                &HashMap::new()
+            ));
+            assert_eq!(independent, entry);
+            assert!(apply_nominal_prefix(&mut entry, prefix, &suffixes));
+            assert_eq!(entry.expression, expected);
+            assert_eq!(entry.start_pos, "XPN");
+            assert_eq!(entry.end_pos, "XSN");
+        }
+    }
+
+    #[test]
     fn changes_only_the_source_aligned_first_noun_component() {
         let noun = MecabSourceMorphologyEntry {
             surface: "대법원".to_owned(),
@@ -488,7 +554,7 @@ mod tests {
             expression: "대/NNG/*+법원/NNG/기관".to_owned(),
         };
         let mut corrected = noun.clone();
-        assert!(apply_nominal_prefix(&mut corrected, "대"));
+        assert!(apply_nominal_prefix(&mut corrected, "대", &HashMap::new()));
         assert_eq!(corrected.expression, "대/XPN/*+법원/NNG/기관");
         assert_eq!(corrected.start_pos, "XPN");
         assert_eq!(corrected.end_pos, "NNG");
@@ -507,7 +573,7 @@ mod tests {
             },
         ] {
             let before = entry.clone();
-            assert!(!apply_nominal_prefix(&mut entry, "대"));
+            assert!(!apply_nominal_prefix(&mut entry, "대", &HashMap::new()));
             assert_eq!(entry, before);
         }
     }
