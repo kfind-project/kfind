@@ -1624,7 +1624,7 @@ impl MorphMatcher {
             }
         }
         let (licensed_trailing, include_trailing) =
-            self.licensed_structural_trailing(haystack, candidate, branch, resolver);
+            self.licensed_structural_trailing(haystack, candidate, branch, atom, resolver);
         if licensed_trailing.is_some()
             && matches!(
                 branch.consumption,

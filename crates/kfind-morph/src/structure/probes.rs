@@ -3699,6 +3699,25 @@ impl ConstraintResolver {
             .is_ok_and(|graph| has_complete_attached_auxiliary_path(text.len(), &graph))
     }
 
+    /// 질의 어간 바로 뒤에서 시작한 연결 어미가 보조 용언 앞까지 닿는지 확인한다.
+    #[must_use]
+    pub fn has_split_predicate_connective(
+        &self,
+        host: &str,
+        core_len: usize,
+        positions: PredicatePosSet,
+    ) -> bool {
+        let Some((stem, ending)) = host.split_at_checked(core_len) else {
+            return false;
+        };
+        has_exact_sequence(&self.resource, ending, &[StructuralPos::EC])
+            && has_exact_fine_pos(&self.resource, stem, |actual| {
+                positions
+                    .iter()
+                    .any(|pos| predicate_pos_matches(actual.as_str(), pos))
+            })
+    }
+
     #[must_use]
     pub fn supports_nominalized_auxiliary(&self, tail: &str, node_limit: usize) -> bool {
         self.supports_auxiliary_sequence_matching(

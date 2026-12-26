@@ -691,6 +691,8 @@ const HONORIFIC_MEURO_ENDINGS: &[Suffix] = &[
 
 const NOMINALIZER_EUM: Suffix = suffix("음", &["ending.nominalizer"]);
 pub(super) const NOMINALIZER_GI: Suffix = suffix("기", &["ending.nominalizer-gi"]);
+pub(super) const HONORIFIC_NOMINALIZER_GI: Suffix =
+    suffix("시기", &["ending.honorific", "ending.nominalizer-gi"]);
 const NOMINALIZER_GIN: Suffix = suffix("긴", &["ending.nominalizer-gi", "particle.topic"]);
 const NOMINALIZER_GIL: Suffix = suffix("길", &["ending.nominalizer-gi", "particle.object"]);
 const HONORIFIC_NOMINALIZER_GIN: Suffix = suffix(
@@ -2494,6 +2496,7 @@ fn verify_simple_continuation(
                         "ending.concessive-giroseoni",
                     ],
                 ),
+                HONORIFIC_NOMINALIZER_GI,
             ]
         }
         ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
@@ -3162,6 +3165,7 @@ fn verify_simple_continuation(
             &[NOMINALIZER_GIL]
         }
         ContinuationState::Eu if following.starts_with("시길") => &[HONORIFIC_NOMINALIZER_GIL],
+        ContinuationState::Eu if following.starts_with("시기") => &[HONORIFIC_NOMINALIZER_GI],
         ContinuationState::StemEnding if pos.is_action() && following.starts_with("자마자") => {
             &[IMMEDIATE]
         }
