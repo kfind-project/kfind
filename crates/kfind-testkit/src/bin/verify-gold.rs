@@ -523,6 +523,11 @@ fn verify_span_cases(
                 }
                 ("no-match", raw.clone(), *text)
             }
+            ("smart-exact", ["nominal-suffix", "no-match"])
+                if pos == FixturePos::Noun && text[raw.clone()].starts_with(query) =>
+            {
+                ("no-match", raw.clone(), *text)
+            }
             ("smart-exact" | "smart-only-exact", ["auxiliary-adjective", "no-match"])
                 if pos == FixturePos::Adjective =>
             {
@@ -604,8 +609,10 @@ fn verify_span_cases(
         };
         let only_span = matches!(expectation, "only-exact" | "smart-only-exact");
         let exact = only_span || matches!(expectation, "exact" | "smart-exact");
-        let whole_sentence_negative =
-            matches!(*contract_review, ["orthographic-correction", "no-match", _]);
+        let whole_sentence_negative = matches!(
+            *contract_review,
+            ["orthographic-correction", "no-match", _] | ["nominal-suffix", "no-match"]
+        );
         let expected = match expectation {
             "match" | "exact" | "smart-exact" | "only-exact" | "smart-only-exact" => true,
             "no-match" | "no-match-both" => false,
