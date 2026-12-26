@@ -57,7 +57,7 @@ pub(super) struct TokenEvidence {
     pub(super) adnominal_derivation_suffix_starts: Box<[usize]>,
     pub(super) numeric_spans: Box<[Range<usize>]>,
     pub(super) ordinal_counter_starts: Box<[usize]>,
-    pub(super) numeric_dependent_tail: Option<Range<usize>>,
+    pub(super) numeric_tail: Option<super::lexical::NumericTail>,
     pub(super) has_numeral_sequence: bool,
 }
 
@@ -546,7 +546,7 @@ impl TokenEvidence {
             adnominal_derivation_suffix_starts: derivation.adnominal_starts,
             numeric_spans,
             ordinal_counter_starts: ordinal_counter_starts.into_boxed_slice(),
-            numeric_dependent_tail: numeric_path.and_then(|path| path.dependent_tail),
+            numeric_tail: numeric_path.and_then(|path| path.tail),
             has_numeral_sequence,
         })
     }

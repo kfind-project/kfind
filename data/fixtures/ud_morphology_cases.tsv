@@ -623,6 +623,21 @@ regression.cost-suffix.living	비	noun	no-match	6	12	생활비가 늘었다.
 regression.cost-suffix.transport	비	noun	no-match	6	12	교통비로 썼다.
 regression.cost-suffix.root	생활	noun	smart-only-exact	0	6	생활비가 늘었다.
 regression.cost-suffix.rain	비	noun	smart-only-exact	3	9	단비가 왔다.
+regression.date-suffix.day	생	noun	no-match	9	12	7월 4일생
+regression.date-suffix.month	생	noun	no-match	4	10	7월생은 드물다.
+regression.date-suffix.year	생	noun	no-match	4	7	1년생 묘목
+regression.date-suffix.day-unit	일	noun	smart-only-exact	6	9	7월 4일생
+regression.date-suffix.year-unit	년	noun	smart-only-exact	1	4	1년생 묘목
+regression.date-suffix.life	생	noun	smart-only-exact	0	6	생을 돌아봤다.
+regression.date-suffix.duration	간	noun	smart-only-exact	4	10	1년간의 기록
+regression.date-suffix.spaced	생	noun	no-match	10	13	이십 년생 나무
+regression.date-suffix.spaced-unit	년	noun	smart-only-exact	7	10	이십 년생 나무
+regression.date-suffix.compact-month	월	noun	smart-only-exact	1	4	7월4일생의 모임
+regression.date-suffix.compact-day	일	noun	smart-only-exact	5	8	7월4일생의 모임
+regression.date-suffix.whole	일생	noun	smart-only-exact	4	10	한 일생
+regression.date-suffix.wrong-particle	년	noun	no-match	1	4	1년생를
+regression.date-suffix.copular-unit	일	noun	smart-only-exact	1	4	4일생이다.
+regression.date-suffix.copula	이다	adjective	smart-only-exact	7	13	4일생이다.
 regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
 regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
 regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.
