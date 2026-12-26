@@ -201,6 +201,19 @@ impl MorphMatcher {
         if !self.accepts_token_boundary(haystack, &candidate.verified, branch) {
             return false;
         }
+        if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding)
+            && fused_copula::is_quotative_copula_ending(&normalized)
+            && let Some(word) =
+                super::candidate_policy::quoted_word_before(haystack, candidate.verified.core.start)
+            && let Some(host) = context::normalized_token(haystack, word)
+            && host
+                .chars()
+                .next_back()
+                .is_some_and(|last| verify_copula_surface_after_nominal(last, &normalized))
+            && resolver.has_exact_independent_nominal_surface(&host)
+        {
+            return true;
+        }
         let fused_rieul_question = normalized
             .strip_suffix("까요")
             .or_else(|| normalized.strip_suffix('까'))

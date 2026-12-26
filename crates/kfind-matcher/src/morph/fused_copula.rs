@@ -86,8 +86,11 @@ impl FusedCopulaHits<'_> {
             }
             if self.cursor - start <= MAX_CONSUMPTION_BYTES
                 && is_boundary_before(self.haystack, start)
-                && std::str::from_utf8(&self.haystack[start..self.cursor])
-                    .is_ok_and(|token| has_fused_ending(token, self.normalization))
+                && std::str::from_utf8(&self.haystack[start..self.cursor]).is_ok_and(|token| {
+                    has_fused_ending(token, self.normalization, || {
+                        super::candidate_policy::preceding_quote(self.haystack, start).is_some()
+                    })
+                })
             {
                 self.pending = Some(AnchorHit {
                     anchor_index: self.anchor_index,
@@ -106,7 +109,11 @@ impl FusedCopulaHits<'_> {
     }
 }
 
-fn has_fused_ending(token: &str, normalization: NormalizationMode) -> bool {
+fn has_fused_ending(
+    token: &str,
+    normalization: NormalizationMode,
+    follows_quote: impl Fn() -> bool,
+) -> bool {
     let normalized = if normalization == NormalizationMode::Canonical && !is_nfc(token) {
         Cow::Owned(token.nfc().collect::<String>())
     } else {
@@ -116,7 +123,8 @@ fn has_fused_ending(token: &str, normalization: NormalizationMode) -> bool {
         if ((starts_omitted_copula_ending(character)
             && is_omitted_copula_ending(&normalized[start..]))
             || (matches!(character, '야' | '려') && matches!(&normalized[start..], "야" | "려니")))
-            && vowel_final(&normalized[..start])
+            && (vowel_final(&normalized[..start])
+                || (start == 0 && is_quotative_copula_ending(&normalized) && follows_quote()))
         {
             return true;
         }
@@ -157,7 +165,7 @@ fn vowel_final(host: &str) -> bool {
         .is_some_and(|syllable| syllable.jongseong == 0)
 }
 
-fn is_quotative_copula_ending(suffix: &str) -> bool {
+pub(super) fn is_quotative_copula_ending(suffix: &str) -> bool {
     let suffix = suffix.strip_prefix('시').unwrap_or(suffix);
     if let Some(tail) = suffix.strip_prefix('라') {
         return matches!(
