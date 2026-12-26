@@ -4925,6 +4925,41 @@ fn unambiguous_source_compound_keeps_a_leading_component_before_particles() {
 }
 
 #[test]
+fn partial_particle_does_not_extend_into_derivation() {
+    let resource = component_resource_from_entries([
+        component_entry("자유로운", "NNP"),
+        component_entry("로운가", "XSA+EF"),
+        component_entry("가", "JKS"),
+        component_entry("사사", "NNG"),
+        component_entry("자유", "NNG"),
+        component_entry("로", "JKB"),
+        component_entry("는", "JX"),
+        component_entry("로운", "XSA+ETM"),
+        component_entry("로워", "XSA+EC"),
+        component_entry("로웠", "XSA+EP"),
+        component_entry("다", "EF"),
+    ]);
+    for (query, text, expected) in [
+        ("n:사사", "사사로운", 0..6),
+        ("n:자유", "자유로운", 0..6),
+        ("n:자유", "자유로운가", 0..6),
+        ("n:자유", "자유로워", 0..6),
+        ("n:자유", "자유로웠다", 0..6),
+        ("n:자유", "자유로", 0..9),
+        ("n:자유", "자유로는", 0..12),
+    ] {
+        let matcher =
+            compile_embedded_with_resource(query, CompileOptions::default(), Arc::clone(&resource));
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        assert_eq!(
+            hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+            [expected],
+            "{query} {text}"
+        );
+    }
+}
+
+#[test]
 fn particle_before_copula_requires_a_nominal_host() {
     let resource = component_resource_from_entries([
         component_entry("수", "MM"),

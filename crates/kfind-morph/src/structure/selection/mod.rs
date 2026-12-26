@@ -196,6 +196,27 @@ impl StructureSelection {
         if query_nominal_particle_path(pattern, spans) {
             return true;
         }
+        // 다른 체언 경계와 겹쳐도 일반 명사에서 끝까지 파생되는 별개의 활용을 보존한다.
+        if support.evidence == StructuralEvidence::RuntimeComponent
+            && pattern.fine_pos == DataFinePos::Nng
+            && spans.core.start == spans.token.start
+            && spans.core.end < spans.consumed.end
+            && spans.consumed.end < spans.token.end
+            && pattern.lexical_form.chars().nth(1).is_some()
+            && evidence
+                .derived_base_ends
+                .binary_search(&spans.core.end)
+                .is_ok()
+            && evidence
+                .units
+                .starting_at(spans.core.start)
+                .iter()
+                .any(|unit| {
+                    unit.span == spans.core && unit.pos == DataFinePos::Nng && unit.aligned_pos
+                })
+        {
+            return true;
+        }
         // Runtime composition must preserve the boundaries of longer lexical nouns.
         if support.evidence == StructuralEvidence::RuntimeComponent
             && unaligned_nominal_prefix_is_inside_noun(pattern, spans, text, evidence)
