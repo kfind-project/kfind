@@ -306,7 +306,7 @@ fn covers_final_common_noun(
     next == span.end && next > span.start
 }
 
-// 하/해 활용과 -치, -키, -건대, -컨대 축약을 모두 남긴다.
+// 하/해 활용과 -치, -키, -건대, -컨대, -토록 축약을 모두 남긴다.
 fn may_start_ha_inflection(noun: &str, surface: &str) -> bool {
     surface
         .strip_prefix(noun)
@@ -314,7 +314,7 @@ fn may_start_ha_inflection(noun: &str, surface: &str) -> bool {
         .is_some_and(|first| {
             matches!(
                 crate::drop_final(first).unwrap_or(first),
-                '하' | '해' | '치' | '키' | '거' | '커'
+                '하' | '해' | '치' | '키' | '거' | '커' | '토'
             )
         })
 }

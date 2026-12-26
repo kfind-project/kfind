@@ -622,6 +622,14 @@ fn compile_productive(
                 rules,
             );
         }
+        push_branch(
+            branches,
+            entry,
+            format!("{base}토록"),
+            base.len() + '토'.len_utf8(),
+            ContinuationState::Terminal,
+            vec![rule("contraction.ha-dorok"), rule("ending.purpose-dorok")],
+        );
         let surface = format!("{base}키");
         let core_len = surface.len();
         push_branch(

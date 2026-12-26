@@ -550,6 +550,12 @@ const REFERENCE_PARTICLES: &[ReferenceParticle] = &[
         ReferenceFinalCondition::Any,
     ),
     reference_particle(
+        "토록",
+        "particle.limit.torok",
+        ReferenceParticleRole::Auxiliary,
+        ReferenceFinalCondition::Any,
+    ),
+    reference_particle(
         "만큼",
         "particle.extent.mankeum",
         ReferenceParticleRole::Auxiliary,

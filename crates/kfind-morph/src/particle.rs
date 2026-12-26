@@ -278,7 +278,7 @@ fn particle_kind(id: &str) -> ParticleKind {
         "particle.genitive" => Possessive,
         "particle.additive" => Additive,
         "particle.only" | "particle.restrictive.ppun" => Restrictive,
-        "particle.limit.ggaji" => Limit,
+        "particle.limit.ggaji" | "particle.limit.torok" => Limit,
         "particle.from" => StartingPoint,
         "particle.even.jocha" | "particle.even.majeo" => Even,
         "particle.similarity.gachi" | "particle.similarity.cheoreom" => Similarity,
