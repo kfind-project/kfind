@@ -405,18 +405,7 @@ impl MorphMatcher {
                                 resolver,
                             )
                         },
-                        |unit| {
-                            context::previous_word(haystack, candidate.verified.token.start)
-                                .is_some_and(|previous| {
-                                    resolver.has_counted_unit_frame(&previous, unit)
-                                })
-                        },
-                        |noun| {
-                            context::previous_word(haystack, candidate.verified.token.start)
-                                .is_some_and(|previous| {
-                                    resolver.has_adnominal_dependent_noun(&previous, noun)
-                                })
-                        },
+                        || context::previous_word(haystack, candidate.verified.token.start),
                     )))
     }
 

@@ -6915,7 +6915,7 @@ fn bare_adnominal_keeps_its_boundary_before_particle_like_continuations() {
 }
 
 #[test]
-fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
+fn copula_endings_check_nominal_hosts_independently_of_predicate_analyses() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
         CompileOptions {
@@ -6948,6 +6948,16 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
             component_entry("토끼", "NNG"),
             component_entry("책", "NNG"),
             component_entry("출력하", "VV"),
+            component_entry("때", "NNG"),
+            component_entry("때", "VV"),
+            component_entry("때면", "VV+EC"),
+            component_entry("참여", "NNG"),
+            component_entry("참여한", "VV+ETM"),
+            component_entry("할", "XSV+ETM"),
+            component_entry("내릴", "VV+ETM"),
+            component_entry("내일", "NNG"),
+            component_entry("비", "NNG"),
+            component_entry("비", "VV"),
             // The resource includes alternative whole-word analyses for both surfaces.
             component_entry("가지라고", "VV+EC"),
             component_entry("새라는", "NNG"),
@@ -6957,6 +6967,13 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
     );
     for (input, expected) in [
         ("강아지가 먹을 거라나?", Some("거라나")),
+        ("참여할 때면", Some("때면")),
+        ("참여한 때면", Some("때면")),
+        ("내일 내릴 비면", Some("비면")),
+        ("토끼가 먹을 가지면 충분하다.", Some("가지면")),
+        // 받침 뒤의 생략과 체언 근거가 없는 동사 어간을 거절한다.
+        ("책면", None),
+        ("출력하면", None),
         ("이 종이는 나중에 접을 거라나?", Some("거라나")),
         ("동생이 찾을 거라나?", Some("거라나")),
         ("강아지가 먹을 거라고요?", Some("거라고요")),
