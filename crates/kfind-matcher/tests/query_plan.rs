@@ -1556,6 +1556,54 @@ fn compound_it_stems_drop_s_only_before_vowels() {
 }
 
 #[test]
+fn automatic_nominal_origins_follow_the_declared_component_pos() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        nominals: [DataFinePos::Nng, DataFinePos::Np]
+            .into_iter()
+            .map(|pos| NominalRecord {
+                lemma: "우리".to_owned(),
+                pos,
+                flags: Default::default(),
+                overrides: Vec::new(),
+            })
+            .collect(),
+        ..Default::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let matcher = compile_with_lexicons_and_resource(
+        "우리",
+        CompileOptions::default(),
+        Arc::new(lexicons),
+        component_resource_from_entries([
+            component_entry("우리", "NNG"),
+            component_entry("우리", "NP"),
+            component_entry("의", "JKG"),
+            component_expression_entry("우리나라", "NNG", "우리/NP/*+나라/NNG/*"),
+            component_expression_entry("돼지우리", "NNG", "돼지/NNG/*+우리/NNG/*"),
+        ]),
+    );
+    for (text, span, expected) in [
+        ("우리나라의", 0..6, CoarsePos::Pronoun),
+        ("돼지우리의", 6..15, CoarsePos::Noun),
+    ] {
+        let hit = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
+        assert_eq!(hit.span, span);
+        let origins = &hit.atoms[0].origins;
+        assert!(!origins.is_empty());
+        for origin in origins {
+            assert_eq!(
+                matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)].coarse_pos,
+                expected,
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn dictionary_voice_keeps_the_source_stem_on_the_same_token() {
     let mut lexicons = Lexicons::embedded().unwrap();
     lexicons

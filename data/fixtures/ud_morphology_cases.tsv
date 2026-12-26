@@ -618,6 +618,18 @@ regression.nested-affixes.prefix	비	noun	no-match	0	3	비흡연자도 있다.
 regression.nested-affixes.suffix	자	noun	no-match	9	15	비흡연자도 있다.
 regression.nested-affixes.root	흡연	noun	smart-only-exact	3	9	비흡연자도 있다.
 regression.nested-affixes.derived	흡연자	noun	smart-only-exact	3	15	비흡연자도 있다.
+regression.pronoun-component.country	우리	noun	no-match	0	6	우리나라의 경제
+regression.pronoun-component.language	우리	pronoun	smart-only-exact	0	6	우리말을 배운다.
+regression.pronoun-component.writing	우리	pronoun	smart-only-exact	0	6	우리글은 한글이다.
+regression.pronoun-component.book	우리	pronoun	smart-only-exact	0	6	우리말본
+regression.pronoun-component.pure	우리	pronoun	smart-only-exact	3	9	순우리말
+regression.pronoun-component.pure-language	우리말	noun	smart-only-exact	3	12	순우리말
+regression.pronoun-component.determiner	순	noun	no-match	0	3	순우리말
+regression.pronoun-component.country-tail	나라	noun	smart-only-exact	6	15	우리나라의 경제
+regression.pronoun-component.pen	우리	noun	smart-only-exact	6	15	돼지우리의 문
+regression.pronoun-component.pen-negative	우리	pronoun	no-match	6	12	돼지우리의 문
+regression.pronoun-component.separate	우리	noun	smart-only-exact	0	6	우리 나라
+regression.pronoun-component.other	우리	noun	smart-only-exact	0	6	우리구멍
 regression.time-determiner.same-name	요	noun	smart-only-exact	0	3	요 임금이 요즈음 왔다.
 regression.time-determiner.near	요	noun	no-match	0	3	요즈음은 조용하다.
 regression.time-determiner.past	그	noun	no-match	0	3	그즈음에 만났다.
@@ -4430,10 +4442,10 @@ regression.ge-noun-prefix.final-copula	가	noun	smart-only-exact	14	17	내 성�
 regression.ge-noun-prefix.parallel-copula	가	noun	smart-only-exact	14	17	첫 글자가 가게 나게?
 regression.ge-noun-prefix.transcribed-copula	가	noun	smart-only-exact	14	17	내 성적이 가게 맞혀 봐.
 regression.ge-noun-prefix.transcribed-radish	무	noun	smart-only-exact	7	10	이게 무게 한번 맞혀 봐.
-regression.terminal-particle-boundary.genitive	우리	pronoun	no-match	0	9	우리나라의 역사입니다.
-regression.terminal-particle-boundary.comitative	우리	pronoun	no-match	0	9	우리나라와 미국이 만났다.
-regression.terminal-particle-boundary.copula	우리	pronoun	no-match	0	9	우리나라다.
-regression.terminal-particle-boundary.independent-pronoun	우리	pronoun	smart-only-exact	37	43	우리나라에 먼저 도착한 건 우리였다.
+regression.terminal-particle-boundary.genitive	우리	pronoun	no-match	0	9	우리나라의 역사입니다.	declared-component-span	0	6
+regression.terminal-particle-boundary.comitative	우리	pronoun	no-match	0	9	우리나라와 미국이 만났다.	declared-component-span	0	6
+regression.terminal-particle-boundary.copula	우리	pronoun	no-match	0	9	우리나라다.	declared-component-span	0	6
+regression.terminal-particle-boundary.independent-pronoun	우리	pronoun	smart-only-exact	37	43	우리나라에 먼저 도착한 건 우리였다.	additional-source-spans	0	6
 regression.terminal-particle-boundary.whole-noun	우리나라	noun	smart-only-exact	0	15	우리나라의 역사입니다.
 regression.terminal-particle-boundary.alternative	우리	pronoun	smart-only-exact	0	9	우리나 너희나 비슷하다.
 regression.terminal-particle-boundary.different-pronoun	누구	pronoun	smart-only-exact	10	19	오늘은 누구나 들어올 수 있다.
@@ -4777,7 +4789,7 @@ regression.attested-abbreviation.brand-topic	우리	pronoun	no-match	0	6	우리�
 regression.attested-abbreviation.brand-whole	우리산업	noun	smart-exact	0	15	우리산업의 상반기 실적이 공개됐다.
 regression.attested-abbreviation.brand-component	산업	noun	smart-exact	6	15	우리산업은 새 공장을 세웠다.
 regression.attested-abbreviation.pronoun-possession	우리	pronoun	smart-only-exact	0	6	우리 산업의 상반기 실적을 분석했다.
-regression.attested-abbreviation.country-name	우리	pronoun	no-match	0	6	우리나라의 여러 산업을 연구한다.
+regression.attested-abbreviation.country-name	우리	pronoun	no-match	0	6	우리나라의 여러 산업을 연구한다.	declared-component-span	0	6
 regression.attested-abbreviation.pronoun-topic	우리	pronoun	smart-exact	0	9	우리는 관광 산업을 지원한다.
 regression.attested-abbreviation.amurru-prefix	아무	pronoun	no-match	0	6	아무루 지역을 조사했다.
 regression.attested-abbreviation.amurru-whole	아무루	noun	smart-exact	0	9	아무루 지역을 조사했다.
@@ -5046,7 +5058,7 @@ regression.pronoun-noun-prefix.threshold	이	pronoun	no-match	27	30	이번 전�
 regression.pronoun-noun-prefix.threshold-noun	이하	noun	smart-only-exact	27	33	이번 전시회는 기대 이하군요.
 regression.pronoun-noun-prefix.mixed-pronoun	이	pronoun	smart-only-exact	0	6	이를 본 여성은 바로 이사 갔다.
 regression.pronoun-noun-prefix.mixed-noun	이	pronoun	no-match	28	31	이를 본 여성은 바로 이사 갔다.
-regression.pronoun-noun-prefix.independent-our	우리	pronoun	smart-only-exact	16	22	우리나라와 우리 집을 지킨다.
+regression.pronoun-noun-prefix.independent-our	우리	pronoun	smart-only-exact	16	22	우리나라와 우리 집을 지킨다.	additional-source-spans	0	6
 regression.pronoun-noun-prefix.distributive	저	pronoun	smart-only-exact	0	9	저마다 다른 생각을 했다.
 regression.pronoun-reo-prefix.past-pronoun	이	pronoun	no-match	27	30	회사는 파산 지경에 이르렀다.
 regression.pronoun-reo-prefix.past-verb	이르다	verb	smart-only-exact	27	39	회사는 파산 지경에 이르렀다.
