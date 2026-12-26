@@ -18,11 +18,12 @@ mod junction;
 mod modifier;
 mod nominal;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
     AdnominalParticleAttachment,
+    AdnominalCopulaAttachment,
     AdnominalClauseAttachment,
     MissingNegativeConnective,
     NegativeHostPartOfSpeech,
@@ -140,7 +141,7 @@ pub(super) fn ending_boundary_violation(
     let is_adnominal = |rule: &kfind_morph::RuleId| ADNOMINAL_RULE_IDS.contains(&rule.as_str());
     let adnominal_tail =
         if executed.map_or_else(|| generated.clone().any(is_adnominal), is_adnominal) {
-            adnominal_particle_tail(haystack, &candidate.consumed, particles)
+            adnominal_attachment_violation(haystack, &candidate.consumed, particles)
         } else {
             None
         };
@@ -185,9 +186,7 @@ pub(super) fn ending_boundary_violation(
         | "ending.archaic-honorific-sa"
         | "ending.interrogative-na"
         | "ending.connective-na" => Some((LocalConstraint::TerminalEndingBoundary, next_end)),
-        _ if is_adnominal(rule) => {
-            adnominal_tail.map(|end| (LocalConstraint::AdnominalParticleAttachment, end))
-        }
+        _ if is_adnominal(rule) => adnominal_tail,
         _ => None,
     };
     let (constraint, evidence_end) = if let Some(rule) = executed {
@@ -215,11 +214,11 @@ pub(super) fn ending_boundary_violation(
     })
 }
 
-fn adnominal_particle_tail(
+fn adnominal_attachment_violation(
     haystack: &[u8],
     consumed: &Range<usize>,
     particles: &ParticleVerifier,
-) -> Option<usize> {
+) -> Option<(LocalConstraint, usize)> {
     let token =
         bounded_surrounding_token_span(haystack, consumed.clone(), MAX_CONSUMPTION_BYTES).ok()?;
     if consumed.end >= token.end {
@@ -227,8 +226,15 @@ fn adnominal_particle_tail(
     }
     let host = context::normalized_token(haystack, consumed.clone())?;
     let suffix = context::normalized_token(haystack, consumed.end..token.end)?;
+    // 표준 462343. 관형형은 지정사의 체언이 될 수 없고, 이가 의존 명사라면
+    // 그 뒤에 선어말 어미 -었-을 직접 붙일 수도 없다.
+    if suffix.starts_with("이었")
+        && kfind_morph::verify_copula_surface_after_nominal(host.chars().next_back()?, &suffix)
+    {
+        return Some((LocalConstraint::AdnominalCopulaAttachment, token.end));
+    }
     particles.verify_exact(&host, &suffix)?;
-    Some(token.end)
+    Some((LocalConstraint::AdnominalParticleAttachment, token.end))
 }
 
 pub(super) struct NegativeHostRequirement<'a> {
