@@ -5309,4 +5309,14 @@ regression.predicate-nominal-component.bound-root	속	noun	no-match	28	31	두 �
 regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.
 regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.	auxiliary-adjective	no-match
 regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.
+regression.compound-adnominal-tail.come	오다	verb	smart-only-exact	6	9	돌아온 선수를 만났다.
+regression.compound-adnominal-tail.enter	오다	verb	smart-only-exact	6	9	들어온 순서대로 앉았다.
+regression.compound-adnominal-tail.transfer	가다	verb	smart-only-exact	6	9	넘어간 땅을 되찾았다.
+regression.compound-adnominal-tail.walk	가다	verb	smart-only-exact	6	9	걸어간 길을 살폈다.
+regression.compound-adnominal-tail.return	가다	verb	smart-only-exact	6	9	돌아간 사람이 많았다.
+regression.compound-adnominal-tail.departure	가다	verb	smart-only-exact	6	9	떠나간 친구를 기다렸다.
+regression.compound-adnominal-tail.whole	넘어가다	verb	smart-only-exact	0	9	넘어간 땅을 되찾았다.
+regression.compound-adnominal-tail.past	가다	verb	smart-only-exact	6	12	넘어갔다.
+regression.compound-adnominal-tail.noun	가다	verb	no-match	13	16	한동안 시간이 없었다.
+regression.compound-adnominal-tail.period	가다	verb	no-match	6	9	며칠간 쉬었다.
 regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.	auxiliary-adjective	no-match
