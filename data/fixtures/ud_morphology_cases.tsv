@@ -646,6 +646,16 @@ regression.unit-noun.invalid-time	사단	noun	no-match	1	7	3사단경
 regression.unit-noun.copula	세기	noun	smart-only-exact	2	8	14세기인 당시에
 regression.unit-noun.invalid-particle	세기	noun	no-match	2	8	14세기인를
 regression.unit-noun.nonunit	도시	noun	no-match	1	7	3도시인이었던
+regression.composed-tail.plural	실증주의자	noun	smart-only-exact	6	24	논리실증주의자들
+regression.composed-tail.additive	실증주의자	noun	smart-only-exact	6	27	논리실증주의자들도
+regression.composed-tail.dative	경험주의자	noun	smart-only-exact	6	30	논리경험주의자들에게
+regression.composed-tail.simple	실증주의자	noun	smart-only-exact	6	24	논리실증주의자도
+regression.composed-tail.subject	실증주의자	noun	smart-only-exact	6	27	논리실증주의자들이
+regression.composed-tail.plural-copula	실증주의자	noun	smart-only-exact	6	24	논리실증주의자들이었다.
+regression.composed-tail.contracted	실증주의자	noun	smart-only-exact	6	21	논리실증주의자였다.
+regression.composed-tail.copula	경험주의자	noun	smart-only-exact	6	21	논리경험주의자이다.
+regression.composed-tail.invalid-object	실증주의자	noun	no-match	6	21	논리실증주의자들를
+regression.composed-tail.invalid-topic	경험주의자	noun	no-match	6	21	논리경험주의자들는
 regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
 regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
 regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.

@@ -910,6 +910,30 @@ fn complete_copula_surface_requires_an_exact_generated_inflection() {
 }
 
 #[test]
+fn past_copula_verification_matches_generated_branches() {
+    for anchor in super::COPULA_PAST_ANCHORS {
+        for ending in [
+            "",
+            "다",
+            "으므로",
+            "지만",
+            "다가",
+            "는지",
+            "었다",
+            "다른",
+            "고서",
+        ] {
+            let surface = format!("{anchor}{ending}");
+            assert_eq!(
+                verify_complete_copula_surface(&surface),
+                super::verify_complete_copula_surface_matching(&surface, surface.len(), |_| true),
+                "{surface}"
+            );
+        }
+    }
+}
+
+#[test]
 fn nominal_copula_contraction_depends_on_the_preceding_syllable() {
     for surface in ["다", "였다", "였고", "여서", "야"] {
         assert!(

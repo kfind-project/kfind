@@ -1316,9 +1316,7 @@ impl MorphMatcher {
                     .is_some_and(|tail| {
                         // 명사 뒤의 임의 성분 때문에 지정사 활용 분기를 초기화하지 않는다.
                         (candidate.consumed == *core && resolver.has_counted_noun_suffix(&tail))
-                            || ((tail
-                                .starts_with(['이', '인', '일', '입', '임', '여', '였', '다'])
-                                || kfind_morph::is_omitted_copula_ending(&tail))
+                            || (tail.chars().next().is_some_and(starts_nominal_copula)
                                 && self
                                     .nominal_copula_trailing(
                                         haystack,
@@ -1656,18 +1654,29 @@ impl MorphMatcher {
                         .and_then(|host| host.chars().next_back())
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, &tail))
             });
-        let compound_particle_copula = nominal_particle_chain
+        let compound_trailing_copula = nominal_particle_chain
             && whole.start < core.start
-            && candidate.consumed.end > core.end
             && candidate.consumed.end < whole.end
-            && candidate
-                .suffix_rules
-                .last()
-                .is_some_and(|rule| rule.as_str() != "particle.subject")
+            && if candidate.consumed == *core {
+                nominal_copula_initial_at(haystack, core.end, whole.end)
+                    .is_some_and(starts_nominal_copula)
+            } else {
+                candidate
+                    .suffix_rules
+                    .last()
+                    .is_some_and(|rule| rule.as_str() != "particle.subject")
+            }
             && self
                 .nominal_copula_trailing(haystack, candidate, whole.clone(), resolver)
                 .is_some();
-        if (compound_copula || compound_particle_copula)
+        let compound_plural = nominal_particle_chain
+            && whole.start < core.start
+            && candidate.consumed.end == whole.end
+            && candidate
+                .suffix_rules
+                .first()
+                .is_some_and(|rule| rule.as_str() == "particle.plural");
+        if (compound_copula || compound_trailing_copula || compound_plural)
             && has_compound_final_noun(haystack, &whole, core, patterns, resolver)
         {
             if compound_copula {
@@ -2198,6 +2207,13 @@ impl MorphMatcher {
     }
 }
 
+fn starts_nominal_copula(initial: char) -> bool {
+    matches!(
+        initial,
+        '이' | '인' | '일' | '입' | '임' | '여' | '였' | '다'
+    ) || kfind_morph::starts_omitted_copula_ending(initial)
+}
+
 fn nominal_copula_initial_at(haystack: &[u8], start: usize, end: usize) -> Option<char> {
     haystack
         .get(start..end)
@@ -2294,7 +2310,8 @@ fn has_compound_final_noun(
                             && noun.chars().nth(1).is_some()
                             && !resolver.has_exact_nominal_surface(&host)
                             && resolver.has_exact_common_noun_surface(prefix)
-                            && resolver.has_exact_common_noun_surface(noun)))
+                            && (resolver.has_exact_common_noun_surface(noun)
+                                || resolver.has_composed_noun_tail(noun))))
             })
     })
 }

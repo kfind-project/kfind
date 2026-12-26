@@ -3740,6 +3740,21 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_composed_noun_tail(&self, text: &str) -> bool {
+        !text.is_empty()
+            && !self.has_exact_nominal_surface(text)
+            && complete_suffix(&self.resource, text, |pos| {
+                matches!(
+                    pos,
+                    StructuralPos::NNG
+                        | StructuralPos::NNP
+                        | StructuralPos::NNB
+                        | StructuralPos::NNBC
+                )
+            })
+    }
+
+    #[must_use]
     pub fn has_compound_noun_surface(&self, text: &str) -> bool {
         if text.chars().take(4).count() < 4 {
             return false;
