@@ -2523,6 +2523,23 @@ fn attested_nouns_survive_overlapping_names_and_compounds() {
 
 #[test]
 fn nominal_components_follow_the_attested_verb_not_its_adjective_homograph() {
+    for noun in ["강", "약"] {
+        for tail in ["한", "한다", "하는", "하니", "했다고", "함을", "하기는"] {
+            let form = format!("{noun}{tail}");
+            assert!(
+                ConstraintResolver::has_attested_nominal_predicate_component(noun, || Some(&form)),
+                "{form}"
+            );
+        }
+        // 형용사 전용 감탄형과 미완성 선어말, 받침에 맞지 않는 조사에는 동사 파생 근거가 없다.
+        for tail in ["하구나", "했", "함가", "하기을"] {
+            let form = format!("{noun}{tail}");
+            assert!(
+                !ConstraintResolver::has_attested_nominal_predicate_component(noun, || Some(&form)),
+                "{form}"
+            );
+        }
+    }
     for form in ["격함이", "격하여", "격한다", "격하고", "격한"] {
         assert!(
             ConstraintResolver::has_attested_nominal_predicate_component("격", || Some(form)),

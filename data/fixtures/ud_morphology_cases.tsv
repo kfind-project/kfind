@@ -656,6 +656,15 @@ regression.composed-tail.contracted	실증주의자	noun	smart-only-exact	6	21	�
 regression.composed-tail.copula	경험주의자	noun	smart-only-exact	6	21	논리경험주의자이다.
 regression.composed-tail.invalid-object	실증주의자	noun	no-match	6	21	논리실증주의자들를
 regression.composed-tail.invalid-topic	경험주의자	noun	no-match	6	21	논리경험주의자들는
+regression.ha-component.lecture	강	noun	smart-only-exact	0	3	강한 내용을 다시 듣다.
+regression.ha-component.lecture-present	강	noun	smart-only-exact	0	3	강하는 자리
+regression.ha-component.weak	약	noun	smart-only-exact	0	3	약한 곳
+regression.ha-component.reduce	약	noun	smart-only-exact	0	3	약한다.
+regression.ha-component.reduce-nominal	약	noun	smart-only-exact	0	3	약하기는 어렵다.
+regression.ha-component.lecture-nominal	강	noun	smart-only-exact	0	3	강함을 보았다.
+regression.ha-component.invalid-particle	약	noun	no-match	0	3	약함가
+regression.ha-component.incomplete	강	noun	no-match	0	3	강했
+regression.ha-component.lexical	약	noun	no-match	0	3	약속을 했다.
 regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
 regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
 regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.
