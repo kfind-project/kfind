@@ -6,6 +6,10 @@
 &[
     ("값", "값지다", PredicatePos::Adjective),
     ("겁", "겁내다", PredicatePos::Verb),
+    // 표준국어대사전 518865의 명사와 그 부표제어 534844, 534845, 518866.
+    ("곱슬", "곱슬거리다", PredicatePos::Verb),
+    ("곱슬", "곱슬대다", PredicatePos::Verb),
+    ("곱슬", "곱슬하다", PredicatePos::Adjective),
     ("기름", "기름지다", PredicatePos::Adjective),
     ("멋", "멋지다", PredicatePos::Adjective),
     ("멍", "멍들다", PredicatePos::Verb),

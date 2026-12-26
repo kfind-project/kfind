@@ -22,7 +22,16 @@ pub(in crate::structure) fn runtime_nominal_derivation_spans(
             let positions = graph.positions(edge);
             complete[index]
                 && positions.last().is_some_and(|pos| match *pos {
-                    StructuralPos::XR => {
+                    StructuralPos::MAG
+                        if graph.starting_range(edge.span.end).any(|next| {
+                            complete[next]
+                                && graph.positions(&edges[next]).first()
+                                    == Some(&StructuralPos::XSN)
+                        }) =>
+                    {
+                        true
+                    }
+                    StructuralPos::XR | StructuralPos::MAG => {
                         has_complete_derivational_ending(edge.span.end, graph, ending_suffix)
                     }
                     pos if pos.is_nominal() => {
