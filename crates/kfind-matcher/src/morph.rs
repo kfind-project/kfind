@@ -1599,30 +1599,23 @@ impl MorphMatcher {
                         .and_then(|host| host.chars().next_back())
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, &tail))
             });
-        if compound_copula
-            && patterns.iter().any(|pattern| {
-                pattern.fine_pos == DataFinePos::Nng
-                    && pattern.component_capability.allows_source()
-                    && context::normalized_token(haystack, whole.start..core.end).is_some_and(
-                        |host| {
-                            let noun: &str = pattern.lexical_form.as_ref();
-                            host.strip_suffix(noun).is_some_and(|prefix| {
-                                !prefix.is_empty()
-                                    && (resolver.has_declared_common_noun_at(
-                                        prefix.len()..host.len(),
-                                        &host,
-                                    ) || (pattern.component_capability.allows_runtime()
-                                        && prefix.chars().nth(1).is_some()
-                                        && noun.chars().nth(1).is_some()
-                                        && !resolver.has_exact_nominal_surface(&host)
-                                        && resolver.has_exact_common_noun_surface(prefix)
-                                        && resolver.has_exact_common_noun_surface(noun)))
-                            })
-                        },
-                    )
-            })
+        let compound_particle_copula = nominal_particle_chain
+            && whole.start < core.start
+            && candidate.consumed.end > core.end
+            && candidate.consumed.end < whole.end
+            && candidate
+                .suffix_rules
+                .last()
+                .is_some_and(|rule| rule.as_str() != "particle.subject")
+            && self
+                .nominal_copula_trailing(haystack, candidate, whole.clone(), resolver)
+                .is_some();
+        if (compound_copula || compound_particle_copula)
+            && has_compound_final_noun(haystack, &whole, core, patterns, resolver)
         {
-            candidate.retain_nominal_core(branch);
+            if compound_copula {
+                candidate.retain_nominal_core(branch);
+            }
             return true;
         }
         let contracted_copula = !compound_copula
@@ -2185,6 +2178,33 @@ fn has_attached_cardinal_unit(
                 .is_some_and(|count| ConstraintResolver::is_mixed_cardinal(&count)))
         && context::normalized_token(haystack, core.clone())
             .is_some_and(|unit| resolver.has_exact_counter(&unit))
+}
+
+fn has_compound_final_noun(
+    haystack: &[u8],
+    whole: &Range<usize>,
+    core: &Range<usize>,
+    patterns: &[kfind_morph::QueryMorphPattern],
+    resolver: &ConstraintResolver,
+) -> bool {
+    let Some(host) = context::normalized_token(haystack, whole.start..core.end) else {
+        return false;
+    };
+    patterns.iter().any(|pattern| {
+        let noun: &str = pattern.lexical_form.as_ref();
+        pattern.fine_pos == DataFinePos::Nng
+            && pattern.component_capability.allows_source()
+            && host.strip_suffix(noun).is_some_and(|prefix| {
+                !prefix.is_empty()
+                    && (resolver.has_declared_common_noun_at(prefix.len()..host.len(), &host)
+                        || (pattern.component_capability.allows_runtime()
+                            && prefix.chars().nth(1).is_some()
+                            && noun.chars().nth(1).is_some()
+                            && !resolver.has_exact_nominal_surface(&host)
+                            && resolver.has_exact_common_noun_surface(prefix)
+                            && resolver.has_exact_common_noun_surface(noun)))
+            })
+    })
 }
 
 fn has_nominal_component_before_copula(

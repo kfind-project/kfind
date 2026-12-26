@@ -1790,6 +1790,27 @@ fn copula_preserves_a_compound_final_noun() {
             );
         }
     }
+    for (text, expected) in [
+        ("시민계급뿐이었다", "계급뿐"),
+        ("지배계급뿐이다", "계급뿐"),
+        ("시민계급까지다", "계급까지"),
+        ("지배계급들이다", "계급들"),
+        ("시민계급만이었다", "계급만"),
+        ("지배계급뿐만이다", "계급뿐만"),
+    ] {
+        for (input, returned) in [
+            (text.to_owned(), expected.to_owned()),
+            (text.nfd().collect(), expected.nfd().collect()),
+        ] {
+            let start = input.find(&returned).unwrap();
+            let hits = matcher.find_all_with_meta(input.as_bytes());
+            assert_eq!(
+                hits.into_iter().map(|hit| hit.span).collect::<Vec<_>>(),
+                vec![start..start + returned.len()],
+                "{input}"
+            );
+        }
+    }
     let input = "지배계급이";
     let hits = matcher.find_all_with_meta(input.as_bytes());
     assert_eq!(
@@ -1797,7 +1818,12 @@ fn copula_preserves_a_compound_final_noun() {
         vec!["지배".len()..input.len()]
     );
     // 미완성 과거와 조사 이형태 오류는 명사 뒤를 완성하지 않는다.
-    for input in ["지배계급이었", "지배계급가"] {
+    for input in [
+        "지배계급이었",
+        "지배계급가",
+        "시민계급뿐이었",
+        "시민계급뿐였다",
+    ] {
         assert!(
             matcher.find_all_with_meta(input.as_bytes()).is_empty(),
             "{input}"
