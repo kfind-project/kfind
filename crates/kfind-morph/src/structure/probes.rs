@@ -1170,14 +1170,19 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_numeric_unit_before_dependent_noun(&self, text: &str, unit: &str) -> bool {
         numeric_unit_path_at(&self.resource, text, 0)
-            .is_some_and(|path| path.dependent_tail.is_some() && &text[path.unit] == unit)
+            .is_some_and(|path| path.tail.is_some() && &text[path.unit] == unit)
     }
 
     #[must_use]
     pub fn has_complete_attached_counted_unit(&self, text: &str) -> bool {
         numeric_unit_path(&self.resource, text).is_some_and(|path| {
-            path.dependent_tail.is_none() && self.has_exact_numeric_unit(&text[path.unit])
+            path.tail.is_none() && self.has_exact_numeric_unit(&text[path.unit])
         })
+    }
+
+    #[must_use]
+    pub fn has_calendar_suffix(&self, unit: &str, following: &str) -> bool {
+        super::lexical::calendar_suffix(&self.resource, unit, following)
     }
 
     #[must_use]
@@ -1212,7 +1217,7 @@ impl ConstraintResolver {
                 && super::lexical::calendar_chain_last_unit(text, None)
                     .is_some_and(|unit| unit.end == text.len()))
             || numeric_unit_path_at(&self.resource, text, prefix_len).is_some_and(|path| {
-                path.dependent_tail.as_ref().unwrap_or(&path.unit).end == text.len()
+                path.nominal_end() == text.len()
                     && exact_analysis_starts_with_pos(&self.resource, &text[path.unit], |pos| {
                         matches!(pos, StructuralPos::NNB | StructuralPos::NNBC)
                     })

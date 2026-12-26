@@ -43,10 +43,7 @@ pub(in crate::structure) enum StructureSelection {
     },
     NumericUnit {
         unit: Range<usize>,
-    },
-    NumericUnitDependentNoun {
-        unit: Range<usize>,
-        tail: Range<usize>,
+        tail: Option<super::lexical::NumericTail>,
     },
     NumeralSequence {
         fallback: Box<StructureSelection>,
@@ -474,16 +471,14 @@ impl StructureSelection {
                     && pattern.fine_pos.is_nominal())
                     || (spans.core == *copula && pattern.fine_pos == DataFinePos::Vcp)
             }
-            Self::NumericUnit { unit } => {
-                matches!(pattern.fine_pos, DataFinePos::Nnb | DataFinePos::Nr)
+            Self::NumericUnit { unit, tail } => {
+                ((matches!(pattern.fine_pos, DataFinePos::Nnb | DataFinePos::Nr)
+                    || (pattern.fine_pos == DataFinePos::Nng
+                        && matches!(tail, Some(super::lexical::NumericTail::Suffix { .. }))))
                     && spans.core == *unit
-                    && spans.consumed.end == spans.token.end
-            }
-            Self::NumericUnitDependentNoun { unit, tail } => {
-                (matches!(pattern.fine_pos, DataFinePos::Nnb | DataFinePos::Nr)
-                    && spans.core == *unit)
+                    && (tail.is_some() || spans.consumed.end == spans.token.end))
                     || (pattern.fine_pos == DataFinePos::Nnb
-                        && spans.core == *tail
+                        && matches!(tail, Some(super::lexical::NumericTail::Dependent(span)) if spans.core == *span)
                         && spans.consumed.end == spans.token.end)
             }
             Self::NumeralSequence { fallback } => {
@@ -695,19 +690,19 @@ pub(in crate::structure) fn select_structure(
     {
         return StructureSelection::Whole;
     }
-    if !evidence.has_numeral_sequence {
-        if let (Some(unit), Some(tail)) = (
-            evidence.numeric_spans.first(),
-            evidence.numeric_dependent_tail.as_ref(),
-        ) {
-            return StructureSelection::NumericUnitDependentNoun {
-                unit: unit.clone(),
-                tail: tail.clone(),
-            };
-        }
-        if let Some(unit) = evidence.numeric_spans.first() {
-            return StructureSelection::NumericUnit { unit: unit.clone() };
-        }
+    if !evidence.has_numeral_sequence
+        && let Some(unit) = evidence.numeric_spans.first()
+    {
+        return StructureSelection::NumericUnit {
+            unit: unit.clone(),
+            tail: evidence.numeric_tail.clone(),
+        };
+    }
+    if let Some(path) = super::lexical::spaced_calendar_path(resource, context) {
+        return StructureSelection::NumericUnit {
+            unit: path.unit,
+            tail: path.tail,
+        };
     }
     let fallback = if let Some(host) = particle_host {
         let allow_components = false;

@@ -107,7 +107,56 @@ pub(super) fn structural_predicate_pos_matches(
 #[derive(Clone, Debug)]
 pub(super) struct NumericUnitPath {
     pub(super) unit: Range<usize>,
-    pub(super) dependent_tail: Option<Range<usize>>,
+    pub(super) tail: Option<NumericTail>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum NumericTail {
+    Dependent(Range<usize>),
+    Suffix { end: usize },
+}
+
+impl NumericUnitPath {
+    pub(super) fn nominal_end(&self) -> usize {
+        match &self.tail {
+            Some(NumericTail::Dependent(span)) => span.end,
+            Some(NumericTail::Suffix { end }) => *end,
+            None => self.unit.end,
+        }
+    }
+}
+
+const CALENDAR_UNIT_SUFFIXES: &[(&str, &[&str])] =
+    include!("../../../../data/rules/nikl-calendar-unit-suffixes.rs");
+
+pub(super) fn spaced_calendar_path(
+    resource: &ComponentResource,
+    context: BoundedTokenContext<'_>,
+) -> Option<NumericUnitPath> {
+    let previous = context.previous?;
+    let text = context.current;
+    if previous.is_empty()
+        || !CALENDAR_UNIT_SUFFIXES.iter().any(|&(suffix, units)| {
+            units.iter().any(|unit| {
+                text.strip_prefix(unit)
+                    .is_some_and(|tail| tail.starts_with(suffix))
+            })
+        })
+        || !(previous.bytes().all(|b| b.is_ascii_digit())
+            || has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Nr)
+            || ConstraintResolver::is_mixed_cardinal(previous))
+    {
+        return None;
+    }
+    let path = numeric_unit_path_at(resource, text, 0)?;
+    // '일생'처럼 독립 명사로도 성립하는 구간은 그대로 검증한다.
+    (matches!(path.tail, Some(NumericTail::Suffix { .. }))
+        && !has_exact_fine_pos(
+            resource,
+            &text[..path.nominal_end()],
+            DataFinePos::is_nominal,
+        ))
+    .then_some(path)
 }
 
 pub(super) fn numeric_unit_path(
@@ -140,31 +189,41 @@ pub(super) fn numeric_unit_path_at(
                 &mut selected,
                 NumericUnitPath {
                     unit: numeric_end..unit_end,
-                    dependent_tail: None,
+                    tail: None,
                 },
             );
         }
         resource.common_prefix_positions(&text.as_bytes()[unit_end..], |tail_length, positions| {
-            if !matches!(positions, [StructuralPos::NNB | StructuralPos::NNBC]) {
-                return;
-            }
             let tail_end = unit_end + tail_length;
-            if !complete_suffix(resource, &text[tail_end..], StructuralPos::is_particle) {
+            let calendar_suffix = positions == [StructuralPos::XSN];
+            if calendar_suffix {
+                if !CALENDAR_UNIT_SUFFIXES.iter().any(|&(suffix, units)| {
+                    suffix == &text[unit_end..tail_end]
+                        && units.contains(&&text[numeric_end..unit_end])
+                        && closes_calendar_suffix(suffix, &text[tail_end..])
+                }) {
+                    return;
+                }
+            } else if !matches!(positions, [StructuralPos::NNB | StructuralPos::NNBC])
+                || !complete_suffix(resource, &text[tail_end..], StructuralPos::is_particle)
+            {
                 return;
             }
-            let (unit, dependent_tail) =
+            let (unit, tail) =
                 if ConstraintResolver::is_dictionary_numeric_unit(&text[numeric_end..tail_end]) {
                     (numeric_end..tail_end, None)
+                } else if calendar_suffix {
+                    (
+                        numeric_end..unit_end,
+                        Some(NumericTail::Suffix { end: tail_end }),
+                    )
                 } else {
-                    (numeric_end..unit_end, Some(unit_end..tail_end))
+                    (
+                        numeric_end..unit_end,
+                        Some(NumericTail::Dependent(unit_end..tail_end)),
+                    )
                 };
-            select_numeric_unit_path(
-                &mut selected,
-                NumericUnitPath {
-                    unit,
-                    dependent_tail,
-                },
-            );
+            select_numeric_unit_path(&mut selected, NumericUnitPath { unit, tail });
         });
     });
     selected
@@ -173,11 +232,9 @@ pub(super) fn numeric_unit_path_at(
 fn select_numeric_unit_path(selected: &mut Option<NumericUnitPath>, candidate: NumericUnitPath) {
     let rank = |path: &NumericUnitPath| {
         (
-            path.dependent_tail
-                .as_ref()
-                .map_or(path.unit.end, |tail| tail.end),
+            path.nominal_end(),
             path.unit.end,
-            path.dependent_tail.is_some(),
+            matches!(path.tail, Some(NumericTail::Dependent(_))),
         )
     };
     if selected
@@ -186,6 +243,25 @@ fn select_numeric_unit_path(selected: &mut Option<NumericUnitPath>, candidate: N
     {
         *selected = Some(candidate);
     }
+}
+
+fn closes_calendar_suffix(suffix: &str, rest: &str) -> bool {
+    rest.is_empty()
+        || has_grammatical_particle_chain(suffix, rest)
+        || suffix
+            .chars()
+            .next_back()
+            .is_some_and(|last| crate::verify_copula_surface_after_nominal(last, rest))
+}
+
+pub(super) fn calendar_suffix(resource: &ComponentResource, unit: &str, following: &str) -> bool {
+    CALENDAR_UNIT_SUFFIXES.iter().any(|&(suffix, units)| {
+        units.contains(&unit)
+            && following.strip_prefix(suffix).is_some_and(|rest| {
+                has_exact_sequence(resource, suffix, &[StructuralPos::XSN])
+                    && closes_calendar_suffix(suffix, rest)
+            })
+    })
 }
 
 pub(super) fn calendar_chain_last_unit(

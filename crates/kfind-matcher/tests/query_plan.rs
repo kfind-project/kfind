@@ -5176,6 +5176,35 @@ fn mixed_cardinals_license_attached_units_and_complete_endings() {
 }
 
 #[test]
+fn calendar_units_preserve_auto_and_forced_noun_boundaries() {
+    let resource = component_resource_from_entries([
+        component_entry("월", "NNBC"),
+        component_entry("일", "NNBC"),
+        component_entry("생", "XSN"),
+        component_entry("에", "JKB"),
+        component_entry("의", "JKG"),
+    ]);
+    for (query, text, expected) in [
+        ("일", "7월4일생의", Some(5..8)),
+        ("월", "7월생의", Some(1..4)),
+        ("n:일", "7월4일생의", Some(5..8)),
+        ("일", "7월4일에", Some(5..11)),
+        ("월", "7월4일에", Some(1..4)),
+        ("월", "4일7월에", None),
+        ("일", "7월4일생를", None),
+    ] {
+        let matcher =
+            compile_embedded_with_resource(query, CompileOptions::default(), Arc::clone(&resource));
+        let hits = matcher.find_all_with_meta(text.as_bytes());
+        assert_eq!(
+            hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+            expected.as_slice(),
+            "{query} {text}"
+        );
+    }
+}
+
+#[test]
 fn numeric_unit_path_keeps_only_a_dependent_noun_tail() {
     let resource = component_resource_from_entries([
         component_entry("년", "NNBC"),

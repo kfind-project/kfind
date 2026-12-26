@@ -16,6 +16,9 @@ const COMPOUND_COMPONENT_CORRECTIONS: &[(&str, &str, &str)] =
 const HAN_PREFIX_COMPOUNDS: &[&str] =
     include!("../../../../data/rules/nikl-han-prefix-compounds.rs");
 
+const CALENDAR_UNIT_SUFFIXES: &[(&str, &[&str])] =
+    include!("../../../../data/rules/nikl-calendar-unit-suffixes.rs");
+
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
     if arguments.len() < 4 {
@@ -68,7 +71,19 @@ fn main() -> Result<(), Box<dyn Error>> {
             BufReader::new(File::open(path)?),
         )?;
         let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
+        let is_dependent_source = path.file_name().is_some_and(|name| name == "NNB.csv");
         for mut entry in extraction.entries().iter().cloned() {
+            if is_dependent_source
+                && entry.pos == "NNB"
+                && entry.analysis_type == "*"
+                && entry.expression == "*"
+                && CALENDAR_UNIT_SUFFIXES
+                    .iter()
+                    .any(|&(suffix, _)| entry.surface == suffix)
+            {
+                // XSN.csv에 같은 접미사가 있으므로 중복된 의존 명사 행만 제외한다.
+                continue;
+            }
             correct_adnominal_ending_pos(&mut entry);
             if !apply_source_predicate_pos(&mut entry) {
                 continue;

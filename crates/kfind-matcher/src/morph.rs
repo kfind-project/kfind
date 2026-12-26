@@ -1368,6 +1368,16 @@ impl MorphMatcher {
             CandidateConsumption::NominalParticleChain { .. }
         ) && patterns
             .iter()
+            .any(|pattern| matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnb))
+            && self.accepts_calendar_unit(haystack, candidate, &whole, resolver)
+        {
+            return true;
+        }
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        ) && patterns
+            .iter()
             .any(|pattern| pattern.fine_pos == DataFinePos::Nnb)
             && self.accepts_numeric_unit(haystack, candidate, &whole, resolver)
         {
@@ -1838,6 +1848,51 @@ impl MorphMatcher {
         accepted
     }
 
+    fn accepts_calendar_unit(
+        &self,
+        haystack: &[u8],
+        candidate: &ExecutedCandidate,
+        whole: &Range<usize>,
+        resolver: &ConstraintResolver,
+    ) -> bool {
+        let core = &candidate.verified.core;
+        let complete = candidate.consumed.end == whole.end;
+        let prefix = &haystack[whole.start..core.start];
+        if prefix.first().is_some_and(u8::is_ascii_digit)
+            && (complete || candidate.consumed == *core)
+            && whole.len() <= MAX_CONSUMPTION_BYTES
+            && (haystack.get(core.end).is_some_and(u8::is_ascii_digit)
+                || !prefix.iter().all(u8::is_ascii_digit))
+            && let Some(unit) = context::normalized_token(haystack, core.clone())
+            && unit.chars().count() == 1
+            && let Some(token) = context::normalized_token(haystack, whole.clone())
+            && let Some(before) = context::normalized_token(haystack, whole.start..core.start)
+            && let Some(last) = ConstraintResolver::calendar_chain_last_unit(
+                &token,
+                before.len()..before.len() + unit.len(),
+            )
+        {
+            let host = &token[last.clone()];
+            let suffix = &token[last.end..];
+            if !complete && resolver.has_calendar_suffix(host, suffix) {
+                return true;
+            }
+            if complete || last.start != before.len() {
+                return suffix.is_empty()
+                    || self.particle_verifier.verify_exact(host, suffix).is_some()
+                    || (last.start != before.len()
+                        && host.chars().next_back().is_some_and(|last| {
+                            verify_copula_surface_after_nominal(last, suffix)
+                        }));
+            }
+            return host
+                .chars()
+                .next_back()
+                .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix));
+        }
+        false
+    }
+
     fn accepts_numeric_unit(
         &self,
         haystack: &[u8],
@@ -1897,32 +1952,6 @@ impl MorphMatcher {
             })
         {
             return true;
-        }
-        if prefix.first().is_some_and(u8::is_ascii_digit)
-            && unit.chars().count() == 1
-            && whole.len() <= MAX_CONSUMPTION_BYTES
-            && (haystack.get(core.end).is_some_and(u8::is_ascii_digit) || !digits(prefix))
-            && let Some(token) = context::normalized_token(haystack, whole.clone())
-            && let Some(before) = context::normalized_token(haystack, whole.start..core.start)
-            && let Some(last) = ConstraintResolver::calendar_chain_last_unit(
-                &token,
-                before.len()..before.len() + unit.len(),
-            )
-        {
-            let host = &token[last.clone()];
-            let suffix = &token[last.end..];
-            if complete || last.start != before.len() {
-                return suffix.is_empty()
-                    || self.particle_verifier.verify_exact(host, suffix).is_some()
-                    || (last.start != before.len()
-                        && host.chars().next_back().is_some_and(|last| {
-                            verify_copula_surface_after_nominal(last, suffix)
-                        }));
-            }
-            return host
-                .chars()
-                .next_back()
-                .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix));
         }
         if complete
             && prefix.is_empty()
