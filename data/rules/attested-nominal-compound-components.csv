@@ -192,3 +192,9 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 철분,0,0,0,NNG,krdict:70379,T,철분,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*
 # 온용어 2487159의 철분^제제, 표준국어대사전 490685의 철분제.
 철분제,0,0,0,NNG,stdict:490685,F,철분제,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*+제/XSN/*
+# 표준국어대사전 437143의 비용 접미사 -비(費) 용례 중 명사 두 개로 분절된 항목.
+교통비,0,0,0,NNG,stdict:399274,F,교통비,RefinedCompound,NNG,XSN,교통/NNG/*+비/XSN/*
+생계비,0,0,0,NNG,stdict:175116,F,생계비,RefinedCompound,NNG,XSN,생계/NNG/*+비/XSN/*
+생활비,0,0,0,NNG,stdict:175770,F,생활비,RefinedCompound,NNG,XSN,생활/NNG/행위+비/XSN/*
+유지비,0,0,0,NNG,stdict:471026,F,유지비,RefinedCompound,NNG,XSN,유지/NNG/*+비/XSN/*
+하숙비,0,0,0,NNG,stdict:503574,F,하숙비,RefinedCompound,NNG,XSN,하숙/NNG/*+비/XSN/*
