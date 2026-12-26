@@ -76,6 +76,7 @@ impl StructureSelection {
         patterns: &[QueryMorphPattern],
         text: &str,
         evidence: &TokenEvidence,
+        bound_noun_conflict: &std::cell::OnceCell<bool>,
     ) -> bool {
         let Some(pattern) = patterns.get(support.pattern_index) else {
             return false;
@@ -467,7 +468,14 @@ impl StructureSelection {
             Self::NumeralSequence { fallback } => {
                 (pattern.fine_pos == DataFinePos::Nr
                     && evidence.numeric_spans.contains(&spans.core))
-                    || fallback.accepts(support, spans, patterns, text, evidence)
+                    || fallback.accepts(
+                        support,
+                        spans,
+                        patterns,
+                        text,
+                        evidence,
+                        bound_noun_conflict,
+                    )
             }
             Self::AdnominalDerivation { fallback } => {
                 !(support.evidence == StructuralEvidence::RuntimeComponent
@@ -476,7 +484,14 @@ impl StructureSelection {
                         .adnominal_derivation_suffix_starts
                         .binary_search(&spans.core.start)
                         .is_ok())
-                    && fallback.accepts(support, spans, patterns, text, evidence)
+                    && fallback.accepts(
+                        support,
+                        spans,
+                        patterns,
+                        text,
+                        evidence,
+                        bound_noun_conflict,
+                    )
             }
             Self::RuntimeCompatible { graph_nominal_host } => match support.evidence {
                 StructuralEvidence::Whole => true,
@@ -508,6 +523,12 @@ impl StructureSelection {
                             .is_some_and(|start| start < spans.core.start)
                         && !evidence.has_nominal_source_component(&spans.core);
                     !overlaps_predicate_ending
+                        && !(pattern.fine_pos.is_nominal()
+                            && *bound_noun_conflict.get_or_init(|| {
+                                components::unlicensed_bound_noun_before_copula(
+                                    spans, text, evidence,
+                                )
+                            }))
                         && !component_is_shadowed_by_predicate(
                             support.evidence,
                             pattern,
