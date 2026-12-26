@@ -2775,7 +2775,7 @@ impl ConstraintResolver {
         let liquid = crate::hangul::has_rieul_final(first)
             && word.get(core.clone()) == Some("리")
             && !self.has_complete_connective_path(prefix);
-        (liquid
+        let voice = (liquid
             || (word
                 .get(..core.end)
                 .is_some_and(crate::predicate::is_single_syllable_voice_derivative)
@@ -2783,7 +2783,19 @@ impl ConstraintResolver {
                 && has_exact_sequence(&self.resource, prefix, &[StructuralPos::VV])))
             && word
                 .get(..core.end)
-                .is_some_and(|stem| has_exact_sequence(&self.resource, stem, &[StructuralPos::VV]))
+                .is_some_and(|stem| has_exact_sequence(&self.resource, stem, &[StructuralPos::VV]));
+        // -았-(표준 457085), -겠-(394738) 등의 앞에 남은 어간은
+        // 연결 어미 없이 독립 동사를 이을 수 없다.
+        let prefinal = word.get(core.clone()).is_some_and(|part| {
+            has_exact_sequence(&self.resource, part, &[StructuralPos::EP])
+                && !has_exact_sequence(&self.resource, part, &[StructuralPos::VV])
+        }) && self.has_only_bound_predicate_stem(prefix)
+            && [StructuralPos::VV, StructuralPos::VA]
+                .iter()
+                .any(|pos| has_exact_sequence(&self.resource, prefix, &[*pos]))
+            && !self.has_complete_connective_path(prefix)
+            && self.supports_ending_suffix_path(word, core.end, limit);
+        (voice || prefinal)
             && !self.has_declared_compound_predicate_component(word, core.clone(), positions)
             && matches!(
                 self.source_aligned_compound_predicate_component(word, core, positions, limit),
