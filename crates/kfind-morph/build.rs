@@ -40,4 +40,20 @@ fn main() {
         fs::write(dir.join(file), format!("&{values:?}")).expect("predicate forms");
     }
     fs::write(dir.join("lexical.tsv"), lexical).expect("productive predicates");
+
+    println!("cargo:rerun-if-changed=../../data/rules/stdict-short-nominal-derivations.tsv");
+    let mut derivations = BTreeSet::new();
+    for line in include_str!("../../data/rules/stdict-short-nominal-derivations.tsv")
+        .lines()
+        .skip(1)
+    {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [root, suffix, _, _, _, _, particle_prefix] = fields.as_slice() else {
+            panic!("invalid nominal derivation: {line}");
+        };
+        derivations.insert((*root, *suffix, *particle_prefix));
+    }
+    let entries: Vec<_> = derivations.into_iter().collect();
+    fs::write(dir.join("nominal_derivations.rs"), format!("&{entries:?}"))
+        .expect("nominal derivations");
 }

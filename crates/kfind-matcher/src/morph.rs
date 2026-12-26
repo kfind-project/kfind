@@ -1274,9 +1274,11 @@ impl MorphMatcher {
             && patterns.iter().any(|pattern| {
                 pattern.fine_pos == DataFinePos::Nng
                     && pattern.component_capability.allows_runtime()
-                    && pattern.lexical_form.chars().count() == 1
             })
             && context::normalized_token(haystack, core.clone()).is_some_and(|root| {
+                if !resolver.has_nominal_derivation_root(&root) {
+                    return false;
+                }
                 context::normalized_token(haystack, core.end..whole.end).is_some_and(|suffix| {
                     suffix.strip_prefix('적').is_some_and(|trailing| {
                         let particle = (!trailing.is_empty()
