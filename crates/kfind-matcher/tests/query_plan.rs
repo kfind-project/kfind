@@ -629,6 +629,51 @@ fn separate_endings_after_a_connective_keep_the_compound_noun() {
 }
 
 #[test]
+fn derived_base_before_adverb() {
+    for (root, pos, expected) in [
+        ("밀접", "NNG", true),
+        ("완벽", "NNG", true),
+        ("정확", "NNG", true),
+        ("편안", "NNG", true),
+        ("불필요", "NNG", true),
+        ("유연", "NNG", true),
+        ("이상", "NNG", true),
+        ("산만", "NNG", false),
+        ("늘씬", "XR", false),
+    ] {
+        let word = format!("{root}하게");
+        let resource = component_resource_from_entries([
+            component_entry(root, pos),
+            component_entry("하", "JKV"),
+            component_entry("게", "JKB"),
+            component_entry("하", "XSA"),
+            component_entry("게", "EC"),
+            component_entry(&word, "MAG"),
+        ]);
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{root}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for (text, core) in [
+            (word.clone(), root.to_owned()),
+            (word.nfd().collect(), root.nfd().collect()),
+            (format!("{root}하게"), root.to_owned()),
+        ] {
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+                expected.then_some(0..core.len()).as_slice(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn attested_nominal_suffix_with_copula_survives_a_proper_name() {
     for (root, expected) in [
         ("지속", true),
