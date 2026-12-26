@@ -205,6 +205,14 @@
 # 표준 발음법의 더 알아보기에서 확인한 맛/멋과 있다의 합성 구조.
 맛있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,맛있,Compound,NNG,VA,맛/NNG/*+있/VA/*
 멋있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,멋있,Compound,NNG,VA,멋/NNG/*+있/VA/*
+# 표준국어대사전의 앞 명사와 합성 형용사 표제어 번호.
+값있,0,0,0,VA,stdict:388727|10260,T,값있,Compound,NNG,VA,값/NNG/*+있/VA/*
+관계있,0,0,0,VA,stdict:398036|398017,T,관계있,Compound,NNG,VA,관계/NNG/*+있/VA/*
+다기있,0,0,0,VA,stdict:70964|410899,T,다기있,Compound,NNG,VA,다기/NNG/*+있/VA/*
+뜻있,0,0,0,VA,stdict:414829|99157,T,뜻있,Compound,NNG,VA,뜻/NNG/*+있/VA/*
+빛있,0,0,0,VA,stdict:437713|167678,T,빛있,Compound,NNG,VA,빛/NNG/*+있/VA/*
+상관있,0,0,0,VA,stdict:441148|170327,T,상관있,Compound,NNG,VA,상관/NNG/*+있/VA/*
+재미있,0,0,0,VA,stdict:473758|281149,T,재미있,Compound,NNG,VA,재미/NNG/*+있/VA/*
 # 온용어의 교육 전문 용어 지도^교수와 공식 소득 기준의 월소득.
 지도교수,0,0,0,NNG,https://kli.korean.go.kr/term/trgtWord/indexTrgtWord.do?trgtWordNo=2469112,F,지도교수,Compound,NNG,NNG,지도/NNG/*+교수/NNG/*
 월소득,0,0,0,NNG,https://www.law.go.kr/DRF/lawService.do?ID=333613&OC=unicpla&mobileYn=Y&target=expc&type=HTML,T,월소득,Compound,NNG,NNG,월/NNG/*+소득/NNG/*

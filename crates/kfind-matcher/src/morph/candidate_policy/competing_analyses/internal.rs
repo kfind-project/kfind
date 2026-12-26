@@ -350,8 +350,9 @@ pub(super) fn stem_violation(
                 evidence: token,
             });
         }
+        // 품사 제약은 후보의 소비 길이와 무관하다. 판정기가 원래 어절의
+        // 끝까지 어미 경로를 확인하므로 짧은 관형형도 같은 검사를 받는다.
         if has_separate_ending
-            && ends_token
             && resolver.conflicts_with_declared_nominal_predicate_tail(
                 &word,
                 core.clone(),
