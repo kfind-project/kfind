@@ -2486,6 +2486,40 @@ fn adverb_before_derivation_requires_independent_noun_evidence() {
 }
 
 #[test]
+fn attested_nouns_survive_overlapping_names_and_compounds() {
+    for (noun, form) in [
+        ("노정", "노정한다"),
+        ("고정", "고정한"),
+        ("조정", "조정하다"),
+        ("부정", "부정합니다"),
+        ("신성", "신성하지"),
+        ("위대", "위대한"),
+        ("유일", "유일한"),
+        ("이용", "이용하는"),
+        ("잘못", "잘못된"),
+        ("진정", "진정한"),
+    ] {
+        assert!(
+            ConstraintResolver::has_attested_nominal_predicate_component(noun, || Some(form)),
+            "{form}"
+        );
+    }
+    // 인명, 조사, 미완성 활용, 같은 표기의 별도 어근은 이 명사 파생 경로를 열지 않는다.
+    for (noun, form) in [
+        ("노정", "노정현"),
+        ("노정", "노정한테"),
+        ("고정", "고정했"),
+        ("거물", "거물대다"),
+        ("하동", "하동대다"),
+    ] {
+        assert!(
+            !ConstraintResolver::has_attested_nominal_predicate_component(noun, || Some(form)),
+            "{form}"
+        );
+    }
+}
+
+#[test]
 fn nominal_components_follow_the_attested_verb_not_its_adjective_homograph() {
     for form in ["격함이", "격하여", "격한다", "격하고", "격한"] {
         assert!(
