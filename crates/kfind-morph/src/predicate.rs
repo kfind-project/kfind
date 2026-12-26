@@ -195,13 +195,23 @@ pub fn generate_predicate_branches(
         ) {
             continue;
         }
+        let mut rules = vec![override_form.rule_id.clone()];
+        let mut core_len = override_form.core_len;
+        // 사전 활용형도 생성형과 같은 관형 어미와 어간 경계로 검증한다.
+        if entry.pos == PredicatePos::Adjective
+            && override_form.rule_id.as_str() == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
+            && override_form.surface.strip_suffix('는') == Some(stem)
+        {
+            core_len = stem.len();
+            rules.push(rule("ending.present-adnominal"));
+        }
         push_branch(
             &mut branches,
             entry,
             override_form.surface.to_string(),
-            override_form.core_len,
+            core_len,
             override_form.continuation,
-            vec![override_form.rule_id.clone()],
+            rules,
         );
     }
     if entry.pos == PredicatePos::Verb && consonant_endings_only(stem) {

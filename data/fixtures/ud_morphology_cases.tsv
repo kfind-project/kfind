@@ -3122,6 +3122,19 @@ regression.attested-inner-nominal.fortune-topic-second	복	noun	smart-exact	6	12
 regression.attested-inner-nominal.noncompound-snow	눈	noun	smart-only-exact	7	13	그는 눈을 치웠다.
 regression.attested-inner-nominal.drum	북	noun	smart-only-exact	14	20	행사 전에 북을 쳤다.
 regression.attested-inner-nominal.whole-festival	눈축제	noun	smart-only-exact	10	22	태백산 눈축제를 취소했다.
+regression.attested-property-compound.present	있다	adjective	smart-only-exact	6	12	재미있는 책이다.
+regression.attested-property-compound.present-taste	있다	adjective	smart-only-exact	3	9	맛있는 국이다.
+regression.attested-property-compound.present-worth	있다	adjective	smart-only-exact	3	9	값있는 시간이다.
+regression.attested-property-compound.partial	있다	verb	no-match	3	9	맛있는지 모른다.
+regression.attested-property-compound.partial-full	있다	adjective	smart-only-exact	3	12	맛있는지 모른다.
+regression.attested-property-compound.style-partial	있다	verb	no-match	3	9	멋있는지 살펴보자.
+regression.attested-property-compound.interest	있다	adjective	smart-only-exact	6	18	재미있습니다.
+regression.attested-property-compound.interest-pos	있다	verb	no-match	6	18	재미있습니다.
+regression.attested-property-compound.interest-head	재미	noun	smart-only-exact	0	6	재미있습니다.
+regression.attested-property-compound.value	있다	adjective	smart-only-exact	3	9	값있다.
+regression.attested-property-compound.meaning	있다	verb	no-match	3	9	뜻있다.
+regression.attested-property-compound.relation	있다	adjective	smart-only-exact	6	12	관계있다.
+regression.attested-property-compound.stay	있다	verb	smart-only-exact	7	16	방에 있었다.
 regression.attested-property-compound.taste-past	맛	noun	smart-only-exact	7	10	국이 맛있었지만 짰다.
 regression.attested-property-compound.taste-independent	맛	noun	smart-exact	0	6	맛은 좋았고 국물도 맛있었다.
 regression.attested-property-compound.taste-component	맛	noun	smart-exact	27	30	맛은 좋았고 국물도 맛있었다.
@@ -4721,9 +4734,9 @@ regression.property-adjective.person-stay	있다	verb	smart-exact	17	23	교실�
 regression.property-adjective.verb-state-auxiliary	있다	verb	smart-exact	17	23	서버가 켜져 있고 작업이 계속된다.
 regression.property-adjective.verb-stay-imperative	있다	verb	smart-exact	13	22	도서관에 있어라.
 regression.property-clause.parallel-verb	있다	verb	no-match	7	13	재미 있는 모임도 즐기고, 수업도 재미있고 알찼다.
-regression.property-clause.parallel-adjective	있다	adjective	smart-only-exact	7	13	재미 있는 모임도 즐기고, 수업도 재미있고 알찼다.
+regression.property-clause.parallel-adjective	있다	adjective	smart-only-exact	7	13	재미 있는 모임도 즐기고, 수업도 재미있고 알찼다.	additional-source-spans	51	57
 regression.property-clause.locative-person	있다	verb	smart-only-exact	20	26	강의실에 재미 있는 팀도 만나고, 공부도 재미있고 알찼다.
-regression.property-clause.changed-property	있다	adjective	smart-only-exact	4	10	뜻 있는 활동도 하고, 공부도 뜻있게 했다.
+regression.property-clause.changed-property	있다	adjective	smart-only-exact	4	10	뜻 있는 활동도 하고, 공부도 뜻있게 했다.	additional-source-spans	42	48
 regression.property-clause.named-scope-verb	있다	verb	no-match	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 목표 아래 조직을 개편할 시기다.
 regression.property-clause.named-scope-adjective	있다	adjective	smart-only-exact	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 목표 아래 조직을 개편할 시기다.
 regression.property-clause.scope-typographic-quote	있다	verb	no-match	13	22	네이버에 있어서 올해는 “새로운 네이버”라는 전략 아래 새로운 사업을 시작한다.

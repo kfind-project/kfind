@@ -88,6 +88,27 @@ pub(in crate::structure) fn compound_predicate_components(
                 _ => {}
             }
         }
+        // 맛-있다처럼 합성 어간 자체가 VA인 항목에는 연결 어미가 없다.
+        // 앞 명사와 뒤 형용사가 모두 정렬된 사전 분석에서만 경계를 연다.
+        if positions == [StructuralPos::VA]
+            && suffix[edge.span.end][CompoundTailState::BareOrAdnominal as usize]
+        {
+            let mut parts = graph.components(edge);
+            if let (Some(noun), Some(tail), None) = (parts.next(), parts.next(), parts.next())
+                && noun.pos == "NNG"
+                && tail.pos == "VA"
+                && noun.span == (0..tail.span.start)
+                && tail.span.end == edge.span.end
+            {
+                components.push(PredicateComponent {
+                    start: tail.span.start,
+                    end: tail.span.end,
+                    pos: DataFinePos::Va,
+                    declared: true,
+                });
+            }
+            continue;
+        }
         let Some((pos, state)) = compound_tail_inside_analysis(positions) else {
             continue;
         };

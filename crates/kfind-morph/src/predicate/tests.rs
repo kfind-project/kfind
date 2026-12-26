@@ -22,6 +22,19 @@ fn embedded_forms_match_the_full_generated_dictionary() {
             })
         {
             adjectives.insert(record.lemma.as_str());
+            let entry = PredicateEntry::from_lexicon_record(record).unwrap();
+            let branches = generate_predicate_branches(&entry).unwrap();
+            let form = branches
+                .iter()
+                .find(|branch| {
+                    branch.anchor.strip_suffix('는') == Some(base)
+                        && branch
+                            .rule_path
+                            .iter()
+                            .any(|rule| rule.as_str() == kfind_data::DICTIONARY_CONJUGATION_RULE_ID)
+                })
+                .expect("dictionary adnominal");
+            assert_eq!(form.core_len, base.len(), "{}", record.lemma);
         }
         if record.pos == kfind_data::DataFinePos::Vv && base.chars().count() == 1 {
             for form in &record.derivations {
