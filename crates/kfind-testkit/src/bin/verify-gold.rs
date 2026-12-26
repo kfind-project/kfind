@@ -505,6 +505,13 @@ fn verify_span_cases(
         let mut reviewed_ranges = Vec::new();
         let (expectation, target_span, contract_text) = match (*raw_expectation, contract_review) {
             (expectation, []) => (expectation, raw.clone(), *text),
+            ("no-match", ["declared-component-span", start, end]) => {
+                let component = start.parse()?..end.parse()?;
+                if component.start < raw.start || component.end > raw.end {
+                    return Err(invalid_row().into());
+                }
+                ("smart-only-exact", component, *text)
+            }
             ("smart-only-exact", ["attached-vx", "no-match"]) if pos == FixturePos::Verb => {
                 let auto = harness.find_all(query, text)?;
                 if !auto.is_empty() {

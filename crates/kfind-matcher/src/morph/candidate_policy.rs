@@ -481,6 +481,7 @@ impl MorphMatcher {
                 haystack,
                 candidate,
                 branch,
+                atom,
                 policy.pronoun_context,
                 structural_cache,
             ),

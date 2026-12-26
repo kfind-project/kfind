@@ -848,6 +848,7 @@ impl MorphMatcher {
         haystack: &'a [u8],
         candidate: &mut ExecutedCandidate,
         branch: &CandidateProgram,
+        atom: &AtomPlan,
         pronoun_context: Option<PronounContext>,
         structural_cache: &mut StructuralCache<'a>,
     ) -> bool {
@@ -1041,6 +1042,40 @@ impl MorphMatcher {
         }
         let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         let core = &candidate.verified.core;
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        ) && (core.start > whole.start || candidate.consumed.end < whole.end)
+            && patterns.iter().any(|pattern| {
+                pattern.component_capability.allows_source()
+                    && (pattern.fine_pos == DataFinePos::Np
+                        || (matches!(
+                            pattern.fine_pos,
+                            DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
+                        ) && resolver.has_exact_pronoun_surface(&pattern.lexical_form)))
+            })
+            && let Some(token) = context::normalized_token(haystack, whole.clone())
+            && let Some(prefix) = context::normalized_token(haystack, whole.start..core.start)
+            && let Some(surface) = context::normalized_token(haystack, core.clone())
+            && let Some(pos) = self.declared_nominal_class(
+                &token,
+                prefix.len()..prefix.len() + surface.len(),
+                resolver,
+            )
+        {
+            let supports = |origin: &kfind_query::Origin| {
+                atom.analyses[usize::from(origin.analysis_index)].coarse_pos == pos
+            };
+            if !branch.origins.iter().any(supports) {
+                return false;
+            }
+            if pos == kfind_morph::CoarsePos::Pronoun {
+                candidate.retain_nominal_core(branch);
+                candidate.verified.origins.retain(supports);
+                return true;
+            }
+            candidate.verified.origins.retain(supports);
+        }
         if matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
@@ -1890,6 +1925,43 @@ impl MorphMatcher {
             candidate.verified.token.end = consumed_end;
         }
         accepted
+    }
+
+    fn declared_nominal_class(
+        &self,
+        token: &str,
+        core: Range<usize>,
+        resolver: &ConstraintResolver,
+    ) -> Option<kfind_morph::CoarsePos> {
+        let mut pronoun = false;
+        let mut noun = false;
+        resolver
+            .resource()
+            .common_prefix_analysis_refs(token.as_bytes(), |end, analysis| {
+                if end < core.end || !matches!(analysis.positions(), [pos] if pos.is_nominal()) {
+                    return;
+                }
+                let Some(part) = analysis.components().find(|p| p.span == core) else {
+                    return;
+                };
+                let (host, tail) = token.split_at(end);
+                if !tail.is_empty()
+                    && self.particle_verifier.verify_exact(host, tail).is_none()
+                    && !host
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
+                {
+                    return;
+                }
+                pronoun |= part.pos == "NP" && core.end < end;
+                noun |= matches!(part.pos, "NNG" | "NNP" | "NNB");
+            });
+        match (pronoun, noun) {
+            (true, false) => Some(kfind_morph::CoarsePos::Pronoun),
+            (false, true) => Some(kfind_morph::CoarsePos::Noun),
+            _ => None,
+        }
     }
 
     fn accepts_calendar_unit(
