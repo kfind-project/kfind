@@ -40,9 +40,15 @@ include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
 include!("../../../../data/rules/regular-connectives.rs");
 include!("../../../../data/rules/stdict-fused-vowel-connectives.rs");
+include!("../../../../data/rules/nikl-resultative-connectives.rs");
 
 #[test]
 fn fused_vowel_connectives_are_sorted_for_lookup() {
+    assert!(
+        RESULTATIVE_CONNECTIVES
+            .windows(2)
+            .all(|pair| pair[0] < pair[1])
+    );
     for forms in [FUSED_VERB_CONNECTIVES, FUSED_ADJECTIVE_CONNECTIVES] {
         assert!(forms.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(
@@ -2217,6 +2223,21 @@ impl ConstraintResolver {
         auxiliary: &str,
         auxiliary_stem: &str,
     ) -> bool {
+        if ATTACHED_RESULTATIVE_LEMMA.strip_suffix('다') == Some(auxiliary_stem)
+            && (RESULTATIVE_CONNECTIVES.binary_search(&host).is_ok()
+                || host.strip_suffix('해').is_some_and(|base| {
+                    PREFIX_HA_DERIVATION_HOSTS.binary_search(&base).is_ok()
+                        && has_exact_sequence(
+                            &self.resource,
+                            "해",
+                            &[StructuralPos::XSA, StructuralPos::EC],
+                        )
+                }))
+            && crate::predicate::has_complete_resultative_inflection(auxiliary)
+            && self.supports_auxiliary_sequence(auxiliary, crate::DEFAULT_LATTICE_NODE_LIMIT)
+        {
+            return true;
+        }
         let syllables = host.chars().count();
         matches!(syllables, 1 | 2)
             && ends_in_vowel_connective_surface(host)

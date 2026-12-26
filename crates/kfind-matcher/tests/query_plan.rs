@@ -4328,6 +4328,54 @@ fn attached_auxiliary_preserves_contracted_connective_alongside_a_nominal() {
 }
 
 #[test]
+fn resultative_auxiliary_retains_the_ending_inside_verified_compounds() {
+    let resource = component_resource_from_entries([
+        component_entry("이어", "NNP"),
+        component_entry("이어지", "VV"),
+        component_entry("없어", "NNP"),
+        component_entry("나아", "NNG"),
+        component_entry("무의미", "NNG"),
+        component_entry("무관심", "NNG"),
+        component_entry("해", "XSA+EC"),
+        component_entry("지", "VX"),
+        component_entry("질", "VX+ETM"),
+        component_entry("는", "ETM"),
+        component_entry("고", "EC"),
+        component_entry("어제", "NNG"),
+        component_entry("어제", "MAG"),
+        component_entry("도화지", "NNG"),
+        component_entry("지", "NNG"),
+        component_entry("는", "JX"),
+        component_entry("지는", "EC+JX"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "aux:지다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (head, tail) in [
+        ("이어", "지는"),
+        ("없어", "지고"),
+        ("나아", "지는"),
+        ("무의미해", "질"),
+        ("무관심해", "지는"),
+    ] {
+        for prefix in [head.to_owned(), head.nfd().collect()] {
+            let word = format!("{prefix}{tail}");
+            let hits = matcher.find_all_with_meta(word.as_bytes());
+            assert_eq!(hits.len(), 1, "{word}");
+            assert_eq!(hits[0].span, prefix.len()..word.len());
+            assert_eq!(hits[0].atoms[0].core, prefix.len()..prefix.len() + 3);
+        }
+    }
+    assert!(matcher.find_all_with_meta("어제지는".as_bytes()).is_empty());
+    assert!(matcher.find_all_with_meta("도화지는".as_bytes()).is_empty());
+}
+
+#[test]
 fn forced_main_verb_cannot_borrow_an_auxiliary_only_source_path() {
     let resource = component_resource_from_entries([
         component_expression_entry("먹어가", "VV+EC+VX", "먹/VV/*+어/EC/*+가/VX/*"),
