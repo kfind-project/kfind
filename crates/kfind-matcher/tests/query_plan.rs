@@ -7153,6 +7153,58 @@ fn recovery_keeps_possibility_subject_and_action_predicate_distinct() {
 }
 
 #[test]
+fn desiderative_auxiliary_requires_a_verb_connective() {
+    let resource = component_resource_from_entries([
+        component_entry("보", "VV"),
+        component_entry("사", "VV"),
+        component_entry("타", "VV"),
+        component_entry("고", "EC"),
+        component_entry("보고", "NNG"),
+        component_entry("사고", "NNG"),
+        component_entry("타고", "NNG"),
+        component_entry("창고", "NNG"),
+        component_entry("를", "JKO"),
+    ]);
+    for (noun, text, expected) in [
+        ("보고", "보고 싶어요", None),
+        ("사고", "사고 싶었다", None),
+        ("타고", "타고 싶은 배", None),
+        ("보고", "보고 싶어도 보고를 받았다", Some("보고를")),
+        ("보고", "보고. 싶어요", Some("보고")),
+        ("보고", "보고\n싶어요", Some("보고")),
+        ("사고", "사고 소식", Some("사고")),
+        ("창고", "창고 싶다", Some("창고")),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{noun}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for transform in [
+            str::to_owned,
+            |s: &str| s.nfd().collect(),
+            |s: &str| s.replace('고', "고"),
+        ] {
+            let source = transform(text);
+            let spans = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect::<Vec<_>>();
+            let range = expected.map(|surface| {
+                let target = transform(surface);
+                let start = source.find(&target).unwrap();
+                start..start + target.len()
+            });
+            assert_eq!(spans, range.as_slice(), "{source}");
+        }
+    }
+}
+
+#[test]
 fn speculative_auxiliary_requires_a_predicate_host() {
     let resource = component_resource_from_entries([
         component_entry("찬", "VA+ETM"),
