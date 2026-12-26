@@ -280,6 +280,36 @@ pub(super) fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBr
         .any(|form| matches_predicate_branch(text, form))
 }
 
+// 하/해 활용과 -치, -키, -건대, -컨대 축약을 모두 남긴다.
+fn may_start_ha_inflection(noun: &str, surface: &str) -> bool {
+    surface
+        .strip_prefix(noun)
+        .and_then(|tail| tail.chars().next())
+        .is_some_and(|first| {
+            matches!(
+                crate::drop_final(first).unwrap_or(first),
+                '하' | '해' | '치' | '키' | '거' | '커'
+            )
+        })
+}
+
+#[cfg(test)]
+#[test]
+fn ha_component_filter_preserves_every_generated_anchor() {
+    for &(noun, lemma, pos) in NOMINAL_PREDICATE_COMPONENTS {
+        if lemma.ends_with("하다") {
+            let entry = crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Ha);
+            for form in crate::generate_predicate_branches(&entry).unwrap() {
+                assert!(
+                    may_start_ha_inflection(noun, &form.anchor),
+                    "{}",
+                    form.anchor
+                );
+            }
+        }
+    }
+}
+
 impl ConstraintResolver {
     /// Checks whether a documented nominal component starts a complete predicate inflection.
     #[must_use]
@@ -306,6 +336,9 @@ impl ConstraintResolver {
             .take_while(|&&(head, _, _)| head == noun)
             .enumerate()
             .any(|(offset, &(_, lemma, pos))| {
+                if lemma.ends_with("하다") && !may_start_ha_inflection(noun, surface) {
+                    return false;
+                }
                 let forms = FORMS[start + offset].get_or_init(|| {
                     let alternation = if lemma.ends_with("하다") {
                         LexicalAlternation::Ha
