@@ -2443,6 +2443,40 @@ fn adverb_before_derivation_requires_independent_noun_evidence() {
 }
 
 #[test]
+fn nominal_components_follow_the_attested_verb_not_its_adjective_homograph() {
+    for form in ["격함이", "격하여", "격한다", "격하고", "격한"] {
+        assert!(
+            ConstraintResolver::has_attested_nominal_predicate_component("격", || Some(form)),
+            "{form}"
+        );
+    }
+    for (noun, form) in [
+        ("겁", "겁냄을"),
+        ("곱슬", "곱슬거리기도"),
+        ("격", "격하기는"),
+    ] {
+        assert!(
+            ConstraintResolver::has_attested_nominal_predicate_component(noun, || Some(form)),
+            "{form}"
+        );
+    }
+    // 형용사 전용 어미, 다른 동사, 미완성 활용과 잘못된 조사 결합을 구별한다.
+    for form in [
+        "격하구나",
+        "격하하는",
+        "격했",
+        "격한밤",
+        "격함가",
+        "격하기을",
+    ] {
+        assert!(
+            !ConstraintResolver::has_attested_nominal_predicate_component("격", || Some(form)),
+            "{form}"
+        );
+    }
+}
+
+#[test]
 fn attested_nominal_bases_survive_adverb_homographs() {
     for form in ["곱슬거린다", "곱슬대니", "곱슬한"] {
         assert!(
