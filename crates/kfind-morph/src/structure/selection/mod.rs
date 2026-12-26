@@ -93,7 +93,8 @@ impl StructureSelection {
                     bare_stem = false;
                     break;
                 }
-                if unit.span == host && unit.pos.is_predicate() {
+                // 여러 품사가 한 음절에 융합되면 어간의 끝을 그 음절 끝으로 볼 수 없다.
+                if unit.span == host && unit.aligned_pos && unit.pos.is_predicate() {
                     bare_stem = true;
                 }
             }
