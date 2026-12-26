@@ -1747,10 +1747,11 @@ impl MorphMatcher {
         {
             return false;
         }
-        // 주격 이가 지정사의 일부와 겹칠 때는 기존 성분 경계를 유지한다.
+        // 전공과처럼 사전 분석에서 과가 명사인 경우와 주격 이의 경합은 기존 경계를 유지한다.
         let trim_particle = candidate.verified.token != *core
             && (compound_prefix || aligned_prefix)
-            && (!particle_before_copula
+            && (aligned_prefix
+                || !particle_before_copula
                 || candidate
                     .suffix_rules
                     .last()
