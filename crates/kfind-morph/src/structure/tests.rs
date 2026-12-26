@@ -3158,6 +3158,24 @@ fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
 }
 
 #[test]
+fn declared_noun_tail_requires_aligned_parts_in_one_analysis() {
+    let source = || expression("인쇄업자", "NNG", "인쇄/NNG/*+업/NNG/*+자/XSN/*");
+    let resolver = resolver_from_entries([
+        source(),
+        atomic("업자", "NNG"),
+        expression("작업자", "NNG", "작업/NNG/*+자/XSN/*"),
+        expression("각시제비꽃", "NNG", "각시/NNG/*+제비/NNG/*+꽃/NNG/*"),
+    ]);
+    assert!(resolver.has_declared_common_noun_at(6..12, "인쇄업자"));
+    assert!(resolver.has_declared_common_noun_at(6..15, "각시제비꽃"));
+    // 같은 접미사만 떼거나 앞 성분 안에서 시작하는 후보는 인정하지 않는다.
+    assert!(!resolver.has_declared_common_noun_at(9..12, "인쇄업자"));
+    assert!(!resolver.has_declared_common_noun_at(3..9, "작업자"));
+    let without_tail = resolver_from_entries([source()]);
+    assert!(!without_tail.has_declared_common_noun_at(6..12, "인쇄업자"));
+}
+
+#[test]
 fn source_nominal_component_uses_its_declared_host_or_a_verified_particle_tail() {
     let resolver = resolver_from_entries([
         atomic("당", "NNG"),

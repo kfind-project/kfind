@@ -656,6 +656,15 @@ regression.composed-tail.contracted	실증주의자	noun	smart-only-exact	6	21	�
 regression.composed-tail.copula	경험주의자	noun	smart-only-exact	6	21	논리경험주의자이다.
 regression.composed-tail.invalid-object	실증주의자	noun	no-match	6	21	논리실증주의자들를
 regression.composed-tail.invalid-topic	경험주의자	noun	no-match	6	21	논리경험주의자들는
+regression.declared-tail.printer	업자	noun	smart-only-exact	6	12	인쇄업자였다.
+regression.declared-tail.publisher	업자	noun	smart-only-exact	6	12	출판업자이다.
+regression.declared-tail.distributor	업자	noun	smart-only-exact	6	15	판매업자들이었다.
+regression.declared-tail.economist	학자	noun	smart-only-exact	6	12	경제학자였다.
+regression.declared-tail.postman	집배원	noun	smart-only-exact	6	18	우편집배원들이다.
+regression.declared-tail.cross-job	업자	noun	no-match	3	9	작업자였다.
+regression.declared-tail.cross-science	학자	noun	no-match	3	9	과학자였다.
+regression.declared-tail.subject	업자	noun	smart-only-exact	6	15	인쇄업자가 왔다.
+regression.declared-tail.incomplete	업자	noun	no-match	6	12	인쇄업자였
 regression.ha-component.lecture	강	noun	smart-only-exact	0	3	강한 내용을 다시 듣다.
 regression.ha-component.lecture-present	강	noun	smart-only-exact	0	3	강하는 자리
 regression.ha-component.weak	약	noun	smart-only-exact	0	3	약한 곳
