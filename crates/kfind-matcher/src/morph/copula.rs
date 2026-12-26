@@ -229,7 +229,7 @@ impl MorphMatcher {
             return false;
         }
         if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding)
-            && fused_copula::is_quotative_copula_ending(&normalized)
+            && fused_copula::is_quoted_copula_ending(&normalized)
             && let Some(word) =
                 super::candidate_policy::quoted_word_before(haystack, candidate.verified.core.start)
             && let Some(host) = context::normalized_token(haystack, word)

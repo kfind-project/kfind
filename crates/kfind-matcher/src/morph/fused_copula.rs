@@ -124,7 +124,7 @@ fn has_fused_ending(
             && is_omitted_copula_ending(&normalized[start..]))
             || (matches!(character, '야' | '려') && matches!(&normalized[start..], "야" | "려니")))
             && (vowel_final(&normalized[..start])
-                || (start == 0 && is_quotative_copula_ending(&normalized) && follows_quote()))
+                || (start == 0 && is_quoted_copula_ending(&normalized) && follows_quote()))
         {
             return true;
         }
@@ -165,7 +165,12 @@ fn vowel_final(host: &str) -> bool {
         .is_some_and(|syllable| syllable.jongseong == 0)
 }
 
-pub(super) fn is_quotative_copula_ending(suffix: &str) -> bool {
+pub(super) fn is_quoted_copula_ending(suffix: &str) -> bool {
+    // 표준국어대사전 100103·417460의 -라. 인용 조사 라(100102)와 겹친다.
+    matches!(suffix, "라" | "시라") || is_quotative_copula_ending(suffix)
+}
+
+fn is_quotative_copula_ending(suffix: &str) -> bool {
     let suffix = suffix.strip_prefix('시').unwrap_or(suffix);
     if let Some(tail) = suffix.strip_prefix('라') {
         return matches!(

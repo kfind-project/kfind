@@ -204,7 +204,22 @@ pub(in crate::morph) fn quoted_word_before(haystack: &[u8], at: usize) -> Option
         crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
     )
     .ok()?;
-    (!word.is_empty() && previous_character(haystack, word.start) == Some(open)).then_some(word)
+    if word.is_empty() {
+        return None;
+    }
+    let mut cursor = word.start;
+    let lower = end.saturating_sub(crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
+    while cursor > lower {
+        let ch = previous_character(haystack, cursor)?;
+        if ch == open {
+            return Some(word);
+        }
+        if !is_token_character(ch) && !matches!(ch, ' ' | '\t') {
+            return None;
+        }
+        cursor -= ch.len_utf8();
+    }
+    None
 }
 
 fn quote_opener(close: char) -> Option<char> {
