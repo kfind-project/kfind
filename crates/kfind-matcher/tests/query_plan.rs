@@ -500,6 +500,52 @@ fn nominal_components_keep_declared_boundaries_and_independent_matches() {
 }
 
 #[test]
+fn degree_suffix_preserves_nouns_and_requires_a_complete_tail() {
+    let resource = component_resource_from_entries([
+        component_entry("것", "NNB"),
+        component_entry("일", "NNG"),
+        component_entry("쯤", "XSN"),
+        component_entry("은", "JX"),
+    ]);
+    for (noun, phrase) in [("것", "이런 것쯤"), ("일", "그까짓 일쯤")] {
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{noun}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for (ending, valid) in [
+            ("", true),
+            ("은", true),
+            ("이야", true),
+            ("는", false),
+            ("으", false),
+        ] {
+            let input = format!("{phrase}{ending}");
+            for (text, core) in [
+                (input.clone(), noun.to_owned()),
+                (input.nfd().collect(), noun.nfd().collect()),
+                (
+                    format!("{}{ending}", phrase.nfd().collect::<String>()),
+                    noun.nfd().collect(),
+                ),
+            ] {
+                let start = text.find(&core).unwrap();
+                let expected = valid.then_some(start..start + core.len());
+                let hits = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(
+                    hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+                    expected.as_slice(),
+                    "{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn counted_approximation_suffixes_keep_the_unit_and_independent_noun() {
     let resource = component_resource_from_entries([
         component_entry("병", "NNBC"),

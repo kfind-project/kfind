@@ -1230,6 +1230,39 @@ impl MorphMatcher {
         {
             return true;
         }
+        // 한국어기초사전 88691, 표준국어대사전 321212. 정도의 -쯤은
+        // 수량 외에도 일반 명사와 명사구의 마지막 의존 명사를 받는다.
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        ) && *core == candidate.consumed
+            && core.start == whole.start
+            && core.end < whole.end
+            && (haystack[core.end..whole.end].starts_with("쯤".as_bytes())
+                || haystack[core.end..whole.end].starts_with("ᄍ".as_bytes()))
+            && context::normalized_token(haystack, core.end..whole.end).is_some_and(|tail| {
+                tail.strip_prefix('쯤').is_some_and(|rest| {
+                    rest.is_empty()
+                        || self.particle_verifier.verify_exact("쯤", rest).is_some()
+                        || verify_copula_surface_after_nominal('쯤', rest)
+                })
+            })
+            && resolver.has_source_nominal_suffix("쯤")
+            && patterns.iter().any(|pattern| {
+                pattern.component_capability.allows_runtime()
+                    && match pattern.fine_pos {
+                        DataFinePos::Nng => {
+                            resolver.has_exact_common_noun_surface(&pattern.lexical_form)
+                        }
+                        DataFinePos::Nnb => {
+                            resolver.has_exact_dependent_noun_surface(&pattern.lexical_form)
+                        }
+                        _ => false,
+                    }
+            })
+        {
+            return true;
+        }
         if matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
