@@ -307,11 +307,38 @@ impl ConstraintResolver {
             .enumerate()
             .any(|(offset, &(_, lemma, pos))| {
                 let forms = FORMS[start + offset].get_or_init(|| {
-                    let entry = crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
+                    let alternation = if lemma.ends_with("하다") {
+                        LexicalAlternation::Ha
+                    } else {
+                        LexicalAlternation::Regular
+                    };
+                    let entry = crate::PredicateEntry::new(lemma, pos, alternation);
                     crate::generate_predicate_branches(&entry)
                         .expect("valid dictionary compound predicate")
                 });
-                matches_predicate_inflection(surface, forms)
+                forms.iter().any(|form| {
+                    completes_attached_predicate(surface, form)
+                        && matches_predicate_branch(surface, form)
+                }) || surface.char_indices().skip(1).any(|(split, _)| {
+                    let (host, particles) = surface.split_at(split);
+                    (host.ends_with('기')
+                        || host
+                            .chars()
+                            .next_back()
+                            .and_then(crate::hangul::decompose_syllable)
+                            .is_some_and(|s| s.jongseong == crate::hangul::JONG_MIEUM))
+                        && has_grammatical_particle_chain(host, particles)
+                        && forms.iter().any(|form| {
+                            matches_predicate_branch_with_ending(host, form, |ending| {
+                                ending.is_some_and(|rule| {
+                                    matches!(
+                                        rule.as_str(),
+                                        "ending.nominalizer" | "ending.nominalizer-gi"
+                                    )
+                                })
+                            })
+                        })
+                })
             })
     }
 }
