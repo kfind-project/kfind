@@ -986,6 +986,10 @@ regression.copula-enumerative-yo.explicit	이다	adjective	only-exact	19	25	그�
 regression.copula-enumerative-yo.negative-copula	아니다	adjective	only-exact	20	29	여기는 고향이 아니요 잠시 머무는 곳이다.
 regression.copula-enumerative-yo.omitted	이다	adjective	smart-only-exact	34	46	그분은 이 시대의 훌륭한 소설가요 지성인으로 널리 알려져 있다.
 regression.copula-enumerative-yo.polite	이다	adjective	no-match-both	10	22	메뉴는 냉면이요?
+regression.polite-nominal.coda-question	냉면	noun	only-exact	10	16	메뉴는 냉면이요?
+regression.polite-nominal.coda-answer	거스름돈	noun	only-exact	0	12	거스름돈이요.
+regression.polite-nominal.coda-subject	학생	noun	only-exact	0	9	학생이 왔다.
+regression.polite-nominal.coda-enumeration	선생님	noun	only-exact	0	9	선생님이요, 제 은사입니다.
 regression.copula-enumerative-yo.polite-continued	이다	adjective	no-match-both	0	9	사과요, 사과를 주세요.
 regression.copula-enumerative-yo.lexical	이다	adjective	no-match-both	10	16	준비에 소요 시간이 길다.
 regression.copula-enumerative-yo.predictive	이다	adjective	no-match-both	7	13	못할 거요. 나중에 합시다.
