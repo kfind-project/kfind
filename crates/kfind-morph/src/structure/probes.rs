@@ -280,6 +280,32 @@ pub(super) fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBr
         .any(|form| matches_predicate_branch(text, form))
 }
 
+// 같은 분석의 성분만 잇는다. 업+자처럼 마지막 접미사를 포함한 구간은
+// 그 전체가 별도 일반 명사일 때만 허용한다.
+fn covers_final_common_noun(
+    analysis: kfind_data::ComponentAnalysisRef<'_>,
+    span: Range<usize>,
+    independent: impl Fn() -> bool,
+) -> bool {
+    let mut next = span.start;
+    for part in analysis
+        .components()
+        .skip_while(|part| part.span.end <= span.start)
+    {
+        if part.span.start != next {
+            return false;
+        }
+        if part.pos != "NNG" {
+            return part.pos == "XSN"
+                && next > span.start
+                && part.span.end == span.end
+                && independent();
+        }
+        next = part.span.end;
+    }
+    next == span.end && next > span.start
+}
+
 // 하/해 활용과 -치, -키, -건대, -컨대 축약을 모두 남긴다.
 fn may_start_ha_inflection(noun: &str, surface: &str) -> bool {
     surface
@@ -846,7 +872,22 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_declared_common_noun_at(&self, span: Range<usize>, text: &str) -> bool {
-        self.has_declared_nominal_component_matching(span, text, |pos| pos == DataFinePos::Nng)
+        if span.end != text.len() {
+            return self.has_declared_nominal_component_matching(span, text, |pos| {
+                pos == DataFinePos::Nng
+            });
+        }
+        let mut matched = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                matched |= end == span.end
+                    && matches!(analysis.positions(), [pos] if pos.is_nominal_tag())
+                    && covers_final_common_noun(analysis, span.clone(), || {
+                        text.get(span.clone())
+                            .is_some_and(|noun| self.has_exact_common_noun_surface(noun))
+                    });
+            });
+        matched
     }
 
     #[must_use]
@@ -1045,10 +1086,9 @@ impl ConstraintResolver {
                 if !matches!(analysis.positions(), [pos] if pos.is_nominal()) {
                     return;
                 }
-                let last = analysis.components().last();
-                atomic |= last.is_none();
-                aligned |= last.is_some_and(|component| {
-                    component.pos == "NNG" && component.span == (prefix.len()..length)
+                atomic |= analysis.components().len() == 0;
+                aligned |= covers_final_common_noun(analysis, prefix.len()..length, || {
+                    self.has_exact_common_noun_surface(suffix)
                 });
             });
         aligned && !atomic
