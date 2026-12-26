@@ -402,6 +402,17 @@ impl PreparedTokenGraphStorage {
 
 impl PreparedStructuralContext {
     #[must_use]
+    pub fn has_nominal_derivation_base(&self, span: &Range<usize>) -> bool {
+        let evidence = &self.token.as_ref().evidence;
+        span.start == 0
+            && evidence
+                .derivational_suffix_starts
+                .binary_search(&span.end)
+                .is_ok()
+            && evidence.runtime_nominal_derivation_spans.contains(span)
+    }
+
+    #[must_use]
     pub fn has_nominal_copula_host(&self, span: &Range<usize>) -> bool {
         self.token.as_ref().evidence.has_nominal_copula_host(span)
     }

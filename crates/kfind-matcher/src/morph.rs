@@ -1784,6 +1784,12 @@ impl MorphMatcher {
         let accepted = decision
             .as_ref()
             .is_some_and(|decision| ProductPolicy::RecallFirst.accepts(decision));
+        // 구조 검증에는 후보가 소비한 구간을 쓰고, 반환할 때는 파생 접미사의 시작을 지킨다.
+        let overlaps_derivation = accepted
+            && partial_nominal
+            && candidate.verified.token != *core
+            && !particle_before_copula
+            && context.has_nominal_derivation_base(core.clone());
         if decision.is_none_or(|decision| {
             matches!(
                 decision.outcome,
@@ -1824,7 +1830,7 @@ impl MorphMatcher {
                 return false;
             }
             candidate.retain_nominal_core(branch);
-        } else if accepted && (trim_particle || compound_copula) {
+        } else if accepted && (trim_particle || compound_copula || overlaps_derivation) {
             candidate.retain_nominal_core(branch);
         } else if accepted && include_trailing {
             candidate.verified.token.end = consumed_end;
