@@ -311,6 +311,72 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # Atlantic Records의 Matchbox Twenty와 Television Academy의 Kyra Sedgwick.
 매치박스 트웬티,0,0,0,NNP,https://www.atlanticrecords.com/artists/matchbox-twenty,F,매치박스 트웬티,Preanalysis,NNP,NNP,매치박스/NNP/*+ /SP/*+트웬티/NNP/*
 카이라 세드윅,0,0,0,NNP,https://www.televisionacademy.com/bios/kyra-sedgwick,T,카이라 세드윅,Preanalysis,NNP,NNP,카이라/NNP/인명+ /SP/*+세드윅/NNP/인명
+# 장소 접미사 -지(地) 용례(표준국어대사전 481478 뜻번호 370032, 한국어기초사전 88672 뜻1).
+간척지,0,0,0,NNG,stdict:4687,F,간척지,RefinedCompound,NNG,XSN,간척/NNG/*+지/XSN/*
+거주지,0,0,0,NNG,stdict:14188,F,거주지,RefinedCompound,NNG,XSN,거주/NNG/*+지/XSN/*
+고적지,0,0,0,NNG,stdict:24885,F,고적지,RefinedCompound,NNG,XSN,고적/NNG/*+지/XSN/*
+공급지,0,0,0,NNG,stdict:29148,F,공급지,RefinedCompound,NNG,XSN,공급/NNG/행위+지/XSN/*
+관광지,0,0,0,NNG,stdict:33392,F,관광지,RefinedCompound,NNG,XSN,관광/NNG/행위+지/XSN/*
+구릉지,0,0,0,NNG,stdict:36773,F,구릉지,RefinedCompound,NNG,XSN,구릉/NNG/*+지/XSN/*
+귀양지,0,0,0,NNG,stdict:397686,F,귀양지,RefinedCompound,NNG,XSN,귀양/NNG/*+지/XSN/*
+근원지,0,0,0,NNG,stdict:44318,F,근원지,RefinedCompound,NNG,XSN,근원/NNG/*+지/XSN/*
+기착지,0,0,0,NNG,stdict:51716,F,기착지,RefinedCompound,NNG,XSN,기착/NNG/행위+지/XSN/*
+농경지,0,0,0,NNG,stdict:68243,F,농경지,RefinedCompound,NNG,XSN,농경/NNG/행위+지/XSN/*
+도래지,0,0,0,NNG,stdict:518429,F,도래지,RefinedCompound,NNG,XSN,도래/NNG/*+지/XSN/*
+도심지,0,0,0,NNG,stdict:86349,F,도심지,RefinedCompound,NNG,XSN,도심/NNG/*+지/XSN/*
+도읍지,0,0,0,NNG,stdict:87231,F,도읍지,RefinedCompound,NNG,XSN,도읍/NNG/장소+지/XSN/*
+도착지,0,0,0,NNG,stdict:84778,F,도착지,RefinedCompound,NNG,XSN,도착/NNG/행위+지/XSN/*
+도회지,0,0,0,NNG,stdict:416119,F,도회지,RefinedCompound,NNG,XSN,도회/NNG/장소+지/XSN/*
+망명지,0,0,0,NNG,stdict:427267,F,망명지,RefinedCompound,NNG,XSN,망명/NNG/행위+지/XSN/*
+매립지,0,0,0,NNG,stdict:113012,F,매립지,RefinedCompound,NNG,XSN,매립/NNG/행위+지/XSN/*
+명승지,0,0,0,NNG,stdict:115235,F,명승지,RefinedCompound,NNG,XSN,명승/NNG/*+지/XSN/*
+목적지,0,0,0,NNG,stdict:120320,F,목적지,RefinedCompound,NNG,XSN,목적/NNG/*+지/XSN/*
+목초지,0,0,0,NNG,stdict:425793,F,목초지,RefinedCompound,NNG,XSN,목초/NNG/*+지/XSN/*
+미개지,0,0,0,NNG,stdict:128434,F,미개지,RefinedCompound,NNG,XSN,미개/NNG/*+지/XSN/*
+발굴지,0,0,0,NNG,stdict:428131,F,발굴지,RefinedCompound,NNG,XSN,발굴/NNG/행위+지/XSN/*
+발상지,0,0,0,NNG,stdict:133836,F,발상지,RefinedCompound,NNG,XSN,발상/NNG/*+지/XSN/*
+발생지,0,0,0,NNG,stdict:134354,F,발생지,RefinedCompound,NNG,XSN,발생/NNG/상태변화+지/XSN/*
+발원지,0,0,0,NNG,stdict:431419,F,발원지,RefinedCompound,NNG,XSN,발원/NNG/*+지/XSN/*
+방목지,0,0,0,NNG,stdict:141980,F,방목지,RefinedCompound,NNG,XSN,방목/NNG/*+지/XSN/*
+배후지,0,0,0,NNG,stdict:142735,F,배후지,RefinedCompound,NNG,XSN,배후/NNG/*+지/XSN/*
+번식지,0,0,0,NNG,stdict:139929,F,번식지,RefinedCompound,NNG,XSN,번식/NNG/*+지/XSN/*
+본거지,0,0,0,NNG,stdict:434351,F,본거지,RefinedCompound,NNG,XSN,본거/NNG/*+지/XSN/*
+본적지,0,0,0,NNG,stdict:150452,F,본적지,RefinedCompound,NNG,XSN,본적/NNG/*+지/XSN/*
+부임지,0,0,0,NNG,stdict:150791,F,부임지,RefinedCompound,NNG,XSN,부임/NNG/행위+지/XSN/*
+불모지,0,0,0,NNG,stdict:439715,F,불모지,RefinedCompound,NNG,XSN,불모/NNG/정적사태+지/XSN/*
+사유지,0,0,0,NNG,stdict:439500,F,사유지,RefinedCompound,NNG,XSN,사유/NNG/*+지/XSN/*
+생산지,0,0,0,NNG,stdict:446196,F,생산지,RefinedCompound,NNG,XSN,생산/NNG/행위+지/XSN/*
+서식지,0,0,0,NNG,stdict:180401,F,서식지,RefinedCompound,NNG,XSN,서식/NNG/*+지/XSN/*
+소유지,0,0,0,NNG,stdict:448476,F,소유지,RefinedCompound,NNG,XSN,소유/NNG/*+지/XSN/*
+소재지,0,0,0,NNG,stdict:191293,F,소재지,RefinedCompound,NNG,XSN,소재/NNG/*+지/XSN/*
+소택지,0,0,0,NNG,stdict:198844,F,소택지,RefinedCompound,NNG,XSN,소택/NNG/*+지/XSN/*
+시가지,0,0,0,NNG,stdict:447734,F,시가지,RefinedCompound,NNG,XSN,시가/NNG/*+지/XSN/*
+식민지,0,0,0,NNG,stdict:451783,F,식민지,RefinedCompound,NNG,XSN,식민/NNG/*+지/XSN/*
+여행지,0,0,0,NNG,stdict:458915,F,여행지,RefinedCompound,NNG,XSN,여행/NNG/행위+지/XSN/*
+연고지,0,0,0,NNG,stdict:228826,F,연고지,RefinedCompound,NNG,XSN,연고/NNG/*+지/XSN/*
+예정지,0,0,0,NNG,stdict:245144,F,예정지,RefinedCompound,NNG,XSN,예정/NNG/*+지/XSN/*
+요충지,0,0,0,NNG,stdict:470298,F,요충지,RefinedCompound,NNG,XSN,요충/NNG/*+지/XSN/*
+원산지,0,0,0,NNG,stdict:258602,F,원산지,RefinedCompound,NNG,XSN,원산/NNG/*+지/XSN/*
+유배지,0,0,0,NNG,stdict:258869,F,유배지,RefinedCompound,NNG,XSN,유배/NNG/행위+지/XSN/*
+유적지,0,0,0,NNG,stdict:471405,F,유적지,RefinedCompound,NNG,XSN,유적/NNG/*+지/XSN/*
+유휴지,0,0,0,NNG,stdict:257789,F,유휴지,RefinedCompound,NNG,XSN,유휴/NNG/*+지/XSN/*
+점령지,0,0,0,NNG,stdict:287983,F,점령지,RefinedCompound,NNG,XSN,점령/NNG/행위+지/XSN/*
+정착지,0,0,0,NNG,stdict:293961,F,정착지,RefinedCompound,NNG,XSN,정착/NNG/*+지/XSN/*
+종착지,0,0,0,NNG,stdict:306718,F,종착지,RefinedCompound,NNG,XSN,종착/NNG/행위+지/XSN/*
+주소지,0,0,0,NNG,stdict:518334,F,주소지,RefinedCompound,NNG,XSN,주소/NNG/*+지/XSN/*
+주택지,0,0,0,NNG,stdict:310158,F,주택지,RefinedCompound,NNG,XSN,주택/NNG/장소+지/XSN/*
+중심지,0,0,0,NNG,stdict:487456,F,중심지,RefinedCompound,NNG,XSN,중심/NNG/*+지/XSN/*
+진원지,0,0,0,NNG,stdict:313349,F,진원지,RefinedCompound,NNG,XSN,진원/NNG/*+지/XSN/*
+집결지,0,0,0,NNG,stdict:314967,F,집결지,RefinedCompound,NNG,XSN,집결/NNG/행위+지/XSN/*
+집산지,0,0,0,NNG,stdict:319081,F,집산지,RefinedCompound,NNG,XSN,집산/NNG/행위+지/XSN/*
+출발지,0,0,0,NNG,stdict:489268,F,출발지,RefinedCompound,NNG,XSN,출발/NNG/*+지/XSN/*
+출생지,0,0,0,NNG,stdict:330270,F,출생지,RefinedCompound,NNG,XSN,출생/NNG/행위+지/XSN/*
+피난지,0,0,0,NNG,stdict:500049,F,피난지,RefinedCompound,NNG,XSN,피난/NNG/*+지/XSN/*
+피서지,0,0,0,NNG,stdict:498617,F,피서지,RefinedCompound,NNG,XSN,피서/NNG/*+지/XSN/*
+행선지,0,0,0,NNG,stdict:365007,F,행선지,RefinedCompound,NNG,XSN,행선/NNG/*+지/XSN/*
+후보지,0,0,0,NNG,stdict:506344,F,후보지,RefinedCompound,NNG,XSN,후보/NNG/*+지/XSN/*
+휴경지,0,0,0,NNG,stdict:383900,F,휴경지,RefinedCompound,NNG,XSN,휴경/NNG/*+지/XSN/*
+휴양지,0,0,0,NNG,stdict:383418,F,휴양지,RefinedCompound,NNG,XSN,휴양/NNG/행위+지/XSN/*
 # 가게 접미사 -점(店)의 용례(한국어기초사전 88971, 표준국어대사전 293160).
 # 면세점은 세금 면제 한도를 뜻하는 면세점02(115159)의 명사 분절을 함께 둔다.
 가구점,0,0,0,NNG,stdict:394,T,가구점,RefinedCompound,NNG,XSN,가구/NNG/*+점/XSN/*

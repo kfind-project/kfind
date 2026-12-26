@@ -669,6 +669,14 @@ regression.prefixed-compound.triangle	정	noun	no-match	0	3	정삼각형
 regression.prefixed-compound.repeated	대	noun	smart-only-exact	9	15	대지구대도
 regression.prefixed-compound.apparent-particle	비	noun	no-match	0	6	비가시광선이다.
 regression.nested-affixes.other-prefix	총	noun	no-match	0	3	총유권자는 늘었다.
+regression.place-suffix.destination	지	noun	no-match	6	12	목적지에 도착했다.
+regression.place-suffix.departure	지	noun	no-match	6	15	출발지에서 떠났다.
+regression.place-suffix.trip	지	noun	no-match	6	12	여행지로 갔다.
+regression.place-suffix.reclaimed	지	noun	no-match	6	9	간척지
+regression.place-suffix.base	출발	noun	smart-only-exact	0	6	출발지에서 떠났다.
+regression.place-suffix.whole	목적지	noun	smart-only-exact	0	12	목적지에 도착했다.
+regression.place-suffix.knowledge	지	noun	smart-only-exact	0	6	지와 덕
+regression.place-suffix.intellectual	지	noun	smart-only-exact	0	3	지적 활동
 regression.store-suffix.department	점	noun	no-match	6	12	백화점에 갔다.
 regression.store-suffix.clothing	점	noun	no-match	6	15	양복점에서 맞췄다.
 regression.store-suffix.discount	점	noun	no-match	6	12	할인점을 찾았다.
@@ -2157,7 +2165,9 @@ corpus.final-nominal-component.pud.n01016019	가	noun	smart-exact	13	22	몇몇 �
 corpus.final-nominal-component.pud.n01107005	수	noun	smart-exact	37	43	폭스바겐이 몇 년 동안 속임수를 썼다는 뉴스가 보도됐다.
 corpus.final-nominal-component.pud.n01141020	자	noun	no-match	16	22	회사는 사용자가 자사 제품을 생산성 도구 이상으로 생각하기를 바랐다.
 corpus.final-nominal-component.pud.n01145028	자	noun	no-match	33	39	그는 퍼레이드 자원 봉사자만 해도 12,000명이라고 말했다.
-corpus.final-nominal-component.pud.w01020019	지	noun	smart-exact	60	66	두 국가는 지중해 해안선 지역을 폭넓게 식민지로 만들었다.
+corpus.final-nominal-component.pud.w01020019	지	noun	smart-exact	60	66	두 국가는 지중해 해안선 지역을 폭넓게 식민지로 만들었다.	nominal-suffix	no-match
+corpus.final-nominal-component.pud.w01020019.stem	식민	noun	smart-only-exact	54	60	두 국가는 지중해 해안선 지역을 폭넓게 식민지로 만들었다.
+corpus.final-nominal-component.pud.w01020019.whole	식민지	noun	smart-only-exact	54	66	두 국가는 지중해 해안선 지역을 폭넓게 식민지로 만들었다.
 corpus.final-nominal-component.pud.w01029015	색	noun	smart-exact	19	28	이파리는 노란색에서 파란색까지 다양한 색을 띠었다.
 corpus.final-nominal-component.pud.w01047071	자	noun	no-match	50	62	그녀는 기밀 정보를 제공한 정부 과학자들과의 개인적인 친분을 이용했다.
 corpus.final-nominal-component.pud.w01065018	형	noun	smart-exact	29	35	유적지에는 큰 정사각형의 석조가 놓여 있었다.
@@ -2165,7 +2175,9 @@ corpus.final-nominal-component.pud.w01085006	자	noun	no-match	51	57	플로리�
 corpus.final-nominal-component.pud.w01096074	전	noun	smart-exact	6	12	지상전은 제1차 세계 대전 당시보다 기동성이 높은 방식으로 바뀌었다.
 corpus.final-nominal-component.pud.w01135036	해	noun	smart-exact	3	9	그해에 그녀는 디즈니의 영화에 잠깐 출연했다.
 corpus.final-nominal-component.pud.n03006016	자	noun	no-match	6	15	근로자들이 자신의 책상에 종교 관련 물품을 놓을 수 있는가?
-corpus.final-nominal-component.pud.w02008010	지	noun	smart-exact	27	33	그 시대는 많은 유적지의 설립 시기로 알려져 있다.
+corpus.final-nominal-component.pud.w02008010	지	noun	smart-exact	27	33	그 시대는 많은 유적지의 설립 시기로 알려져 있다.	nominal-suffix	no-match
+corpus.final-nominal-component.pud.w02008010.stem	유적	noun	smart-only-exact	21	27	그 시대는 많은 유적지의 설립 시기로 알려져 있다.
+corpus.final-nominal-component.pud.w02008010.whole	유적지	noun	smart-only-exact	21	33	그 시대는 많은 유적지의 설립 시기로 알려져 있다.
 corpus.final-nominal-component.pud.w05010026	원	noun	smart-exact	13	28	그는 원로원으로부터 집정관과의 대결을 금지한다는 답을 받았다.
 regression.attested-nominal-suffix.stdict-1	명	noun	smart-exact	26	32	도판 아래에는 작품명도 적혀 있었다.
 regression.attested-nominal-suffix.stdict-2	명	noun	smart-exact	26	32	도서 목록에는 저자명도 표시된다.
@@ -2230,7 +2242,9 @@ regression.nominal-tail-copula.king-copula	왕	noun	smart-exact	43	46	이번 대
 regression.nominal-tail-copula.chair	자	noun	no-match	27	30	옆에 놓인 물건은 의자이다.
 regression.nominal-tail-copula.mountain-path	길	noun	no-match	34	37	그가 매일 오르는 길은 산길이다.	additional-source-spans	24	30
 regression.nominal-tail-copula.extension	실	noun	no-match	19	22	발표자는 기획실장이다.
-regression.nominal-tail-copula.gsd.test-s120.residence	지	noun	smart-exact	90	93	쉐자 구는 평포족 시라야족 소롱사의 지사인 학갑사(學甲社)의 거주지였다.
+regression.nominal-tail-copula.gsd.test-s120.residence	지	noun	smart-exact	90	93	쉐자 구는 평포족 시라야족 소롱사의 지사인 학갑사(學甲社)의 거주지였다.	nominal-suffix	no-match
+regression.nominal-tail-copula.gsd.test-s120.residence.stem	거주	noun	smart-only-exact	84	90	쉐자 구는 평포족 시라야족 소롱사의 지사인 학갑사(學甲社)의 거주지였다.
+regression.nominal-tail-copula.gsd.test-s120.residence.whole	거주지	noun	smart-only-exact	84	93	쉐자 구는 평포족 시라야족 소롱사의 지사인 학갑사(學甲社)의 거주지였다.
 regression.nominal-tail-copula.gsd.test-s853.soup	국	noun	smart-exact	53	56	설렁탕을 정말 먹고 싶었는데 국물도 진국이고 아이들이 정말 좋아하는 것 같아요.
 regression.nominal-tail-copula.pud.n01091017.manager	자	noun	no-match	20	23	자연 정책 책임자인 제프 노트는 어떤 법이 도입되든 놀랍다고 말했다.
 regression.nominal-tail-copula.pud.n01107008.manager	자	noun	no-match	72	75	그 조사는 6월에 시작됐고, 자동차 회사의 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중됐다.
