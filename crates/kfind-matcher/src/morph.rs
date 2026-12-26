@@ -1264,6 +1264,29 @@ impl MorphMatcher {
         if matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
+        ) && has_attached_cardinal_unit(haystack, &whole, core, patterns, resolver)
+            && (candidate.consumed.end == whole.end
+                || self
+                    .nominal_copula_trailing(haystack, candidate, whole.clone(), resolver)
+                    .is_some()
+                || (*core == candidate.consumed
+                    && context::normalized_token(haystack, core.end..whole.end).is_some_and(
+                        |tail| {
+                            tail.strip_prefix('씩').is_some_and(|particles| {
+                                particles.is_empty()
+                                    || self
+                                        .particle_verifier
+                                        .verify_exact("씩", particles)
+                                        .is_some()
+                            })
+                        },
+                    )))
+        {
+            return true;
+        }
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
         ) && *core == candidate.consumed
             && whole.start < core.start
             && core.end < whole.end
@@ -1312,22 +1335,6 @@ impl MorphMatcher {
             .iter()
             .any(|pattern| pattern.fine_pos == DataFinePos::Nnb)
             && self.accepts_numeric_unit(haystack, candidate, &whole, resolver)
-        {
-            return true;
-        }
-        if matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        ) && core.start > whole.start
-            && candidate.consumed.end == whole.end
-            && haystack[whole.start..core.start]
-                .iter()
-                .all(u8::is_ascii_digit)
-            && patterns
-                .iter()
-                .any(|pattern| pattern.fine_pos == DataFinePos::Nng)
-            && context::normalized_token(haystack, core.clone())
-                .is_some_and(|unit| resolver.has_exact_counter(&unit))
         {
             return true;
         }
@@ -2084,6 +2091,27 @@ fn is_numeric_unit_prefix(prefix: &[u8]) -> bool {
             || std::str::from_utf8(prefix).is_ok_and(ConstraintResolver::is_roman_unit_prefix))
 }
 
+fn has_attached_cardinal_unit(
+    haystack: &[u8],
+    whole: &Range<usize>,
+    core: &Range<usize>,
+    patterns: &[kfind_morph::QueryMorphPattern],
+    resolver: &ConstraintResolver,
+) -> bool {
+    whole.start < core.start
+        && haystack[whole.start].is_ascii_digit()
+        && patterns
+            .iter()
+            .any(|pattern| matches!(pattern.fine_pos, DataFinePos::Nnb | DataFinePos::Nng))
+        && (haystack[whole.start..core.start]
+            .iter()
+            .all(u8::is_ascii_digit)
+            || context::normalized_token(haystack, whole.start..core.start)
+                .is_some_and(|count| ConstraintResolver::is_mixed_cardinal(&count)))
+        && context::normalized_token(haystack, core.clone())
+            .is_some_and(|unit| resolver.has_exact_counter(&unit))
+}
+
 fn has_nominal_component_before_copula(
     haystack: &[u8],
     whole: &Range<usize>,
@@ -2095,7 +2123,8 @@ fn has_nominal_component_before_copula(
     if core.start <= whole.start {
         return false;
     }
-    has_productive_nominal_component(haystack, whole, core, patterns, resolver)
+    has_attached_cardinal_unit(haystack, whole, core, patterns, resolver)
+        || has_productive_nominal_component(haystack, whole, core, patterns, resolver)
         || patterns.iter().any(|pattern| {
             pattern.fine_pos == DataFinePos::Nng
                 && pattern.component_capability.allows_runtime()
