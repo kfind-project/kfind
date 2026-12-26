@@ -669,6 +669,14 @@ regression.prefixed-compound.triangle	정	noun	no-match	0	3	정삼각형
 regression.prefixed-compound.repeated	대	noun	smart-only-exact	9	15	대지구대도
 regression.prefixed-compound.apparent-particle	비	noun	no-match	0	6	비가시광선이다.
 regression.nested-affixes.other-prefix	총	noun	no-match	0	3	총유권자는 늘었다.
+regression.store-suffix.department	점	noun	no-match	6	12	백화점에 갔다.
+regression.store-suffix.clothing	점	noun	no-match	6	15	양복점에서 맞췄다.
+regression.store-suffix.discount	점	noun	no-match	6	12	할인점을 찾았다.
+regression.store-suffix.food	점	noun	no-match	6	9	음식점
+regression.store-suffix.base	음식	noun	smart-only-exact	0	6	음식점에 갔다.
+regression.store-suffix.whole	백화점	noun	smart-only-exact	0	12	백화점에 갔다.
+regression.store-suffix.threshold	점	noun	smart-only-exact	6	12	면세점을 넘었다.
+regression.store-suffix.difference	점	noun	smart-only-exact	6	12	차이점이 있다.
 regression.cost-suffix.living	비	noun	no-match	6	12	생활비가 늘었다.
 regression.cost-suffix.transport	비	noun	no-match	6	12	교통비로 썼다.
 regression.cost-suffix.root	생활	noun	smart-only-exact	0	6	생활비가 늘었다.

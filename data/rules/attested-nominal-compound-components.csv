@@ -311,6 +311,33 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # Atlantic Records의 Matchbox Twenty와 Television Academy의 Kyra Sedgwick.
 매치박스 트웬티,0,0,0,NNP,https://www.atlanticrecords.com/artists/matchbox-twenty,F,매치박스 트웬티,Preanalysis,NNP,NNP,매치박스/NNP/*+ /SP/*+트웬티/NNP/*
 카이라 세드윅,0,0,0,NNP,https://www.televisionacademy.com/bios/kyra-sedgwick,T,카이라 세드윅,Preanalysis,NNP,NNP,카이라/NNP/인명+ /SP/*+세드윅/NNP/인명
+# 가게 접미사 -점(店)의 용례(한국어기초사전 88971, 표준국어대사전 293160).
+# 면세점은 세금 면제 한도를 뜻하는 면세점02(115159)의 명사 분절을 함께 둔다.
+가구점,0,0,0,NNG,stdict:394,T,가구점,RefinedCompound,NNG,XSN,가구/NNG/*+점/XSN/*
+가맹점,0,0,0,NNG,stdict:1491,T,가맹점,RefinedCompound,NNG,XSN,가맹/NNG/행위+점/XSN/*
+고서점,0,0,0,NNG,stdict:23956,T,고서점,RefinedCompound,NNG,XSN,고서/NNG/*+점/XSN/*
+대리점,0,0,0,NNG,stdict:79032,T,대리점,RefinedCompound,NNG,XSN,대리/NNG/*+점/XSN/*
+대여점,0,0,0,NNG,stdict:79469,T,대여점,RefinedCompound,NNG,XSN,대여/NNG/행위+점/XSN/*
+면세점,0,0,0,NNG,stdict:116124,T,면세점,Compound,NNG,XSN,면세/NNG/행위+점/XSN/*
+문구점,0,0,0,NNG,stdict:123610,T,문구점,RefinedCompound,NNG,XSN,문구/NNG/*+점/XSN/*
+백화점,0,0,0,NNG,stdict:139741,T,백화점,RefinedCompound,NNG,XSN,백화/NNG/*+점/XSN/*
+소매점,0,0,0,NNG,stdict:447193,T,소매점,RefinedCompound,NNG,XSN,소매/NNG/*+점/XSN/*
+식품점,0,0,0,NNG,stdict:206929,T,식품점,RefinedCompound,NNG,XSN,식품/NNG/*+점/XSN/*
+악기점,0,0,0,NNG,stdict:216137,T,악기점,RefinedCompound,NNG,XSN,악기/NNG/*+점/XSN/*
+안경점,0,0,0,NNG,stdict:216941,T,안경점,RefinedCompound,NNG,XSN,안경/NNG/*+점/XSN/*
+양복점,0,0,0,NNG,stdict:457362,T,양복점,RefinedCompound,NNG,XSN,양복/NNG/*+점/XSN/*
+완구점,0,0,0,NNG,stdict:464121,T,완구점,RefinedCompound,NNG,XSN,완구/NNG/*+점/XSN/*
+음식점,0,0,0,NNG,stdict:255855,T,음식점,RefinedCompound,NNG,XSN,음식/NNG/*+점/XSN/*
+잡화점,0,0,0,NNG,stdict:280799,T,잡화점,RefinedCompound,NNG,XSN,잡화/NNG/*+점/XSN/*
+전문점,0,0,0,NNG,stdict:288706,T,전문점,RefinedCompound,NNG,XSN,전문/NNG/*+점/XSN/*
+정육점,0,0,0,NNG,stdict:480432,T,정육점,RefinedCompound,NNG,XSN,정육/NNG/*+점/XSN/*
+제과점,0,0,0,NNG,stdict:485555,T,제과점,RefinedCompound,NNG,XSN,제과/NNG/행위+점/XSN/*
+직매점,0,0,0,NNG,stdict:315436,T,직매점,RefinedCompound,NNG,XSN,직매/NNG/*+점/XSN/*
+철물점,0,0,0,NNG,stdict:490433,T,철물점,RefinedCompound,NNG,XSN,철물/NNG/*+점/XSN/*
+체인점,0,0,0,NNG,stdict:489124,T,체인점,RefinedCompound,NNG,XSN,체인/NNG/*+점/XSN/*
+판매점,0,0,0,NNG,stdict:350846,T,판매점,RefinedCompound,NNG,XSN,판매/NNG/행위+점/XSN/*
+편의점,0,0,0,NNG,stdict:355070,T,편의점,RefinedCompound,NNG,XSN,편의/NNG/정적사태+점/XSN/*
+할인점,0,0,0,NNG,stdict:367095,T,할인점,RefinedCompound,NNG,XSN,할인/NNG/행위+점/XSN/*
 # 공식 매장 표기와 가게 접미사 -점(店), 한국어기초사전 88971.
 대전점,0,0,0,NNP,https://www.shinsegae.com/store/main.do?storeCd=FC00005,T,대전점,Compound,NNP,XSN,대전/NNP/지명+점/XSN/*
 스타벅스,0,0,0,NNP,https://www.starbucks.co.kr/app/store/store_map.do,T,스타벅스,*,*,*,*
