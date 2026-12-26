@@ -827,7 +827,7 @@ impl MorphMatcher {
                             if !previous.is_empty()
                                 && !matches!(previous, [plural] if plural.as_str() == "particle.plural")
                             {
-                                return compound()
+                                return (whole.start == core.start || compound())
                                     && super::copula::nominal_copula_at(preceding, ending, haystack, whole.end);
                             }
                             (whole.start == core.start
