@@ -618,6 +618,19 @@ regression.nested-affixes.prefix	비	noun	no-match	0	3	비흡연자도 있다.
 regression.nested-affixes.suffix	자	noun	no-match	9	15	비흡연자도 있다.
 regression.nested-affixes.root	흡연	noun	smart-only-exact	3	9	비흡연자도 있다.
 regression.nested-affixes.derived	흡연자	noun	smart-only-exact	3	15	비흡연자도 있다.
+regression.family-suffix.only-suffix	씨	noun	no-match	3	6	김씨는
+regression.family-suffix.seed	씨	noun	smart-only-exact	3	9	배씨는
+regression.family-suffix.temperature	섭씨	noun	smart-only-exact	0	6	섭씨
+regression.family-suffix.whole	성씨	noun	smart-only-exact	0	9	성씨의
+regression.family-suffix.origin	이	noun	smart-only-exact	7	10	전주 이씨인 순종
+regression.family-suffix.topic	김	noun	smart-only-exact	0	3	김씨는
+regression.family-suffix.past	박	noun	smart-only-exact	0	3	박씨였다
+regression.family-suffix.lineage	최	noun	smart-only-exact	0	3	최씨 문중
+regression.family-suffix.compound	남궁	noun	smart-only-exact	0	6	남궁씨가
+regression.family-suffix.spaced	김	noun	smart-only-exact	0	3	김 씨
+regression.family-suffix.title	씨	noun	smart-only-exact	4	7	김 씨
+regression.family-suffix.unrelated	김	noun	no-match	0	3	김치
+regression.family-suffix.other-noun	박	noun	no-match	0	3	박수
 regression.pronoun-component.country	우리	noun	no-match	0	6	우리나라의 경제
 regression.pronoun-component.language	우리	pronoun	smart-only-exact	0	6	우리말을 배운다.
 regression.pronoun-component.writing	우리	pronoun	smart-only-exact	0	6	우리글은 한글이다.

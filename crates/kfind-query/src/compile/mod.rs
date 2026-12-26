@@ -34,6 +34,7 @@ const CONNECTIVE_JI_RULE_ID: &str = "ending.connective-ji";
 include!("../../../../data/rules/stdict-saisiot-nominal-components.rs");
 const INTERNAL_PROVENANCE_IDS: &[&str] = &[
     ATTESTED_SAISIOT_COMPONENT_RULE,
+    "structural.attested-surname-component",
     "contraction.eu-drop",
     "contraction.h-irregular",
     "contraction.identical-vowel",
@@ -482,6 +483,30 @@ fn compile_analysis(
     }
 
     if matches!(analysis.morphology, Morphology::Exact) {
+        if analysis.fine_pos == FinePos::ProperNoun
+            && analysis.source == AnalysisSource::BuiltinLexicon
+            && options.boundary == crate::BoundaryPolicy::Smart
+            && crate::lexicons::SURNAMES
+                .binary_search(&atom_surface)
+                .is_ok()
+        {
+            output.push(DraftBranch {
+                anchor: format!("{atom_surface}씨"),
+                consumption: CandidateConsumption::NominalParticleChain {
+                    initial_allowed_rule_ids: Arc::clone(particle_rules),
+                    allowed_rule_ids: Arc::clone(particle_rules),
+                    blocked_rule_ids: Arc::from([]),
+                },
+                core_mapping: CoreMapping::PrefixBytes(atom_surface.len()),
+                origins: vec![Origin {
+                    analysis_index,
+                    rule_path: vec![RuleId::from("structural.attested-surname-component")],
+                }],
+                smart_left: true,
+                decision: DraftDecision::Structural(ComponentCapability::Source),
+            });
+            return Ok(());
+        }
         let decision = exact_candidate_decision(analysis);
         if analysis.coarse_pos == CoarsePos::Adverb {
             output.push(DraftBranch {

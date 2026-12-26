@@ -597,6 +597,68 @@ fn forced_noun_fallback_preserves_supported_fine_positions() {
 }
 
 #[test]
+fn attested_surname_components_preserve_full_and_user_nominals() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        nominals: [
+            ("제갈", DataFinePos::Nng),
+            ("김", DataFinePos::Nnp),
+            ("기차", DataFinePos::Nng),
+        ]
+        .into_iter()
+        .map(|(lemma, pos)| NominalRecord {
+            lemma: lemma.to_owned(),
+            pos,
+            flags: Default::default(),
+            overrides: Vec::new(),
+        })
+        .collect(),
+        ..Default::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lookup = |lexicons: &Lexicons, word| {
+        lexicons
+            .lookup_inflections(word, None)
+            .0
+            .into_iter()
+            .map(|a| (a.fine_pos, a.source))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        lookup(&lexicons, "제갈"),
+        [
+            (FinePos::CommonNoun, AnalysisSource::FullPosLexicon),
+            (FinePos::ProperNoun, AnalysisSource::BuiltinLexicon),
+        ]
+    );
+    assert_eq!(
+        lookup(&lexicons, "김"),
+        [(FinePos::ProperNoun, AnalysisSource::FullPosLexicon)]
+    );
+    assert_eq!(
+        lookup(&lexicons, "기차"),
+        [(FinePos::CommonNoun, AnalysisSource::FullPosLexicon)]
+    );
+    let user = kfind_data::parse_user_lexicon_toml(
+        "user.toml",
+        r#"[[nominal]]
+surface = "제갈"
+pos = "noun"
+replace = true
+"#,
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&user);
+    assert_eq!(
+        lookup(&lexicons, "제갈"),
+        [(FinePos::CommonNoun, AnalysisSource::UserLexicon)]
+    );
+}
+
+#[test]
 fn forced_noun_preserves_missing_fine_positions_with_full_pos_analysis() {
     let mut lexicons = Lexicons::embedded().unwrap();
     let full_data = LexiconData {

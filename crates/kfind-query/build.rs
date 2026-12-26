@@ -22,6 +22,15 @@ fn main() {
     }
     assert!(surfaces.windows(2).all(|pair| pair[0] < pair[1]));
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
+    println!("cargo:rerun-if-changed=../../data/rules/attested-nominal-compound-components.csv");
+    let compounds = include_str!("../../data/rules/attested-nominal-compound-components.csv");
+    let surnames = compounds
+        .lines()
+        .filter_map(|line| line.rsplit_once(',')?.1.strip_suffix("/NNP/인명+씨/XSN/*"))
+        .collect::<Vec<_>>();
+    assert!(!surnames.is_empty() && surnames.windows(2).all(|pair| pair[0] < pair[1]));
+    fs::write(output.join("surnames.rs"), format!("&{surnames:?}"))
+        .expect("write surname components");
     println!("cargo:rerun-if-changed=../../data/rules/auto-predicate-reviews.tsv");
     let reviews = include_str!("../../data/rules/auto-predicate-reviews.tsv");
     for tag in ["VA", "VV"] {

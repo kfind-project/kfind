@@ -17,6 +17,7 @@ const PREDICATES: &str = include_str!("../../../data/lexicon/predicates.tsv");
 const VERB_HOMONYMS: &[&str] = include!("../../../data/rules/mecab-adjective-verb-homonyms.rs");
 const AUTO_VV: &[&str] = include!(concat!(env!("OUT_DIR"), "/VV.rs"));
 const AUTO_VA: &[&str] = include!(concat!(env!("OUT_DIR"), "/VA.rs"));
+pub(crate) const SURNAMES: &[&str] = include!(concat!(env!("OUT_DIR"), "/surnames.rs"));
 const NOMINALS: &str = include_str!("../../../data/lexicon/nominals.tsv");
 const MODIFIERS: &str = include_str!("../../../data/lexicon/modifiers.tsv");
 const PARTICLES: &str = include_str!("../../../data/lexicon/particles.tsv");
@@ -269,6 +270,21 @@ impl Lexicons {
                     }),
                 &mut analyses,
             );
+            // 성씨 분절의 고유 명사 근거는 그 성분에만 적용한다.
+            if matches!(query, Lookup::Query(None))
+                && !replace_nominals
+                && SURNAMES.binary_search(&surface).is_ok()
+                && !analyses
+                    .iter()
+                    .chain(materialized)
+                    .any(|a| a.fine_pos == FinePos::ProperNoun)
+            {
+                analyses.push(exact_fine_analysis(
+                    surface,
+                    FinePos::ProperNoun,
+                    AnalysisSource::BuiltinLexicon,
+                ));
+            }
             for analysis in materialized {
                 if analysis.source == AnalysisSource::UserLexicon && select(analysis.fine_pos) {
                     analyses.push(analysis.clone());
