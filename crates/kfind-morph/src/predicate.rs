@@ -346,12 +346,31 @@ fn compile_stem(
     Ok(())
 }
 
+const COPULA_PAST_ANCHORS: [&str; 2] = ["이었", "였"];
+
 /// Returns whether the whole surface is a generated inflection of the copula `이다`.
 ///
 /// This is intentionally stricter than prefix verification: terminal branches must consume the
 /// whole input, and productive branches must also consume their complete continuation.
 #[must_use]
 fn verify_complete_copula_surface(surface: &str) -> bool {
+    // 복합 명사 뒤 과거형은 지정사의 전체 활용 목록을 만들기 전에 같은 전이로 검증한다.
+    for anchor in COPULA_PAST_ANCHORS {
+        if let Some(following) = surface.strip_prefix(anchor)
+            && verify_predicate_continuation(
+                ContinuationState::Past,
+                PredicatePos::Copula,
+                anchor,
+                following,
+            )
+            .is_some_and(|matched| {
+                matched.token_end == surface.len()
+                    && (!matched.rule_path.is_empty() || matched.consumed_bytes > 0)
+            })
+        {
+            return true;
+        }
+    }
     verify_complete_copula_surface_matching(surface, surface.len(), |_| true)
 }
 
@@ -1502,24 +1521,16 @@ fn compile_copula(
     polite.rules.insert(0, rule("lexical.copula"));
     push_derived(branches, entry, polite, ContinuationState::BieupFinal);
 
-    let past = add_final(&format!("{stem}어"), JONG_SSANGSIOT)
-        .expect("copula vowel ending accepts a past final");
-    push_branch(
-        branches,
-        entry,
-        past,
-        stem.len(),
-        ContinuationState::Past,
-        vec![rule("lexical.copula"), rule("ending.past")],
-    );
-    push_branch(
-        branches,
-        entry,
-        "였".to_owned(),
-        stem.len(),
-        ContinuationState::Past,
-        vec![rule("lexical.copula"), rule("ending.past")],
-    );
+    for anchor in COPULA_PAST_ANCHORS {
+        push_branch(
+            branches,
+            entry,
+            anchor.to_owned(),
+            stem.len(),
+            ContinuationState::Past,
+            vec![rule("lexical.copula"), rule("ending.past")],
+        );
+    }
     Ok(())
 }
 

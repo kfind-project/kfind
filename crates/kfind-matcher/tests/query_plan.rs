@@ -5796,6 +5796,37 @@ fn composed_nominal_query_matches_a_contiguous_multi_node_subpath() {
 }
 
 #[test]
+fn compound_final_query_keeps_plural_and_stops_before_copula() {
+    let resource = component_resource_from_entries([
+        component_entry("논리", "NNG"),
+        component_entry("실증주의", "NNG"),
+        component_entry("자", "NNG"),
+        component_entry("들", "XSN"),
+        component_entry("도", "JX"),
+    ]);
+    for query in ["실증주의자", "n:실증주의자"] {
+        let matcher =
+            compile_embedded_with_resource(query, CompileOptions::default(), Arc::clone(&resource));
+        for (text, expected) in [
+            ("논리실증주의자들도", Some(6..27)),
+            ("논리실증주의자들이었다", Some(6..24)),
+            ("논리실증주의자들를", None),
+            ("논리실증주의자였다", Some(6..21)),
+        ] {
+            let hits = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                hits.iter().map(|hit| hit.span.clone()).collect::<Vec<_>>(),
+                expected.as_slice(),
+                "{query} {text}"
+            );
+            if let Some(hit) = hits.first() {
+                assert_eq!(hit.atoms[0].core, 6..21);
+            }
+        }
+    }
+}
+
+#[test]
 fn composed_nominal_query_rejects_one_node_and_predicate_suffix_paths() {
     let one_node = compile_with_full_pos_and_resource(
         "옆",
