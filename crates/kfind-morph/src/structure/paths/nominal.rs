@@ -266,19 +266,36 @@ fn ending_path_reaches_adnominal_boundary(
     text_len: usize,
     suffix: &[EndingPaths],
 ) -> bool {
-    let mut saw_adnominal = false;
-    let mut last = None;
-    for &position in positions {
-        if !position.is_ending() {
-            return false;
-        }
-        saw_adnominal |= position == StructuralPos::ETM;
-        last = Some(position);
-    }
-    if saw_adnominal {
-        last == Some(StructuralPos::ETM) && end == text_len
+    if end == text_len {
+        // Keep contractions encoded in one edge, such as 다/EC + ᆫ/ETM.
+        positions.last() == Some(&StructuralPos::ETM) && positions.iter().all(|pos| pos.is_ending())
     } else {
-        suffix[end].adnominal
+        suffix[end].adnominal && positions.iter().all(|&pos| pos == StructuralPos::EP)
+    }
+}
+
+#[test]
+fn only_prefinals_continue_across_an_adnominal_edge_boundary() {
+    use StructuralPos as Pos;
+    let mut suffix = [EndingPaths::default(); 3];
+    suffix[1].adnominal = true;
+    for ending in [Pos::EC, Pos::EF, Pos::ETN, Pos::ETM] {
+        assert!(!ending_path_reaches_adnominal_boundary(
+            &[ending],
+            1,
+            2,
+            &suffix
+        ));
+    }
+    for positions in [&[][..], &[Pos::EP], &[Pos::EP, Pos::EP]] {
+        assert!(ending_path_reaches_adnominal_boundary(
+            positions, 1, 2, &suffix
+        ));
+    }
+    for positions in [&[Pos::ETM][..], &[Pos::EP, Pos::ETM], &[Pos::EC, Pos::ETM]] {
+        assert!(ending_path_reaches_adnominal_boundary(
+            positions, 2, 2, &suffix
+        ));
     }
 }
 
