@@ -500,6 +500,57 @@ fn nominal_components_keep_declared_boundaries_and_independent_matches() {
 }
 
 #[test]
+fn an_additive_particle_parse_keeps_the_aligned_compound_prefix() {
+    for root in ["만족", "선호"] {
+        let mut compound = component_expression_entry(
+            &format!("{root}도"),
+            "NNG",
+            &format!("{root}/NNG/*+도/NNG/*"),
+        );
+        compound.analysis_type = "Compound".to_owned();
+        compound.start_pos = "NNG".to_owned();
+        compound.end_pos = "NNG".to_owned();
+        let resource = component_resource_from_entries([
+            component_entry(root, "NNG"),
+            compound,
+            component_entry("도", "JX"),
+            component_entry("도", "NNG"),
+            component_entry("를", "JKO"),
+            component_entry("는", "JX"),
+            component_entry("입니다", "VCP+EF"),
+        ]);
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{root}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for suffix in ["도를", "도는", "도입니다", "도"] {
+            for (stem, tail) in [
+                (root.to_owned(), suffix.to_owned()),
+                (root.nfd().collect(), suffix.nfd().collect()),
+                (root.to_owned(), suffix.nfd().collect()),
+            ] {
+                let text = format!("{stem}{tail}");
+                let hits = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(hits.len(), 1, "{text}");
+                assert_eq!(
+                    hits[0].span,
+                    0..if suffix == "도" {
+                        text.len()
+                    } else {
+                        stem.len()
+                    },
+                    "{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn a_numeral_prefix_does_not_make_the_final_particle_a_dependent_noun() {
     for (first, second) in [("시", "원"), ("이", "사"), ("시", "공")] {
         let root = format!("{first}{second}");
