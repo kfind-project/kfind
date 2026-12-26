@@ -35,20 +35,11 @@ pub(in crate::structure) fn runtime_nominal_derivation_spans(
                     {
                         true
                     }
-                    // 표준 389244의 부사 파생. 어근과 같은 범위의 명사 근거는 별도로 확인한다.
-                    StructuralPos::XR
-                        if &text[edge.span.end..] == "히"
-                            && !NOMINAL_ADVERB_COMPONENTS
-                                .contains(&(&text[..edge.span.end], text))
-                            && graph.starting_at(0).iter().any(|whole| {
-                                whole.span.end == text.len()
-                                    && graph.positions(whole) == [StructuralPos::MAG]
-                            }) =>
-                    {
-                        true
-                    }
                     StructuralPos::XR | StructuralPos::MAG => {
                         has_complete_derivational_ending(edge.span.end, graph, ending_suffix)
+                            || (*pos == StructuralPos::XR
+                                && text.len() == edge.span.end + '히'.len_utf8()
+                                && is_root_derived_adverb(text, graph))
                     }
                     pos if pos.is_nominal() => {
                         graph.starting_range(edge.span.end).any(|next_index| {
@@ -68,6 +59,16 @@ pub(in crate::structure) fn runtime_nominal_derivation_spans(
     spans.sort_unstable_by_key(|span| (span.start, span.end));
     spans.dedup();
     spans.into_boxed_slice()
+}
+
+// 표준 389244. 명사에서 직접 파생된 부사와 어근에 -히가 붙은 부사를 구별한다.
+fn is_root_derived_adverb(text: &str, graph: &EdgeGraph<'_>) -> bool {
+    text.strip_suffix('히').is_some_and(|root| {
+        !NOMINAL_ADVERB_COMPONENTS.contains(&(root, text))
+            && graph.starting_at(0).iter().any(|whole| {
+                whole.span.end == text.len() && graph.positions(whole) == [StructuralPos::MAG]
+            })
+    })
 }
 
 fn has_complete_derivational_ending(
