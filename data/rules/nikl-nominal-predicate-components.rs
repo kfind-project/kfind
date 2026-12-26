@@ -20,23 +20,37 @@
     ("노정", "노정하다", PredicatePos::Verb),
     ("멋", "멋지다", PredicatePos::Adjective),
     ("멍", "멍들다", PredicatePos::Verb),
+    // 표준국어대사전 429238 → 130214.
+    ("밀접", "밀접하다", PredicatePos::Adjective),
     // 표준국어대사전 157560 → 157562.
     ("부정", "부정하다", PredicatePos::Verb),
+    // 표준국어대사전 158908 → 159436.
+    ("불필요", "불필요하다", PredicatePos::Adjective),
     ("세모", "세모지다", PredicatePos::Adjective),
     ("숨", "숨지다", PredicatePos::Verb),
     // 한국어기초사전 65632 → 65635.
     ("신성", "신성하다", PredicatePos::Adjective),
+    // 표준국어대사전 243464 → 462815.
+    ("완벽", "완벽하다", PredicatePos::Adjective),
     // 표준국어대사전 260451 → 260452. 특별히 잘 대우한다는 뜻의 동사.
     ("위대", "위대하다", PredicatePos::Verb),
+    // 표준국어대사전 468816 → 257170, 257171 → 257172.
+    ("유연", "유연하다", PredicatePos::Adjective),
     // 한국어기초사전 70083 → 70084.
     ("유일", "유일하다", PredicatePos::Adjective),
+    // 표준국어대사전 469319 → 260371.
+    ("이상", "이상하다", PredicatePos::Adjective),
     // 표준국어대사전 260872 → 469284.
     ("이용", "이용하다", PredicatePos::Verb),
     // 표준국어대사전 475821 → 280397.
     ("잘못", "잘못되다", PredicatePos::Verb),
+    // 표준국어대사전 295987 → 480778.
+    ("정확", "정확하다", PredicatePos::Adjective),
     // 표준국어대사전 293060 → 480368.
     ("조정", "조정하다", PredicatePos::Verb),
     // 표준국어대사전 312739 → 312753.
     ("진정", "진정하다", PredicatePos::Verb),
+    // 표준국어대사전 353723 → 353724, 353725 → 353726.
+    ("편안", "편안하다", PredicatePos::Adjective),
     ("힘", "힘들다", PredicatePos::Adjective),
 ]
