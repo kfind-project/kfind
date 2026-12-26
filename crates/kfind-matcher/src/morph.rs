@@ -6,7 +6,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures, NoError};
-use kfind_data::{ComponentResource, DataFinePos};
+use kfind_data::{ComponentPos, ComponentResource, DataFinePos};
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleChainModel, ParticleVerifier,
     ProductPolicy, RuleId, verify_copula_surface_after_nominal,
@@ -1719,6 +1719,20 @@ impl MorphMatcher {
             }
             return true;
         }
+        // 수량 관형사 끝의 -여(표준 457523)는 지정사 축약과 별도로 판정한다.
+        if nominal_particle_chain
+            && core.start == whole.start
+            && *core == candidate.consumed
+            && core.end < whole.end
+            && patterns
+                .iter()
+                .any(|pattern| pattern.fine_pos == DataFinePos::Nr)
+            && context::normalized_token(haystack, core.end..whole.end).as_deref() == Some("여")
+            && context::normalized_token(haystack, whole.clone())
+                .is_some_and(|token| has_approximate_numeral(resolver.resource(), &token))
+        {
+            return true;
+        }
         let contracted_copula = !compound_copula
             && licensed_trailing.is_none()
             && nominal_particle_chain
@@ -2291,6 +2305,18 @@ fn nominal_copula_initial_at(haystack: &[u8], start: usize, end: usize) -> Optio
         .get(start..end)
         .and_then(|suffix| std::str::from_utf8(suffix).ok())
         .and_then(|suffix| suffix.nfc().next())
+}
+
+fn has_approximate_numeral(resource: &ComponentResource, token: &str) -> bool {
+    let Some(number) = token.strip_suffix('여') else {
+        return false;
+    };
+    let has = |word: &str, pos| {
+        let mut found = false;
+        resource.exact_positions(word.as_bytes(), |path| found |= path == [pos]);
+        found
+    };
+    has(token, ComponentPos::MM) && has(number, ComponentPos::NR) && has("여", ComponentPos::XSN)
 }
 
 fn contracted_copula_surface_follows(
