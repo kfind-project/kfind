@@ -335,6 +335,15 @@ impl TokenEvidence {
                     },
                     from_whole_nominal: false,
                     aligned_pos: positions.len() == 1,
+                    has_counter_analysis: has_modifier_prefix
+                        && pos.is_nominal()
+                        && edge.span.start > 0
+                        && edge.span.end < text.len()
+                        && path_facts.particle_suffix[edge.span.end]
+                        && graph.starting_at(edge.span.start).iter().any(|other| {
+                            other.span.end == edge.span.end
+                                && graph.positions(other) == [StructuralPos::NNBC]
+                        }),
                     follows_verb_connective: false,
                 });
             }
@@ -379,6 +388,7 @@ impl TokenEvidence {
                 units.push(Unit {
                     span,
                     follows_verb_connective,
+                    has_counter_analysis: false,
                     pos,
                     evidence: StructuralEvidence::SourceComponent,
                     from_whole_nominal,
@@ -407,6 +417,7 @@ impl TokenEvidence {
                         },
                         from_whole_nominal: false,
                         aligned_pos: graph.positions(edge) == [StructuralPos::NNBC],
+                        has_counter_analysis: true,
                         follows_verb_connective: false,
                     });
                 }
@@ -422,6 +433,7 @@ impl TokenEvidence {
                         evidence: StructuralEvidence::SourceComponent,
                         from_whole_nominal: false,
                         aligned_pos: true,
+                        has_counter_analysis: true,
                         follows_verb_connective: false,
                     });
                 }
@@ -464,6 +476,7 @@ impl TokenEvidence {
                 previous.from_whole_nominal |= current.from_whole_nominal;
                 previous.aligned_pos |= current.aligned_pos;
                 previous.follows_verb_connective |= current.follows_verb_connective;
+                previous.has_counter_analysis |= current.has_counter_analysis;
             }
             same_unit
         });

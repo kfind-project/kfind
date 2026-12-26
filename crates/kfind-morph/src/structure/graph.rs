@@ -13,6 +13,7 @@ pub(super) struct Unit {
     pub(super) from_whole_nominal: bool,
     pub(super) aligned_pos: bool,
     pub(super) follows_verb_connective: bool,
+    pub(super) has_counter_analysis: bool,
 }
 
 #[derive(Debug)]

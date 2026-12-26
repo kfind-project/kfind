@@ -2058,6 +2058,7 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
                         from_whole_nominal: false,
                         aligned_pos: source || aligned,
                         follows_verb_connective: false,
+                        has_counter_analysis: false,
                     })
                     .collect::<Vec<_>>();
                 units.sort_unstable_by_key(|unit| {
@@ -2130,6 +2131,7 @@ fn component_path_survives_a_shorter_and_more_source_aligned_path() {
         from_whole_nominal: false,
         aligned_pos: true,
         follows_verb_connective: false,
+        has_counter_analysis: false,
     };
     use StructuralEvidence::{RuntimeComponent, SourceComponent};
     let graph = UnitGraph::from_sorted_by(
