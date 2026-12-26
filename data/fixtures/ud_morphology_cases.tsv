@@ -619,6 +619,10 @@ regression.nested-affixes.suffix	자	noun	no-match	9	15	비흡연자도 있다.
 regression.nested-affixes.root	흡연	noun	smart-only-exact	3	9	비흡연자도 있다.
 regression.nested-affixes.derived	흡연자	noun	smart-only-exact	3	15	비흡연자도 있다.
 regression.nested-affixes.other-prefix	총	noun	no-match	0	3	총유권자는 늘었다.
+regression.cost-suffix.living	비	noun	no-match	6	12	생활비가 늘었다.
+regression.cost-suffix.transport	비	noun	no-match	6	12	교통비로 썼다.
+regression.cost-suffix.root	생활	noun	smart-only-exact	0	6	생활비가 늘었다.
+regression.cost-suffix.rain	비	noun	smart-only-exact	3	9	단비가 왔다.
 regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
 regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
 regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.
