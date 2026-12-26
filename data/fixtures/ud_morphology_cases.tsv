@@ -614,6 +614,13 @@ regression.object-suffix.saul-prefix	사	noun	no-match	0	3	사울 왕의 이야�
 regression.object-suffix.mirror-prefix	거	noun	no-match	0	3	거울 앞에서 모자를 써 봤다.
 regression.object-suffix.nominal-compound	철	noun	smart-only-exact	7	10	체내 철분 함량을 측정했다.
 regression.source-nominal-host.homographic-prefix	당	noun	smart-only-exact	10	13	당분간 당분이 든 음료는 피하세요.
+regression.maintenance-law.object	법	noun	smart-only-exact	12	18	치안유지법을 공포했다.
+regression.maintenance-law.topic	법	noun	smart-only-exact	23	29	농산물 가격 유지법은 폐지되었다.
+regression.maintenance-law.joined	법	noun	smart-only-exact	21	27	농산물가격유지법은 폐지되었다.
+regression.maintenance-law.copula	법	noun	smart-only-exact	6	9	유지법이다.
+regression.maintenance-law.base	유지	noun	smart-only-exact	6	12	치안유지법을 공포했다.
+regression.maintenance-law.crossing	지법	noun	no-match	9	18	치안유지법을 공포했다.
+regression.maintenance-law.spaced-crossing	지법	noun	no-match	3	12	유지법을 검토했다.
 regression.source-nominal-host.aligned-compound	철	noun	smart-only-exact	0	3	철분제를 복용했다.
 regression.object-suffix.fused-interrogative	뭐	pronoun	smart-only-exact	29	32	대한항공 전화번호가 뭐야
 regression.object-suffix.copula	독	noun	smart-only-exact	10	13	건강에 독일 수 있다.
