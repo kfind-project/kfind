@@ -432,6 +432,30 @@ fn auxiliary_selector_preserves_full_pos_alongside_builtin_main_verbs() {
 }
 
 #[test]
+fn standalone_ha_distinguishes_auxiliary_verb_and_adjective() {
+    let analyzer = analyzer();
+    for (query, expected) in [
+        (
+            "aux:하다",
+            vec![FinePos::AuxiliaryVerb, FinePos::AuxiliaryAdjective],
+        ),
+        ("aux:직하다", vec![FinePos::AuxiliaryAdjective]),
+        ("aux:뻔하다", vec![FinePos::AuxiliaryAdjective]),
+    ] {
+        let plan = compile_query(query, &CompileOptions::default(), &analyzer).unwrap();
+        assert_eq!(
+            plan.atoms[0]
+                .analyses
+                .iter()
+                .map(|a| a.fine_pos)
+                .collect::<Vec<_>>(),
+            expected,
+            "{query}"
+        );
+    }
+}
+
+#[test]
 fn standalone_auxiliary_respects_requested_class_and_user_replacement() {
     let analyzer = analyzer();
     let plan = compile_query("aux:양하다", &CompileOptions::default(), &analyzer).unwrap();

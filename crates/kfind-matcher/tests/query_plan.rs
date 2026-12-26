@@ -4227,6 +4227,52 @@ fn auxiliary_h_alternation_requires_full_pos_evidence() {
 }
 
 #[test]
+fn generic_full_pos_vx_respects_the_standalone_auxiliary_class() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: ["하다", "뻔하다", "직하다"]
+            .into_iter()
+            .map(|lemma| PredicateRecord {
+                lemma: lemma.into(),
+                pos: DataFinePos::Vx,
+                alternation: DataAlternation::Ha,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (q, word, expected) in [
+        ("aux:뻔하다", "뻔한다", false),
+        ("aux:직하다", "직하는", false),
+        ("aux:뻔하다", "뻔한데", true),
+        ("aux:직하다", "직한데", true),
+        ("aux:하다", "하다는", true),
+        ("aux:하다", "한다는", true),
+    ] {
+        let matcher = compile_with_lexicons(q, CompileOptions::default(), Arc::clone(&lexicons));
+        let spans: Vec<_> = matcher
+            .find_all_with_meta(word.as_bytes())
+            .into_iter()
+            .map(|hit| hit.span)
+            .collect();
+        assert_eq!(
+            spans,
+            expected
+                .then_some(0..word.len())
+                .into_iter()
+                .collect::<Vec<_>>(),
+            "{q} {word}"
+        );
+    }
+}
+
+#[test]
 fn standalone_auxiliary_queries_preserve_source_ranges() {
     for (q, text, span) in [
         ("aux:싶다", "먹고 싶었다", Some(7..16)),
@@ -4242,6 +4288,13 @@ fn standalone_auxiliary_queries_preserve_source_ranges() {
         ("aux:성하다", "성한다", None),
         ("aux:양하다", "양하며", Some(0..9)),
         ("aux:양하다", "양하는", Some(0..9)),
+        ("aux:하다", "학생이기도 하다는 점", Some(16..25)),
+        ("aux:하다", "좋기도 하다는 말", Some(10..19)),
+        ("aux:하다", "운동하기도 한다는 말", Some(16..25)),
+        ("aux:뻔하다", "넘어질 뻔했다", Some(10..19)),
+        ("aux:직하다", "했음 직한데", Some(7..16)),
+        ("aux:뻔하다", "뻔한다", None),
+        ("aux:직하다", "직하는", None),
         ("aux:자빠지다", "자빠졌네", Some(0..12)),
         ("aux:젖히다", "젖혔다", Some(0..9)),
         ("aux:말다", "마라톤", None),

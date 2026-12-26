@@ -4,6 +4,8 @@
     ("마지아니하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
     // 표준국어대사전 144168, 한국어기초사전 58344
     ("버릇하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
+    // 표준국어대사전 440785, 한국어기초사전 66639
+    ("뻔하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
     // 표준국어대사전 445811, 한국어기초사전 67899
     ("생기다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
     // 표준국어대사전 182546, 우리말샘 389087
@@ -15,4 +17,9 @@
     ("자빠지다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
     // 표준국어대사전 294267, 한국어기초사전 74298
     ("젖히다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
+    // 표준국어대사전 312084, 한국어기초사전 77251
+    ("직하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
+    // 표준국어대사전 363685 뜻 522382·2783, 한국어기초사전 62888·62899
+    ("하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
+    ("하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
 ]
