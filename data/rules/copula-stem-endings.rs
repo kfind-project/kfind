@@ -45,7 +45,8 @@ pub const COPULA_STEM_ENDINGS: &[CopulaStemEnding] = &[
         &["ending.copula-common-connective"],
         BareOrHonorific,
     ),
-    ending("니라", &["ending.copula-common-final"], Never),
+    // 표준국어대사전 72301, 우리말샘 1385668의 ‘진리니라’.
+    ending("니라", &["ending.copula-common-final"], BareOrHonorific),
     ending("면", &["ending.copula-common-connective"], BareOrHonorific),
     ending(
         "면서",
