@@ -585,6 +585,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("건들", "거리는"),
         ("건들", "댔다"),
         ("건들건들", "하고"),
+        ("걸걸", "거렸다"),
+        ("걸걸", "대며"),
+        ("겅둥", "거리다"),
+        ("겅둥", "댔다"),
+        ("겅성드뭇", "하더니"),
+        ("겅중", "거리는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -592,6 +598,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     for base in ["가득", "가일층", "각설"] {
         assert!(!accepts(base, "하는"), "{base}");
     }
+    // 옷이 짧은 겅둥하다(16998)는 같은 표기의 어근에서 온다.
+    assert!(!accepts("겅둥", "하다"));
+    assert!(!accepts("겅성드뭇", "하는"));
 }
 
 #[cfg(test)]
