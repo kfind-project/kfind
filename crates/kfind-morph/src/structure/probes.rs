@@ -950,6 +950,7 @@ impl ConstraintResolver {
 }
 
 impl AdverbSuffix {
+    #[inline]
     fn matches(&self, tail: &str) -> bool {
         let (lemma, pos) = (self.lemma, self.pos);
         if !adverb_suffix_may_start(lemma, tail) {
