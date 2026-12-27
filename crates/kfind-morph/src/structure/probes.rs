@@ -853,6 +853,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("뭉글", "하면"),
         ("미끄덩미끄덩", "하는"),
         ("미끄덩미끄덩", "한"),
+        ("바삭", "하는"),
+        ("바삭", "한"),
+        ("바스락", "댔다"),
+        ("반짝", "거려"),
+        ("반짝반짝", "한"),
+        ("발그레", "하고"),
+        ("발끈", "했다"),
+        ("발발", "거리는"),
+        ("방긋", "하는"),
+        ("방긋", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -880,6 +890,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 냄새를 나타내는 몰칵몰칵하다와 촉감의 물씬하다는 형용사다.
     assert!(!accepts("몰칵몰칵", "하는"));
     assert!(!accepts("물씬", "하는"));
+    // 발그레하다(138148)는 빛깔을 나타내는 형용사다.
+    assert!(!accepts("발그레", "하는"));
+    // 발발하다의 어기는 사건 발생을 뜻하는 명사 또는 기세와 활기의 어근이다.
+    assert!(!accepts("발발", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
