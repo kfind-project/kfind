@@ -841,6 +841,18 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("뚱뚱", "한"),
         ("마주", "하고"),
         ("맹숭맹숭", "하니"),
+        ("멍멍", "거려"),
+        ("몰칵몰칵", "한"),
+        ("몽긋몽긋", "하는"),
+        ("몽클", "댔다"),
+        ("무등", "하니"),
+        ("문칮문칮", "하고"),
+        ("물씬", "거리는"),
+        ("뭉글", "거린다"),
+        ("뭉글", "대어"),
+        ("뭉글", "하면"),
+        ("미끄덩미끄덩", "하는"),
+        ("미끄덩미끄덩", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -861,6 +873,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("뚱뚱", "하는"));
     // 만분하다(109068)의 어기는 나누는 일을 뜻하는 명사다.
     assert!(!accepts("만분", "하고"));
+    // 멍멍하다의 상태 어근과 개 짖는 소리의 부사를 구별한다.
+    assert!(!accepts("멍멍", "한"));
+    // 부사 못은 뒤 용언과 어절을 나눈다.
+    assert!(!accepts("못", "했다"));
+    // 냄새를 나타내는 몰칵몰칵하다와 촉감의 물씬하다는 형용사다.
+    assert!(!accepts("몰칵몰칵", "하는"));
+    assert!(!accepts("물씬", "하는"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
