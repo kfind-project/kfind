@@ -200,6 +200,14 @@ python3 "$t/compound_mine.py" "$out"
 `compound_sample.py`는 표준사전 전체어를 표집합니다. 표본은
 [고정 검토 자료](../morph-compare/predicates/generalization/reserve.tsv)와 대조합니다.
 
+부사와 파생 용언은 `data/rules/nikl-adverb-predicate-components.tsv`에서 관리합니다.
+한 행은 검토 후 제품에 채택한 어기, 접미사, 결과 품사와 근거 한 건입니다.
+`stdict`, `krdict`, `opendict` 뒤에 원형과 결과 항목 번호를 `>`로 연결합니다.
+특정 뜻에 한정하면 항목 번호 뒤에 점과 뜻 번호를 붙입니다.
+같은 결합에 근거가 여러 개면 각각 기록합니다. 마지막 근거를 지우면 결합이 사라집니다.
+`python3 tools/nikl-lexicon/adverb_table.py`로 검색 표를 생성하고
+`python3 tools/nikl-lexicon/adverb_table.py --check`로 일치 여부를 확인합니다.
+
 직접 기록한 `data/rules/compound-verbs.tsv`, 후행 동사 성분과 완전한 활용을 요구하는
 `data/rules/compound-heads.tsv`, 전수 판정에서 개별 승인한
 `data/rules/compound-reviewed.tsv`를 `python3 tools/nikl-lexicon/compound_table.py`로 합칩니다.
