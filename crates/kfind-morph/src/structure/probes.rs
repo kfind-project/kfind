@@ -735,6 +735,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("꼬박", "하고"),
         ("꼬약꼬약", "하면서"),
         ("꼬장꼬장", "하고"),
+        ("꼴랑", "댔다"),
+        ("꼼꼼", "하고"),
+        ("꼼지락", "거리며"),
+        ("꽁꽁", "하는"),
+        ("꽥꽥", "대는"),
+        ("꾸벅", "거렸다"),
+        ("꿀꺽", "하고"),
+        ("꿀꿀", "거리는"),
+        ("꿀떡", "하니"),
+        ("꿀렁", "하는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -787,6 +797,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("껑충", "하다"));
     assert!(!accepts("꼬박", "되다"));
     assert!(!accepts("꼬장꼬장", "하는"));
+    assert!(!accepts("꼼꼼", "하는"));
+    assert!(!accepts("꼼짝", "되다"));
+    assert!(!accepts("꽹", "하다"));
+    assert!(!accepts("꿀떡", "되다"));
 }
 
 #[cfg(test)]
