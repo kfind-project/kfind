@@ -6247,6 +6247,25 @@ fn compiled_nominal_plan_composes_particle_chains_with_copula_grammar() {
 }
 
 #[test]
+fn overt_copula_na_requires_a_word_boundary() {
+    // 표준국어대사전 58355. 지정사 어간 이-와 연결 어미 -나의 경계를 구분한다.
+    let copula = compile("adj:이다", CompileOptions::default());
+    for (text, start) in [("학생이나 일을 한다.", 6), ("사용자이나, 권한이 없다.", 9)]
+    {
+        let matches = copula.find_all_with_meta(text.as_bytes());
+        assert_eq!(matches.len(), 1, "{text}");
+        assert_eq!(matches[0].atoms[0].core, start..start + 3);
+        assert_eq!(matches[0].atoms[0].token, start..start + 6);
+    }
+    for text in ["학생이나마 참여한다.", "사용자이나마 남았다."] {
+        assert!(
+            copula.find_all_with_meta(text.as_bytes()).is_empty(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn compiled_nominal_plan_covers_dictionary_consensus_particle_families() {
     let matcher = compile("사용자", CompileOptions::default());
 

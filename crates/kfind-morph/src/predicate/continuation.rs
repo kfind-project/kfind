@@ -4286,6 +4286,25 @@ mod tests {
     }
 
     #[test]
+    fn copula_connective_na_stops_at_the_word_boundary() {
+        // 표준국어대사전 58355의 연결 어미는 학생이나마의 조사 내부에서 끝날 수 없다.
+        let after_copula = |tail| {
+            verify_simple_continuation(
+                ContinuationState::StemEnding,
+                PredicatePos::Copula,
+                "이",
+                tail,
+            )
+        };
+        for tail in ["나", "나 일이 많다.", "나,"] {
+            let found = after_copula(tail).expect("대조 연결형");
+            assert_eq!(found.consumed_bytes, "나".len());
+            assert_eq!(found.rule_path[0].as_str(), "ending.connective-na");
+        }
+        assert!(after_copula("나마").is_none());
+    }
+
+    #[test]
     fn daganeun_continuation_requires_the_end_of_the_token() {
         for ending in ["다가는", "다간", "단"] {
             let text = format!("{ending}.");

@@ -768,6 +768,7 @@ regression.occupation.adverb	직	noun	no-match	0	3	직접 왔다.
 regression.occupation.base	서비스	noun	smart-only-exact	0	9	서비스직에 종사한다.
 regression.occupation.whole	서비스직	noun	smart-only-exact	0	15	서비스직에 종사한다.
 regression.place-suffix.destination	지	noun	no-match	6	12	목적지에 도착했다.
+regression.place-suffix.elapsed	지	noun	smart-only-exact	23	26	목적지에 도착한 지 사흘이 지났다.
 regression.place-suffix.departure	지	noun	no-match	6	15	출발지에서 떠났다.
 regression.place-suffix.trip	지	noun	no-match	6	12	여행지로 갔다.
 regression.place-suffix.reclaimed	지	noun	no-match	6	9	간척지
