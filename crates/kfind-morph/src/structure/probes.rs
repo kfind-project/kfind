@@ -410,29 +410,7 @@ impl ConstraintResolver {
                     crate::generate_predicate_branches(&entry)
                         .expect("valid dictionary compound predicate")
                 });
-                forms.iter().any(|form| {
-                    completes_attached_predicate(surface, form)
-                        && matches_predicate_branch(surface, form)
-                }) || surface.char_indices().skip(1).any(|(split, _)| {
-                    let (host, particles) = surface.split_at(split);
-                    (host.ends_with('기')
-                        || host
-                            .chars()
-                            .next_back()
-                            .and_then(crate::hangul::decompose_syllable)
-                            .is_some_and(|s| s.jongseong == crate::hangul::JONG_MIEUM))
-                        && has_grammatical_particle_chain(host, particles)
-                        && forms.iter().any(|form| {
-                            matches_predicate_branch_with_ending(host, form, |ending| {
-                                ending.is_some_and(|rule| {
-                                    matches!(
-                                        rule.as_str(),
-                                        "ending.nominalizer" | "ending.nominalizer-gi"
-                                    )
-                                })
-                            })
-                        })
-                })
+                matches_attached_predicate(surface, forms)
             })
     }
 }
@@ -605,6 +583,27 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
 
 #[cfg(test)]
 #[test]
+fn adverb_components_accept_particles_only_after_nominalization() {
+    let accepts = |base, tail: &'static str| {
+        ConstraintResolver::has_attested_adverb_predicate_component(base, || Some(tail))
+    };
+    for (base, tail) in [
+        ("겅성드뭇", "함을"),
+        ("가득", "함이"),
+        ("가까이", "하기는"),
+        ("갸웃", "거리기도"),
+        ("겅둥", "댐을"),
+    ] {
+        assert!(accepts(base, tail), "{base}{tail}");
+    }
+    // 잘못된 조사 이형태나 미완성 어미 뒤의 조사는 명사형 근거가 되지 않는다.
+    for tail in ["함가", "하기을", "했을을", "함을것"] {
+        assert!(!accepts("가득", tail), "{tail}");
+    }
+}
+
+#[cfg(test)]
+#[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
     for &(lemma, pos, bases) in ADVERB_PREDICATE_COMPONENTS {
         assert!(bases.windows(2).all(|pair| pair[0] < pair[1]));
@@ -659,11 +658,34 @@ impl ConstraintResolver {
                 crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
                     .expect("valid predicate suffix")
             });
-            forms.iter().any(|form| {
-                completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
-            })
+            matches_attached_predicate(tail, forms)
         })
     }
+}
+
+fn matches_attached_predicate(surface: &str, forms: &[crate::SurfaceBranchSpec]) -> bool {
+    forms.iter().any(|form| {
+        completes_attached_predicate(surface, form) && matches_predicate_branch(surface, form)
+    }) || surface.char_indices().skip(1).any(|(split, _)| {
+        let (host, particles) = surface.split_at(split);
+        (host.ends_with('기')
+            || host
+                .chars()
+                .next_back()
+                .and_then(crate::hangul::decompose_syllable)
+                .is_some_and(|s| s.jongseong == crate::hangul::JONG_MIEUM))
+            && has_grammatical_particle_chain(host, particles)
+            && forms.iter().any(|form| {
+                matches_predicate_branch_with_ending(host, form, |ending| {
+                    ending.is_some_and(|rule| {
+                        matches!(
+                            rule.as_str(),
+                            "ending.nominalizer" | "ending.nominalizer-gi"
+                        )
+                    })
+                })
+            })
+    })
 }
 
 fn matches_predicate_branch(text: &str, form: &crate::SurfaceBranchSpec) -> bool {
