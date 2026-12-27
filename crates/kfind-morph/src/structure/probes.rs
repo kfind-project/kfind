@@ -863,6 +863,18 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("발발", "거리는"),
         ("방긋", "하는"),
         ("방긋", "한"),
+        ("방실", "거려"),
+        ("배딱배딱", "하는"),
+        ("배딱배딱", "한"),
+        ("배주룩", "한"),
+        ("배죽", "하는"),
+        ("백배", "하고"),
+        ("뱅뱅", "하면"),
+        ("버서석", "한"),
+        ("버서석", "하는"),
+        ("버석", "거리는"),
+        ("벅적", "댔다"),
+        ("번득", "거렸다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -894,6 +906,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("발그레", "하는"));
     // 발발하다의 어기는 사건 발생을 뜻하는 명사 또는 기세와 활기의 어근이다.
     assert!(!accepts("발발", "하고"));
+    // 배주룩하다(141205)는 새순처럼 끝이 내민 상태를 나타낸다.
+    assert!(!accepts("배주룩", "하는"));
+    // 버럭버럭하다(142361)의 동작을 단일형의 다른 접미사로 옮기지 않는다.
+    assert!(!accepts("버럭", "대는"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
