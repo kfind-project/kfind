@@ -20,6 +20,20 @@ pub(super) fn go_auxiliary_inflections(
 }
 
 #[test]
+fn vowel_auxiliaries_keep_the_onset_across_contractions() {
+    for (index, &(lemma, _, _)) in super::VOWEL_AUXILIARIES.iter().enumerate() {
+        let onset = super::auxiliary_onset(lemma).unwrap();
+        for form in super::vowel_auxiliary_forms(index) {
+            assert_eq!(
+                super::auxiliary_onset(&form.anchor),
+                Some(onset),
+                "{lemma} {form:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn go_auxiliaries_keep_the_initial_syllable() {
     for &(lemma, pos) in PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES {
         let entry = crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
