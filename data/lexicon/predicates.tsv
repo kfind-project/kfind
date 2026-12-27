@@ -3,6 +3,7 @@ lemma	pos	alternation	flags	overrides
 가다	VV	Regular		
 가려듣다	VV	DToL		
 가로닫다	VV	DToL		
+가루다	VV	Regular		
 가볍다	VA	BToWo		
 가볍디가볍다	VA	BToWo		
 가새지르다	VV	ReuDoubleL		
@@ -10,6 +11,7 @@ lemma	pos	alternation	flags	overrides
 갈래짓다	VV	DropS		
 감때사납다	VA	BToWo		
 감사납다	VA	BToWo		
+강본복하다	VV	Ha		
 거볍다	VA	BToWo		
 거볍디거볍다	VA	BToWo		
 거저줍다	VV	BToWo		
@@ -92,6 +94,7 @@ lemma	pos	alternation	flags	overrides
 다르다	VA	ReuDoubleL		
 달다	VV	Regular	RIEUL_DROP	
 달다	VX	Suppletive		lexical.suppletive=다오;ending.imperative-ra=달라
+딸카당거리다	VV	Regular		
 떠싣다	VV	DToL		
 뜨겁디뜨겁다	VA	BToWo		
 뜨습다	VA	BToWo		
@@ -115,6 +118,7 @@ lemma	pos	alternation	flags	overrides
 무겁디무겁다	VA	BToWo		
 무럽다	VA	BToWo		
 무섭다	VA	BToWo		
+무수다	VV	Regular		
 묻다	VV	DToL		
 묻다	VV	Regular		
 묻잡다	VV	BToWa		
@@ -187,6 +191,7 @@ lemma	pos	alternation	flags	overrides
 여겨듣다	VV	DToL		
 예쁘다	VA	Regular	EU_DROP	
 올리닫다	VV	DToL		
+완파되다	VV	Regular		
 외긋다	VA	DropS		
 욱걷다	VV	DToL		
 웃비걷다	VV	DToL		
@@ -207,6 +212,7 @@ lemma	pos	alternation	flags	overrides
 재겹다	VA	BToWo		
 쟁그랍다	VA	BToWo		
 저쑵다	VV	BToWo		
+젓수다	VV	Regular		
 제겨잇다	VV	DropS		
 오르다	VV	ReuDoubleL		
 요러다	VV	Regular		contraction.deictic-short-aoeo=요래
@@ -261,6 +267,7 @@ lemma	pos	alternation	flags	overrides
 포시럽다	VA	BToWo		
 푸다	VV	UToEo		
 푸르다	VA	Reo		
+풀꺾다	VV	Regular		
 하다	VV	Ha		
 한금줍다	VV	BToWo		
 할갑다	VA	BToWo		
