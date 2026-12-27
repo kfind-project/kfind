@@ -319,15 +319,21 @@ fn find_with_frontier(finder: &Finder<'_>, haystack: &[u8]) -> Option<usize> {
 pub struct DirectAnchorHits<'engine, 'haystack> {
     finders: &'engine [Finder<'static>],
     haystack: &'haystack [u8],
-    next_starts: Box<[Option<usize>]>,
+    // 적중한 패턴의 인덱스와 다음 시작점만 유지한다.
+    next_starts: Vec<(usize, usize)>,
 }
 
 impl<'engine, 'haystack> DirectAnchorHits<'engine, 'haystack> {
     fn new(finders: &'engine [Finder<'static>], haystack: &'haystack [u8], at: usize) -> Self {
-        let next_starts = finders
-            .iter()
-            .map(|finder| find_with_frontier(finder, &haystack[at..]).map(|start| at + start))
-            .collect();
+        let mut next_starts = Vec::new();
+        for (index, finder) in finders.iter().enumerate() {
+            if let Some(start) = find_with_frontier(finder, &haystack[at..]) {
+                if next_starts.is_empty() {
+                    next_starts.reserve_exact(finders.len());
+                }
+                next_starts.push((index, at + start));
+            }
+        }
         Self {
             finders,
             haystack,
@@ -340,17 +346,22 @@ impl Iterator for DirectAnchorHits<'_, '_> {
     type Item = AnchorHit;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let (anchor_index, start) = self
-            .next_starts
-            .iter()
-            .enumerate()
-            .filter_map(|(index, start)| start.map(|start| (index, start)))
-            .min_by_key(|(index, start)| (start + self.finders[*index].needle().len(), *start))?;
+        let (slot, &(anchor_index, start)) =
+            self.next_starts
+                .iter()
+                .enumerate()
+                .min_by_key(|&(_, &(index, start))| {
+                    (start + self.finders[index].needle().len(), start)
+                })?;
         let anchor_len = self.finders[anchor_index].needle().len();
         let next_at = start.saturating_add(1);
-        self.next_starts[anchor_index] =
+        if let Some(next) =
             find_with_frontier(&self.finders[anchor_index], &self.haystack[next_at..])
-                .map(|next| next_at + next);
+        {
+            self.next_starts[slot].1 = next_at + next;
+        } else {
+            self.next_starts.swap_remove(slot);
+        }
         Some(AnchorHit {
             anchor_index,
             span: start..start + anchor_len,
@@ -519,6 +530,19 @@ mod tests {
                     span: 10..16,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn direct_hits_keep_pattern_order_when_an_earlier_pattern_expires() {
+        let values = anchors(&["x", "ba", "missing", "a"]);
+        let matcher = AnchorEngine::new(&values).unwrap();
+        let hits = matcher.find_overlapping(b"axbaba", 1);
+        assert_eq!(
+            hits.iter()
+                .map(|h| (h.anchor_index, h.span.start))
+                .collect::<Vec<_>>(),
+            [(0, 1), (1, 2), (3, 3), (1, 4), (3, 5)]
         );
     }
 
