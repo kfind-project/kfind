@@ -573,6 +573,29 @@ fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
 
 #[cfg(test)]
 #[test]
+fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
+    let accepts = |base, tail: &'static str| {
+        ConstraintResolver::has_attested_adverb_predicate_component(base, || Some(tail))
+    };
+    for (base, tail) in [
+        ("가까이", "하는"),
+        ("가득", "하여"),
+        ("가랑가랑", "하는"),
+        ("가랑가랑", "한"),
+        ("건들", "거리는"),
+        ("건들", "댔다"),
+        ("건들건들", "하고"),
+    ] {
+        assert!(accepts(base, tail), "{base}{tail}");
+    }
+    // 가득하다02의 동사 어기는 명사이고, 가일층·각설의 명사 파생도 부사로 옮기지 않는다.
+    for base in ["가득", "가일층", "각설"] {
+        assert!(!accepts(base, "하는"), "{base}");
+    }
+}
+
+#[cfg(test)]
+#[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
     for &(lemma, pos, bases) in ADVERB_PREDICATE_COMPONENTS {
         assert!(bases.windows(2).all(|pair| pair[0] < pair[1]));
