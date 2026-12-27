@@ -1007,19 +1007,18 @@ pub(crate) fn is_single_syllable_voice_derivative(stem: &str) -> bool {
 /// Checks whether a bare predicate stem licenses the present adnominal ending `-는`.
 #[must_use]
 pub fn allows_present_adnominal_neun(entry: &PredicateEntry, stem: &str) -> bool {
-    if entry.pos.is_action() || stem.ends_with(['있', '없']) {
-        return true;
-    }
-    if entry.pos != PredicatePos::Adjective {
-        return false;
-    }
-    PRESENT_ADNOMINALS
-        .binary_search(&entry.lemma.as_ref())
-        .is_ok()
-        || entry.overrides.iter().any(|form| {
-            form.rule_id.as_str() == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
-                && form.surface.strip_suffix('는') == Some(stem)
-        })
+    allows_regular_adnominal_neun(&entry.lemma, entry.pos, stem)
+        || (entry.pos == PredicatePos::Adjective
+            && entry.overrides.iter().any(|form| {
+                form.rule_id.as_str() == kfind_data::DICTIONARY_CONJUGATION_RULE_ID
+                    && form.surface.strip_suffix('는') == Some(stem)
+            }))
+}
+
+pub(crate) fn allows_regular_adnominal_neun(lemma: &str, pos: PredicatePos, stem: &str) -> bool {
+    pos.is_action()
+        || stem.ends_with(['있', '없'])
+        || (pos == PredicatePos::Adjective && PRESENT_ADNOMINALS.binary_search(&lemma).is_ok())
 }
 
 fn push_adjective_question(

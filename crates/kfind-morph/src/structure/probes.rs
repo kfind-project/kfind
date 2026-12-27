@@ -689,13 +689,19 @@ impl ConstraintResolver {
                 return false;
             }
             // 기본형과 공통 어미는 모든 접미사에 같은 방식으로 생성된다.
-            if tail == lemma
-                || lemma
-                    .strip_suffix('다')
-                    .and_then(|stem| tail.strip_prefix(stem))
-                    .is_some_and(crate::predicate::is_fixed_stem_ending)
-            {
+            if tail == lemma {
                 return true;
+            }
+            if let Some(stem) = lemma.strip_suffix('다')
+                && let Some(ending) = tail.strip_prefix(stem)
+            {
+                if crate::predicate::is_fixed_stem_ending(ending) {
+                    return true;
+                }
+                // 받침 없는 규칙 어간의 현재 관형형은 활용 생성과 같은 품사 제약을 쓴다.
+                if ending == "는" && !stem.ends_with(crate::has_final) {
+                    return crate::predicate::allows_regular_adnominal_neun(lemma, pos, stem);
+                }
             }
             let forms = cache.get_or_init(|| {
                 crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
