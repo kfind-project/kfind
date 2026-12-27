@@ -2393,6 +2393,28 @@ impl ConstraintResolver {
         })
     }
 
+    fn supports_resultative(&self, auxiliary: &str) -> bool {
+        crate::predicate::resultative_with_particle_tail(auxiliary).is_some_and(
+            |(predicate, tail)| {
+                (tail.is_empty() || has_grammatical_particle_chain(predicate, tail))
+                    && self
+                        .supports_auxiliary_sequence(predicate, crate::DEFAULT_LATTICE_NODE_LIMIT)
+            },
+        )
+    }
+
+    #[must_use]
+    pub fn has_attested_resultative(
+        &self,
+        host: &str,
+        auxiliary: &str,
+        auxiliary_stem: &str,
+    ) -> bool {
+        ATTACHED_RESULTATIVE_LEMMA.strip_suffix('다') == Some(auxiliary_stem)
+            && RESULTATIVE_CONNECTIVES.binary_search(&host).is_ok()
+            && self.supports_resultative(auxiliary)
+    }
+
     #[must_use]
     pub fn has_attached_derived_vowel_auxiliary(
         &self,
@@ -2401,17 +2423,15 @@ impl ConstraintResolver {
         auxiliary_stem: &str,
     ) -> bool {
         if ATTACHED_RESULTATIVE_LEMMA.strip_suffix('다') == Some(auxiliary_stem)
-            && (RESULTATIVE_CONNECTIVES.binary_search(&host).is_ok()
-                || host.strip_suffix('해').is_some_and(|base| {
-                    PREFIX_HA_DERIVATION_HOSTS.binary_search(&base).is_ok()
-                        && has_exact_sequence(
-                            &self.resource,
-                            "해",
-                            &[StructuralPos::XSA, StructuralPos::EC],
-                        )
-                }))
-            && crate::predicate::has_complete_resultative_inflection(auxiliary)
-            && self.supports_auxiliary_sequence(auxiliary, crate::DEFAULT_LATTICE_NODE_LIMIT)
+            && host.strip_suffix('해').is_some_and(|base| {
+                PREFIX_HA_DERIVATION_HOSTS.binary_search(&base).is_ok()
+                    && has_exact_sequence(
+                        &self.resource,
+                        "해",
+                        &[StructuralPos::XSA, StructuralPos::EC],
+                    )
+            })
+            && self.supports_resultative(auxiliary)
         {
             return true;
         }

@@ -1,9 +1,13 @@
-// 표준국어대사전의 -아/-어/-여 뒤 지다 경계와 한국어기초사전의
-// 본용언 활용이 일치하는 연결형. 보조 동사 지다(77247)의 선행 성분 검증용이다.
+// 표준국어대사전의 -지다 경계와 한국어기초사전의 본용언 -아/-어/-여
+// 활용(준말과 불규칙 활용 포함)이 일치하는 연결형. 관련어 표기는 제외한다.
 const RESULTATIVE_CONNECTIVES: &[&str] = &[
     "가늘어", // stdict:515160 krdict:62497
     "가리어", // stdict:383009 krdict:15216|28767|17290
+    "가매", // stdict:1625 krdict:15381
+    "갈라", // stdict:387805 krdict:16345
     "같아", // stdict:7884 krdict:62076
+    "거메", // stdict:13120 krdict:26904
+    "거세", // stdict:515169 krdict:27323
     "거세어", // stdict:515168 krdict:27323
     "거칠어", // stdict:515170 krdict:16551
     "검붉어", // stdict:515171 krdict:25259
@@ -12,42 +16,64 @@ const RESULTATIVE_CONNECTIVES: &[&str] = &[
     "기울어", // stdict:403444 krdict:32520
     "길어", // stdict:515215 krdict:43868|43881|26808
     "깊어", // stdict:518840 krdict:45157
+    "까매", // stdict:53592 krdict:64358
     "깨어", // stdict:405354 krdict:62332|38536|63406
+    "꺼", // stdict:404039 krdict:73443
+    "꺼메", // stdict:55704 krdict:41571
     "꺾어", // stdict:404436 krdict:32575
+    "꿰", // stdict:404761 krdict:37786
     "끊어", // stdict:408100 krdict:62839
     "나누어", // stdict:533972 krdict:29749
     "나아", // stdict:405932 krdict:62354|38524
     "낮아", // stdict:533985 krdict:58155
     "넓어", // stdict:515230 krdict:64511
     "넘어", // stdict:64550 krdict:64524
+    "노래", // stdict:408700 krdict:40101
     "높아", // stdict:515240 krdict:64523
+    "누레", // stdict:71264 krdict:45598
     "눅어", // stdict:409817 krdict:90594|90595
     "늘어", // stdict:410211 krdict:64492
     "늦어", // stdict:515247 krdict:61181|64526
     "늦추어", // stdict:515253 krdict:63278
+    "달라", // stdict:74271 krdict:26824
     "더디어", // stdict:515322 krdict:47381
     "뒤집어", // stdict:515341 krdict:66269
+    "뒤쳐", // stdict:94630 krdict:67055
     "뒤틀어", // stdict:415232 krdict:67064
     "드높아", // stdict:515342 krdict:50937
     "드세어", // stdict:515343 krdict:50985
     "떨어", // stdict:98003 krdict:65529|54073
     "뚫어", // stdict:418576 krdict:28108
+    "뜨거워", // stdict:421936 krdict:66027
     "많아", // stdict:515364 krdict:69295
+    "말개", // stdict:109324 krdict:53072
     "맑아", // stdict:515369 krdict:66031
     "맺어", // stdict:515373 krdict:15976
     "멀어", // stdict:515376 krdict:54855|26833
     "무디어", // stdict:515400 krdict:57820
+    "물러", // stdict:129218 krdict:55295|55296|55297
     "묽어", // stdict:515410 krdict:57079
+    "발개", // stdict:427141 krdict:56567
     "밝아", // stdict:515436 krdict:64746|62105
     "벌어", // stdict:429684 krdict:59096
     "벗어", // stdict:141458 krdict:58494
+    "부예", // stdict:154970 krdict:59693
     "붉어", // stdict:153259 krdict:71058
     "비뚤어", // stdict:436915 krdict:60901
     "비어", // stdict:440201 krdict:15680
     "비틀어", // stdict:441400 krdict:60493
     "빚어", // stdict:158498 krdict:60816
+    "뽀얘", // stdict:168977 krdict:62007
+    "뿌예", // stdict:163404 krdict:61772
     "삐뚤어", // stdict:160691 krdict:61959
+    "새카매", // stdict:175101 krdict:62653
+    "새파래", // stdict:442589 krdict:62764
+    "새하얘", // stdict:173368 krdict:62700
+    "샛노래", // stdict:179961 krdict:62544
     "세어", // stdict:515539 krdict:64124|49075|64132
+    "시꺼메", // stdict:205554 krdict:65936
+    "시커메", // stdict:203603 krdict:65730
+    "시퍼레", // stdict:201064 krdict:65743
     "싫어", // stdict:515592 krdict:57271
     "쏟아", // stdict:454995 krdict:62333
     "얇아", // stdict:515638 krdict:89859
@@ -73,10 +99,15 @@ const RESULTATIVE_CONNECTIVES: &[&str] = &[
     "쪼개어", // stdict:515406 krdict:77983
     "찢어", // stdict:311931 krdict:37224
     "틀어", // stdict:500908 krdict:89816
+    "파래", // stdict:354036 krdict:71306
+    "퍼레", // stdict:347441 krdict:81098
     "풀어", // stdict:499683 krdict:29761
     "허물어", // stdict:371523 krdict:91331|87783
+    "허예", // stdict:370706 krdict:87916
     "헝클어", // stdict:504224 krdict:86994
     "헤어", // stdict:501063 krdict:86998
+    "휘둥그레", // stdict:380836 krdict:87781
     "흩어", // stdict:504530 krdict:89631
+    "희부예", // stdict:388553 krdict:88874
     "힘들어", // stdict:515653 krdict:91737
 ];

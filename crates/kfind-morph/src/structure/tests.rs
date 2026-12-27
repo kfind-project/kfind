@@ -6302,6 +6302,41 @@ fn the_ending_of_a_prefinal_path_does_not_supply_an_independent_stem() {
 }
 
 #[test]
+fn resultative_connectives_require_inflection_evidence() {
+    let resolver = resolver_from_entries([
+        atomic("거세", "NNG"),
+        atomic("무리", "NNG"),
+        atomic("수혈", "NNG"),
+        atomic("척", "NNG"),
+        atomic("지", "VX"),
+        atomic("짐", "VX+ETN"),
+        atomic("기", "ETN"),
+        atomic("는", "ETM"),
+    ]);
+    // 거세다에는 거세어의 준말이 있지만 나머지는 관련어에만 표기가 나온다.
+    assert!(resolver.has_attested_resultative("거세", "지는", "지"));
+    for tail in ["짐을", "지기도", "짐이"] {
+        assert!(
+            resolver.has_attested_resultative("뿌예", tail, "지"),
+            "{tail}"
+        );
+    }
+    // 명사형이 없거나 조사 이형태가 틀리면 조사까지 소비할 수 없다.
+    for tail in ["짐가", "지기을", "지는을", "짐을것"] {
+        assert!(
+            !resolver.has_attested_resultative("뿌예", tail, "지"),
+            "{tail}"
+        );
+    }
+    for host in ["척", "수혈", "무리"] {
+        assert!(
+            !resolver.has_attested_resultative(host, "지는", "지"),
+            "{host}"
+        );
+    }
+}
+
+#[test]
 fn attached_auxiliary_requires_a_predicate_connective_path() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Vx, "지").with_candidate_contract(

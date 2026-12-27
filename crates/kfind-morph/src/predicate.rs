@@ -18,7 +18,9 @@ mod continuation;
 pub(crate) use alternation::{is_light_vowel, wa_stem_vowel};
 #[cfg(feature = "syntax-diagnostics")]
 pub(crate) use continuation::has_resultative_vowel_connective;
-pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};
+pub(crate) use continuation::{
+    a_or_eo_seo_suffix, has_complete_resultative_inflection, resultative_with_particle_tail,
+};
 
 pub use continuation::{
     PredicateContinuationMatch, predicate_continuation_uses_wrapped_context,

@@ -4628,6 +4628,16 @@ fn resultative_auxiliary_retains_the_ending_inside_verified_compounds() {
     let resource = component_resource_from_entries([
         component_entry("이어", "NNP"),
         component_entry("이어지", "VV"),
+        component_entry("거세", "NNG"),
+        component_entry("거세지", "VV"),
+        component_entry("까매지는", "VV+ETM"),
+        component_entry("뒤쳐질", "VV+ETM"),
+        component_entry("꿰", "VV+EC"),
+        component_entry("꿰지", "VV"),
+        component_entry("짐", "VX+ETN"),
+        component_entry("기", "ETN"),
+        component_entry("을", "JKO"),
+        component_entry("도", "JX"),
         component_entry("없어", "NNP"),
         component_entry("나아", "NNG"),
         component_entry("무의미", "NNG"),
@@ -4658,6 +4668,16 @@ fn resultative_auxiliary_retains_the_ending_inside_verified_compounds() {
         ("나아", "지는"),
         ("무의미해", "질"),
         ("무관심해", "지는"),
+        ("가매", "지는"),
+        ("달라", "지고"),
+        ("거세", "지는"),
+        ("희부예", "질"),
+        ("까매", "지는"),
+        ("뒤쳐", "질"),
+        ("꿰", "지고"),
+        ("뿌예", "짐을"),
+        ("희부예", "지기도"),
+        ("샛노래", "지는"),
     ] {
         for prefix in [head.to_owned(), head.nfd().collect()] {
             let word = format!("{prefix}{tail}");
