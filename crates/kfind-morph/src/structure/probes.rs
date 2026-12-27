@@ -611,6 +611,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("구붓구붓", "하고"),
         ("구시렁구시렁", "하고"),
         ("구질구질", "하고"),
+        ("가동가동", "하고"),
+        ("가칫가칫", "하는"),
+        ("간질간질", "하고"),
+        ("같이", "하고"),
+        ("거듭", "하고"),
+        ("게을리", "하고"),
+        ("고생고생", "하고"),
+        ("군실군실", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -634,6 +642,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("구구", "하게"));
     assert!(!accepts("구슬구슬", "하는"));
     assert!(!accepts("구질구질", "하는"));
+    assert!(!accepts("고슬고슬", "하는"));
+    assert!(!accepts("결국", "하고"));
+    assert!(!accepts("각설", "하고"));
+    assert!(!accepts("강종강종", "하고"));
 }
 
 #[cfg(test)]
