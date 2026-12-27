@@ -486,7 +486,54 @@ replace = true
     lexicons.merge_user(&user);
     let replaced = LexiconQueryAnalyzer::new(Arc::new(lexicons));
     let plan = compile_query("aux:양하다", &CompileOptions::default(), &replaced).unwrap();
-    assert!(matches!(&plan.atoms[0].analyses[..], [a] if a.source == AnalysisSource::UserLexicon));
+    assert!(matches!(&plan.atoms[0].analyses[..], [a]
+        if a.source == AnalysisSource::UserLexicon && a.fine_pos == FinePos::AuxiliaryAdjective));
+}
+
+#[test]
+fn user_auxiliary_class_survives_full_pos_and_explicit_selection() {
+    let data = LexiconData {
+        predicates: vec![kfind_data::PredicateRecord {
+            lemma: "하다".into(),
+            pos: DataFinePos::Vx,
+            alternation: kfind_data::DataAlternation::Ha,
+            flags: Default::default(),
+            overrides: Vec::new(),
+            derivations: Vec::new(),
+        }],
+        ..Default::default()
+    };
+    let binary = encode_pos_lexicon(&collect_pos_entries(&data)).unwrap();
+    let mut lexicons = Lexicons::embedded_with(Some(&binary), None).unwrap();
+    let user = kfind_data::parse_user_lexicon_toml(
+        "user.toml",
+        r#"[[predicate]]
+lemma = "하다"
+pos = "auxiliary-adjective"
+alternation = "Ha"
+"#,
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&user);
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    for (pos, expected) in [
+        (CoarsePos::Adjective, vec![FinePos::AuxiliaryAdjective]),
+        (CoarsePos::Verb, vec![]),
+    ] {
+        let options = CompileOptions {
+            global_pos: Some(pos),
+            ..Default::default()
+        };
+        let plan = compile_query("aux:하다", &options, &analyzer).unwrap();
+        let selected: Vec<_> = plan.atoms[0]
+            .analyses
+            .iter()
+            .filter(|a| a.source == AnalysisSource::UserLexicon)
+            .map(|a| a.fine_pos)
+            .collect();
+        assert_eq!(selected, expected);
+    }
 }
 
 #[test]

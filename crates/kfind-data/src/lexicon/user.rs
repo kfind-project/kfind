@@ -148,7 +148,7 @@ fn parse_predicate(
         alternation.rule_id(),
         known_rules,
     )?;
-    let flags = parse_flags(source, lines.flags, raw.flags)?;
+    let mut flags = parse_flags(source, lines.flags, raw.flags)?;
     let allowed_flags = rules
         .alternations
         .iter()
@@ -171,6 +171,10 @@ fn parse_predicate(
             flag,
             "alternation 규칙에 선언되지 않은 flag입니다",
         ));
+    }
+    // VX의 세부 품사는 사용자가 지정한 품사에서만 가져온다.
+    if raw.pos == "auxiliary-adjective" {
+        flags.insert("AUXILIARY_ADJECTIVE".to_owned());
     }
     let overrides = parse_overrides(source, lines.overrides, raw.overrides, known_rules)?;
     Ok(UserPredicateRecord {
