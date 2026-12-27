@@ -822,6 +822,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("딱딱", "대며"),
         ("딸각", "이는"),
         ("딸깍", "여"),
+        ("딸카당", "거리다"),
+        ("딸랑", "댔다"),
+        ("떠들썩떠들썩", "하는"),
+        ("땡땡", "하는"),
+        ("땡땡", "한"),
+        ("떨꺽", "여서"),
+        ("떨꺽", "이기에"),
+        ("떨렁", "이는"),
+        ("떼꾼떼꾼", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -837,6 +846,17 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("돌연", "하는"));
     assert!(!accepts("둥실", "하는"));
     assert!(!accepts("들쭉날쭉", "하는"));
+    assert!(!accepts("떼꾼떼꾼", "하는"));
+    // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
+    let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
+        .iter()
+        .find(|(base, _)| *base == "떨떨")
+        .unwrap();
+    assert!(
+        suffixes
+            .iter()
+            .all(|suffix| suffix.pos == PredicatePos::Verb)
+    );
     // 딱딱하다(97605)는 소리 부사와 구별되는 어근(97604)에 연결된다.
     assert!(!accepts("딱딱", "한"));
     // 돌돌하다(86063)와 덩실하다(83561)는 같은 표기의 어근에서 온다.
