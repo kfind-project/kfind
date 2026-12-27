@@ -561,6 +561,41 @@ pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> b
         })
 }
 
+fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
+    if lemma.ends_with("하다") {
+        return may_start_ha_inflection("", tail);
+    }
+    // -거리다와 -대다는 첫 음절의 초성·중성이 유지된다.
+    tail.chars()
+        .next()
+        .is_some_and(|first| lemma.starts_with(crate::drop_final(first).unwrap_or(first)))
+}
+
+#[cfg(test)]
+#[test]
+fn adverb_suffix_filter_preserves_every_generated_anchor() {
+    for &(lemma, pos, bases) in ADVERB_PREDICATE_COMPONENTS {
+        assert!(bases.windows(2).all(|pair| pair[0] < pair[1]));
+        let entry = adverb_suffix_entry(lemma, pos);
+        for form in crate::generate_predicate_branches(&entry).unwrap() {
+            assert!(
+                adverb_suffix_may_start(lemma, &form.anchor),
+                "{lemma} {}",
+                form.anchor
+            );
+        }
+    }
+}
+
+fn adverb_suffix_entry(lemma: &str, pos: PredicatePos) -> crate::PredicateEntry {
+    let alternation = if lemma.ends_with("하다") {
+        LexicalAlternation::Ha
+    } else {
+        LexicalAlternation::Regular
+    };
+    crate::PredicateEntry::new(lemma, pos, alternation)
+}
+
 impl ConstraintResolver {
     /// 부사 뒤에 사전에서 확인한 접미사와 어미가 이어져 어절이 완성되는지 확인한다.
     #[must_use]
@@ -585,18 +620,12 @@ impl ConstraintResolver {
         };
         let tail = tail.as_ref();
         candidates.any(|(&(lemma, pos, _), cache)| {
+            if !adverb_suffix_may_start(lemma, tail) {
+                return false;
+            }
             let forms = cache.get_or_init(|| {
-                let alternation = if lemma.ends_with("하다") {
-                    LexicalAlternation::Ha
-                } else {
-                    LexicalAlternation::Regular
-                };
-                crate::generate_predicate_branches(&crate::PredicateEntry::new(
-                    lemma,
-                    pos,
-                    alternation,
-                ))
-                .expect("valid predicate suffix")
+                crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
+                    .expect("valid predicate suffix")
             });
             forms.iter().any(|form| {
                 completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
