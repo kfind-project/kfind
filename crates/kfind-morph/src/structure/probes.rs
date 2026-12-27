@@ -583,6 +583,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("고리", "되어"),
         ("고리", "하면서"),
         ("고만", "하는"),
+        ("고분고분", "해서"),
+        ("고상고상", "하는"),
+        ("고시랑고시랑", "했다"),
+        ("고질고질", "한"),
+        ("곤드레", "하니"),
+        ("골골", "거리며"),
+        ("골골", "댔다"),
+        ("골골", "하더니"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -596,6 +604,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("고들고들", "하는"));
     assert!(!accepts("고들고들", "되는"));
     assert!(!accepts("고리", "됐"));
+    for base in ["고분고분", "고질고질"] {
+        assert!(!accepts(base, "하는"));
+        assert!(!accepts(base, "대다"));
+    }
+    assert!(!accepts("골골", "되다"));
 }
 
 #[cfg(test)]
