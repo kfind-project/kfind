@@ -24,6 +24,8 @@ Entries append by default. Analyses for the same lemma remain distinct when thei
 
 `replace = true` gives that user entry priority over the corresponding embedded and full-POS analyses for its lemma.
 
+Use `pos = "auxiliary-verb"` for an auxiliary verb and `pos = "auxiliary-adjective"` for an auxiliary adjective. An `aux:` query matches the inflections of the registered part of speech.
+
 ## Validation [#validation]
 
 Validation covers NFC, dictionary form, fields required by each POS, duplicates, and override conflicts. One failure prevents installing the whole file.

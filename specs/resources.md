@@ -219,6 +219,8 @@ surface = "LLM"
 ```
 
 사용자 사전은 내장 사전에 추가된다. 동일 lemma의 분석을 덮어쓰려면 `replace = true`를 명시한다.
+`auxiliary-verb`와 `auxiliary-adjective`는 각각 보조 동사와 보조 형용사로 등록한다.
+`aux:` 질의는 이 구분에 따라 품사 필터를 적용하고 활용형을 생성한다.
 
 ### 16.5 사전 bootstrap 전략
 
