@@ -2723,6 +2723,10 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("갸웃", "대", "댔다"),
         ("갸웃", "대", "대"),
         ("갸웃", "하", "하고"),
+        ("갸웃", "거리", "거리기도"),
+        ("겅둥", "대", "댐을"),
+        ("걸걸", "거리", "거렸다"),
+        ("겅중", "거리", "거리는"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
