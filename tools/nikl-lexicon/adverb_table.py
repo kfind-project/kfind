@@ -1,0 +1,67 @@
+"""배포용 부사 어기와 용언의 결합을 검증하고 검색 표를 생성한다."""
+
+import argparse
+import csv
+import re
+from pathlib import Path
+
+
+RULES = Path(__file__).resolve().parents[2] / "data/rules"
+TABLE = RULES / "nikl-adverb-predicate-components.tsv"
+OUTPUT = TABLE.with_suffix(".rs")
+FIELDS = ["base", "suffix", "pos", "source", "decision"]
+ORDER = {
+    ("거리다", "VV"): "GEORIDA",
+    ("대다", "VV"): "DAEDA",
+    ("되다", "VV"): "DOEDA",
+    ("하다", "VV"): "HA_VERB",
+    ("하다", "VA"): "HA_ADJECTIVE",
+}
+REF = r"[1-9][0-9]*(?:\.[1-9][0-9]*)?"
+
+
+def render(rows):
+    groups = {}
+    seen = set()
+    for number, row in enumerate(rows, 2):
+        if len(row) != len(FIELDS):
+            raise ValueError(f"{number}행의 열 수가 다릅니다.")
+        base, suffix, pos, source, decision = row
+        form = suffix, pos
+        if not re.fullmatch("[가-힣]+", base) or form not in ORDER:
+            raise ValueError(f"{number}행의 어기 또는 결합이 잘못되었습니다.")
+        if decision != "accepted" or not re.fullmatch(
+            rf"(stdict|krdict|opendict):{REF}>{REF}", source
+        ):
+            raise ValueError(f"{number}행의 채택 근거를 확인하세요.")
+        evidence = base, form, source
+        if evidence in seen:
+            raise ValueError(f"{number}행의 근거가 중복됩니다.")
+        seen.add(evidence)
+        groups.setdefault(base, set()).add(form)
+    if not groups:
+        raise ValueError("부사 결합이 없습니다.")
+    lines = ["// tools/nikl-lexicon/adverb_table.py", "&["]
+    for base, forms in sorted(groups.items()):
+        refs = ", ".join("&" + name for form, name in ORDER.items() if form in forms)
+        lines.append(f'    ("{base}", &[{refs}]),')
+    return ("\n".join(lines) + "\n]\n").encode("utf-8")
+
+
+def generate(table, output, check):
+    with table.open(encoding="utf-8", newline="") as stream:
+        rows = csv.reader(stream, delimiter="\t", strict=True)
+        if next(rows, None) != FIELDS:
+            raise ValueError("부사 결합 표의 머리글을 확인하세요.")
+        content = render(rows)
+    if check:
+        if output.read_bytes() != content:
+            raise ValueError("python3 tools/nikl-lexicon/adverb_table.py 로 다시 생성하세요.")
+    else:
+        output.write_bytes(content)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    generate(TABLE, OUTPUT, parser.parse_args().check)
