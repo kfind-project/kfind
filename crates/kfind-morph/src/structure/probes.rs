@@ -783,10 +783,17 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("넓죽넓죽", "한"),
         ("넙적넙적", "하는"),
         ("넙죽넙죽", "하는"),
+        ("노릇노릇", "하고"),
+        ("누르락붉으락", "하는"),
+        ("눌눌", "하는"),
+        ("늘씬", "한"),
+        ("니글니글", "하는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
     // 모양이나 상태를 나타내는 형용사에는 동사 관형형이 붙지 않는다.
+    assert!(!accepts("노릇노릇", "하는"));
+    assert!(!accepts("늘씬", "하는"));
     for base in ["끈적끈적", "나긋나긋", "넓적넓적", "넓죽넓죽"] {
         assert!(!accepts(base, "하는"));
     }
