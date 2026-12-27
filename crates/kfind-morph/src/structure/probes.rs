@@ -667,6 +667,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("그리", "했다"),
         ("그만", "하는"),
         ("그물그물", "하면"),
+        ("근덕근덕", "하고"),
+        ("근질근질", "하는"),
+        ("글겅글겅", "하고"),
+        ("글그렁글그렁", "하면"),
+        ("글썽", "거리는"),
+        ("글썽", "댔다"),
+        ("글썽", "하는"),
+        ("글썽글썽", "하고"),
+        ("긁적긁적", "하고"),
+        ("금실금실", "하며"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -699,6 +709,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("그득", "하는"));
     assert!(!accepts("그러저러", "하는"));
     assert!(!accepts("그만", "되다"));
+    assert!(!accepts("글썽", "되다"));
+    assert!(!accepts("근질근질", "거리다"));
 }
 
 #[cfg(test)]
