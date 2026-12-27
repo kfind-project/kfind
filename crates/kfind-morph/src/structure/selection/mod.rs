@@ -110,7 +110,18 @@ impl StructureSelection {
             && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
             && evidence.crosses_declared_nominal_boundary(&spans.token, &spans.core)
         {
-            return false;
+            // 파생 용언의 core는 접미사까지 포함하므로 명사 경계와 다르다.
+            let root_end = pattern.lexical_form.len();
+            let derived = matches!(pattern.continuation, MorphContinuation::Predicate { .. })
+                && spans.consumed == spans.token
+                && spans.core.start == 0
+                && root_end < spans.core.end
+                && evidence.derived_base_ends.binary_search(&root_end).is_ok()
+                && text.starts_with(pattern.lexical_form.as_ref())
+                && !evidence.crosses_declared_nominal_boundary(&spans.token, &(0..root_end));
+            if !derived {
+                return false;
+            }
         }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(

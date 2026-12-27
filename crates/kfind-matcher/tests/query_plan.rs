@@ -2715,6 +2715,61 @@ fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
 }
 
 #[test]
+fn derived_predicate_checks_the_noun_boundary_before_the_suffix() {
+    for (root, left, right, suffix) in [
+        ("강본복", "강", "본복", "하"),
+        ("재검토", "재", "검토", "하"),
+        ("완파", "완", "파", "되"),
+    ] {
+        let lemma = format!("{root}{suffix}다");
+        let resource = component_resource_from_entries([
+            component_entry(root, "NNG"),
+            component_entry(left, "NNG"),
+            component_entry(right, "NNG"),
+            component_entry(suffix, "XSV"),
+            component_entry("다", "EF"),
+            component_entry("니", "EC"),
+            MecabSourceMorphologyEntry {
+                analysis_type: "Compound".to_owned(),
+                ..component_expression_entry(
+                    &lemma,
+                    "NNG",
+                    &format!("{left}/NNG/*+{right}/NNG/*+{suffix}다/NNG/*"),
+                )
+            },
+        ]);
+        for derived in [false, true] {
+            let mut options = CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            };
+            if derived {
+                options.expand = ExpandMode::Derivation;
+            }
+            let matcher = compile_with_full_pos_and_resource(
+                &format!("n:{root}"),
+                options,
+                Arc::clone(&resource),
+            );
+            for text in [lemma.clone(), format!("{root}{suffix}니")] {
+                for (input, base) in [
+                    (text.clone(), root.len()),
+                    (text.nfd().collect(), root.nfd().collect::<String>().len()),
+                ] {
+                    let end = if derived { input.len() } else { base };
+                    let spans: Vec<_> = matcher
+                        .find_all_with_meta(input.as_bytes())
+                        .iter()
+                        .map(|m| (m.span.start, m.span.end))
+                        .collect();
+                    assert_eq!(spans, [(0, end)], "{input} derived={derived}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn derived_predicate_root_requires_its_own_nominal_evidence() {
     let options = CompileOptions {
         global_pos: Some(CoarsePos::Noun),
