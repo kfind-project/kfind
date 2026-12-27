@@ -2746,6 +2746,10 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("굽신", "거리", "거려"),
         ("굽신", "대", "댔다"),
         ("굽실", "하", "하고"),
+        ("그르렁", "거리", "거리는"),
+        ("그릇", "되", "된"),
+        ("그리", "하", "했다"),
+        ("그만", "하", "하고"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
