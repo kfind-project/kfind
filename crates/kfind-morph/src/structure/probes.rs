@@ -802,6 +802,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("덜", "한"),
         ("덜렁", "거려"),
         ("덜컹", "대며"),
+        ("덤벙", "거려"),
+        ("데굴", "댔다"),
+        ("돌연", "한"),
+        ("동동", "거리는"),
+        ("동실동실", "하는"),
+        ("동실동실", "한"),
+        ("두근두근", "하고"),
+        ("두리뭉실", "하여"),
+        ("둥실", "거리며"),
+        ("둥실", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -814,6 +824,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("덜", "하는"));
     assert!(!accepts("당실", "한"));
     assert!(!accepts("대거", "하고"));
+    assert!(!accepts("돌연", "하는"));
+    assert!(!accepts("둥실", "하는"));
+    // 돌돌하다(86063)와 덩실하다(83561)는 같은 표기의 어근에서 온다.
+    assert!(!accepts("돌돌", "한"));
+    assert!(!accepts("덩실", "한"));
     for base in ["끈적끈적", "나긋나긋", "넓적넓적", "넓죽넓죽"] {
         assert!(!accepts(base, "하는"));
     }
