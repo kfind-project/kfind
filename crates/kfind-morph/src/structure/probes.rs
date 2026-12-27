@@ -1014,6 +1014,16 @@ impl AdverbSuffix {
             if crate::predicate::is_fixed_stem_ending(ending) {
                 return true;
             }
+            // 부사 파생 접미사는 모두 기본 어간에 명사형 -기를 붙일 수 있다.
+            if let Some(particles) = ending.strip_prefix(crate::predicate::NOMINALIZER_GI_SURFACE)
+                && (particles.is_empty()
+                    || has_grammatical_particle_chain(
+                        &tail[..tail.len() - particles.len()],
+                        particles,
+                    ))
+            {
+                return true;
+            }
             // 받침 없는 규칙 어간의 현재 관형형은 활용 생성과 같은 품사 제약을 쓴다.
             if !stem.ends_with(crate::has_final) {
                 if ending == "는" {
@@ -1030,6 +1040,41 @@ impl AdverbSuffix {
                 .expect("valid predicate suffix")
         });
         matches_attached_predicate(tail, forms)
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn adverb_suffix_gi_uses_the_same_particle_chain_without_building_all_forms() {
+    for template in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
+        let suffix = AdverbSuffix::new(template.lemma, template.pos);
+        let stem = template.lemma.strip_suffix('다').unwrap();
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        for ending in ["기에", "기도", "기를", "기에는", "기"] {
+            let tail = format!("{stem}{ending}");
+            assert!(matches_attached_predicate(&tail, &forms), "{tail}");
+            assert!(suffix.matches(&tail), "{tail}");
+            assert!(suffix.forms.get().is_none(), "{tail}");
+        }
+        // 모음 뒤의 잘못된 조사와 다른 활용이 가능한 꼬리를 전체 생성 결과와 대조한다.
+        for ending in [
+            "기을",
+            "기은",
+            "기와는",
+            "기라도",
+            "기만큼",
+            "기에는요",
+            "기다",
+        ] {
+            let tail = format!("{stem}{ending}");
+            assert_eq!(
+                suffix.matches(&tail),
+                matches_attached_predicate(&tail, &forms),
+                "{tail}"
+            );
+        }
     }
 }
 
