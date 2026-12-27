@@ -1015,12 +1015,8 @@ impl AdverbSuffix {
                 return true;
             }
             // 부사 파생 접미사는 모두 기본 어간에 명사형 -기를 붙일 수 있다.
-            if let Some(particles) = ending.strip_prefix(crate::predicate::NOMINALIZER_GI_SURFACE)
-                && (particles.is_empty()
-                    || has_grammatical_particle_chain(
-                        &tail[..tail.len() - particles.len()],
-                        particles,
-                    ))
+            if ending.starts_with(crate::predicate::NOMINALIZER_GI_SURFACE)
+                && matches_gi_with_particles(tail, stem.len())
             {
                 return true;
             }
@@ -1041,6 +1037,14 @@ impl AdverbSuffix {
         });
         matches_attached_predicate(tail, forms)
     }
+}
+
+// 접미사마다 공유하는 조사 검사를 어미 비교 루프 밖에 둔다.
+#[inline(never)]
+fn matches_gi_with_particles(tail: &str, stem_len: usize) -> bool {
+    let (host, particles) =
+        tail.split_at(stem_len + crate::predicate::NOMINALIZER_GI_SURFACE.len());
+    particles.is_empty() || has_grammatical_particle_chain(host, particles)
 }
 
 #[cfg(test)]
