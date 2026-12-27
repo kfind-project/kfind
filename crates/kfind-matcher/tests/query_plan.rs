@@ -1920,6 +1920,70 @@ fn nikl_attested_endings_require_complete_source_paths() {
 }
 
 #[test]
+fn automatic_queries_keep_verbs_alongside_whole_non_predicate_entries() {
+    let rows = concat!(
+        "가루다,1,1,0,NNG,*,F,가루다,*,*,*,*\n",
+        "강본복하다,1,1,0,NNG,*,F,강본복하다,*,*,*,*\n",
+        "딸카당거리다,1,1,0,MAG,*,F,딸카당거리다,*,*,*,*\n",
+        "무수다,1,1,0,NNG,*,F,무수다,*,*,*,*\n",
+        "완파되다,1,1,0,NNG,*,F,완파되다,*,*,*,*\n",
+        "젓수다,1,1,0,NNG,*,F,젓수다,*,*,*,*\n",
+        "풀꺾다,1,1,0,NNG,*,F,풀꺾다,*,*,*,*\n",
+    );
+    let data = kfind_data::extract_mecab_ko_dic("verbs.csv", std::io::Cursor::new(rows)).unwrap();
+    let mut lexicons = Lexicons::embedded().unwrap();
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&data.into_pos_lexicon()).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    for (lemma, tag, forms, malformed) in [
+        ("가루다", "n", ["가루어", "가루니"], "가루으니"),
+        (
+            "강본복하다",
+            "n",
+            ["강본복하여", "강본복하니"],
+            "강본복하으니",
+        ),
+        (
+            "딸카당거리다",
+            "adv",
+            ["딸카당거리어", "딸카당거리니"],
+            "딸카당거리으니",
+        ),
+        ("무수다", "n", ["무수어", "무수니"], "무수으니"),
+        ("완파되다", "n", ["완파되어", "완파된"], "완파되으니"),
+        ("젓수다", "n", ["젓수어", "젓수니"], "젓수으니"),
+        ("풀꺾다", "n", ["풀꺾어", "풀꺾으니"], "풀꺾으으니"),
+    ] {
+        for query in [
+            lemma.to_owned(),
+            format!("v:{lemma}"),
+            format!("{tag}:{lemma}"),
+        ] {
+            let matcher =
+                compile_with_lexicons(&query, CompileOptions::default(), Arc::clone(&lexicons));
+            let spans = |text: &str| {
+                matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .iter()
+                    .map(|m| m.span.clone())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(spans(lemma), vec![0..lemma.len()], "{query}");
+            for form in forms {
+                if query.starts_with(tag) {
+                    assert!(spans(form).is_empty(), "{query} {form}");
+                } else {
+                    assert_eq!(spans(form), vec![0..form.len()], "{query} {form}");
+                }
+            }
+            // 불필요한 으를 삽입한 형태를 활용으로 반환하지 않는다.
+            assert!(spans(malformed).is_empty(), "{query} {malformed}");
+        }
+    }
+}
+
+#[test]
 fn full_pos_smart_predicate_plan_preserves_a_same_pos_homograph_union() {
     for query in ["걷다", "걸다"] {
         let matcher = compile_with_full_pos(
