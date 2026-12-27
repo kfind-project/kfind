@@ -3939,7 +3939,7 @@ fn attached_intentive_ha(rest: &str) -> bool {
     matches!(word, "하다" | "한다" | "했다" | "하는" | "할")
         || word
             .strip_prefix('하')
-            .is_some_and(|tail| STEM_FIXED_ENDINGS.iter().any(|e| e.surface == tail))
+            .is_some_and(super::is_fixed_stem_ending)
 }
 
 fn complete_declarative_link(following: &str) -> Option<&'static Suffix> {

@@ -543,6 +543,13 @@ fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
     if lemma.ends_with("하다") {
         return may_start_ha_inflection("", tail);
     }
+    // 되+어가 돼로 줄면 중성도 바뀐다.
+    if lemma == "되다" {
+        return tail
+            .chars()
+            .next()
+            .is_some_and(|first| matches!(crate::drop_final(first).unwrap_or(first), '되' | '돼'));
+    }
     // -거리다와 -대다는 첫 음절의 초성·중성이 유지된다.
     tail.chars()
         .next()
@@ -569,6 +576,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("겅둥", "댔다"),
         ("겅성드뭇", "하더니"),
         ("겅중", "거리는"),
+        ("계속", "하는"),
+        ("고들고들", "해서"),
+        ("고리", "되는"),
+        ("고리", "됐다"),
+        ("고리", "되어"),
+        ("고리", "하면서"),
+        ("고만", "하는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -579,6 +593,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 옷이 짧은 겅둥하다(16998)는 같은 표기의 어근에서 온다.
     assert!(!accepts("겅둥", "하다"));
     assert!(!accepts("겅성드뭇", "하는"));
+    assert!(!accepts("고들고들", "하는"));
+    assert!(!accepts("고들고들", "되는"));
+    assert!(!accepts("고리", "됐"));
 }
 
 #[cfg(test)]
@@ -653,6 +670,15 @@ impl ConstraintResolver {
         candidates.any(|(&(lemma, pos, _), cache)| {
             if !adverb_suffix_may_start(lemma, tail) {
                 return false;
+            }
+            // 기본형과 공통 어미는 모든 접미사에 같은 방식으로 생성된다.
+            if tail == lemma
+                || lemma
+                    .strip_suffix('다')
+                    .and_then(|stem| tail.strip_prefix(stem))
+                    .is_some_and(crate::predicate::is_fixed_stem_ending)
+            {
+                return true;
             }
             let forms = cache.get_or_init(|| {
                 crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
