@@ -2756,6 +2756,9 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("기우뚱", "거리", "거리는"),
         ("기웃", "대", "댔다"),
         ("기연가미연가", "하", "하고"),
+        ("까닥", "거리", "거리며"),
+        ("까딱", "하", "하면"),
+        ("까들까들", "하", "하고"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
