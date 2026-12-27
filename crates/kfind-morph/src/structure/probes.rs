@@ -593,6 +593,24 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("골골", "하더니"),
         ("곱실", "하는"),
         ("괴연", "한"),
+        ("구구", "거리며"),
+        ("구슬구슬", "한"),
+        ("구구", "대고"),
+        ("구기적구기적", "하고"),
+        ("구깃구깃", "하는"),
+        ("구덕구덕", "하고"),
+        ("구두덜구두덜", "하고"),
+        ("구둑구둑", "하고"),
+        ("구들구들", "하고"),
+        ("구무럭구무럭", "하고"),
+        ("구물구물", "하고"),
+        ("구부렁구부렁", "하는"),
+        ("구부정구부정", "하고"),
+        ("구불구불", "하는"),
+        ("구불텅구불텅", "하고"),
+        ("구붓구붓", "하고"),
+        ("구시렁구시렁", "하고"),
+        ("구질구질", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -613,6 +631,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("골골", "되다"));
     assert!(!accepts("괴연", "하는"));
     assert!(!accepts("곱실", "되었다"));
+    assert!(!accepts("구구", "하게"));
+    assert!(!accepts("구슬구슬", "하는"));
+    assert!(!accepts("구질구질", "하는"));
 }
 
 #[cfg(test)]
