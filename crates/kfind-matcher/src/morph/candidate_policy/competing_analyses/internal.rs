@@ -374,6 +374,11 @@ pub(super) fn stem_violation(
                 source_positions,
                 DEFAULT_LATTICE_NODE_LIMIT,
             )
+            // 한 음절의 모음만으로는 사전에 명시된 준말(꿰어 → 꿰)을 배제할 수 없다.
+            && !branch.structural_patterns().iter().any(|pattern| {
+                pattern.fine_pos == kfind_data::DataFinePos::Vx
+                    && ConstraintResolver::is_resultative_connective(&prefix, &pattern.lexical_form)
+            })
             // 되-살다의 되-처럼 사전이 명시한 앞 성분에는 연결 어미가 필요 없다.
             && !branch.structural_patterns().iter().any(|pattern| {
                 pattern.fine_pos == kfind_data::DataFinePos::Vv

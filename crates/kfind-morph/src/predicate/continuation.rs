@@ -22,6 +22,19 @@ pub(crate) fn has_complete_resultative_inflection(text: &str) -> bool {
         .is_some_and(|matched| matched.consumed_bytes == text.len())
 }
 
+pub(crate) fn resultative_with_particle_tail(text: &str) -> Option<(&str, &str)> {
+    let matched = auxiliary::verify_resultative(0, text)?;
+    let (predicate, tail) = text.split_at_checked(matched.consumed_bytes)?;
+    (tail.is_empty()
+        || matched.rule_path.last().is_some_and(|rule| {
+            matches!(
+                rule.as_str(),
+                "ending.nominalizer" | "ending.nominalizer-gi"
+            )
+        }))
+    .then_some((predicate, tail))
+}
+
 #[cfg(feature = "syntax-diagnostics")]
 pub(crate) fn has_resultative_vowel_connective(text: &str) -> bool {
     auxiliary::verify_resultative(0, text).is_some_and(|matched| {

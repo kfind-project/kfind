@@ -41,14 +41,20 @@ impl MorphMatcher {
         ) else {
             return false;
         };
-        if !branch.structural_patterns().iter().any(|pattern| {
+        let attested = branch.structural_patterns().iter().any(|pattern| {
             pattern.fine_pos == DataFinePos::Vx
-                && resolver.has_attached_derived_vowel_auxiliary(
-                    &host,
-                    &auxiliary,
-                    &pattern.lexical_form,
-                )
-        }) {
+                && resolver.has_attested_resultative(&host, &auxiliary, &pattern.lexical_form)
+        });
+        if !attested
+            && !branch.structural_patterns().iter().any(|pattern| {
+                pattern.fine_pos == DataFinePos::Vx
+                    && resolver.has_attached_derived_vowel_auxiliary(
+                        &host,
+                        &auxiliary,
+                        &pattern.lexical_form,
+                    )
+            })
+        {
             return false;
         }
         let (Some(word), Some(stem)) = (
@@ -67,7 +73,8 @@ impl MorphMatcher {
                     .verify_exact(&host, &auxiliary)
                     .is_some())
             && !resolver.has_conflicting_derived_ha_suffix(&word, anchor.clone(), source_positions)
-            && !resolver.whole_predicate_conflicts_at(&word, anchor, PredicatePos::AuxiliaryVerb)
+            // 사전에서 경계와 활용을 모두 확인한 분석은 어절 전체의 용언 분석과 공존한다.
+            && (attested || !resolver.whole_predicate_conflicts_at(&word, anchor, PredicatePos::AuxiliaryVerb))
     }
 
     pub(super) fn verified_any_auxiliary_end(
