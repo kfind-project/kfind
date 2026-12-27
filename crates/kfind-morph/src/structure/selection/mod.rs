@@ -346,7 +346,10 @@ impl StructureSelection {
                 allow_whole_nominal_source_components,
                 has_whole_adverb_or_adjective_connective,
             } => {
-                (support.evidence == StructuralEvidence::Whole
+                // 체언과 조사의 경계가 있어도 어절 전체에 맞는 부사 질의가 성립한다.
+                ((support.evidence == StructuralEvidence::Whole
+                    || (pattern.fine_pos == DataFinePos::Mag
+                        && matches!(pattern.continuation, MorphContinuation::NominalParticles)))
                     && spans.core == spans.token
                     && spans.consumed == spans.token)
                     || (pattern.fine_pos.is_nominal()

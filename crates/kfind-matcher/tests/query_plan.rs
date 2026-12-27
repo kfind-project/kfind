@@ -6172,6 +6172,35 @@ fn adverb_particle_chain_survives_a_competing_nominal_particle_path() {
 }
 
 #[test]
+fn whole_adverb_survives_a_competing_nominal_particle_path() {
+    let resource = component_resource_from_entries([
+        component_entry("불티", "NNG"),
+        component_entry("같이", "JKB"),
+        component_entry("는", "JX"),
+        component_entry("사람", "NNG"),
+        component_entry("를", "JKO"),
+    ]);
+    let matcher = compile_embedded_with_resource(
+        "불티같이",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Adverb),
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for text in ["불티같이", "불티같이는"] {
+        let hit = matcher.find_at_with_meta(text.as_bytes(), 0).expect(text);
+        assert_eq!(hit.span, 0..text.len());
+    }
+    for text in ["불티같이를", "불티같이사람", "앞불티같이"] {
+        assert!(
+            matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn compiled_plans_reject_unlicensed_predicate_and_particle_surfaces() {
     let pretty = compile("예쁘다", CompileOptions::default());
     assert!(
