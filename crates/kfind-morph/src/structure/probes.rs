@@ -2404,14 +2404,19 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn is_resultative_connective(host: &str, auxiliary_stem: &str) -> bool {
+        ATTACHED_RESULTATIVE_LEMMA.strip_suffix('다') == Some(auxiliary_stem)
+            && RESULTATIVE_CONNECTIVES.binary_search(&host).is_ok()
+    }
+
+    #[must_use]
     pub fn has_attested_resultative(
         &self,
         host: &str,
         auxiliary: &str,
         auxiliary_stem: &str,
     ) -> bool {
-        ATTACHED_RESULTATIVE_LEMMA.strip_suffix('다') == Some(auxiliary_stem)
-            && RESULTATIVE_CONNECTIVES.binary_search(&host).is_ok()
+        Self::is_resultative_connective(host, auxiliary_stem)
             && self.supports_resultative(auxiliary)
     }
 
