@@ -942,32 +942,75 @@ impl ConstraintResolver {
             return false;
         };
         let tail = tail.as_ref();
-        ADVERB_PREDICATE_COMPONENTS[index].1.iter().any(|suffix| {
-            let (lemma, pos) = (suffix.lemma, suffix.pos);
-            if !adverb_suffix_may_start(lemma, tail) {
-                return false;
-            }
-            // 기본형과 공통 어미는 모든 접미사에 같은 방식으로 생성된다.
-            if tail == lemma {
+        ADVERB_PREDICATE_COMPONENTS[index]
+            .1
+            .iter()
+            .any(|suffix| suffix.matches(tail))
+    }
+}
+
+impl AdverbSuffix {
+    fn matches(&self, tail: &str) -> bool {
+        let (lemma, pos) = (self.lemma, self.pos);
+        if !adverb_suffix_may_start(lemma, tail) {
+            return false;
+        }
+        // 기본형과 공통 어미는 모든 접미사에 같은 방식으로 생성된다.
+        if tail == lemma {
+            return true;
+        }
+        if let Some(stem) = lemma.strip_suffix('다')
+            && let Some(ending) = tail.strip_prefix(stem)
+        {
+            if crate::predicate::is_fixed_stem_ending(ending) {
                 return true;
             }
-            if let Some(stem) = lemma.strip_suffix('다')
-                && let Some(ending) = tail.strip_prefix(stem)
-            {
-                if crate::predicate::is_fixed_stem_ending(ending) {
-                    return true;
-                }
-                // 받침 없는 규칙 어간의 현재 관형형은 활용 생성과 같은 품사 제약을 쓴다.
-                if ending == "는" && !stem.ends_with(crate::has_final) {
+            // 받침 없는 규칙 어간의 현재 관형형은 활용 생성과 같은 품사 제약을 쓴다.
+            if !stem.ends_with(crate::has_final) {
+                if ending == "는" {
                     return crate::predicate::allows_regular_adnominal_neun(lemma, pos, stem);
                 }
+                // 모음으로 끝나는 접미사는 -으- 없이 어간에 어미가 바로 붙는다.
+                if crate::predicate::unprefixed_terminal_endings(pos).any(|e| e.surface == ending) {
+                    return true;
+                }
             }
-            let forms = suffix.forms.get_or_init(|| {
-                crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
-                    .expect("valid predicate suffix")
-            });
-            matches_attached_predicate(tail, forms)
-        })
+        }
+        let forms = self.forms.get_or_init(|| {
+            crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
+                .expect("valid predicate suffix")
+        });
+        matches_attached_predicate(tail, forms)
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn vowel_stem_endings_do_not_initialize_all_suffix_forms() {
+    for template in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
+        let suffix = AdverbSuffix::new(template.lemma, template.pos);
+        let stem = template.lemma.strip_suffix('다').unwrap();
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        for ending in ["면", "며", "려면", "려", "려든"] {
+            let tail = format!("{stem}{ending}");
+            let expected = matches_attached_predicate(&tail, &forms);
+            if !matches!(ending, "려" | "려든") || template.pos.is_action() {
+                assert!(expected, "{tail}");
+                assert!(suffix.matches(&tail), "{tail}");
+                assert!(suffix.forms.get().is_none(), "{tail}");
+            }
+        }
+        // 동사 전용 어미를 형용사에 허용하는지 전체 생성 결과와 대조한다.
+        for ending in ["려", "려든"] {
+            let tail = format!("{stem}{ending}");
+            assert_eq!(
+                suffix.matches(&tail),
+                matches_attached_predicate(&tail, &forms),
+                "{tail}"
+            );
+        }
     }
 }
 

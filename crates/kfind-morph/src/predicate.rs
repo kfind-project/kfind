@@ -600,6 +600,22 @@ pub(crate) fn is_fixed_stem_ending(ending: &str) -> bool {
         .any(|e| e.surface == ending)
 }
 
+pub(crate) fn unprefixed_terminal_endings(
+    pos: PredicatePos,
+) -> impl Iterator<Item = kfind_data::EndingSurface> {
+    [
+        continuation::CONDITIONAL,
+        continuation::COORDINATE,
+        continuation::INTENTIVE_CONDITIONAL,
+    ]
+    .into_iter()
+    .chain(
+        [continuation::INTENTIVE, continuation::INTENTIVE_RYEODEUN]
+            .into_iter()
+            .filter(move |_| pos.is_action()),
+    )
+}
+
 fn compile_contracted_negative(
     entry: &PredicateEntry,
     base: &str,
@@ -786,17 +802,7 @@ fn compile_productive(
         }
         push_derived(branches, entry, eu, ContinuationState::Eu);
     } else if let Some(base) = ending_base(entry, stem)? {
-        for ending in [
-            continuation::CONDITIONAL,
-            continuation::COORDINATE,
-            continuation::INTENTIVE_CONDITIONAL,
-        ]
-        .into_iter()
-        .chain(
-            [continuation::INTENTIVE, continuation::INTENTIVE_RYEODEUN]
-                .into_iter()
-                .filter(|_| entry.pos.is_action()),
-        ) {
+        for ending in unprefixed_terminal_endings(entry.pos) {
             let mut rules = base.rules.clone();
             rules.extend(ending.rules.iter().map(|id| rule(id)));
             push_branch(
