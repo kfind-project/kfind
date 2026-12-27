@@ -185,6 +185,9 @@ fn supports_complete_runtime_span(
     graph_nominal_host: Option<&Range<usize>>,
 ) -> bool {
     match pattern.continuation {
+        MorphContinuation::Exact if pattern.fine_pos == DataFinePos::Mm => {
+            evidence.has_derived_modifier && spans.core == spans.token
+        }
         MorphContinuation::NominalParticles => {
             spans.core == spans.token
                 || (pattern.fine_pos.is_nominal()

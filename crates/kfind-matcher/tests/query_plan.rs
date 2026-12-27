@@ -2715,6 +2715,65 @@ fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
 }
 
 #[test]
+fn derived_determiner_requires_a_complete_modifier() {
+    for (base, pos, head, modifier) in [
+        ("개괄", "NNG", "설명", true),
+        ("강압", "NNG", "수단", true),
+        ("개별", "NNG", "면접", true),
+        ("즉각", "MAG", "조치", true),
+        ("매우", "MAG", "조치", false),
+    ] {
+        let resource = component_resource_from_entries([
+            component_entry(base, pos),
+            component_entry("적", "XSN"),
+            component_entry("적", "NNB"),
+            component_entry("으로", "JKB"),
+            component_entry("인", "VCP+ETM"),
+            component_entry(head, "NNG"),
+        ]);
+        let word = format!("{base}적");
+        if pos == "MAG" {
+            let nominal = compile_with_full_pos_and_resource(
+                &format!("n:{base}"),
+                CompileOptions::default(),
+                Arc::clone(&resource),
+            );
+            assert!(
+                nominal.find_all_with_meta(word.as_bytes()).is_empty(),
+                "{word}"
+            );
+        }
+        let matcher = compile_with_full_pos_and_resource(
+            &format!("det:{word}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for text in [word.clone(), word.nfd().collect()] {
+            for (tail, expected) in [("", modifier), ("으로", false), ("인", false)] {
+                let input = format!("{text}{tail} {head}");
+                let spans = matcher
+                    .find_all_with_meta(input.as_bytes())
+                    .iter()
+                    .map(|m| (m.span.start, m.span.end))
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    spans,
+                    if expected {
+                        vec![(0, text.len())]
+                    } else {
+                        vec![]
+                    },
+                    "{input}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn derived_predicate_checks_the_noun_boundary_before_the_suffix() {
     for (root, left, right, suffix) in [
         ("강본복", "강", "본복", "하"),
