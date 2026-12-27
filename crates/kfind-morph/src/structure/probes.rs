@@ -671,6 +671,15 @@ impl ConstraintResolver {
             if !adverb_suffix_may_start(lemma, tail) {
                 return false;
             }
+            // 기본형과 공통 어미는 모든 접미사에 같은 방식으로 생성된다.
+            if tail == lemma
+                || lemma
+                    .strip_suffix('다')
+                    .and_then(|stem| tail.strip_prefix(stem))
+                    .is_some_and(crate::predicate::is_fixed_stem_ending)
+            {
+                return true;
+            }
             let forms = cache.get_or_init(|| {
                 crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
                     .expect("valid predicate suffix")

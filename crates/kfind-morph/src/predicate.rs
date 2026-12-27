@@ -578,6 +578,13 @@ pub(crate) fn ha_aspirates_after(base: &str) -> bool {
         })
 }
 
+/// 기본 어간에 바로 붙어 완결되는 공통 어미인지 확인한다.
+pub(crate) fn is_fixed_stem_ending(ending: &str) -> bool {
+    continuation::STEM_FIXED_ENDINGS
+        .iter()
+        .any(|e| e.surface == ending)
+}
+
 fn compile_productive(
     entry: &PredicateEntry,
     stem: &str,
