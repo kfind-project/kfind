@@ -265,6 +265,16 @@ pub(super) fn accepts_omitted_copula<'a>(
         if quotative && resolver.has_causal_copula_host(host) {
             return true;
         }
+        // 표준국어대사전 425077. 독립 체언 뒤의 조건형은 어절 전체가 지명이거나
+        // 체언 내부에서 다른 어미 분절이 시작돼도 성립한다.
+        if suffix == "면"
+            && resolver.has_exact_independent_nominal_surface(host)
+            && !resolver.has_exact_non_copula_predicate_surface(host)
+            && !resolver.has_whole_modifier(token)
+            && !*predicate
+        {
+            return true;
+        }
         if ((host.ends_with('이')
             || quotative
             || nira
