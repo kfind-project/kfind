@@ -562,8 +562,12 @@ pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> b
 }
 
 fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
-    if lemma.ends_with("하다") {
-        return may_start_ha_inflection("", tail);
+    if lemma == "하다" {
+        // 접미사만 생성할 때는 앞말의 받침이나 특정 어간이 필요한 축약이 생기지 않는다.
+        return tail
+            .chars()
+            .next()
+            .is_some_and(|first| matches!(crate::drop_final(first).unwrap_or(first), '하' | '해'));
     }
     // 되+어가 돼로 줄면 중성도 바뀐다.
     if lemma == "되다" {
@@ -696,6 +700,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("까딱", "거리며"),
         ("까딱", "하면"),
         ("까뜨락까뜨락", "하고"),
+        ("까랑까랑", "하고"),
+        ("까르륵", "거리는"),
+        ("까르륵", "댔다"),
+        ("까막까막", "하는"),
+        ("까물까물", "하는"),
+        ("까슬까슬", "하고"),
+        ("까칫까칫", "하는"),
+        ("깍", "하니"),
+        ("깍깍", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -736,6 +749,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("길쭉길쭉", "하는"));
     assert!(!accepts("까끌까끌", "하는"));
     assert!(!accepts("까딱", "되다"));
+    assert!(!accepts("까뭇까뭇", "하는"));
+    assert!(!accepts("까슬까슬", "하는"));
+    assert!(!accepts("깍", "거리다"));
 }
 
 #[cfg(test)]
@@ -762,6 +778,10 @@ fn adverb_components_accept_particles_only_after_nominalization() {
 #[cfg(test)]
 #[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
+    // 거리다의 활용과 앞말이 있어야 생기는 축약은 하다 접미사의 활용 생성을 건너뛴다.
+    for tail in ["거려", "거렸다", "건대", "컨대", "치", "토록"] {
+        assert!(!adverb_suffix_may_start("하다", tail), "{tail}");
+    }
     assert!(
         ADVERB_PREDICATE_COMPONENTS
             .windows(2)
