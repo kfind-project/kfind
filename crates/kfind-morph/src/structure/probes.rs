@@ -54,6 +54,7 @@ impl AdverbSuffix {
 static GEORIDA: AdverbSuffix = AdverbSuffix::new("거리다", PredicatePos::Verb);
 static DAEDA: AdverbSuffix = AdverbSuffix::new("대다", PredicatePos::Verb);
 static DOEDA: AdverbSuffix = AdverbSuffix::new("되다", PredicatePos::Verb);
+static IDA_VERB: AdverbSuffix = AdverbSuffix::new("이다", PredicatePos::Verb);
 static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
 static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
 static ADVERB_PREDICATE_COMPONENTS: &[(&str, &[&AdverbSuffix])] =
@@ -576,6 +577,13 @@ fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
             .next()
             .is_some_and(|first| matches!(crate::drop_final(first).unwrap_or(first), '되' | '돼'));
     }
+    // 동사 접미사 이+어는 여로 줄어든다.
+    if lemma == "이다" {
+        return tail
+            .chars()
+            .next()
+            .is_some_and(|first| matches!(crate::drop_final(first).unwrap_or(first), '이' | '여'));
+    }
     // -거리다와 -대다는 첫 음절의 초성·중성이 유지된다.
     tail.chars()
         .next()
@@ -588,6 +596,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     let accepts = |base, tail: &'static str| {
         ConstraintResolver::has_attested_adverb_predicate_component(base, || Some(tail))
     };
+    for tail in ["이는", "여", "였다", "이었다", "임을", "이기도"] {
+        assert!(accepts("끄떡", tail), "{tail}");
+    }
+    // 서술격 조사만 가능한 어기와 어미가 빠진 과거형을 파생 동사로 허용하지 않는다.
+    assert!(!accepts("가득", "이는"));
+    assert!(!accepts("꼼짝", "였"));
     for (base, tail) in [
         ("가까이", "하는"),
         ("가득", "하여"),
@@ -836,7 +850,7 @@ fn adverb_suffix_filter_preserves_every_generated_anchor() {
             .windows(2)
             .all(|pair| pair[0].0 < pair[1].0)
     );
-    for suffix in [&GEORIDA, &DAEDA, &DOEDA, &HA_VERB, &HA_ADJECTIVE] {
+    for suffix in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
         let (lemma, pos) = (suffix.lemma, suffix.pos);
         let entry = adverb_suffix_entry(lemma, pos);
         for form in crate::generate_predicate_branches(&entry).unwrap() {
