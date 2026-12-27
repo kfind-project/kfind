@@ -300,9 +300,21 @@ pub(super) fn accepts_omitted_copula<'a>(
         if suffix == "게" && *modifier_or_nominal {
             return false;
         }
-        (!resolver.has_exact_action_predicate_surface(host)
-            || (matches!(suffix, "지만" | "지마는") && follows_adnominal()))
-            && !(matches!(suffix, "라고" | "라고요" | "라는") && resolver.has_whole_modifier(host))
+        if resolver.has_exact_action_predicate_surface(host)
+            && !(matches!(suffix, "지만" | "지마는") && follows_adnominal())
+        {
+            return false;
+        }
+        // 표준국어대사전 425077. 독립 체언 뒤의 조건형은 어절 전체가 지명이거나
+        // 체언 내부에서 다른 어미 분절이 시작돼도 성립한다.
+        if suffix == "면"
+            && resolver.has_exact_independent_nominal_surface(host)
+            && !resolver.has_exact_non_copula_predicate_surface(host)
+            && !resolver.has_whole_modifier(token)
+        {
+            return !*predicate;
+        }
+        !(matches!(suffix, "라고" | "라고요" | "라는") && resolver.has_whole_modifier(host))
             && (resolver.has_exact_nominal_surface(host)
                 || (suffix == "라손" && resolver.has_complete_nominal_surface(host))
                 || (matches!(suffix, "라고" | "라고요" | "라는")
