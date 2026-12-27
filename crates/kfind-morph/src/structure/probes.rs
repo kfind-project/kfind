@@ -633,7 +633,7 @@ impl ConstraintResolver {
         let mut candidates = ADVERB_PREDICATE_COMPONENTS
             .iter()
             .zip(&FORMS)
-            .filter(|((_, _, bases), _)| bases.binary_search(&base).is_ok())
+            .filter(|((_, _, bases), _)| bases.contains(&base))
             .peekable();
         if candidates.peek().is_none() {
             return false;
