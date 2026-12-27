@@ -173,7 +173,7 @@ pub(crate) fn following_forms(
         }
     };
     if relation == "vowel" {
-        for item in vowel_auxiliary_inflections().iter().filter(|i| {
+        for item in vowel_candidates(text).filter(|i| {
             i.host.accepts(PredicatePos::Verb) && text.starts_with(i.form.anchor.as_ref())
         }) {
             check(
@@ -231,12 +231,22 @@ fn vowel_auxiliary_forms(index: usize) -> &'static [crate::SurfaceBranchSpec] {
     })
 }
 
-fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
-    static FORMS: std::sync::OnceLock<Vec<VowelAuxiliaryInflection>> = std::sync::OnceLock::new();
-    FORMS.get_or_init(|| {
+fn auxiliary_onset(text: &str) -> Option<usize> {
+    Some(usize::from(
+        decompose_syllable(text.chars().next()?)?.choseong,
+    ))
+}
+
+fn vowel_auxiliary_inflections(onset: usize) -> &'static [VowelAuxiliaryInflection] {
+    // 주다와 줬다처럼 모음이나 받침이 달라져도 첫 초성은 유지된다.
+    const COUNT: usize = crate::hangul::CHOSEONG_COUNT as usize;
+    static FORMS: [std::sync::OnceLock<Vec<VowelAuxiliaryInflection>>; COUNT] =
+        [const { std::sync::OnceLock::new() }; COUNT];
+    FORMS[onset].get_or_init(|| {
         let mut forms: Vec<_> = VOWEL_AUXILIARIES
             .iter()
             .enumerate()
+            .filter(|(_, (lemma, _, _))| auxiliary_onset(lemma) == Some(onset))
             .flat_map(|(index, &(lemma, _, host))| {
                 vowel_auxiliary_forms(index)
                     .iter()
@@ -255,11 +265,7 @@ fn vowel_auxiliary_inflections() -> &'static [VowelAuxiliaryInflection] {
 
 fn vowel_candidates(text: &str) -> impl Iterator<Item = &'static VowelAuxiliaryInflection> {
     let initial = text.chars().next();
-    let forms = if initial.is_some() {
-        vowel_auxiliary_inflections()
-    } else {
-        &[]
-    };
+    let forms = auxiliary_onset(text).map_or(&[][..], vowel_auxiliary_inflections);
     // Full anchor order also groups the first Unicode scalar, with empty anchors first.
     let start = forms.partition_point(|entry| entry.initial < initial);
     forms[start..]

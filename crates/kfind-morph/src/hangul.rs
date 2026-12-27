@@ -1,7 +1,7 @@
 //! Arithmetic operations on precomposed Hangul syllables.
 
 const HANGUL_BASE: u32 = 0xac00;
-const CHOSEONG_COUNT: u32 = 19;
+pub(crate) const CHOSEONG_COUNT: u32 = 19;
 const JUNGSEONG_COUNT: u32 = 21;
 const JONGSEONG_COUNT: u32 = 28;
 const SYLLABLE_COUNT: u32 = CHOSEONG_COUNT * JUNGSEONG_COUNT * JONGSEONG_COUNT;
