@@ -562,8 +562,12 @@ pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> b
 }
 
 fn adverb_suffix_may_start(lemma: &str, tail: &str) -> bool {
-    if lemma.ends_with("하다") {
-        return may_start_ha_inflection("", tail);
+    if lemma == "하다" {
+        // 접미사만 생성할 때는 앞말의 받침이나 특정 어간이 필요한 축약이 생기지 않는다.
+        return tail
+            .chars()
+            .next()
+            .is_some_and(|first| matches!(crate::drop_final(first).unwrap_or(first), '하' | '해'));
     }
     // 되+어가 돼로 줄면 중성도 바뀐다.
     if lemma == "되다" {
@@ -774,6 +778,10 @@ fn adverb_components_accept_particles_only_after_nominalization() {
 #[cfg(test)]
 #[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
+    // 거리다의 활용과 앞말이 있어야 생기는 축약은 하다 접미사의 활용 생성을 건너뛴다.
+    for tail in ["거려", "거렸다", "건대", "컨대", "치", "토록"] {
+        assert!(!adverb_suffix_may_start("하다", tail), "{tail}");
+    }
     assert!(
         ADVERB_PREDICATE_COMPONENTS
             .windows(2)
