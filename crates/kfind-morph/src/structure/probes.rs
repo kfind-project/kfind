@@ -34,7 +34,29 @@ use auxiliary::go_auxiliary_inflections;
 use derivation::{DEURIDA_HOSTS, DOEDA_HOSTS, HA_ROOTS, PREFIX_HA_DERIVATION_HOSTS};
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
-const ADVERB_PREDICATE_COMPONENTS: &[(&str, PredicatePos, &[&str])] =
+struct AdverbSuffix {
+    lemma: &'static str,
+    pos: PredicatePos,
+    forms: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>,
+}
+
+impl AdverbSuffix {
+    const fn new(lemma: &'static str, pos: PredicatePos) -> Self {
+        Self {
+            lemma,
+            pos,
+            forms: std::sync::OnceLock::new(),
+        }
+    }
+}
+
+// 같은 접미사와 결과 품사를 쓰는 어기들은 활용을 공유한다.
+static GEORIDA: AdverbSuffix = AdverbSuffix::new("거리다", PredicatePos::Verb);
+static DAEDA: AdverbSuffix = AdverbSuffix::new("대다", PredicatePos::Verb);
+static DOEDA: AdverbSuffix = AdverbSuffix::new("되다", PredicatePos::Verb);
+static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
+static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
+static ADVERB_PREDICATE_COMPONENTS: &[(&str, &[&AdverbSuffix])] =
     include!("../../../../data/rules/nikl-adverb-predicate-components.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
@@ -611,6 +633,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("구붓구붓", "하고"),
         ("구시렁구시렁", "하고"),
         ("구질구질", "하고"),
+        ("가동가동", "하고"),
+        ("가칫가칫", "하는"),
+        ("간질간질", "하고"),
+        ("같이", "하고"),
+        ("거듭", "하고"),
+        ("게을리", "하고"),
+        ("고생고생", "하고"),
+        ("군실군실", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -634,6 +664,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("구구", "하게"));
     assert!(!accepts("구슬구슬", "하는"));
     assert!(!accepts("구질구질", "하는"));
+    assert!(!accepts("고슬고슬", "하는"));
+    assert!(!accepts("결국", "하고"));
+    assert!(!accepts("각설", "하고"));
+    assert!(!accepts("강종강종", "하고"));
 }
 
 #[cfg(test)]
@@ -660,8 +694,13 @@ fn adverb_components_accept_particles_only_after_nominalization() {
 #[cfg(test)]
 #[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
-    for &(lemma, pos, bases) in ADVERB_PREDICATE_COMPONENTS {
-        assert!(bases.windows(2).all(|pair| pair[0] < pair[1]));
+    assert!(
+        ADVERB_PREDICATE_COMPONENTS
+            .windows(2)
+            .all(|pair| pair[0].0 < pair[1].0)
+    );
+    for suffix in [&GEORIDA, &DAEDA, &DOEDA, &HA_VERB, &HA_ADJECTIVE] {
+        let (lemma, pos) = (suffix.lemma, suffix.pos);
         let entry = adverb_suffix_entry(lemma, pos);
         for form in crate::generate_predicate_branches(&entry).unwrap() {
             assert!(
@@ -689,23 +728,16 @@ impl ConstraintResolver {
         base: &str,
         normalized_tail: impl FnOnce() -> Option<S>,
     ) -> bool {
-        // 활용은 접미사와 결과 품사가 결정하므로 같은 접미사의 모든 어기가 공유한다.
-        static FORMS: [std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>;
-            ADVERB_PREDICATE_COMPONENTS.len()] =
-            [const { std::sync::OnceLock::new() }; ADVERB_PREDICATE_COMPONENTS.len()];
-        let mut candidates = ADVERB_PREDICATE_COMPONENTS
-            .iter()
-            .zip(&FORMS)
-            .filter(|((_, _, bases), _)| bases.contains(&base))
-            .peekable();
-        if candidates.peek().is_none() {
+        let Ok(index) = ADVERB_PREDICATE_COMPONENTS.binary_search_by_key(&base, |&(word, _)| word)
+        else {
             return false;
-        }
+        };
         let Some(tail) = normalized_tail() else {
             return false;
         };
         let tail = tail.as_ref();
-        candidates.any(|(&(lemma, pos, _), cache)| {
+        ADVERB_PREDICATE_COMPONENTS[index].1.iter().any(|suffix| {
+            let (lemma, pos) = (suffix.lemma, suffix.pos);
             if !adverb_suffix_may_start(lemma, tail) {
                 return false;
             }
@@ -724,7 +756,7 @@ impl ConstraintResolver {
                     return crate::predicate::allows_regular_adnominal_neun(lemma, pos, stem);
                 }
             }
-            let forms = cache.get_or_init(|| {
+            let forms = suffix.forms.get_or_init(|| {
                 crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
                     .expect("valid predicate suffix")
             });
