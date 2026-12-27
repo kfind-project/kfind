@@ -1049,6 +1049,23 @@ impl MorphMatcher {
         if matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
+        ) && core.start == whole.start
+            && core.end < whole.end
+            && candidate.consumed == *core
+            && patterns.iter().any(|pattern| {
+                pattern.fine_pos == DataFinePos::Mag
+                    && pattern.component_capability.allows_source()
+                    && ConstraintResolver::has_attested_adverb_predicate_component(
+                        &pattern.lexical_form,
+                        || context::normalized_token(haystack, core.end..whole.end),
+                    )
+            })
+        {
+            return true;
+        }
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
         ) && (core.start > whole.start || candidate.consumed.end < whole.end)
             && patterns.iter().any(|pattern| {
                 pattern.component_capability.allows_source()

@@ -786,6 +786,22 @@ impl MorphMatcher {
                     }
                 }
                 if !branch.consumption.allows_rule_path(&matched.rule_path) {
+                    // 동반 조사와 겹치는 하+고 등은 부사 성분의 파생 분석에서 검증한다.
+                    if adverb_host
+                        && branch.decision.is_structural()
+                        && self.constraint_resolver.is_some()
+                        && is_boundary_before(haystack, hit.span.start)
+                        && ConstraintResolver::has_attested_adverb_predicate_component(
+                            &consumption_anchor,
+                            || {
+                                consumption_following
+                                    .split(|ch| !crate::is_token_character(ch))
+                                    .next()
+                            },
+                        )
+                    {
+                        break 'nominal (0, Vec::new());
+                    }
                     return None;
                 }
 
