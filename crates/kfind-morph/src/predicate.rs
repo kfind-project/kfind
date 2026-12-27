@@ -663,6 +663,59 @@ fn compile_contracted_negative(
     }
 }
 
+pub(crate) fn compile_aeo_and_past(
+    entry: &PredicateEntry,
+    stem: &str,
+    branches: &mut Vec<SurfaceBranchSpec>,
+) -> Result<(), GenerateError> {
+    for aeo in aeo_surfaces(entry, stem)? {
+        let mut aeo_rules = aeo.rules.clone();
+        aeo_rules.push(rule("ending.aoeo"));
+        push_branch(
+            branches,
+            entry,
+            aeo.surface.clone(),
+            aeo.core_len,
+            ContinuationState::AOrEo,
+            aeo_rules,
+        );
+
+        let past = add_final(&aeo.surface, JONG_SSANGSIOT).ok_or_else(|| {
+            GenerateError::AlternationMismatch {
+                lemma: entry.lemma.clone(),
+                alternation: entry.alternation,
+            }
+        })?;
+        if entry.pos.is_action() && kfind_data::RESULTATIVE_GEORA_STEMS.contains(&stem) {
+            let mut rules = aeo.rules.clone();
+            rules.extend([
+                rule("ending.aoeo"),
+                rule("contraction.resultative-it-geora"),
+                rule("ending.imperative-geora"),
+            ]);
+            push_branch(
+                branches,
+                entry,
+                format!("{past}거라"),
+                aeo.core_len,
+                ContinuationState::Terminal,
+                rules,
+            );
+        }
+        let mut past_rules = aeo.rules;
+        past_rules.push(rule("ending.past"));
+        push_branch(
+            branches,
+            entry,
+            past,
+            aeo.core_len,
+            ContinuationState::Past,
+            past_rules,
+        );
+    }
+    Ok(())
+}
+
 fn compile_productive(
     entry: &PredicateEntry,
     stem: &str,
@@ -752,51 +805,7 @@ fn compile_productive(
         vec![rule("ending.future")],
     );
 
-    for aeo in aeo_surfaces(entry, stem)? {
-        let mut aeo_rules = aeo.rules.clone();
-        aeo_rules.push(rule("ending.aoeo"));
-        push_branch(
-            branches,
-            entry,
-            aeo.surface.clone(),
-            aeo.core_len,
-            ContinuationState::AOrEo,
-            aeo_rules,
-        );
-
-        let past = add_final(&aeo.surface, JONG_SSANGSIOT).ok_or_else(|| {
-            GenerateError::AlternationMismatch {
-                lemma: entry.lemma.clone(),
-                alternation: entry.alternation,
-            }
-        })?;
-        if entry.pos.is_action() && kfind_data::RESULTATIVE_GEORA_STEMS.contains(&stem) {
-            let mut rules = aeo.rules.clone();
-            rules.extend([
-                rule("ending.aoeo"),
-                rule("contraction.resultative-it-geora"),
-                rule("ending.imperative-geora"),
-            ]);
-            push_branch(
-                branches,
-                entry,
-                format!("{past}거라"),
-                aeo.core_len,
-                ContinuationState::Terminal,
-                rules,
-            );
-        }
-        let mut past_rules = aeo.rules;
-        past_rules.push(rule("ending.past"));
-        push_branch(
-            branches,
-            entry,
-            past,
-            aeo.core_len,
-            ContinuationState::Past,
-            past_rules,
-        );
-    }
+    compile_aeo_and_past(entry, stem, branches)?;
 
     if let Some(eu) = eu_anchor(entry, stem)? {
         if !uses_neunya {

@@ -37,6 +37,7 @@ const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
 struct AdverbSuffix {
     lemma: &'static str,
     pos: PredicatePos,
+    aeo: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>,
     forms: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>,
 }
 
@@ -45,6 +46,7 @@ impl AdverbSuffix {
         Self {
             lemma,
             pos,
+            aeo: std::sync::OnceLock::new(),
             forms: std::sync::OnceLock::new(),
         }
     }
@@ -1043,11 +1045,43 @@ impl AdverbSuffix {
                 }
             }
         }
+        if self.forms.get().is_none() && self.matches_aeo(tail) {
+            return true;
+        }
         let forms = self.forms.get_or_init(|| {
             crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
                 .expect("valid predicate suffix")
         });
         matches_attached_predicate(tail, forms)
+    }
+
+    #[inline(never)]
+    fn matches_aeo(&self, tail: &str) -> bool {
+        let stem = self.lemma.strip_suffix('다').expect("predicate suffix");
+        // 이 접미사들은 모음으로 끝난다. 축약된 끝음절에는 과거의 ㅆ만 붙을 수 있다.
+        let Some(last) = tail
+            .get(..stem.len())
+            .and_then(|s| s.chars().next_back())
+            .and_then(crate::hangul::decompose_syllable)
+        else {
+            return false;
+        };
+        if last.jongseong != crate::hangul::JONG_NONE
+            && (last.jongseong != crate::hangul::JONG_SSANGSIOT || tail.len() == stem.len())
+        {
+            return false;
+        }
+        // 모음 어미와 과거형은 접미사마다 한 번만 생성해 모든 어기에서 공유한다.
+        let aeo = self.aeo.get_or_init(|| {
+            let mut forms = Vec::new();
+            let entry = adverb_suffix_entry(self.lemma, self.pos);
+            crate::predicate::compile_aeo_and_past(&entry, stem, &mut forms)
+                .expect("valid predicate suffix");
+            forms
+        });
+        aeo.iter().any(|form| {
+            completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
+        })
     }
 }
 
@@ -1057,6 +1091,38 @@ fn matches_gi_with_particles(tail: &str, stem_len: usize) -> bool {
     let (host, particles) =
         tail.split_at(stem_len + crate::predicate::NOMINALIZER_GI_SURFACE.len());
     particles.is_empty() || has_grammatical_particle_chain(host, particles)
+}
+
+#[cfg(test)]
+#[test]
+fn adverb_suffix_aeo_and_past_match_without_all_forms() {
+    for (template, connective, past) in [
+        (&GEORIDA, "거려", "거렸"),
+        (&DAEDA, "대", "댔"),
+        (&DOEDA, "돼", "됐"),
+        (&IDA_VERB, "여", "였"),
+        (&HA_VERB, "해", "했"),
+        (&HA_ADJECTIVE, "하여", "하였"),
+    ] {
+        let suffix = AdverbSuffix::new(template.lemma, template.pos);
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        for tail in [
+            connective.to_owned(),
+            format!("{connective}서"),
+            format!("{past}다"),
+        ] {
+            assert!(matches_attached_predicate(&tail, &forms), "{tail}");
+            assert!(suffix.matches(&tail), "{tail}");
+            assert!(suffix.forms.get().is_none(), "{tail}");
+        }
+        // 과거 선어말 어미만으로 끝나거나 뒤에 다른 단어가 붙으면 일치하지 않는다.
+        for tail in [past.to_owned(), format!("{past}다사람")] {
+            assert!(!matches_attached_predicate(&tail, &forms), "{tail}");
+            assert!(!suffix.matches(&tail), "{tail}");
+        }
+    }
 }
 
 #[cfg(test)]
