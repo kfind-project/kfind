@@ -2763,6 +2763,10 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("까르륵", "대", "댔다"),
         ("깍", "하", "하고"),
         ("깍둑깍둑", "하", "하고"),
+        ("깔깔", "거리", "거리며"),
+        ("깜박", "대", "댔다"),
+        ("깜빡", "하", "하고"),
+        ("깜짝", "거리", "거리고"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
