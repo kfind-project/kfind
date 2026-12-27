@@ -812,6 +812,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("두리뭉실", "하여"),
         ("둥실", "거리며"),
         ("둥실", "한"),
+        ("뒤뚱", "거려"),
+        ("뒤룩뒤룩", "한"),
+        ("뒤룩뒤룩", "하는"),
+        ("들썩", "하는"),
+        ("들쭉날쭉", "하고"),
+        ("딩딩", "하는"),
+        ("따끔따끔", "한다"),
+        ("딱딱", "대며"),
+        ("딸각", "이는"),
+        ("딸깍", "여"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -826,6 +836,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("대거", "하고"));
     assert!(!accepts("돌연", "하는"));
     assert!(!accepts("둥실", "하는"));
+    assert!(!accepts("들쭉날쭉", "하는"));
+    // 딱딱하다(97605)는 소리 부사와 구별되는 어근(97604)에 연결된다.
+    assert!(!accepts("딱딱", "한"));
     // 돌돌하다(86063)와 덩실하다(83561)는 같은 표기의 어근에서 온다.
     assert!(!accepts("돌돌", "한"));
     assert!(!accepts("덩실", "한"));
