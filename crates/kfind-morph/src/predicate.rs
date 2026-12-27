@@ -593,6 +593,8 @@ fn ha_drops_after(base: &str) -> bool {
         })
 }
 
+pub(crate) const NOMINALIZER_GI_SURFACE: &str = continuation::NOMINALIZER_GI.surface;
+
 /// 기본 어간에 바로 붙어 완결되는 공통 어미인지 확인한다.
 pub(crate) fn is_fixed_stem_ending(ending: &str) -> bool {
     continuation::STEM_FIXED_ENDINGS
