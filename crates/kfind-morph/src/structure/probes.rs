@@ -677,6 +677,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("글썽글썽", "하고"),
         ("긁적긁적", "하고"),
         ("금실금실", "하며"),
+        ("급거", "하고"),
+        ("긍긍", "하는"),
+        ("기름기름", "한"),
+        ("기세등등", "했던"),
+        ("기연가미연가", "하고"),
+        ("기연미연", "하는"),
+        ("기우뚱", "거리는"),
+        ("기우뚱", "댔다"),
+        ("기웃", "거리며"),
+        ("기웃기웃", "하는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -711,6 +721,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("그만", "되다"));
     assert!(!accepts("글썽", "되다"));
     assert!(!accepts("근질근질", "거리다"));
+    assert!(!accepts("급거", "하는"));
+    assert!(!accepts("기세등등", "하는"));
+    assert!(!accepts("기웃", "되다"));
 }
 
 #[cfg(test)]
