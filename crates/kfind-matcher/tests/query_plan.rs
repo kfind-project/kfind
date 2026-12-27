@@ -2767,6 +2767,11 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("깜박", "대", "댔다"),
         ("깜빡", "하", "하고"),
         ("깜짝", "거리", "거리고"),
+        ("깡충", "거리", "거리며"),
+        ("깽깽", "대", "대고"),
+        ("꺼벅", "대", "대며"),
+        ("꼬꼬댁", "거리", "거리고"),
+        ("꼬르륵", "하", "하고"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
