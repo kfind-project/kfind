@@ -2715,6 +2715,59 @@ fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
 }
 
 #[test]
+fn attested_adverb_starts_a_complete_derived_predicate() {
+    for (base, suffix, ending) in [
+        ("개웃", "거리", "거리며"),
+        ("갸우뚱", "거리", "거렸다"),
+        ("갸웃", "거리", "거린다"),
+        ("갸웃", "대", "댔다"),
+        ("갸웃", "대", "대"),
+        ("갸웃", "하", "하고"),
+    ] {
+        let stem = format!("{base}{suffix}");
+        let resource = component_resource_from_entries([
+            component_entry(base, "MAG"),
+            component_entry(&stem, "VV"),
+            component_entry(suffix, "XSV"),
+            component_entry("다", "EF"),
+            component_entry("며", "EC"),
+            component_entry("고", "EC"),
+            component_entry("앞", "NNG"),
+        ]);
+        let matcher = compile_with_full_pos_and_resource(
+            &format!("adv:{base}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for text in [format!("{stem}다"), format!("{base}{ending}")] {
+            for (word, root) in [
+                (text.clone(), base.to_owned()),
+                (text.nfd().collect(), base.nfd().collect()),
+            ] {
+                let input = format!("그는 {word}.");
+                let start = "그는 ".len();
+                let spans = matcher
+                    .find_all_with_meta(input.as_bytes())
+                    .iter()
+                    .map(|m| (m.span.start, m.span.end))
+                    .collect::<Vec<_>>();
+                assert_eq!(spans, [(start, start + root.len())], "{input}");
+            }
+        }
+        // 대+어는 대로 줄어 종결할 수 있다. 경계 대조에는 어미가 빠진 과거형을 쓴다.
+        for text in [format!("앞{stem}다"), format!("{base}거렸")] {
+            assert!(
+                matcher.find_all_with_meta(text.as_bytes()).is_empty(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn derived_determiner_requires_a_complete_modifier() {
     for (base, pos, head, modifier) in [
         ("개괄", "NNG", "설명", true),

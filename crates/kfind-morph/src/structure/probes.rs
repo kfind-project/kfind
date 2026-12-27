@@ -34,6 +34,8 @@ use auxiliary::go_auxiliary_inflections;
 use derivation::{DEURIDA_HOSTS, DOEDA_HOSTS, HA_ROOTS, PREFIX_HA_DERIVATION_HOSTS};
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
+const ADVERB_PREDICATE_COMPONENTS: &[(&str, PredicatePos, &[&str])] =
+    include!("../../../../data/rules/nikl-adverb-predicate-components.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
@@ -557,6 +559,50 @@ pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> b
                     })
                 })
         })
+}
+
+impl ConstraintResolver {
+    /// 부사 뒤에 사전에서 확인한 접미사와 어미가 이어져 어절이 완성되는지 확인한다.
+    #[must_use]
+    pub fn has_attested_adverb_predicate_component<S: AsRef<str>>(
+        base: &str,
+        normalized_tail: impl FnOnce() -> Option<S>,
+    ) -> bool {
+        // 활용은 접미사와 결과 품사가 결정하므로 같은 접미사의 모든 어기가 공유한다.
+        static FORMS: [std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>>;
+            ADVERB_PREDICATE_COMPONENTS.len()] =
+            [const { std::sync::OnceLock::new() }; ADVERB_PREDICATE_COMPONENTS.len()];
+        let mut candidates = ADVERB_PREDICATE_COMPONENTS
+            .iter()
+            .zip(&FORMS)
+            .filter(|((_, _, bases), _)| bases.binary_search(&base).is_ok())
+            .peekable();
+        if candidates.peek().is_none() {
+            return false;
+        }
+        let Some(tail) = normalized_tail() else {
+            return false;
+        };
+        let tail = tail.as_ref();
+        candidates.any(|(&(lemma, pos, _), cache)| {
+            let forms = cache.get_or_init(|| {
+                let alternation = if lemma.ends_with("하다") {
+                    LexicalAlternation::Ha
+                } else {
+                    LexicalAlternation::Regular
+                };
+                crate::generate_predicate_branches(&crate::PredicateEntry::new(
+                    lemma,
+                    pos,
+                    alternation,
+                ))
+                .expect("valid predicate suffix")
+            });
+            forms.iter().any(|form| {
+                completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
+            })
+        })
+    }
 }
 
 fn matches_predicate_branch(text: &str, form: &crate::SurfaceBranchSpec) -> bool {
