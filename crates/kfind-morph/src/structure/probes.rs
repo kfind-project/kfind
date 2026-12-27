@@ -831,6 +831,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("떨꺽", "이기에"),
         ("떨렁", "이는"),
         ("떼꾼떼꾼", "한"),
+        ("똑딱", "여"),
+        ("똑딱", "이는"),
+        ("뚝딱", "거려"),
+        ("뚜렷뚜렷", "하는"),
+        ("뚜렷뚜렷", "한"),
+        ("뚱뚱", "한"),
+        ("마주", "하고"),
+        ("맹숭맹숭", "하니"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -847,6 +855,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("둥실", "하는"));
     assert!(!accepts("들쭉날쭉", "하는"));
     assert!(!accepts("떼꾼떼꾼", "하는"));
+    // 뚱뚱하다(100809)는 몸이나 일부가 부푼 상태를 나타낸다.
+    assert!(!accepts("뚱뚱", "하는"));
+    // 만분하다(109068)의 어기는 나누는 일을 뜻하는 명사다.
+    assert!(!accepts("만분", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
