@@ -295,10 +295,11 @@ const HONORIFIC_GUN_ENDINGS: &[Suffix] = &[
 
 const DAGA: Suffix = suffix("다가", &["ending.connective-daga"]);
 
+pub(super) const NEGATIVE_JI: Suffix = suffix("지", &["ending.connective-ji"]);
 pub(super) const STEM_FIXED_ENDINGS: &[Suffix] = &[
     suffix("고", &["ending.connective-go"]),
     suffix("되", &["ending.connective-doe"]),
-    suffix("지", &["ending.connective-ji"]),
+    NEGATIVE_JI,
     suffix("게", &["ending.adverbial-ge"]),
     suffix("던", &["ending.retrospective-adnominal"]),
     suffix("더니", &["ending.retrospective-connective"]),

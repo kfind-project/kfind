@@ -7613,8 +7613,25 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
-fn aspirated_negative_connectives_keep_their_verified_particles() {
+fn contracted_negative_connectives_keep_their_verified_particles() {
     for (query, text, expected) in [
+        ("adj:깨끗하다", "물이 깨끗지 못하다.", Some("깨끗지")),
+        ("adj:넉넉하다", "살림이 넉넉진 않다.", Some("넉넉진")),
+        ("adj:섭섭하다", "전혀 섭섭지도 않다.", Some("섭섭지도")),
+        ("adj:익숙하다", "여기가 익숙지는 않다.", Some("익숙지는")),
+        ("v:생각하다", "미처 생각질 못했다.", Some("생각질")),
+        ("v:생각하다", "그렇게 생각지를 않았다.", Some("생각지를")),
+        ("v:시작하다", "아직 시작지 않았다.", Some("시작지")),
+        ("aux:않다", "아직 시작지 않았다.", Some("않았다")),
+        ("aux:못하다", "물이 깨끗지 못하다.", Some("못하다")),
+        // 받침 소리와 맞지 않는 축약이나 부정 보조 용언이 끊긴 경우를 거절한다.
+        ("adj:깨끗하다", "물이 깨끗치 못하다.", None),
+        ("adj:흔하다", "흔지도 않다.", None),
+        ("adj:넉넉하다", "넉넉진. 않다.", None),
+        // 형용사의 부정 연결형은 동사 전용 현재형이나 금지 명령형과 결합하지 않는다.
+        ("adj:깨끗하다", "깨끗지 않는다.", None),
+        ("adj:섭섭하다", "섭섭지도 못한다.", None),
+        ("adj:넉넉하다", "넉넉지 말아라.", None),
         ("v:정하다", "아직 정치도 않았다.", Some("정치도")),
         ("v:정하다", "아직 정치는 않았다.", Some("정치는")),
         ("v:정하다", "아직 정칠 않았다.", Some("정칠")),
@@ -7656,8 +7673,20 @@ fn aspirated_negative_connectives_keep_their_verified_particles() {
 }
 
 #[test]
-fn aspirated_negative_connective_needs_a_following_auxiliary_in_smart_search() {
+fn contracted_negative_connective_needs_a_following_auxiliary_in_smart_search() {
     for (query, bare, licensed, interrupted) in [
+        (
+            "adj:깨끗하다",
+            "깨끗지 뒤에 단어가 온다.",
+            "아직 깨끗지 못한 몸이다.",
+            "깨끗지. 못하다.",
+        ),
+        (
+            "v:생각하다",
+            "생각지 다음 단어.",
+            "미처 생각지 못했다.",
+            "생각지. 않았다.",
+        ),
         (
             "v:정하다",
             "정치 참여를 삼갔다.",
