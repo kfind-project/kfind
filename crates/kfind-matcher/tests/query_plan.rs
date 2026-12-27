@@ -2736,6 +2736,7 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("골골", "하", "하더니"),
         ("곤드레", "하", "하고"),
         ("곱실", "하", "하는"),
+        ("구구", "거리", "거리며"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([

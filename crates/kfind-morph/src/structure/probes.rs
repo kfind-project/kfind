@@ -593,6 +593,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("골골", "하더니"),
         ("곱실", "하는"),
         ("괴연", "한"),
+        ("구구", "거리며"),
+        ("구슬구슬", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -613,6 +615,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("골골", "되다"));
     assert!(!accepts("괴연", "하는"));
     assert!(!accepts("곱실", "되었다"));
+    assert!(!accepts("구구", "하게"));
+    assert!(!accepts("구슬구슬", "하는"));
 }
 
 #[cfg(test)]
