@@ -709,6 +709,18 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("까칫까칫", "하는"),
         ("깍", "하니"),
         ("깍깍", "하고"),
+        ("깐닥깐닥", "하고"),
+        ("깐작깐작", "하는"),
+        ("깐죽깐죽", "한"),
+        ("깔깔", "거려"),
+        ("깔깔", "대고"),
+        ("깔딱", "거리는"),
+        ("깜깜", "하고"),
+        ("깜박", "대며"),
+        ("깜빡", "할"),
+        ("깜작깜작", "하는"),
+        ("깜짝", "거리는"),
+        ("깜짝깜짝", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -752,6 +764,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("까뭇까뭇", "하는"));
     assert!(!accepts("까슬까슬", "하는"));
     assert!(!accepts("깍", "거리다"));
+    assert!(!accepts("깐질깐질", "하는"));
+    assert!(!accepts("깜깜", "하는"));
+    assert!(!accepts("깜짝", "되다"));
 }
 
 #[cfg(test)]
