@@ -97,6 +97,14 @@ result = "치"
 ending_ids = ["ending.connective-ji"]
 
 [[contraction]]
+id = "contraction.ha-ji-deletion"
+kind = "stem-rewrite"
+left = "하"
+right = "지"
+result = "지"
+ending_ids = ["ending.connective-ji"]
+
+[[contraction]]
 id = "contraction.resultative-it-geora"
 kind = "stem-rewrite"
 left = "어"

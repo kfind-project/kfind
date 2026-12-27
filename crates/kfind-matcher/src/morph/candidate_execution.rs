@@ -934,7 +934,7 @@ impl MorphMatcher {
                 pos,
                 ..
             } if boundary == BoundaryPolicy::Smart => {
-                branch.origins.iter().any(is_bare_aspirated_negative)
+                branch.origins.iter().any(is_bare_contracted_negative)
                     && !allows_following_negative_auxiliary(
                         &haystack[token_end..],
                         pos,
@@ -944,7 +944,7 @@ impl MorphMatcher {
             _ => false,
         };
         if lacks_contracted_negative_auxiliary
-            && branch.origins.iter().all(is_bare_aspirated_negative)
+            && branch.origins.iter().all(is_bare_contracted_negative)
         {
             return None;
         }
@@ -965,7 +965,7 @@ impl MorphMatcher {
             MatchMetadata::SpanOnly => Vec::new(),
             MatchMetadata::Provenance => extend_origins(
                 branch.origins.iter().filter(|origin| {
-                    !lacks_contracted_negative_auxiliary || !is_bare_aspirated_negative(origin)
+                    !lacks_contracted_negative_auxiliary || !is_bare_contracted_negative(origin)
                 }),
                 &suffix_rules,
             ),
@@ -1175,9 +1175,9 @@ fn requires_direct_particle_host(branch: &CandidateProgram) -> bool {
     !boundary.require_left && boundary.require_right
 }
 
-fn is_bare_aspirated_negative(origin: &Origin) -> bool {
+fn is_bare_contracted_negative(origin: &Origin) -> bool {
     matches!(origin.rule_path.as_slice(), [.., contraction, ending]
-        if contraction.as_str() == "contraction.ha-ji"
+        if matches!(contraction.as_str(), "contraction.ha-ji" | "contraction.ha-ji-deletion")
             && ending.as_str() == "ending.connective-ji")
 }
 

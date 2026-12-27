@@ -580,11 +580,69 @@ pub(crate) fn ha_aspirates_after(base: &str) -> bool {
         })
 }
 
+// 한글 맞춤법 제40항 붙임 2. 종성 번호를 받침 소리 [ㄱ], [ㄷ], [ㅂ] 순으로 묶는다.
+fn ha_drops_after(base: &str) -> bool {
+    base.chars()
+        .next_back()
+        .and_then(decompose_syllable)
+        .is_some_and(|syllable| {
+            matches!(
+                syllable.jongseong,
+                1..=3 | 9 | 24 | 7 | 19 | 20 | 22 | 23 | 25 | 14 | 17 | 18 | 26
+            )
+        })
+}
+
 /// 기본 어간에 바로 붙어 완결되는 공통 어미인지 확인한다.
 pub(crate) fn is_fixed_stem_ending(ending: &str) -> bool {
     continuation::STEM_FIXED_ENDINGS
         .iter()
         .any(|e| e.surface == ending)
+}
+
+fn compile_contracted_negative(
+    entry: &PredicateEntry,
+    base: &str,
+    aspirated: bool,
+    branches: &mut Vec<SurfaceBranchSpec>,
+) {
+    // 하가 모두 줄면 지는 어미에만 속한다. ㅎ이 남으면 융합 음절까지 어간에 포함한다.
+    let (contraction, core_len) = if aspirated {
+        ("contraction.ha-ji", base.len() + '치'.len_utf8())
+    } else {
+        ("contraction.ha-ji-deletion", base.len())
+    };
+    for ending in std::iter::once(&continuation::NEGATIVE_JI)
+        .chain(continuation::NEGATIVE_WITH_PARTICLE)
+        .chain([
+            &continuation::NEGATIVE_TOPIC,
+            &continuation::NEGATIVE_OBJECT,
+        ])
+    {
+        let surface = if aspirated {
+            let mut characters = ending.surface.chars();
+            let initial = match characters.next() {
+                Some('지') => '치',
+                Some('진') => '친',
+                Some('질') => '칠',
+                _ => continue,
+            };
+            format!("{base}{initial}{}", characters.as_str())
+        } else {
+            format!("{base}{}", ending.surface)
+        };
+        let rules = std::iter::once(rule(contraction))
+            .chain(ending.rules.iter().copied().map(rule))
+            .collect();
+        push_branch(
+            branches,
+            entry,
+            surface,
+            core_len,
+            ContinuationState::Terminal,
+            rules,
+        );
+    }
 }
 
 fn compile_productive(
@@ -604,43 +662,14 @@ fn compile_productive(
     );
     if entry.alternation == LexicalAlternation::Ha
         && let Some(base) = stem.strip_suffix('하')
+        && ha_drops_after(base)
+    {
+        compile_contracted_negative(entry, base, false, branches);
+    } else if entry.alternation == LexicalAlternation::Ha
+        && let Some(base) = stem.strip_suffix('하')
         && ha_aspirates_after(base)
     {
-        let surface = format!("{base}치");
-        let core_len = surface.len();
-        push_branch(
-            branches,
-            entry,
-            surface,
-            core_len,
-            ContinuationState::Terminal,
-            vec![rule("contraction.ha-ji"), rule("ending.connective-ji")],
-        );
-        for ending in continuation::NEGATIVE_WITH_PARTICLE.iter().chain([
-            &continuation::NEGATIVE_TOPIC,
-            &continuation::NEGATIVE_OBJECT,
-        ]) {
-            let mut characters = ending.surface.chars();
-            let initial = match characters.next() {
-                Some('지') => '치',
-                Some('진') => '친',
-                Some('질') => '칠',
-                _ => continue,
-            };
-            let surface = format!("{base}{initial}{}", characters.as_str());
-            let core_len = base.len() + initial.len_utf8();
-            let rules = std::iter::once(rule("contraction.ha-ji"))
-                .chain(ending.rules.iter().copied().map(rule))
-                .collect();
-            push_branch(
-                branches,
-                entry,
-                surface,
-                core_len,
-                ContinuationState::Terminal,
-                rules,
-            );
-        }
+        compile_contracted_negative(entry, base, true, branches);
         push_branch(
             branches,
             entry,
