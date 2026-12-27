@@ -2776,6 +2776,9 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("꽥꽥", "대", "대고"),
         ("꾸벅", "하", "하고"),
         ("꿀꺽", "거리", "거리고"),
+        ("꼼짝", "이", "여"),
+        ("끄떡", "이", "였다"),
+        ("꿈쩍", "이", "이는"),
     ] {
         let stem = format!("{base}{suffix}");
         let resource = component_resource_from_entries([
@@ -2807,7 +2810,13 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
                     .iter()
                     .map(|m| (m.span.start, m.span.end))
                     .collect::<Vec<_>>();
-                assert_eq!(spans, [(start, start + root.len())], "{input}");
+                // 기본형이 서술격 조사와 겹치면 조사까지 포함한 전체 범위가 유지된다.
+                let expected_len = if suffix == "이" && text == format!("{stem}다") {
+                    word.len()
+                } else {
+                    root.len()
+                };
+                assert_eq!(spans, [(start, start + expected_len)], "{input}");
             }
         }
         // 대+어는 대로 줄어 종결할 수 있다. 경계 대조에는 어미가 빠진 과거형을 쓴다.

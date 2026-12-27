@@ -546,6 +546,7 @@ base	suffix	pos	source	decision
 꼬르륵꼬르륵	하다	VV	stdict:55776>404174	accepted
 꼬무락꼬무락	하다	VV	stdict:400812>53425	accepted
 꼬물꼬물	하다	VV	stdict:56706>402945	accepted
+꼬박	이다	VV	stdict:54832>54888	accepted
 꼬박	하다	VV	stdict:54832>402949	accepted
 꼬박꼬박	하다	VV	stdict:54889>54890	accepted
 꼬부랑꼬부랑	하다	VA	stdict:55115>55859.107231	accepted
@@ -556,6 +557,7 @@ base	suffix	pos	source	decision
 꼬불꼬불	하다	VV	stdict:55733>404579.563122	accepted
 꼬불탕꼬불탕	하다	VA	stdict:401271>55088	accepted
 꼬붓꼬붓	하다	VA	stdict:55566>55567	accepted
+꼬빡	이다	VV	stdict:404390>55573	accepted
 꼬빡	하다	VV	stdict:404390>55635	accepted
 꼬빡꼬빡	하다	VV	stdict:55637>55638	accepted
 꼬약꼬약	하다	VV	stdict:54810>54811	accepted
@@ -566,10 +568,12 @@ base	suffix	pos	source	decision
 꼰질꼰질	하다	VA	stdict:55165>55166	accepted
 꼴까닥	하다	VV	stdict:55121>55123	accepted
 꼴까닥꼴까닥	하다	VV	stdict:55124>55125	accepted
+꼴깍	이다	VV	stdict:405151>405152	accepted
 꼴깍	하다	VV	stdict:405151>55186	accepted
 꼴깍꼴깍	하다	VV	stdict:405153>55187	accepted
 꼴꼴	하다	VV	stdict:55176>55179	accepted
 꼴딱	거리다	VV	stdict:404961>55246	accepted
+꼴딱	이다	VV	stdict:404961>55248	accepted
 꼴딱	하다	VV	stdict:404961>55262	accepted
 꼴딱꼴딱	하다	VV	stdict:55093>55145	accepted
 꼴랑	거리다	VV	stdict:55939>404405	accepted
@@ -597,6 +601,7 @@ base	suffix	pos	source	decision
 꼼질	거리다	VV	stdict:56873>405533	accepted
 꼼질	하다	VV	stdict:56873>56875	accepted
 꼼질꼼질	하다	VV	stdict:56876>56877	accepted
+꼼짝	이다	VV	stdict:405534>405535	accepted
 꼼짝	하다	VV	stdict:405534>56880	accepted
 꼼짝꼼짝	하다	VV	stdict:56881>55896	accepted
 꼼짝달싹	하다	VV	stdict:54818>54819	accepted
@@ -655,6 +660,7 @@ base	suffix	pos	source	decision
 꿀꺼덕	하다	VV	stdict:57782>57784	accepted
 꿀꺼덕꿀꺼덕	하다	VV	stdict:57841>407861	accepted
 꿀꺽	거리다	VV	stdict:407862>57842	accepted
+꿀꺽	이다	VV	stdict:407862>57844	accepted
 꿀꺽	하다	VV	stdict:407862>57845	accepted
 꿀꺽꿀꺽	하다	VV	stdict:55935>56063	accepted
 꿀꿀	거리다	VV	stdict:56068>56069	accepted
@@ -662,6 +668,7 @@ base	suffix	pos	source	decision
 꿀꿀	대다	VV	stdict:56068>56114	accepted
 꿀꿀	대다	VV	stdict:56115>56116	accepted
 꿀꿀	하다	VV	stdict:56115>56117	accepted
+꿀떡	이다	VV	stdict:56934>54854	accepted
 꿀떡	하다	VV	stdict:56934>54855	accepted
 꿀떡꿀떡	하다	VV	stdict:404584>54856	accepted
 꿀렁	거리다	VV	stdict:56481>404752	accepted
@@ -672,3 +679,5 @@ base	suffix	pos	source	decision
 꿀렁꿀렁	하다	VA	stdict:56981>56982.416432	accepted
 꿀렁꿀렁	하다	VV	stdict:56981>56982.29185	accepted
 꿀렁꿀렁	하다	VV	stdict:56981>56982.61065	accepted
+꿈쩍	이다	VV	stdict:57222>57225	accepted
+끄떡	이다	VV	stdict:56944>56946	accepted
