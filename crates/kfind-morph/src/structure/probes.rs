@@ -794,6 +794,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("달그락", "거려"),
         ("달리", "했다"),
         ("달싹", "댔다"),
+        ("당실", "거리는"),
+        ("대롱", "댔다"),
+        ("댕댕", "한"),
+        ("댕댕", "하는"),
+        ("더", "하는"),
+        ("덜", "한"),
+        ("덜렁", "거려"),
+        ("덜컹", "대며"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -803,6 +811,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("다락다락", "하는"));
     assert!(!accepts("다직", "하는"));
     assert!(!accepts("달리", "거리는"));
+    assert!(!accepts("덜", "하는"));
+    assert!(!accepts("당실", "한"));
+    assert!(!accepts("대거", "하고"));
     for base in ["끈적끈적", "나긋나긋", "넓적넓적", "넓죽넓죽"] {
         assert!(!accepts(base, "하는"));
     }
