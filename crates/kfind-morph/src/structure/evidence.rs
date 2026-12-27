@@ -18,6 +18,8 @@ use std::ops::Range;
 
 const LEXICAL_TEMPORAL_NOUNS: &[&str] =
     include!("../../../../data/rules/nikl-lexical-temporal-nouns.rs");
+const ADVERB_DETERMINER_BASES: &[&str] =
+    include!("../../../../data/rules/nikl-adverb-determiner-bases.rs");
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct NominalSourceComponent {
@@ -35,6 +37,7 @@ pub(super) struct TokenEvidence {
     pub(super) nominal_particle_hosts: Box<[Range<usize>]>,
     pub(super) complete_nominal_particle_host: Option<Range<usize>>,
     pub(super) has_whole_nominal_path: bool,
+    pub(super) has_derived_modifier: bool,
     pub(super) has_whole_nominal_source_components: bool,
     pub(super) runtime_spans: Vec<Range<usize>>,
     pub(super) grammatical_nominal_suffixes: Box<[Range<usize>]>,
@@ -221,6 +224,7 @@ impl TokenEvidence {
         let mut has_whole_nominal_source_components = false;
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
+        let mut has_derived_modifier = false;
         let mut nominal_honorific_suffix_start = None;
         let mut ordinal_counter_starts = Vec::new();
         let mut adnominal_ends = Vec::new();
@@ -239,15 +243,26 @@ impl TokenEvidence {
             let positions = graph.positions(edge);
             if positions == [StructuralPos::XSN]
                 && edge.span.start > 0
-                && path_facts.nominal_prefix[edge.span.start][1]
                 && path_facts.particle_suffix[edge.span.end]
             {
+                let nominal = path_facts.nominal_prefix[edge.span.start][1];
                 match &text[edge.span.clone()] {
-                    "들" | "씩" => grammatical_nominal_suffixes.push(edge.span.clone()),
-                    "분" if has_grammatical_particle_chain(
-                        &text[..edge.span.end],
-                        &text[edge.span.end..],
-                    ) =>
+                    "적" if edge.span.end == text.len() => {
+                        has_derived_modifier |= nominal
+                            || (ADVERB_DETERMINER_BASES.contains(&&text[..edge.span.start])
+                                && graph.starting_at(0).iter().any(|base| {
+                                    base.span.end == edge.span.start
+                                        && graph.positions(base) == [StructuralPos::MAG]
+                                }));
+                    }
+                    "들" | "씩" if nominal => {
+                        grammatical_nominal_suffixes.push(edge.span.clone())
+                    }
+                    "분" if nominal
+                        && has_grammatical_particle_chain(
+                            &text[..edge.span.end],
+                            &text[edge.span.end..],
+                        ) =>
                     {
                         nominal_honorific_suffix_start = Some(edge.span.start);
                     }
@@ -526,6 +541,7 @@ impl TokenEvidence {
             has_whole_nominal_path: path_facts.nominal_prefix[text.len()][1],
             has_whole_nominal_source_components,
             runtime_spans,
+            has_derived_modifier,
             grammatical_nominal_suffixes: grammatical_nominal_suffixes.into_boxed_slice(),
             nominal_honorific_suffix_start,
             compound_predicate_components,
