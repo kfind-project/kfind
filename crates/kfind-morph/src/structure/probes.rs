@@ -1384,8 +1384,10 @@ impl AdverbSuffix {
                 }
             }
         }
-        if self.forms.get().is_none() && self.matches_inflection(tail) {
-            return true;
+        if self.forms.get().is_none()
+            && let Some(matched) = self.match_inflection(tail)
+        {
+            return matched;
         }
         let forms = self.forms.get_or_init(|| {
             crate::generate_predicate_branches(&adverb_suffix_entry(lemma, pos))
@@ -1395,30 +1397,36 @@ impl AdverbSuffix {
     }
 
     #[inline(never)]
-    fn matches_inflection(&self, tail: &str) -> bool {
+    fn match_inflection(&self, tail: &str) -> Option<bool> {
         use crate::hangul::{JONG_NIEUN, JONG_NONE, JONG_RIEUL, JONG_SSANGSIOT, compose_syllable};
         let stem = self.lemma.strip_suffix('다').expect("predicate suffix");
-        let Some(last) = tail
+        let last = tail
             .get(..stem.len())
             .and_then(|s| s.chars().next_back())
-            .and_then(crate::hangul::decompose_syllable)
-        else {
-            return false;
-        };
-        // 모음으로 끝나는 규칙 어간에 -ㄴ, -ㄹ이 붙으면 받침만 바뀐다.
-        if tail.len() == stem.len() && matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL) {
+            .and_then(crate::hangul::decompose_syllable)?;
+        // 규칙 모음 어간에 붙는 관형형 -ㄴ·-ㄹ과 동작 동사의 현재 평서형 -ㄴ다.
+        if matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL) {
+            let matched = match &tail[stem.len()..] {
+                "" => true,
+                "다" if last.jongseong == JONG_NIEUN => self.pos.is_action(),
+                _ => return None,
+            };
             let mut chars = stem.chars();
             let base = chars.next_back();
-            return tail.starts_with(chars.as_str())
+            if tail.starts_with(chars.as_str())
                 && compose_syllable(crate::hangul::Syllable {
                     jongseong: JONG_NONE,
                     ..last
-                }) == base;
+                }) == base
+            {
+                return Some(matched);
+            }
+            return None;
         }
         if last.jongseong != JONG_NONE
             && (last.jongseong != JONG_SSANGSIOT || tail.len() == stem.len())
         {
-            return false;
+            return None;
         }
         // 모음 어미와 과거형은 접미사마다 한 번만 생성해 모든 어기에서 공유한다.
         let aeo = self.aeo.get_or_init(|| {
@@ -1428,9 +1436,11 @@ impl AdverbSuffix {
                 .expect("valid predicate suffix");
             forms
         });
-        aeo.iter().any(|form| {
-            completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
-        })
+        aeo.iter()
+            .any(|form| {
+                completes_attached_predicate(tail, form) && matches_predicate_branch(tail, form)
+            })
+            .then_some(true)
     }
 }
 
@@ -1504,6 +1514,46 @@ fn adverb_suffix_gi_uses_the_same_particle_chain_without_building_all_forms() {
                 suffix.matches(&tail),
                 matches_attached_predicate(&tail, &forms),
                 "{tail}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn vowel_stem_declaratives_use_the_action_constraint_without_building_all_forms() {
+    for (template, tail) in [
+        (&GEORIDA, "거린다"),
+        (&DAEDA, "댄다"),
+        (&DOEDA, "된다"),
+        (&IDA_VERB, "인다"),
+        (&HA_VERB, "한다"),
+        (&HA_ADJECTIVE, "한다"),
+    ] {
+        let suffix = AdverbSuffix::new(template.lemma, template.pos);
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        let expected = matches_attached_predicate(tail, &forms);
+        assert_eq!(expected, template.pos.is_action(), "{tail}");
+        assert_eq!(suffix.matches(tail), expected, "{tail}");
+        assert!(suffix.forms.get().is_none(), "{tail}");
+        // 어간이 다르거나 인용형·과거형으로 연장되면 각각의 전체 활용 판정을 따른다.
+        for other in [
+            "간다",
+            "거닌다",
+            "핸다",
+            "한다고",
+            "한다면",
+            "했다",
+            "된다면",
+            "된다사람",
+        ] {
+            let fresh = AdverbSuffix::new(template.lemma, template.pos);
+            assert_eq!(
+                fresh.matches(other),
+                matches_attached_predicate(other, &forms),
+                "{other}"
             );
         }
     }
