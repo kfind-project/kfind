@@ -600,10 +600,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     };
     for tail in ["이는", "여", "였다", "이었다", "임을", "이기도"] {
         assert!(accepts("끄떡", tail), "{tail}");
+        assert!(accepts("깜빡", tail), "깜빡{tail}");
+        assert!(accepts("딸칵", tail), "딸칵{tail}");
     }
     // 서술격 조사만 가능한 어기와 어미가 빠진 과거형을 파생 동사로 허용하지 않는다.
     assert!(!accepts("가득", "이는"));
     assert!(!accepts("꼼짝", "였"));
+    assert!(!accepts("깜빡", "였"));
     for (base, tail) in [
         ("가까이", "하는"),
         ("가득", "하여"),
