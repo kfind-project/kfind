@@ -902,6 +902,18 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("부스럭", "거렸다"),
         ("부지지", "하고"),
         ("부직", "거리며"),
+        ("북적", "거려"),
+        ("북적", "댔다"),
+        ("분명", "한"),
+        ("불과", "하면"),
+        ("불룩", "하는"),
+        ("불룩", "한"),
+        ("불원", "한"),
+        ("붕붕", "거렸다"),
+        ("비슷비슷", "한"),
+        ("비죽", "대며"),
+        ("비쭉", "하는"),
+        ("비주룩", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -947,6 +959,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("부득이", "하는"));
     // 부부하다의 장부 기록과 책봉 동사는 명사에서 파생한다.
     assert!(!accepts("부부", "하는"));
+    // 부사에서 이어지는 확실함과 시일의 가까움은 형용사다.
+    assert!(!accepts("분명", "하는"));
+    assert!(!accepts("불원", "하는"));
+    // 비주룩은 물체 끝이 나온 상태를 나타낸다.
+    assert!(!accepts("비주룩", "하는"));
+    // 비줄비줄하다(우리말샘 497806)는 북한어다.
+    assert!(!accepts("비줄비줄", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
