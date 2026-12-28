@@ -60,6 +60,7 @@ pub(super) fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Optio
 /// before allowing a prefix to be skipped by both scans.
 #[derive(Debug)]
 pub(super) struct StartBytes {
+    syllable_start: u8,
     syllable: u8,
     leading_jamo: u8,
 }
@@ -79,26 +80,52 @@ impl StartBytes {
             let parts = kfind_morph::decompose_syllable(first)?;
             let lv = kfind_morph::drop_final(first).unwrap_or(first);
             // Modern leading jamo U+1100..U+1112 encode as E1 84 80..92.
-            let bytes = (anchor[1], 0x80 + parts.choseong);
-            if lv.encode_utf8(&mut [0; 4]).as_bytes()[1] != bytes.0
+            let bytes = (anchor[0], anchor[1], 0x80 + parts.choseong);
+            if lv.encode_utf8(&mut [0; 4]).as_bytes()[..2] != anchor[..2]
                 || *required.get_or_insert(bytes) != bytes
             {
                 return None;
             }
         }
-        let (syllable, leading_jamo) = required?;
+        let (syllable_start, syllable, leading_jamo) = required?;
         if anchors.iter().any(|a| a[0] == 0xe1 && a[2] != leading_jamo) {
             return None;
         }
         Some(Self {
+            syllable_start,
             syllable,
             leading_jamo,
         })
     }
 
-    fn skip(&self, bytes: &[u8]) -> usize {
+    fn skip_to_continuation(&self, bytes: &[u8]) -> usize {
         memchr::memchr2(self.syllable, self.leading_jamo, bytes)
             .map_or(bytes.len(), |i| i.saturating_sub(2))
+    }
+
+    fn skip(&self, bytes: &[u8]) -> usize {
+        let at = self.skip_to_continuation(bytes);
+        // 다른 음절의 중간 바이트와 겹치면 첫 바이트가 가능한 곳부터 검사한다.
+        if at == bytes.len() || bytes[at] == self.syllable_start || bytes[at] == 0xe1 {
+            return at;
+        }
+        memchr::memchr2(self.syllable_start, 0xe1, &bytes[at..]).map_or(bytes.len(), |i| at + i)
+    }
+}
+
+#[test]
+fn common_prefix_skips_unrelated_syllables_with_shared_continuation_bytes() {
+    use unicode_normalization::UnicodeNormalization;
+
+    for (word, mixed) in [("같이", "같이"), ("강물", "강물")] {
+        let nfd: String = word.nfd().collect();
+        let start = StartBytes::from_anchors(&[word.as_bytes(), nfd.as_bytes()]).unwrap();
+        // 바와 가의 둘째 바이트가 같아도 두 음절의 첫 바이트는 다르다.
+        let prefix = "바람이 분다. ".repeat(4096);
+        for tail in ["", word, mixed, &nfd] {
+            let text = format!("{prefix}{tail}");
+            assert_eq!(start.skip(text.as_bytes()), prefix.len(), "{tail}");
+        }
     }
 }
 
@@ -248,7 +275,7 @@ impl Iterator for CanonicalHits<'_, '_> {
                     .iter()
                     .rposition(u8::is_ascii)
                     .map_or(base, |i| base + i + 1);
-                let candidate = base + start.skip(&self.bytes[base..limit]);
+                let candidate = base + start.skip_to_continuation(&self.bytes[base..limit]);
                 if candidate > jamo {
                     self.cursor = candidate;
                     continue;
