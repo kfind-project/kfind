@@ -928,6 +928,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("빤짝", "거렸다"),
         ("빤짝", "였다"),
         ("빤짝", "이는"),
+        ("빨끈", "거려"),
+        ("빨리", "하고"),
+        ("빨빨", "댔다"),
+        ("빵긋", "하는"),
+        ("빵긋", "한"),
+        ("빵빵", "거렸다"),
+        ("빼곡", "한"),
+        ("빼빼", "하는"),
+        ("빼빼", "한"),
+        ("빽빽", "거리는"),
+        ("뺘드득", "하고"),
+        ("뺜죽뺜죽", "하고"),
+        ("뻐금", "거렸다"),
+        ("뻐금", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -984,6 +998,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("빤드르르", "하는"));
     // 빠질빠질하다(우리말샘 12354, 43659)는 북한어다.
     assert!(!accepts("빠질빠질", "하고"));
+    // 빼곡은 공간에 가득 찬 상태를 나타내는 형용사에 연결된다.
+    assert!(!accepts("빼곡", "하는"));
+    // 표준국어대사전 164081과 440592가 지시하는 표기는 뺘드득과 뺜죽뺜죽이다.
+    assert!(!accepts("빼드득", "하고"));
+    assert!(!accepts("뺀죽뺀죽", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
