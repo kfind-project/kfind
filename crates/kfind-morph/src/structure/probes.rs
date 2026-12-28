@@ -1043,6 +1043,17 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("얼기설기", "한"),
         ("얽둑얽둑", "한"),
         ("엄벙덤벙", "해서"),
+        ("와당탕", "거렸다"),
+        ("와사삭", "댔다"),
+        ("와삭", "이는"),
+        ("와삭", "여서"),
+        ("와지끈뚝딱", "거림을"),
+        ("왁달박달", "한"),
+        ("왁자지껄", "하는"),
+        ("왁자지껄", "한"),
+        ("왈가닥", "대며"),
+        ("왈왈", "하는"),
+        ("왈왈", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1069,6 +1080,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("알록달록", "하는"));
     assert!(!accepts("어슴푸레", "하는"));
     assert!(!accepts("어석", "거렸"));
+    assert!(!accepts("왁달박달", "하는"));
+    assert!(!accepts("와사삭", "이는"));
+    assert!(!accepts("와지끈뚝딱", "거렸"));
     // 부사 458104의 세 소리는 동사에만 대응한다. 서먹한 관계는 형용사다.
     assert!(
         attested_adverb_suffixes("어석버석")
