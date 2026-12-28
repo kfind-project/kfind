@@ -977,6 +977,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("삼박", "였다"),
         ("삼빡", "였다"),
         ("상긋", "하고"),
+        ("새큰새큰", "한"),
+        ("샤방샤방", "한"),
+        ("서걱", "거렸다"),
+        ("서걱", "댔다"),
+        ("설렁", "거려서"),
+        ("설겅설겅", "하는"),
+        ("설겅설겅", "한"),
+        ("섬뜩", "한"),
+        ("섬찟섬찟", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1046,6 +1055,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("사뿐", "하는"));
     // 삭독거리다(우리말샘 186147)는 북한어다.
     assert!(!accepts("삭독", "거렸다"));
+    // 새큰새큰하다(175713)와 샤방샤방하다(우리말샘 680419)는 상태를 나타낸다.
+    assert!(!accepts("새큰새큰", "하는"));
+    assert!(!accepts("샤방샤방", "하는"));
+    // 섬찍은 섬뜩으로 바로잡는 표기다(185279).
+    assert!(!accepts("섬찍", "한"));
     // 표준국어대사전 164081과 440592가 지시하는 표기는 뺘드득과 뺜죽뺜죽이다.
     assert!(!accepts("빼드득", "하고"));
     assert!(!accepts("뺀죽뺀죽", "하고"));
