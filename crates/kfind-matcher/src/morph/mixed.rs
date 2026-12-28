@@ -109,13 +109,28 @@ impl StartBytes {
             return bytes.len();
         };
         if bytes[i] == 0xe1 {
-            return i;
+            // 분해된 문서에서는 모든 자모가 E1으로 시작하므로 해당 초성까지 좁힌다.
+            return i + self.skip_to_continuation(&bytes[i..]);
         }
         if i > 0 && bytes[i - 1] == self.syllable_start {
             return i - 1;
         }
         memchr::memchr2(self.syllable_start, 0xe1, &bytes[i..]).map_or(bytes.len(), |j| i + j)
     }
+}
+
+#[test]
+fn unrelated_decomposed_text_skips_to_the_first_possible_leading_jamo() {
+    use unicode_normalization::UnicodeNormalization;
+
+    let prefix: String = "비를 보다. ".repeat(128).nfd().collect();
+    let nfd: String = "가다".nfd().collect();
+    let start = StartBytes::from_anchors(&["가다".as_bytes(), nfd.as_bytes()]).unwrap();
+    assert_eq!(start.skip(prefix.as_bytes()), prefix.len());
+    assert_eq!(
+        start.skip(format!("{prefix}{nfd}").as_bytes()),
+        prefix.len()
+    );
 }
 
 #[test]
