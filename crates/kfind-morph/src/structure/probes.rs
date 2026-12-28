@@ -875,6 +875,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("버석", "거리는"),
         ("벅적", "댔다"),
         ("번득", "거렸다"),
+        ("번쩍", "거려"),
+        ("벌그레", "한"),
+        ("벌떡", "거리며"),
+        ("벌벌", "댔다"),
+        ("벌쭉", "여"),
+        ("벌쭉", "이는"),
+        ("벙긋", "한"),
+        ("벙긋", "하는"),
+        ("보글보글", "하는"),
+        ("보글보글", "한"),
+        ("보삭보삭", "하는"),
+        ("보삭보삭", "한"),
+        ("보송보송", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -910,6 +923,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("배주룩", "하는"));
     // 버럭버럭하다(142361)의 동작을 단일형의 다른 접미사로 옮기지 않는다.
     assert!(!accepts("버럭", "대는"));
+    // 벌그레하다(140215)와 보송보송하다(433579)는 상태를 나타내는 형용사다.
+    assert!(!accepts("벌그레", "하는"));
+    assert!(!accepts("보송보송", "하는"));
+    // 벌럭벌럭하다(우리말샘 168138)는 북한어다.
+    assert!(!accepts("벌럭벌럭", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
