@@ -942,6 +942,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("뺜죽뺜죽", "하고"),
         ("뻐금", "거렸다"),
         ("뻐금", "한"),
+        ("뻐끔", "거려"),
+        ("뻐끔", "하는"),
+        ("뻐끔", "한"),
+        ("뻔드르르", "한"),
+        ("뻘떡", "댔다"),
+        ("뻘떡", "거렸다"),
+        ("뻥긋", "하는"),
+        ("뽀글뽀글", "하는"),
+        ("뽀글뽀글", "한"),
+        ("뽀송뽀송", "한"),
+        ("뽈록", "하는"),
+        ("뽈록", "한"),
+        ("뽕뽕", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1000,6 +1013,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("빠질빠질", "하고"));
     // 빼곡은 공간에 가득 찬 상태를 나타내는 형용사에 연결된다.
     assert!(!accepts("빼곡", "하는"));
+    // 뽀송뽀송하다(168688)와 뾰롱뾰롱하다(156999)는 상태를 나타낸다.
+    assert!(!accepts("뽀송뽀송", "하는"));
+    assert!(!accepts("뾰롱뾰롱", "하는"));
     // 표준국어대사전 164081과 440592가 지시하는 표기는 뺘드득과 뺜죽뺜죽이다.
     assert!(!accepts("빼드득", "하고"));
     assert!(!accepts("뺀죽뺀죽", "하고"));
