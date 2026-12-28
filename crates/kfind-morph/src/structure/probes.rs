@@ -1008,6 +1008,17 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("실룩", "거렸다"),
         ("싱글벙글", "하는"),
         ("싱숭생숭", "한"),
+        ("싹둑", "거려서"),
+        ("쌈박", "이는"),
+        ("쌈빡", "였다"),
+        ("쌕쌕", "댔다"),
+        ("쌜기죽", "하는"),
+        ("쌜기죽", "한"),
+        ("쌩", "한"),
+        ("쌩쌩", "하는"),
+        ("쑥덕쑥덕", "해서"),
+        ("쑤군쑤군", "하며"),
+        ("쓰르륵", "거렸다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1015,6 +1026,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("시큼시큼", "하는"));
     assert!(!accepts("시끌벅적", "하는"));
     assert!(!accepts("싱숭생숭", "하는"));
+    assert!(!accepts("쌈박", "였"));
+    assert!(!accepts("쌍그레", "거렸다"));
+    // 소리가 나는 듯하다는 쌩하다와 사이가 소원하다는 쓰렁쓰렁하다는 형용사다.
+    assert!(!accepts("쌩", "하는"));
+    assert!(!accepts("쓰렁쓰렁", "하는"));
     assert!(!accepts("노릇노릇", "하는"));
     assert!(!accepts("늘씬", "하는"));
     assert!(!accepts("다락다락", "하는"));
