@@ -1082,6 +1082,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("움쑥", "댔다"),
         ("움쑥", "하는"),
         ("움쑥", "한"),
+        ("움죽", "거림을"),
+        ("움찔", "댔다"),
+        ("움푹", "한"),
+        ("워그르르", "하는"),
+        ("워그르르", "한"),
+        ("웍저그르르", "하는"),
+        ("웍저그르르", "한"),
+        ("월등", "한"),
+        ("월커덕", "한다"),
+        ("월컥", "한다고"),
+        ("웩웩", "거렸다"),
+        ("웽그렁", "댔다"),
+        ("웽웽", "한다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1120,6 +1133,21 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("우묵", "한다"));
     assert!(!accepts("욱", "거렸다"));
     assert!(!accepts("울컥", "거렸"));
+    assert!(!accepts("움푹", "하는"));
+    assert!(!accepts("월등", "한다"));
+    assert!(!accepts("웩웩", "거렸"));
+    // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
+    assert!(!accepts("웽겅젱겅", "댔다"));
+    assert!(!accepts("웽겅젱겅", "거렸다"));
+    // 급한 성미를 나타내는 형용사에는 대응하는 부사 뜻이 없다.
+    for base in ["월커덕", "월컥"] {
+        assert!(
+            attested_adverb_suffixes(base)
+                .unwrap()
+                .iter()
+                .all(|s| s.pos.is_action())
+        );
+    }
     // 부사 458104의 세 소리는 동사에만 대응한다. 서먹한 관계는 형용사다.
     assert!(
         attested_adverb_suffixes("어석버석")
