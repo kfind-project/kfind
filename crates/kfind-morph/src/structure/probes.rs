@@ -1095,6 +1095,17 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("웩웩", "거렸다"),
         ("웽그렁", "댔다"),
         ("웽웽", "한다"),
+        ("윙윙", "거렸다"),
+        ("유들유들", "한"),
+        ("으드득", "거림을"),
+        ("으르렁", "댔다"),
+        ("으슴푸레", "한"),
+        ("으쓱", "하는"),
+        ("으쓱", "한"),
+        ("이렁성저렁성", "하는"),
+        ("이렁성저렁성", "한"),
+        ("일렁일렁", "한다고"),
+        ("잉잉", "댔다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1136,6 +1147,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("움푹", "하는"));
     assert!(!accepts("월등", "한다"));
     assert!(!accepts("웩웩", "거렸"));
+    assert!(!accepts("유들유들", "한다"));
+    assert!(!accepts("으슴푸레", "하는"));
+    assert!(!accepts("일렁일렁", "댔다"));
+    assert!(!accepts("잉잉", "거렸"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
