@@ -986,6 +986,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("설겅설겅", "한"),
         ("섬뜩", "한"),
         ("섬찟섬찟", "한"),
+        ("성글", "거렸다"),
+        ("성글", "댔다"),
+        ("소곳소곳", "한"),
+        ("소곳소곳", "하는"),
+        ("수북수북", "한"),
+        ("숙덕숙덕", "했다"),
+        ("숙덜숙덜", "하는"),
+        ("숙설숙설", "한다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1060,6 +1068,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("샤방샤방", "하는"));
     // 섬찍은 섬뜩으로 바로잡는 표기다(185279).
     assert!(!accepts("섬찍", "한"));
+    // 수북수북하다(표준국어대사전 449046)는 상태를 나타내는 형용사다.
+    assert!(!accepts("수북수북", "하는"));
     // 표준국어대사전 164081과 440592가 지시하는 표기는 뺘드득과 뺜죽뺜죽이다.
     assert!(!accepts("빼드득", "하고"));
     assert!(!accepts("뺀죽뺀죽", "하고"));
