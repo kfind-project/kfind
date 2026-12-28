@@ -914,6 +914,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("비죽", "대며"),
         ("비쭉", "하는"),
         ("비주룩", "한"),
+        ("비틀", "거려"),
+        ("비틀", "댔다"),
+        ("비틀", "하고"),
+        ("빠끔", "하는"),
+        ("빠끔", "한"),
+        ("빠드등", "거리며"),
+        ("빠삭", "하는"),
+        ("빠삭", "한"),
+        ("빤드르르", "한"),
+        ("빤질빤질", "하는"),
+        ("빤질빤질", "한"),
+        ("빤짝", "거렸다"),
+        ("빤짝", "였다"),
+        ("빤짝", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -966,6 +980,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("비주룩", "하는"));
     // 비줄비줄하다(우리말샘 497806)는 북한어다.
     assert!(!accepts("비줄비줄", "하고"));
+    // 머릿결에 윤기가 도는 상태는 형용사다.
+    assert!(!accepts("빤드르르", "하는"));
+    // 빠질빠질하다(우리말샘 12354, 43659)는 북한어다.
+    assert!(!accepts("빠질빠질", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
