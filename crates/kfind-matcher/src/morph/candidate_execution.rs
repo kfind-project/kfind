@@ -964,10 +964,9 @@ impl MorphMatcher {
         let mut origins = match metadata {
             MatchMetadata::SpanOnly => Vec::new(),
             MatchMetadata::Provenance => extend_origins(
-                branch.origins.iter().filter(|origin| {
-                    !lacks_contracted_negative_auxiliary || !is_bare_contracted_negative(origin)
-                }),
+                &branch.origins,
                 &suffix_rules,
+                lacks_contracted_negative_auxiliary,
             ),
         };
         if super::ProofScope::active()
@@ -1343,20 +1342,24 @@ fn is_utf8_boundary(bytes: &[u8], at: usize) -> bool {
     at <= bytes.len() && (at == 0 || at == bytes.len() || bytes[at] & 0b1100_0000 != 0b1000_0000)
 }
 
-fn extend_origins<'a>(
-    origins: impl Iterator<Item = &'a Origin>,
+fn extend_origins(
+    origins: &[Origin],
     suffix_rules: &[RuleId],
+    lacks_contracted_negative_auxiliary: bool,
 ) -> Vec<Origin> {
-    let mut extended = origins
-        .map(|origin| {
-            let mut rule_path = origin.rule_path.clone();
-            rule_path.extend_from_slice(suffix_rules);
-            Origin {
-                analysis_index: origin.analysis_index,
-                rule_path,
-            }
-        })
-        .collect::<Vec<_>>();
+    let mut extended = Vec::with_capacity(origins.len());
+    for origin in origins {
+        if lacks_contracted_negative_auxiliary && is_bare_contracted_negative(origin) {
+            continue;
+        }
+        let mut rule_path = Vec::with_capacity(origin.rule_path.len() + suffix_rules.len());
+        rule_path.extend_from_slice(&origin.rule_path);
+        rule_path.extend_from_slice(suffix_rules);
+        extended.push(Origin {
+            analysis_index: origin.analysis_index,
+            rule_path,
+        });
+    }
     extended.sort();
     extended.dedup();
     extended
