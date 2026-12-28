@@ -1019,6 +1019,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("쑥덕쑥덕", "해서"),
         ("쑤군쑤군", "하며"),
         ("쓰르륵", "거렸다"),
+        ("안", "된다"),
+        ("알록달록", "한"),
+        ("알씬", "거렸다"),
+        ("알알", "하는"),
+        ("앙", "하며"),
+        ("앙가조촘", "하는"),
+        ("앙가조촘", "한"),
+        ("앙앙", "대며"),
+        ("앵앵", "거리며"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1031,6 +1040,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 소리가 나는 듯하다는 쌩하다와 사이가 소원하다는 쓰렁쓰렁하다는 형용사다.
     assert!(!accepts("쌩", "하는"));
     assert!(!accepts("쓰렁쓰렁", "하는"));
+    // ‘한’은 동사의 과거 관형형으로도 성립한다. 같은 표기의 형용사는
+    // 각각 별도 어근(219423, 215310)에서 온다.
+    for base in ["앙", "알알"] {
+        assert!(accepts(base, "한"), "{base}");
+        assert!(
+            attested_adverb_suffixes(base)
+                .unwrap()
+                .iter()
+                .all(|suffix| suffix.pos == PredicatePos::Verb)
+        );
+    }
+    assert!(!accepts("알록달록", "하는"));
+    assert!(!accepts("안", "됐"));
+    assert!(!accepts("안절부절", "하다"));
     assert!(!accepts("노릇노릇", "하는"));
     assert!(!accepts("늘씬", "하는"));
     assert!(!accepts("다락다락", "하는"));
