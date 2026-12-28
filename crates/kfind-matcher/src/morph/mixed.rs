@@ -103,24 +103,58 @@ impl StartBytes {
             .map_or(bytes.len(), |i| i.saturating_sub(2))
     }
 
+    // 짧은 입력에도 쓰이는 반복자 생성 경로와 두 번의 바이트 검색을 분리한다.
+    #[inline(never)]
     fn skip(&self, bytes: &[u8]) -> usize {
-        let at = self.skip_to_continuation(bytes);
-        // 다른 음절의 중간 바이트와 겹치면 첫 바이트가 가능한 곳부터 검사한다.
-        if at == bytes.len() || bytes[at] == self.syllable_start || bytes[at] == 0xe1 {
+        let Some(i) = memchr::memchr2(self.syllable, self.leading_jamo, bytes) else {
+            return bytes.len();
+        };
+        let at = i.saturating_sub(2);
+        if bytes[at] == 0xe1 || bytes[at] == self.syllable_start {
             return at;
         }
-        memchr::memchr2(self.syllable_start, 0xe1, &bytes[at..]).map_or(bytes.len(), |i| at + i)
+        // 초성 끝 바이트만 겹쳤다면 완성형의 둘째 바이트는 아직 나타나지 않았다.
+        let need_continuation = bytes[i] != self.syllable;
+        let required = if need_continuation {
+            self.syllable
+        } else {
+            self.syllable_start
+        };
+        match memchr::memchr2(required, 0xe1, &bytes[at..]) {
+            Some(j) if need_continuation && bytes[at + j] != 0xe1 => (at + j).saturating_sub(1),
+            Some(j) => at + j,
+            None => bytes.len(),
+        }
     }
+}
+
+#[test]
+fn unrelated_decomposed_text_skips_to_the_first_possible_leading_jamo() {
+    use unicode_normalization::UnicodeNormalization;
+
+    let prefix: String = "비를 보다. ".repeat(128).nfd().collect();
+    let nfd: String = "가다".nfd().collect();
+    let start = StartBytes::from_anchors(&["가다".as_bytes(), nfd.as_bytes()]).unwrap();
+    assert_eq!(start.skip(prefix.as_bytes()), prefix.len());
+    assert_eq!(
+        start.skip(format!("{prefix}{nfd}").as_bytes()),
+        prefix.len()
+    );
 }
 
 #[test]
 fn common_prefix_skips_unrelated_syllables_with_shared_continuation_bytes() {
     use unicode_normalization::UnicodeNormalization;
 
-    for (word, mixed) in [("같이", "같이"), ("강물", "강물")] {
+    for (word, mixed) in [
+        ("같이", "같이"),
+        ("강물", "강물"),
+        ("언뜻", "언뜻"),
+        ("얼씬", "얼씬"),
+    ] {
         let nfd: String = word.nfd().collect();
         let start = StartBytes::from_anchors(&[word.as_bytes(), nfd.as_bytes()]).unwrap();
-        // 바와 가의 둘째 바이트가 같아도 두 음절의 첫 바이트는 다르다.
+        // 바와 가는 둘째 바이트가 같고, 다의 둘째 바이트는 초성 ᄋ의 셋째와 같다.
         let prefix = "바람이 분다. ".repeat(4096);
         for tail in ["", word, mixed, &nfd] {
             let text = format!("{prefix}{tail}");
