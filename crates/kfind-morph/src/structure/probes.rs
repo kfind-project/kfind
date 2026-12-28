@@ -1002,12 +1002,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("시끌벅적", "한"),
         ("시큰시큰", "하는"),
         ("시큼시큼", "한"),
+        ("식식", "댔다"),
+        ("실긋", "하는"),
+        ("실긋", "한"),
+        ("실룩", "거렸다"),
+        ("싱글벙글", "하는"),
+        ("싱숭생숭", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
     // 모양이나 상태를 나타내는 형용사에는 동사 관형형이 붙지 않는다.
     assert!(!accepts("시큼시큼", "하는"));
     assert!(!accepts("시끌벅적", "하는"));
+    assert!(!accepts("싱숭생숭", "하는"));
     assert!(!accepts("노릇노릇", "하는"));
     assert!(!accepts("늘씬", "하는"));
     assert!(!accepts("다락다락", "하는"));
