@@ -103,6 +103,8 @@ impl StartBytes {
             .map_or(bytes.len(), |i| i.saturating_sub(2))
     }
 
+    // 짧은 입력에도 쓰이는 반복자 생성 경로와 두 번의 바이트 검색을 분리한다.
+    #[inline(never)]
     fn skip(&self, bytes: &[u8]) -> usize {
         let Some(i) = memchr::memchr2(self.syllable, self.leading_jamo, bytes) else {
             return bytes.len();
@@ -112,14 +114,14 @@ impl StartBytes {
             return at;
         }
         // 초성 끝 바이트만 겹쳤다면 완성형의 둘째 바이트는 아직 나타나지 않았다.
-        let second = bytes[i] != self.syllable;
-        let required = if second {
+        let need_continuation = bytes[i] != self.syllable;
+        let required = if need_continuation {
             self.syllable
         } else {
             self.syllable_start
         };
         match memchr::memchr2(required, 0xe1, &bytes[at..]) {
-            Some(j) if second && bytes[at + j] != 0xe1 => (at + j).saturating_sub(1),
+            Some(j) if need_continuation && bytes[at + j] != 0xe1 => (at + j).saturating_sub(1),
             Some(j) => at + j,
             None => bytes.len(),
         }
