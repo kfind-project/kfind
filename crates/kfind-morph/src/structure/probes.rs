@@ -1406,22 +1406,39 @@ impl AdverbSuffix {
             .and_then(crate::hangul::decompose_syllable)?;
         // 규칙 모음 어간에 붙는 관형형 -ㄴ·-ㄹ과 동작 동사의 현재 평서형 -ㄴ다.
         if matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL) {
-            let matched = match &tail[stem.len()..] {
-                "" => true,
-                "다" if last.jongseong == JONG_NIEUN => self.pos.is_action(),
-                _ => return None,
-            };
             let mut chars = stem.chars();
             let base = chars.next_back();
-            if tail.starts_with(chars.as_str())
-                && compose_syllable(crate::hangul::Syllable {
+            if !tail.starts_with(chars.as_str())
+                || compose_syllable(crate::hangul::Syllable {
                     jongseong: JONG_NONE,
                     ..last
-                }) == base
+                }) != base
             {
-                return Some(matched);
+                return None;
             }
-            return None;
+            let rest = &tail[stem.len()..];
+            if rest.is_empty() {
+                return Some(true);
+            }
+            if last.jongseong != JONG_NIEUN {
+                return None;
+            }
+            let following = rest.strip_prefix('다')?;
+            if following.is_empty() {
+                return Some(self.pos.is_action());
+            }
+            // 평서형 뒤의 인용·조건 등은 기존 연쇄가 끝까지 일치할 때만 확정한다.
+            if !self.pos.is_action() {
+                return None;
+            }
+            let anchor = &tail[..tail.len() - following.len()];
+            let matched = crate::verify_predicate_continuation(
+                crate::ContinuationState::Declarative,
+                self.pos,
+                anchor,
+                following,
+            )?;
+            return (matched.token_end == tail.len()).then_some(true);
         }
         if last.jongseong != JONG_NONE
             && (last.jongseong != JONG_SSANGSIOT || tail.len() == stem.len())
@@ -1538,6 +1555,18 @@ fn vowel_stem_declaratives_use_the_action_constraint_without_building_all_forms(
         assert_eq!(expected, template.pos.is_action(), "{tail}");
         assert_eq!(suffix.matches(tail), expected, "{tail}");
         assert!(suffix.forms.get().is_none(), "{tail}");
+        for ending in ["고", "면", "는", "면서"] {
+            let extended = format!("{tail}{ending}");
+            let fresh = AdverbSuffix::new(template.lemma, template.pos);
+            assert_eq!(
+                fresh.matches(&extended),
+                matches_attached_predicate(&extended, &forms),
+                "{extended}"
+            );
+            if template.pos.is_action() {
+                assert!(fresh.forms.get().is_none(), "{extended}");
+            }
+        }
         // 어간이 다르거나 인용형·과거형으로 연장되면 각각의 전체 활용 판정을 따른다.
         for other in [
             "간다",
