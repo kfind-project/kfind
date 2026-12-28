@@ -104,12 +104,17 @@ impl StartBytes {
     }
 
     fn skip(&self, bytes: &[u8]) -> usize {
-        let at = self.skip_to_continuation(bytes);
-        // 다른 음절의 중간 바이트와 겹치면 첫 바이트가 가능한 곳부터 검사한다.
-        if at == bytes.len() || bytes[at] == self.syllable_start || bytes[at] == 0xe1 {
-            return at;
+        // 분해형은 초성의 첫 바이트를 찾는다. 셋째 바이트는 다른 음절에도 흔하다.
+        let Some(i) = memchr::memchr2(self.syllable, 0xe1, bytes) else {
+            return bytes.len();
+        };
+        if bytes[i] == 0xe1 {
+            return i;
         }
-        memchr::memchr2(self.syllable_start, 0xe1, &bytes[at..]).map_or(bytes.len(), |i| at + i)
+        if i > 0 && bytes[i - 1] == self.syllable_start {
+            return i - 1;
+        }
+        memchr::memchr2(self.syllable_start, 0xe1, &bytes[i..]).map_or(bytes.len(), |j| i + j)
     }
 }
 
@@ -117,10 +122,15 @@ impl StartBytes {
 fn common_prefix_skips_unrelated_syllables_with_shared_continuation_bytes() {
     use unicode_normalization::UnicodeNormalization;
 
-    for (word, mixed) in [("같이", "같이"), ("강물", "강물")] {
+    for (word, mixed) in [
+        ("같이", "같이"),
+        ("강물", "강물"),
+        ("언뜻", "언뜻"),
+        ("얼씬", "얼씬"),
+    ] {
         let nfd: String = word.nfd().collect();
         let start = StartBytes::from_anchors(&[word.as_bytes(), nfd.as_bytes()]).unwrap();
-        // 바와 가의 둘째 바이트가 같아도 두 음절의 첫 바이트는 다르다.
+        // 바와 가는 둘째 바이트가 같고, 다의 둘째 바이트는 초성 ᄋ의 셋째와 같다.
         let prefix = "바람이 분다. ".repeat(4096);
         for tail in ["", word, mixed, &nfd] {
             let text = format!("{prefix}{tail}");
