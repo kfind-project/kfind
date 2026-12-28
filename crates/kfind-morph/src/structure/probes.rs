@@ -1028,6 +1028,21 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("앙가조촘", "한"),
         ("앙앙", "대며"),
         ("앵앵", "거리며"),
+        ("야금야금", "했다"),
+        ("어근버근", "하는"),
+        ("어근버근", "한"),
+        ("어물쩍", "거렸다"),
+        ("어석버석", "하는"),
+        ("어슬어슬", "하는"),
+        ("어이", "하여"),
+        ("어적", "댔다"),
+        ("어찌", "하면"),
+        ("어쩍", "거리는"),
+        ("언뜻", "거리는"),
+        ("얼씬", "댔다"),
+        ("얼기설기", "한"),
+        ("얽둑얽둑", "한"),
+        ("엄벙덤벙", "해서"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1052,6 +1067,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         );
     }
     assert!(!accepts("알록달록", "하는"));
+    assert!(!accepts("어슴푸레", "하는"));
+    assert!(!accepts("어석", "거렸"));
+    // 부사 458104의 세 소리는 동사에만 대응한다. 서먹한 관계는 형용사다.
+    assert!(
+        attested_adverb_suffixes("어석버석")
+            .unwrap()
+            .iter()
+            .all(|suffix| suffix.pos == PredicatePos::Verb)
+    );
+    // 얼룩덜룩하다(461591)와 얽둑얽둑하다(225288)는 상태를 나타낸다.
+    assert!(!accepts("얼룩덜룩", "하는"));
+    assert!(!accepts("얽둑얽둑", "하는"));
+    // 부사 엄매(392179)는 소 울음이고 엄매하다(219663, 219665)는 장사와 모호함을 뜻한다.
+    assert!(!accepts("엄매", "했다"));
     assert!(!accepts("안", "됐"));
     assert!(!accepts("안절부절", "하다"));
     assert!(!accepts("노릇노릇", "하는"));
