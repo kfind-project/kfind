@@ -2729,6 +2729,8 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         ("뚜렛뚜렛", "뚜렛뚜렛했다"),
         ("뜰먹뜰먹", "뜰먹뜰먹했다"),
         ("그릇", "그릇된"),
+        ("삐삐", "삐삐대는"),
+        ("삐걱", "삐걱거렸다"),
         ("고리", "고리되는"),
         ("고리", "고리하면서"),
         ("다", "다했다"),
@@ -2741,6 +2743,12 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         let matcher = compile_embedded_with_component(query, CompileOptions::default());
         let hit = matcher.find_at_with_meta(text.as_bytes(), 0).expect(text);
         assert_eq!(hit.span, 0..query.len(), "{text}");
+    }
+    let pager = compile_embedded_with_component("삐삐", CompileOptions::default());
+    for text in ["삐삐를", "삐삐가", "삐삐하고"] {
+        let hit = pager.find_at_with_meta(text.as_bytes(), 0).expect(text);
+        assert_eq!(hit.span, 0..text.len(), "{text}");
+        assert_eq!(hit.atoms[0].core, 0.."삐삐".len(), "{text}");
     }
     for (query, text) in [
         ("다", "먹었다"),
@@ -2919,6 +2927,14 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("뽀송뽀송", "하", "한"),
         ("뽈록", "하", "하는"),
         ("뽕뽕", "하", "하고"),
+        ("뿌득", "거리", "거려"),
+        ("뿌직", "대", "댔다"),
+        ("삐걱", "거리", "거렸다"),
+        ("삐꺽", "하", "하고"),
+        ("삐뚤삐뚤", "하", "하는"),
+        ("삐삐", "대", "대는"),
+        ("삐죽", "거리", "거렸다"),
+        ("삐쭉", "하", "한"),
         ("꼼짝", "이", "여"),
         ("끄떡", "이", "였다"),
         ("꿈쩍", "이", "이는"),
