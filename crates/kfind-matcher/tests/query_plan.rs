@@ -2715,6 +2715,52 @@ fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
 }
 
 #[test]
+fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
+    for (query, text) in [
+        ("무던", "무던한"),
+        ("벙실", "벙실거리며"),
+        ("벙싯", "벙싯대는"),
+        ("볼그레", "볼그레하니"),
+        ("볼그스레", "볼그스레하면"),
+        ("몽클몽클", "몽클몽클한"),
+        ("반송반송", "반송반송하니"),
+        ("배주룩", "배주룩한"),
+        ("배쭈룩", "배쭈룩하니"),
+        ("뚜렛뚜렛", "뚜렛뚜렛했다"),
+        ("뜰먹뜰먹", "뜰먹뜰먹했다"),
+        ("그릇", "그릇된"),
+        ("고리", "고리되는"),
+        ("고리", "고리하면서"),
+        ("다", "다했다"),
+        ("더", "더하면"),
+        ("덜", "덜하다"),
+        ("깍", "깍했다"),
+        ("끽", "끽했다"),
+        ("띵", "띵하다"),
+    ] {
+        let matcher = compile_embedded_with_component(query, CompileOptions::default());
+        let hit = matcher.find_at_with_meta(text.as_bytes(), 0).expect(text);
+        assert_eq!(hit.span, 0..query.len(), "{text}");
+    }
+    for (query, text) in [
+        ("다", "먹었다"),
+        ("다", "간다"),
+        ("다", "예쁘다"),
+        ("이", "사람이"),
+        ("은", "오늘은"),
+        ("가", "학교가"),
+        ("무던", "무던거리며"),
+        ("무던", "무던한뒤엉킴"),
+    ] {
+        let matcher = compile_embedded_with_component(query, CompileOptions::default());
+        assert!(
+            matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+            "{query} {text}"
+        );
+    }
+}
+
+#[test]
 fn attested_adverb_starts_a_complete_derived_predicate() {
     for (base, suffix, ending) in [
         ("개웃", "거리", "거리며"),

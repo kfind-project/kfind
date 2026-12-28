@@ -1075,25 +1075,34 @@ fn adverb_suffix_entry(lemma: &str, pos: PredicatePos) -> crate::PredicateEntry 
     crate::PredicateEntry::new(lemma, pos, alternation)
 }
 
+fn attested_adverb_suffixes(base: &str) -> Option<&'static [&'static AdverbSuffix]> {
+    ADVERB_PREDICATE_COMPONENTS
+        .binary_search_by_key(&base, |&(word, _)| word)
+        .ok()
+        .map(|index| ADVERB_PREDICATE_COMPONENTS[index].1)
+}
+
 impl ConstraintResolver {
+    /// 단어 전체가 용언 결합을 확인한 부사 어기인지 검사한다.
+    #[must_use]
+    pub fn is_attested_adverb_base(base: &str) -> bool {
+        attested_adverb_suffixes(base).is_some()
+    }
+
     /// 부사 뒤에 사전에서 확인한 접미사와 어미가 이어져 어절이 완성되는지 확인한다.
     #[must_use]
     pub fn has_attested_adverb_predicate_component<S: AsRef<str>>(
         base: &str,
         normalized_tail: impl FnOnce() -> Option<S>,
     ) -> bool {
-        let Ok(index) = ADVERB_PREDICATE_COMPONENTS.binary_search_by_key(&base, |&(word, _)| word)
-        else {
+        let Some(suffixes) = attested_adverb_suffixes(base) else {
             return false;
         };
         let Some(tail) = normalized_tail() else {
             return false;
         };
         let tail = tail.as_ref();
-        ADVERB_PREDICATE_COMPONENTS[index]
-            .1
-            .iter()
-            .any(|suffix| suffix.matches(tail))
+        suffixes.iter().any(|suffix| suffix.matches(tail))
     }
 }
 

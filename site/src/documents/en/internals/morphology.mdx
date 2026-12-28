@@ -20,6 +20,8 @@ The core lexicon stores essential irregulars, [POS](/reference/glossary#part-of-
 
 Multiple analyses for one lemma are preserved. Programs with identical execution conditions may be merged, but every POS and rule origin remains in provenance. An explicit coarse POS also receives supplemental analyses for missing fine-grained categories.
 
+Automatic single-word search adds a general adverb analysis when the entire normalized query matches an adverb base with an attested predicate formation. For example, `그릇` matches both ‘그릇을’ and ‘그릇된’, and `무던` matches ‘무던한’. The query `다` matches the base in ‘최선을 다했다’ and skips the sentence ending in ‘먹었다’.
+
 ## Particles and allomorphs [#particles-and-allomorphs]
 
 Nominals do not enumerate every particle chain as a complete surface. After a core hit, a verifier reads the remaining suffix through a particle transition table. Vowel-final hosts select `는·가·를·로`, consonant-final hosts select `은·이·을·으로`, with a dedicated condition for `로` after final ㄹ.
