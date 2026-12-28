@@ -1054,6 +1054,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("왈가닥", "대며"),
         ("왈왈", "하는"),
         ("왈왈", "한"),
+        ("왈칵", "거렸다"),
+        ("왜뚤왜뚤", "한"),
+        ("왕왕", "대는"),
+        ("왱그랑", "거림을"),
+        ("왜그르르", "하는"),
+        ("요리", "됐다"),
+        ("요리요리", "되는"),
+        ("우그르르", "할"),
+        ("우글우글", "하는"),
+        ("우두둑", "이는"),
+        ("우두둑", "여서"),
+        ("우둘투둘", "한"),
+        ("우렁우렁", "하는"),
+        ("우렁우렁", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1083,6 +1097,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("왁달박달", "하는"));
     assert!(!accepts("와사삭", "이는"));
     assert!(!accepts("와지끈뚝딱", "거렸"));
+    // 표면이 고르지 않은 상태(430513)는 형용사여서 동사 현재형과 결합하지 않는다.
+    assert!(!accepts("우둘투둘", "하는"));
+    assert!(!accepts("우둘투둘", "한다"));
+    assert!(!accepts("우두덩", "이는"));
+    assert!(!accepts("왜뚤왜뚤", "하는"));
     // 부사 458104의 세 소리는 동사에만 대응한다. 서먹한 관계는 형용사다.
     assert!(
         attested_adverb_suffixes("어석버석")
