@@ -968,6 +968,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("삐삐", "하는"),
         ("삐죽", "거렸다"),
         ("삐쭉", "한"),
+        ("사뿐", "한"),
+        ("산들", "거렸다"),
+        ("살랑", "댔다"),
+        ("살살", "거리는"),
+        ("살캉살캉", "하는"),
+        ("살캉살캉", "한"),
+        ("삼박", "였다"),
+        ("삼빡", "였다"),
+        ("상긋", "하고"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1033,6 +1042,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("뾰조록", "하는"));
     // 뾰쭉하다(우리말샘 351103)는 북한어다.
     assert!(!accepts("뾰쭉", "한"));
+    // 사뿐하다(171556)는 움직임이 가벼운 상태를 나타내는 형용사다.
+    assert!(!accepts("사뿐", "하는"));
+    // 삭독거리다(우리말샘 186147)는 북한어다.
+    assert!(!accepts("삭독", "거렸다"));
     // 표준국어대사전 164081과 440592가 지시하는 표기는 뺘드득과 뺜죽뺜죽이다.
     assert!(!accepts("빼드득", "하고"));
     assert!(!accepts("뺀죽뺀죽", "하고"));
