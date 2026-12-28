@@ -2294,6 +2294,5 @@
     ("싱끗벙끗", &[&GEORIDA, &DAEDA, &HA_VERB]),
     ("싱끗빙끗", &[&GEORIDA, &DAEDA, &HA_VERB]),
     ("싱끗싱끗", &[&HA_VERB]),
-    ("싱둥싱둥", &[&HA_ADJECTIVE]),
     ("싱숭생숭", &[&HA_ADJECTIVE]),
 ]
