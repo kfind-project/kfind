@@ -1365,7 +1365,7 @@ impl AdverbSuffix {
                 }
             }
         }
-        if self.forms.get().is_none() && self.matches_aeo(tail) {
+        if self.forms.get().is_none() && self.matches_inflection(tail) {
             return true;
         }
         let forms = self.forms.get_or_init(|| {
@@ -1376,9 +1376,9 @@ impl AdverbSuffix {
     }
 
     #[inline(never)]
-    fn matches_aeo(&self, tail: &str) -> bool {
+    fn matches_inflection(&self, tail: &str) -> bool {
+        use crate::hangul::{JONG_NIEUN, JONG_NONE, JONG_RIEUL, JONG_SSANGSIOT, compose_syllable};
         let stem = self.lemma.strip_suffix('다').expect("predicate suffix");
-        // 이 접미사들은 모음으로 끝난다. 축약된 끝음절에는 과거의 ㅆ만 붙을 수 있다.
         let Some(last) = tail
             .get(..stem.len())
             .and_then(|s| s.chars().next_back())
@@ -1386,8 +1386,18 @@ impl AdverbSuffix {
         else {
             return false;
         };
-        if last.jongseong != crate::hangul::JONG_NONE
-            && (last.jongseong != crate::hangul::JONG_SSANGSIOT || tail.len() == stem.len())
+        // 모음으로 끝나는 규칙 어간에 -ㄴ, -ㄹ이 붙으면 받침만 바뀐다.
+        if tail.len() == stem.len() && matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL) {
+            let mut chars = stem.chars();
+            let base = chars.next_back();
+            return tail.starts_with(chars.as_str())
+                && compose_syllable(crate::hangul::Syllable {
+                    jongseong: JONG_NONE,
+                    ..last
+                }) == base;
+        }
+        if last.jongseong != JONG_NONE
+            && (last.jongseong != JONG_SSANGSIOT || tail.len() == stem.len())
         {
             return false;
         }
@@ -1476,6 +1486,43 @@ fn adverb_suffix_gi_uses_the_same_particle_chain_without_building_all_forms() {
                 matches_attached_predicate(&tail, &forms),
                 "{tail}"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn vowel_stem_adnominals_match_without_generating_all_forms() {
+    for (template, past, future) in [
+        (&GEORIDA, "거린", "거릴"),
+        (&DAEDA, "댄", "댈"),
+        (&DOEDA, "된", "될"),
+        (&IDA_VERB, "인", "일"),
+        (&HA_VERB, "한", "할"),
+        (&HA_ADJECTIVE, "한", "할"),
+    ] {
+        let suffix = AdverbSuffix::new(template.lemma, template.pos);
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        for tail in [past, future] {
+            assert!(matches_attached_predicate(tail, &forms), "{tail}");
+            assert!(suffix.matches(tail), "{tail}");
+            assert!(suffix.forms.get().is_none(), "{tail}");
+        }
+        // 받침만 같거나 관형형 뒤에 다른 명사가 이어지면 접미사 전체와 일치하지 않는다.
+        for tail in [
+            "간",
+            "갈",
+            "핸",
+            "됄",
+            "열",
+            "고린",
+            "거닐",
+            &format!("{future}사람"),
+        ] {
+            assert!(!matches_attached_predicate(tail, &forms), "{tail}");
+            assert!(!suffix.matches(tail), "{tail}");
         }
     }
 }
