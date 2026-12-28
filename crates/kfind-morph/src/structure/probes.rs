@@ -888,6 +888,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("보삭보삭", "하는"),
         ("보삭보삭", "한"),
         ("보송보송", "한"),
+        ("복작", "거려"),
+        ("볼록", "여"),
+        ("볼록", "이는"),
+        ("볼록", "하는"),
+        ("볼록", "한"),
+        ("봉긋", "한"),
+        ("부득", "댔다"),
+        ("부득이", "한"),
+        ("부들부들", "하는"),
+        ("부들부들", "한"),
+        ("부부", "한"),
+        ("부스럭", "거렸다"),
+        ("부지지", "하고"),
+        ("부직", "거리며"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -928,6 +942,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("보송보송", "하는"));
     // 벌럭벌럭하다(우리말샘 168138)는 북한어다.
     assert!(!accepts("벌럭벌럭", "하고"));
+    // 봉긋하다(148188)와 부득이하다(149896)는 형용사다.
+    assert!(!accepts("봉긋", "하는"));
+    assert!(!accepts("부득이", "하는"));
+    // 부부하다의 장부 기록과 책봉 동사는 명사에서 파생한다.
+    assert!(!accepts("부부", "하는"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
         .iter()
