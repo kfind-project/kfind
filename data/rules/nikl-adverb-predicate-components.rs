@@ -2637,7 +2637,6 @@
     ("왁실덕실", &[&HA_VERB]),
     ("왁실왁실", &[&HA_VERB]),
     ("왁왁", &[&HA_VERB]),
-    ("왁자", &[&HA_VERB, &HA_ADJECTIVE]),
     ("왁자그르르", &[&HA_VERB, &HA_ADJECTIVE]),
     ("왁자글", &[&HA_VERB]),
     ("왁자글왁자글", &[&HA_VERB]),
