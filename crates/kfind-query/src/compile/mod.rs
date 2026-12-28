@@ -237,12 +237,13 @@ fn compile_ast(
         || ast.atoms.iter().any(|atom| {
             atom.quoted_literal || atom.forced_pos == Some(kfind_morph::CoarsePos::Literal)
         });
+    let single_word = ast.atoms.len() == 1;
     for (atom_index, atom) in ast.atoms.into_iter().enumerate() {
         let one_scalar_atom = atom.raw.chars().count() == 1;
         let mut effective = normalize_atom(atom, options.normalization);
         effective.forced_pos = effective.forced_pos.or(options.global_pos);
         let analyses = analyzer
-            .analyze_atom(&effective, options)
+            .analyze_atom(&effective, options, single_word)
             .map_err(|error| {
                 CompileError::new(Some(atom_index), CompileErrorKind::Analyze(error))
             })?;

@@ -1411,7 +1411,94 @@ fn analysis_and_memory_limits_fail_observably() {
 }
 
 #[test]
+fn automatic_adverb_covers_each_accepted_base_once() {
+    let analyzer = analyzer();
+    let table = include_str!("../../../../data/rules/nikl-adverb-predicate-components.tsv");
+    let bases: BTreeSet<_> = table
+        .lines()
+        .skip(1)
+        .map(|row| row.split_once('\t').unwrap().0)
+        .collect();
+    for base in bases {
+        for expand in [ExpandMode::Inflection, ExpandMode::Derivation] {
+            let options = CompileOptions {
+                expand,
+                ..Default::default()
+            };
+            let plan = compile_query(base, &options, &analyzer).unwrap();
+            let analyses = &plan.atoms[0].analyses;
+            assert_eq!(
+                analyses
+                    .iter()
+                    .filter(|a| a.fine_pos == FinePos::GeneralAdverb)
+                    .count(),
+                1,
+                "{base}"
+            );
+        }
+    }
+}
+
+#[test]
+fn automatic_adverb_keeps_user_nominals_and_respects_query_scope() {
+    for replace in [false, true] {
+        let mut lexicons = Lexicons::embedded().unwrap();
+        let user = kfind_data::parse_user_lexicon_toml(
+            "user.toml",
+            &format!("[[nominal]]\nsurface = \"무던\"\npos = \"noun\"\nreplace = {replace}\n"),
+            lexicons.rules(),
+        )
+        .unwrap();
+        lexicons.merge_user(&user);
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+        let options = CompileOptions::default();
+        let plan = compile_query("무던", &options, &analyzer).unwrap();
+        assert!(plan.atoms[0].analyses.iter().any(|a| a.source == AnalysisSource::UserLexicon && a.coarse_pos == CoarsePos::Noun));
+        assert_eq!(
+            plan.atoms[0].analyses.last().unwrap().fine_pos,
+            FinePos::GeneralAdverb
+        );
+        for (query, options) in [
+            ("무던 사람", CompileOptions::default()),
+            ("무던한", CompileOptions::default()),
+            ("사람이", CompileOptions::default()),
+            ("\"무던\"", CompileOptions::default()),
+            ("n:무던", CompileOptions::default()),
+            (
+                "무던",
+                CompileOptions {
+                    global_pos: Some(CoarsePos::Noun),
+                    ..Default::default()
+                },
+            ),
+            (
+                "무던",
+                CompileOptions {
+                    expand: ExpandMode::Literal,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let plan = compile_query(query, &options, &analyzer).unwrap();
+            assert!(
+                plan.atoms[0]
+                    .analyses
+                    .iter()
+                    .all(|a| a.fine_pos != FinePos::GeneralAdverb),
+                "{query}"
+            );
+        }
+    }
+}
+
+#[test]
 fn direct_particle_allomorphs_require_an_explicit_pos() {
+    let adverb_bases: BTreeSet<_> =
+        include_str!("../../../../data/rules/nikl-adverb-predicate-components.tsv")
+            .lines()
+            .skip(1)
+            .map(|row| row.split_once('\t').unwrap().0)
+            .collect();
     let forced = compile_query(
         "이",
         &CompileOptions {
@@ -1454,16 +1541,29 @@ fn direct_particle_allomorphs_require_an_explicit_pos() {
                 .collect();
             let plan = compile_query(surface, &options, &analyzer).unwrap();
             let atom = &plan.atoms[0];
+            let original = if adverb_bases.contains(surface)
+                && !expected
+                    .iter()
+                    .any(|a| a.fine_pos == FinePos::GeneralAdverb)
+            {
+                let (added, original) = atom.analyses.split_last().unwrap();
+                assert_eq!(added.fine_pos, FinePos::GeneralAdverb);
+                assert_eq!(added.source, AnalysisSource::Heuristic);
+                assert_eq!(added.lemma.as_ref(), *surface);
+                original
+            } else {
+                &atom.analyses[..]
+            };
             if had_lookup && expected.is_empty() {
-                assert_eq!(atom.analyses.len(), 1, "{surface} {boundary:?}");
-                assert_eq!(atom.analyses[0].coarse_pos, CoarsePos::Literal);
+                assert_eq!(original.len(), 1, "{surface} {boundary:?}");
+                assert_eq!(original[0].coarse_pos, CoarsePos::Literal);
                 assert!(
                     atom.programs
                         .iter()
                         .any(|program| program.anchor.as_ref() == surface.as_bytes())
                 );
             } else if had_lookup {
-                assert_eq!(atom.analyses, expected, "{surface} {boundary:?}");
+                assert_eq!(original, expected, "{surface} {boundary:?}");
             }
             assert!(atom.programs.iter().all(|branch| !matches!(
                 branch.consumption,

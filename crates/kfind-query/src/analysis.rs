@@ -351,7 +351,7 @@ fn collect_particle_rules(
 
 impl QueryAnalyzer for LexiconQueryAnalyzer {
     fn analyze(&self, atom: &QueryAtom) -> Result<Vec<Analysis>, AnalyzeError> {
-        self.analyze_atom(atom, &CompileOptions::default())
+        self.analyze_atom(atom, &CompileOptions::default(), true)
     }
 }
 
@@ -360,6 +360,7 @@ impl LexiconQueryAnalyzer {
         &self,
         atom: &QueryAtom,
         options: &CompileOptions,
+        single_word: bool,
     ) -> Result<Vec<Analysis>, AnalyzeError> {
         if atom.quoted_literal || atom.forced_pos == Some(CoarsePos::Literal) {
             return Ok(vec![exact_analysis(
@@ -376,6 +377,24 @@ impl LexiconQueryAnalyzer {
             return self.analyze_forced(&atom.raw, forced_pos, options);
         }
 
+        let mut analyses = self.automatic_analyses(atom, options);
+        if single_word
+            && options.expand != ExpandMode::Literal
+            && !analyses
+                .iter()
+                .any(|a| a.fine_pos == FinePos::GeneralAdverb)
+            && kfind_morph::ConstraintResolver::is_attested_adverb_base(&atom.raw)
+        {
+            analyses.push(exact_analysis(
+                &atom.raw,
+                CoarsePos::Adverb,
+                AnalysisSource::Heuristic,
+            ));
+        }
+        Ok(analyses)
+    }
+
+    fn automatic_analyses(&self, atom: &QueryAtom, options: &CompileOptions) -> Vec<Analysis> {
         let (mut exact, auxiliary) = self.lexicons.lookup_inflections(&atom.raw, None);
         if auxiliary || !exact.is_empty() {
             exact.retain(|analysis| analysis.coarse_pos != CoarsePos::Particle);
@@ -386,28 +405,28 @@ impl LexiconQueryAnalyzer {
                     AnalysisSource::Heuristic,
                 ));
             }
-            return Ok(exact);
+            return exact;
         }
         if let Some(productive) = self.lexicons.productive_predicate(&atom.raw) {
-            return Ok(vec![productive]);
+            return vec![productive];
         }
         if let Some(predicate) = crate::auxiliary::change_of_state(&self.lexicons, &atom.raw) {
-            return Ok(vec![predicate]);
+            return vec![predicate];
         }
         if atom.raw.ends_with('다') {
             if options.expand != ExpandMode::Literal
                 && let Some(predicate) = crate::lexicons::embedded_predicate(&atom.raw)
             {
-                return Ok(vec![predicate]);
+                return vec![predicate];
             }
-            return Ok(vec![exact_analysis(
+            return vec![exact_analysis(
                 &atom.raw,
                 CoarsePos::Literal,
                 AnalysisSource::Heuristic,
-            )]);
+            )];
         }
         if is_hangul_atom(&atom.raw) {
-            return Ok(vec![
+            return vec![
                 Analysis {
                     lemma: atom.raw.clone(),
                     coarse_pos: CoarsePos::Noun,
@@ -416,13 +435,13 @@ impl LexiconQueryAnalyzer {
                     source: AnalysisSource::Heuristic,
                 },
                 exact_analysis(&atom.raw, CoarsePos::Literal, AnalysisSource::Heuristic),
-            ]);
+            ];
         }
-        Ok(vec![exact_analysis(
+        vec![exact_analysis(
             &atom.raw,
             CoarsePos::Literal,
             AnalysisSource::Heuristic,
-        )])
+        )]
     }
 
     fn analyze_forced(
