@@ -147,13 +147,13 @@ impl StartBytes {
             let at = self.skip_to_continuation(bytes);
             let rest = &bytes[at..];
             // 첫 후보가 바로 앞에 있으면 두 검색기를 준비할 필요가 없다.
-            if !check_pair
-                || rest.len() < 3
-                || rest[0] == 0xe1
-                || rest[0] == self.syllable_start
-                || rest[1] == self.syllable_start
-            {
+            let starts_pair =
+                |a, b| a == self.syllable_start && (b == self.syllable || b == self.alternate);
+            if !check_pair || rest.len() < 3 || rest[0] == 0xe1 || starts_pair(rest[0], rest[1]) {
                 return at;
+            }
+            if starts_pair(rest[1], rest[2]) {
+                return at + 1;
             }
             return at + self.skip_disjoint_prefix(rest);
         }
@@ -161,7 +161,14 @@ impl StartBytes {
             return bytes.len();
         };
         let at = i.saturating_sub(2);
-        if bytes[at] == 0xe1 || bytes[at] == self.syllable_start {
+        if bytes[at] == 0xe1 {
+            return at;
+        }
+        if bytes[at] == self.syllable_start {
+            // ‘이’의 첫째·셋째 바이트는 ‘초’의 첫째·둘째 바이트와 같다.
+            if check_pair && bytes.get(at + 1) != Some(&self.syllable) {
+                return at + self.skip_disjoint_prefix(&bytes[at..]);
+            }
             return at;
         }
         // 초성 끝 바이트만 겹쳤다면 완성형의 둘째 바이트는 아직 나타나지 않았다.
@@ -232,9 +239,15 @@ impl StartBytes {
 fn two_prefixes_preserve_each_spelling_and_chunk_boundaries() {
     use unicode_normalization::UnicodeNormalization;
 
-    for (left, right) in [("찬", "채운"), ("한", "했"), ("건", "겐")] {
+    for (left, right, noise) in [
+        ("찬", "채운", "바람이 분다. "),
+        // ‘형’의 끝 바이트가 ‘한’의 둘째 바이트와 같다.
+        ("한", "했", "형 "),
+        ("한", "했", "바람이 분다. "),
+        ("건", "겐", "바람이 분다. "),
+    ] {
         let start = StartBytes::from_anchors(&[left.as_bytes(), right.as_bytes()]).unwrap();
-        let prefix = "바람이 분다. ".repeat(256);
+        let prefix = noise.repeat(256);
         assert_eq!(start.skip(prefix.as_bytes(), true), prefix.len());
         for word in [left, right] {
             let nfd: String = word.nfd().collect();
@@ -244,6 +257,8 @@ fn two_prefixes_preserve_each_spelling_and_chunk_boundaries() {
                 &nfd[6..]
             );
             for tail in [word, &mixed, &nfd] {
+                let after_noise = format!("{prefix}{tail}");
+                assert_eq!(start.skip(after_noise.as_bytes(), true), prefix.len());
                 for n in [0, 1, 126, 127, 128, 255, 256, 511, 1023] {
                     let text = format!("{}{tail}", " ".repeat(n));
                     assert!(start.skip(text.as_bytes(), true) <= n);
@@ -342,6 +357,45 @@ fn separate_byte_matches_do_not_start_a_syllable() {
 }
 
 #[test]
+fn promoted_short_queries_skip_unrelated_hangul_before_scanning() {
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+    use std::sync::Arc;
+    use unicode_normalization::UnicodeNormalization;
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let prefix = "바람이 분다. ".repeat(4096);
+    for query in ["v:초대하다", "v:촐촐하다"] {
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let matcher = MorphMatcher::new(Arc::new(plan)).unwrap();
+        let engine = matcher.anchor_engine();
+        let crate::AnchorEngine::Many { automaton, .. } = engine else {
+            panic!("multiple inflections");
+        };
+        for _ in 0..1024 {
+            if automaton.get().is_some() {
+                break;
+            }
+            assert!(engine.hits(&[b'x'; 256], 0).next().is_none());
+        }
+        assert!(automaton.get().is_some_and(Option::is_some));
+        let word = query.strip_prefix("v:").unwrap();
+        for tail in [String::new(), word.to_owned(), word.nfd().collect()] {
+            let input = format!("{prefix}{tail}");
+            let mut hits = CanonicalHits::new(&matcher, input.as_bytes(), 0);
+            assert_eq!(hits.at, prefix.len(), "{query}");
+            assert_eq!(
+                hits.next().map(|h| h.span.start),
+                (!tail.is_empty()).then_some(prefix.len())
+            );
+        }
+    }
+}
+
+#[test]
 fn common_prefix_skips_unrelated_syllables_with_shared_continuation_bytes() {
     use unicode_normalization::UnicodeNormalization;
 
@@ -384,11 +438,8 @@ impl<'m, 't> CanonicalHits<'m, 't> {
             (Some(start), Some(rest))
                 if matcher.canonical() && rest.len() > matcher.max_anchor_end_from_token_start =>
             {
-                // 자동자가 준비되면 여러 앵커도 한 번에 찾을 수 있다.
-                let check_pair = matches!(
-                    &matcher.anchor_engine,
-                    crate::AnchorEngine::Many { automaton, .. } if automaton.get().is_none()
-                );
+                // 단문에서 만든 자동자도 긴 원문의 무관한 앞부분을 다시 읽지 않는다.
+                let check_pair = matches!(&matcher.anchor_engine, crate::AnchorEngine::Many { .. });
                 at + start.skip(rest, check_pair)
             }
             _ => at,
