@@ -1849,14 +1849,16 @@ impl AdverbSuffix {
 
     #[inline(never)]
     fn match_inflection(&self, tail: &str) -> Option<bool> {
-        use crate::hangul::{JONG_NIEUN, JONG_NONE, JONG_RIEUL, JONG_SSANGSIOT, compose_syllable};
+        use crate::hangul::{
+            JONG_MIEUM, JONG_NIEUN, JONG_NONE, JONG_RIEUL, JONG_SSANGSIOT, compose_syllable,
+        };
         let stem = self.lemma.strip_suffix('다').expect("predicate suffix");
         let last = tail
             .get(..stem.len())
             .and_then(|s| s.chars().next_back())
             .and_then(crate::hangul::decompose_syllable)?;
-        // 규칙 모음 어간에 붙는 관형형 -ㄴ·-ㄹ과 동작 동사의 현재 평서형 -ㄴ다.
-        if matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL) {
+        // 규칙 모음 어간의 명사형 -ㅁ, 관형형 -ㄴ·-ㄹ과 동작 동사의 현재 평서형 -ㄴ다.
+        if matches!(last.jongseong, JONG_MIEUM | JONG_NIEUN | JONG_RIEUL) {
             let mut chars = stem.chars();
             let base = chars.next_back();
             if !tail.starts_with(chars.as_str())
@@ -1870,6 +1872,9 @@ impl AdverbSuffix {
             let rest = &tail[stem.len()..];
             if rest.is_empty() {
                 return Some(true);
+            }
+            if last.jongseong == JONG_MIEUM {
+                return has_grammatical_particle_chain(&tail[..stem.len()], rest).then_some(true);
             }
             if last.jongseong != JONG_NIEUN {
                 return None;
@@ -1949,6 +1954,44 @@ fn adverb_suffix_aeo_and_past_match_without_all_forms() {
         for tail in [past.to_owned(), format!("{past}다사람")] {
             assert!(!matches_attached_predicate(&tail, &forms), "{tail}");
             assert!(!suffix.matches(&tail), "{tail}");
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn adverb_suffix_mieum_checks_particles_without_building_all_forms() {
+    for (template, host) in [
+        (&GEORIDA, "거림"),
+        (&DAEDA, "댐"),
+        (&DOEDA, "됨"),
+        (&DOEDA_ADJECTIVE, "됨"),
+        (&IDA_VERB, "임"),
+        (&HA_VERB, "함"),
+        (&HA_ADJECTIVE, "함"),
+    ] {
+        let forms =
+            crate::generate_predicate_branches(&adverb_suffix_entry(template.lemma, template.pos))
+                .unwrap();
+        for particle in ["", "을", "이", "에는", "으로도"] {
+            let tail = format!("{host}{particle}");
+            let suffix = AdverbSuffix::new(template.lemma, template.pos);
+            assert!(matches_attached_predicate(&tail, &forms), "{tail}");
+            assert!(suffix.matches(&tail), "{tail}");
+            assert!(suffix.forms.get().is_none(), "{tail}");
+        }
+        // 받침과 맞지 않는 조사나 다른 어간의 명사형을 새로 허용하지 않는다.
+        for tail in [
+            format!("{host}를"),
+            format!("{host}가"),
+            "감으로".to_owned(),
+        ] {
+            let suffix = AdverbSuffix::new(template.lemma, template.pos);
+            assert_eq!(
+                suffix.matches(&tail),
+                matches_attached_predicate(&tail, &forms),
+                "{tail}"
+            );
         }
     }
 }
