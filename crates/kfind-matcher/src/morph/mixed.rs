@@ -60,7 +60,8 @@ pub(super) fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Optio
 pub(super) struct StartBytes {
     syllable_start: u8,
     syllable: u8,
-    lv_byte: u8,
+    alternate: u8,
+    shared_lead: bool,
     leading_jamo: u8,
     common_end: Option<u8>,
 }
@@ -70,6 +71,7 @@ impl StartBytes {
         let mut required = None;
         let mut end = None;
         let mut shared = true;
+        let mut shared_lead = true;
         for anchor in anchors {
             // Composition cannot remove an ASCII separator within an anchor.
             if anchor.iter().any(u8::is_ascii) {
@@ -83,30 +85,45 @@ impl StartBytes {
             let lv = kfind_morph::drop_final(first).unwrap_or(first);
             shared &= first == lv && *end.get_or_insert(anchor[2]) == anchor[2];
             // Modern leading jamo U+1100..U+1112 encode as E1 84 80..92.
-            let lv_byte = lv.encode_utf8(&mut [0; 4]).as_bytes()[1];
-            let bytes = (anchor[0], anchor[1], lv_byte, 0x80 + parts.choseong);
-            if *required.get_or_insert(bytes) != bytes {
+            let mut buf = [0; 4];
+            let lv_bytes = lv.encode_utf8(&mut buf).as_bytes();
+            let leading = 0x80 + parts.choseong;
+            let (first, second, other, jamo) =
+                required.get_or_insert((anchor[0], anchor[1], lv_bytes[1], leading));
+            if *jamo != leading {
                 return None;
             }
+            shared_lead &= *first == anchor[0] && *first == lv_bytes[0];
+            // 완성형과 받침을 분리한 표기의 둘째 바이트를 함께 모은다.
+            // 초성 자모까지 memchr3 한 번에 확인할 수 있는 경우만 사용한다.
+            for byte in [anchor[1], lv_bytes[1]] {
+                if byte != *second && byte != *other {
+                    if *second != *other {
+                        return None;
+                    }
+                    *other = byte;
+                }
+            }
         }
-        let (syllable_start, syllable, lv_byte, leading_jamo) = required?;
+        let (syllable_start, syllable, alternate, leading_jamo) = required?;
         if anchors.iter().any(|a| a[0] == 0xe1 && a[2] != leading_jamo) {
             return None;
         }
         Some(Self {
             syllable_start,
             syllable,
-            lv_byte,
+            alternate,
+            shared_lead,
             leading_jamo,
             common_end: if shared { end } else { None },
         })
     }
 
     fn skip_to_continuation(&self, bytes: &[u8]) -> usize {
-        let first = if self.syllable == self.lv_byte {
+        let first = if self.syllable == self.alternate {
             memchr::memchr2(self.syllable, self.leading_jamo, bytes)
         } else {
-            memchr::memchr3(self.syllable, self.lv_byte, self.leading_jamo, bytes)
+            memchr::memchr3(self.syllable, self.alternate, self.leading_jamo, bytes)
         };
         first.map_or(bytes.len(), |i| i.saturating_sub(2))
     }
@@ -115,8 +132,16 @@ impl StartBytes {
     #[inline(never)]
     fn skip(&self, bytes: &[u8], check_pair: bool) -> usize {
         // 받침 분리 시 첫 바이트까지 달라질 수 있어 완성형의 첫 바이트로 좁히지 않는다.
-        if self.syllable != self.lv_byte {
+        if !self.shared_lead {
             return self.skip_to_continuation(bytes);
+        }
+        if self.syllable != self.alternate {
+            let at = self.skip_to_continuation(bytes);
+            return if check_pair && at < bytes.len() {
+                at + self.skip_disjoint_prefix(&bytes[at..])
+            } else {
+                at
+            };
         }
         let Some(i) = memchr::memchr2(self.syllable, self.leading_jamo, bytes) else {
             return bytes.len();
@@ -162,14 +187,22 @@ impl StartBytes {
         }
         let pair = [self.syllable_start, self.syllable];
         let finder = memchr::memmem::Finder::new(&pair);
+        let other_pair = [self.syllable_start, self.alternate];
+        let other =
+            (self.alternate != self.syllable).then(|| memchr::memmem::Finder::new(&other_pair));
         // 가까운 일치에서 남은 문서 전체를 읽지 않도록 탐색 구간을 점차 늘린다.
         let mut start = 0;
         let mut end = 128.min(bytes.len());
         loop {
             let chunk = &bytes[start..end];
             let limit = memchr(0xe1, chunk).unwrap_or(chunk.len());
-            if let Some(found) = finder.find(&chunk[..limit]) {
+            let first = finder.find(&chunk[..limit]).unwrap_or(limit);
+            // 첫 바이트는 연속 바이트가 될 수 없어 두 쌍이 겹치지 않는다.
+            if let Some(found) = other.as_ref().and_then(|f| f.find(&chunk[..first])) {
                 return start + found;
+            }
+            if first < limit {
+                return start + first;
             }
             if limit < chunk.len() || end == bytes.len() {
                 return start + limit;
@@ -179,6 +212,33 @@ impl StartBytes {
             end = (end * 2).min(bytes.len());
         }
     }
+}
+
+#[test]
+fn two_prefixes_preserve_each_spelling_and_chunk_boundaries() {
+    use unicode_normalization::UnicodeNormalization;
+
+    for (left, right) in [("찬", "채운"), ("한", "했"), ("건", "겐")] {
+        let start = StartBytes::from_anchors(&[left.as_bytes(), right.as_bytes()]).unwrap();
+        let prefix = "바람이 분다. ".repeat(256);
+        assert_eq!(start.skip(prefix.as_bytes(), true), prefix.len());
+        for word in [left, right] {
+            let nfd: String = word.nfd().collect();
+            let mixed = format!(
+                "{}{}",
+                nfd.chars().take(2).nfc().collect::<String>(),
+                &nfd[6..]
+            );
+            for tail in [word, &mixed, &nfd] {
+                for n in [0, 1, 126, 127, 128, 255, 256, 511, 1023] {
+                    let text = format!("{}{tail}", " ".repeat(n));
+                    assert!(start.skip(text.as_bytes(), true) <= n);
+                    assert!(start.skip_to_continuation(text.as_bytes()) <= n);
+                }
+            }
+        }
+    }
+    assert!(StartBytes::from_anchors(&["차".as_bytes(), "카".as_bytes()]).is_none());
 }
 
 #[test]
