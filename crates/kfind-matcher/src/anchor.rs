@@ -236,7 +236,9 @@ fn automaton_for_search<'a>(
     let promotion_work =
         LAZY_AUTOMATON_WORK_BYTES.max(MIN_AUTOMATON_INPUT_BYTES.saturating_mul(finders.len()));
     (total_work >= promotion_work)
-        .then(|| automaton.get_or_init(|| build_automaton(finders, max_memory_bytes)))
+        .then(|| {
+            automaton.get_or_init(|| build_automaton(finders, max_memory_bytes, searched_bytes))
+        })
         .and_then(Option::as_ref)
 }
 
@@ -388,7 +390,11 @@ impl Iterator for DirectAnchorHits<'_, '_> {
     }
 }
 
-fn build_automaton(finders: &[Finder<'static>], max_memory_bytes: usize) -> Option<AhoCorasick> {
+fn build_automaton(
+    finders: &[Finder<'static>],
+    max_memory_bytes: usize,
+    searched_bytes: usize,
+) -> Option<AhoCorasick> {
     let remaining_memory = max_memory_bytes.checked_sub(direct_memory_usage(finders))?;
     // All three aho-corasick representations retain a u32 length per pattern.
     if remaining_memory < finders.len().saturating_mul(size_of::<u32>()) {
@@ -402,6 +408,10 @@ fn build_automaton(finders: &[Finder<'static>], max_memory_bytes: usize) -> Opti
             .ok()?;
         (matcher.memory_usage() <= remaining_memory).then_some(matcher)
     };
+    // 짧은 입력을 반복해 전환한 경우에는 큰 전이표를 강제하지 않는다.
+    if searched_bytes < MIN_AUTOMATON_INPUT_BYTES {
+        return build(None);
+    }
     // Different inflections often share both a long prefix and a small byte
     // alphabet. Check the table estimate before asking for a DFA.
     let mut alphabet = [false; 256];
@@ -659,6 +669,28 @@ mod tests {
             panic!("two anchors must use the adaptive engine");
         };
         assert!(automaton.get().is_some_and(Option::is_some));
+    }
+
+    #[test]
+    fn repeated_short_searches_preserve_overlap_order_with_a_smaller_automaton() {
+        let mut values = anchors(&["ba", "aba", "a"]);
+        values.extend((0..1024).map(|i| format!("pattern-{i}").into_bytes().into_boxed_slice()));
+        let short = AnchorEngine::new(&values).unwrap();
+        let long = AnchorEngine::new(&values).unwrap();
+        let mut input = b"ababa pattern-123".to_vec();
+        input.resize(MIN_AUTOMATON_INPUT_BYTES / 4, b' ');
+        let expected = short.find_overlapping(&input, 0);
+        // ababa에서 7개, pattern의 a와 숫자 접두 1, 12, 123에서 4개가 일치한다.
+        assert_eq!(expected.len(), 11);
+        let direct_bytes = short.memory_usage();
+        for _ in 0..3 {
+            assert_eq!(short.find_overlapping(&input, 0), expected);
+        }
+        assert!(short.memory_usage() > direct_bytes);
+        input.resize(MIN_AUTOMATON_INPUT_BYTES, b' ');
+        assert_eq!(long.find_overlapping(&input, 0), expected);
+        assert_eq!(short.find_overlapping(&input, 0), expected);
+        assert!(short.memory_usage() < long.memory_usage());
     }
 
     #[test]
