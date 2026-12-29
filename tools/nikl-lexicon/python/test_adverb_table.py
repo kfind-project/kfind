@@ -19,8 +19,15 @@ class AdverbTableTest(unittest.TestCase):
     def test_prefix_masks_keep_distinct_lengths_and_shared_bits(self):
         rows = [(word, "하다", "VV", "stdict:1>2", "accepted") for word in ("가", "가가", "갃", "걀")]
         # 가가와 갃은 같은 비트를 쓴다. 한 어기를 철회해도 다른 어기의 비트는 남는다.
-        self.assertIn("ends: [72, 8, 0,", render(rows).decode())
-        self.assertIn("ends: [72, 8, 0,", render(rows[:1] + rows[2:]).decode())
+        masks = "ends: [[72, 0, 0, 0], [8, 0, 0, 0], [0, 0, 0, 0],"
+        self.assertIn(masks, render(rows).decode())
+        self.assertIn(masks, render(rows[:1] + rows[2:]).decode())
+
+    def test_middle_syllable_separates_equal_ends(self):
+        # 첫 음절과 길이, 끝 음절이 같은 어기도 둘째 음절에 따라 구간이 갈린다.
+        rows = [(word, "하다", "VV", "stdict:1>2", "accepted") for word in ("가가가", "가파가")]
+        self.assertIn("ends: [[512, 0, 0, 512],", render(rows).decode())
+        self.assertIn("ends: [[512, 0, 0, 0],", render(rows[:1]).decode())
 
     def test_order_and_withdrawal(self):
         rows = [
