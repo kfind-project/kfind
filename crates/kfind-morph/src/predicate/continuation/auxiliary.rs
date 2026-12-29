@@ -147,6 +147,36 @@ pub(super) fn verify_resultative(
     )
 }
 
+fn can_start_vowel_auxiliary(host: PredicatePos, initial: char) -> bool {
+    // 내-는 받침만 달라지고 하-는 하여가 해로 줄기도 한다.
+    matches!(
+        (
+            host.execution(),
+            crate::drop_final(initial).unwrap_or(initial)
+        ),
+        (PredicatePos::Verb, '내') | (PredicatePos::Adjective, '하' | '해')
+    )
+}
+
+#[test]
+fn vowel_auxiliary_initials_cover_every_generated_branch() {
+    for (host, lemma, alternation) in [
+        (PredicatePos::Verb, "내다", LexicalAlternation::Regular),
+        (PredicatePos::Adjective, "하다", LexicalAlternation::Ha),
+    ] {
+        let entry = PredicateEntry::new(lemma, PredicatePos::AuxiliaryVerb, alternation);
+        for form in generate_predicate_branches(&entry).unwrap() {
+            let initial = form.anchor.chars().next().unwrap();
+            assert!(can_start_vowel_auxiliary(host, initial), "{}", form.anchor);
+        }
+        for initial in ['서', '도', ' ', '.'] {
+            assert!(!can_start_vowel_auxiliary(host, initial));
+        }
+    }
+    assert!(!can_start_vowel_auxiliary(PredicatePos::Verb, '했'));
+    assert!(!can_start_vowel_auxiliary(PredicatePos::Adjective, '낸'));
+}
+
 pub(super) fn verify_complete_vowel_auxiliary(
     anchor_len: usize,
     host: PredicatePos,
@@ -172,6 +202,9 @@ pub(super) fn verify_complete_vowel_auxiliary(
         _ => return None,
     };
     let initial = following.chars().next()?;
+    if !can_start_vowel_auxiliary(host, initial) {
+        return None;
+    }
     let branches = branches.get_or_init(|| {
         let entry = PredicateEntry::new(lemma, PredicatePos::AuxiliaryVerb, alternation);
         let mut branches = generate_predicate_branches(&entry).expect("valid auxiliary entry");
