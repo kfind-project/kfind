@@ -1112,6 +1112,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("잘록잘록", "하는"),
         ("잘록", "한"),
         ("잘못", "됐다"),
+        ("잘바닥잘바닥", "하는"),
+        ("잘바닥잘바닥", "한"),
+        ("잘칵", "여서"),
+        ("잘쏙잘쏙", "하는"),
+        ("잘쏙잘쏙", "한"),
+        ("잘방", "댔다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1161,6 +1167,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("잘록", "거렸다"));
     assert!(!accepts("잘록", "하는"));
     assert!(!accepts("잘강", "였"));
+    // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
+    assert!(!accepts("잘쏙", "거렸다"));
+    assert!(!accepts("잘쏙", "한"));
+    assert!(!accepts("잘칵", "였"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
