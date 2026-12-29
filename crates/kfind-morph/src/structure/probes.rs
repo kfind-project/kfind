@@ -1179,6 +1179,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("짜박", "이어"),
         ("짤강", "여서"),
         ("짤깡", "이며"),
+        ("짤끔", "거렸다"),
+        ("짤록", "한"),
+        ("짤록짤록", "하는"),
+        ("짤칵", "였다"),
+        ("짤캉", "이는"),
+        ("짹짹", "댔다"),
+        ("쨍쨍", "하는"),
+        ("쨍쨍", "한"),
+        ("쩌렁", "한"),
+        ("쩌르렁", "하는"),
+        ("쩌릿쩌릿", "한"),
+        ("쩌벅", "여서"),
+        ("쩍쩍", "거렸다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1230,6 +1243,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("잘강", "였"));
     assert!(!accepts("짤깍", "였"));
     assert!(!accepts("짤각", "이"));
+    assert!(!accepts("짤캉", "이"));
+    assert!(!accepts("쩌벅", "였"));
+    // 걷는 동작을 나타내는 단형 짤록은 어근이다.
+    assert!(!accepts("짤록", "거렸다"));
+    assert!(!accepts("짤록", "하는"));
+    assert!(!accepts("쩌릿쩌릿", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
