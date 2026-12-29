@@ -1325,6 +1325,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("펄떡", "였다"),
         ("꼴짝", "여서"),
         ("희뜩", "이는"),
+        ("포닥", "거렸다"),
+        ("폴락", "댔다"),
+        ("폭삭", "하는"),
+        ("폭삭", "한"),
+        ("포슬포슬", "한"),
+        ("폴짝", "였다"),
+        ("출렁", "여서"),
+        ("끔벅", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1434,6 +1442,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("퍼들", "거렸다"));
     assert!(!accepts("퍼뜩", "댔다"));
     assert!(!accepts("펑", "하는"));
+    // 폭삭거리다와 폭삭대다, 동사 포슬포슬하다는 북한어로만 확인된다.
+    assert!(!accepts("폭삭", "거렸다"));
+    assert!(!accepts("폭삭", "댔다"));
+    assert!(!accepts("포슬포슬", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
