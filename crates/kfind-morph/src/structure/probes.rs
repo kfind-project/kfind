@@ -1137,6 +1137,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("절커덩", "댔다"),
         ("절퍽", "이는"),
         ("점벙", "여서"),
+        ("주억", "이는"),
+        ("좀", "한"),
+        ("조리", "되는"),
+        ("조리", "하는"),
+        ("조뼛", "한"),
+        ("조뼛", "하는"),
+        ("족족", "댔다"),
+        ("준득준득", "하는"),
+        ("준득준득", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1197,6 +1206,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 절뚝은 일반어 어근이고 절뚝절뚝은 독립 부사다.
     assert!(!accepts("절뚝", "거렸다"));
     assert!(!accepts("절퍽", "였"));
+    // 정도를 나타내는 좀의 부표제는 형용사이고 족족에는 거리다와 대다만 붙는다.
+    assert!(!accepts("좀", "하는"));
+    assert!(!accepts("족족", "하는"));
+    assert!(!accepts("주억", "였"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
