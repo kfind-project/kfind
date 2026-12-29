@@ -9,6 +9,13 @@ from adverb_table import TABLE, generate, render
 
 
 class AdverbTableTest(unittest.TestCase):
+    def test_utf8_prefix_ranges(self):
+        # 각과 가는 접두 바이트가 같고, 비어 있는 중간 구간은 다음 어기 위치를 가리킨다.
+        rows = [(word, "하다", "VV", "stdict:1>2", "accepted") for word in ("힣", "걀", "각", "가")]
+        result = render(rows).decode()
+        self.assertIn("starts: [0, 2, 3, 3,", result)
+        self.assertIn("3, 3, 4],", result)
+
     def test_order_and_withdrawal(self):
         rows = [
             ("갸웃", "하다", "VA", "stdict:390430>393264.81839", "accepted"),
