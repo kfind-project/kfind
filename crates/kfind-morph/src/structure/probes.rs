@@ -1290,6 +1290,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("탈박탈박", "하는"),
         ("털벅", "였다"),
         ("털컹", "이는"),
+        ("탈방", "거렸다"),
+        ("탐방", "댔다"),
+        ("탱글탱글", "한"),
+        ("터벅터벅", "하는"),
+        ("털썩털썩", "하는"),
+        ("파닥", "였다"),
+        ("팔락", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1384,6 +1391,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 타닥은 어근이고 부사는 타닥타닥이다. 큼직큼직의 부표제는 형용사다.
     assert!(!accepts("타닥", "거렸다"));
     assert!(!accepts("큼직큼직", "하는"));
+    // 단형 터벅은 어근이고, 탱글탱글의 부표제는 형용사다.
+    assert!(!accepts("터벅", "거렸다"));
+    assert!(!accepts("탱글탱글", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
