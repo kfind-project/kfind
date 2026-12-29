@@ -1123,6 +1123,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("잘쏙잘쏙", "하는"),
         ("잘쏙잘쏙", "한"),
         ("잘방", "댔다"),
+        ("저벅", "이는"),
+        ("재재", "한"),
+        ("쟁쟁", "하는"),
+        ("쟁쟁", "한"),
+        ("저렁", "하는"),
+        ("저렁", "한"),
+        ("저르렁", "하는"),
+        ("저릿저릿", "한"),
         ("절뚝절뚝", "하는"),
         ("절절", "하는"),
         ("절절", "거렸다"),
@@ -1182,6 +1190,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
     assert!(!accepts("잘칵", "였"));
+    // 저릿은 어근이고 반복형은 저린 상태를 나타내는 부사다.
+    assert!(!accepts("저릿", "한"));
+    assert!(!accepts("저릿저릿", "하는"));
+    assert!(!accepts("저벅", "였"));
     // 절뚝은 일반어 어근이고 절뚝절뚝은 독립 부사다.
     assert!(!accepts("절뚝", "거렸다"));
     assert!(!accepts("절퍽", "였"));
