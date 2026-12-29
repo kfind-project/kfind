@@ -26,7 +26,8 @@
 
 ## 측정 조건
 
-- 기준 `046f1575ed9459278937664ab7ad3d61b8995e66`, 후보 `b77d4749a81cd4cbe9b599e2dcbc5bf01bdfbdc4`
+- 기준 `c4d8ec0242a2a56a9f32547cd91accd58561b8d2`, 후보 `0bce093c537d91c144de92045e145b2fe10af7a8`
+  (측정한 `046f1575e`, `b77d4749a`와 각각 Git 트리가 같다.)
 - Apple M1 Max, macOS 26.6.2 arm64, rustc 1.97.0, release
 - [입력 A와 실행 방법](2026-12-29-particle-copula-verification.md#측정-조건)에 따라
   같은 자원과 41행의 입력을 사용했다. 입력 SHA-256은 `0651825e3e6e781da2ef75140b4302213ea5afa6a6c25029c65f7882f933eb58`다.
