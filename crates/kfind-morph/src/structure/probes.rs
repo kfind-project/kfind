@@ -1192,6 +1192,20 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("쩌릿쩌릿", "한"),
         ("쩌벅", "여서"),
         ("쩍쩍", "거렸다"),
+        ("쩔거덕", "거렸다"),
+        ("쩔걱", "이는"),
+        ("쩔겅", "였다"),
+        ("쩔꺽", "여서"),
+        ("쩔껑", "이어"),
+        ("쩔뚝쩔뚝", "하는"),
+        ("쩔렁", "이는"),
+        ("쩔룩쩔룩", "하는"),
+        ("쩔름쩔름", "하는"),
+        ("쩔쑥쩔쑥", "하는"),
+        ("쩔쩔", "댔다"),
+        ("쩔쩔", "하는"),
+        ("쩔컥", "이며"),
+        ("쩔컹", "이어"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1249,6 +1263,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("짤록", "거렸다"));
     assert!(!accepts("짤록", "하는"));
     assert!(!accepts("쩌릿쩌릿", "하는"));
+    // 다리를 저는 동작의 단형은 표준 사전에서 어근으로 쓰인다.
+    assert!(!accepts("쩔뚝", "거렸다"));
+    assert!(!accepts("쩔룩", "하는"));
+    assert!(!accepts("쩔름", "댔다"));
+    assert!(!accepts("쩔쑥", "거렸다"));
+    assert!(!accepts("쩔걱", "이"));
+    assert!(!accepts("쩔컹", "였"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
