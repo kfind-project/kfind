@@ -42,11 +42,22 @@ def render(rows):
         groups.setdefault(base, set()).add(form)
     if not groups:
         raise ValueError("부사 결합이 없습니다.")
-    lines = ["// tools/nikl-lexicon/adverb_table.py", "&["]
+    # 완성형 한글은 64자씩 UTF-8의 첫 두 바이트를 공유한다.
+    starts = [0] * ((ord("힣") - ord("가")) // 64 + 2)
+    for base in groups:
+        starts[(ord(base[0]) - ord("가")) // 64 + 1] += 1
+    for i in range(1, len(starts)):
+        starts[i] += starts[i - 1]
+    lines = [
+        "// tools/nikl-lexicon/adverb_table.py",
+        "AdverbTable {",
+        "    starts: [" + ", ".join(map(str, starts)) + "],",
+        "    entries: &[",
+    ]
     for base, forms in sorted(groups.items()):
         refs = ", ".join("&" + name for form, name in ORDER.items() if form in forms)
         lines.append(f'    ("{base}", &[{refs}]),')
-    return ("\n".join(lines) + "\n]\n").encode("utf-8")
+    return ("\n".join(lines) + "\n    ],\n}\n").encode("utf-8")
 
 
 def generate(table, output, check):

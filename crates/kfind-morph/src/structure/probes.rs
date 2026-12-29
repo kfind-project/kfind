@@ -59,7 +59,12 @@ static DOEDA: AdverbSuffix = AdverbSuffix::new("되다", PredicatePos::Verb);
 static IDA_VERB: AdverbSuffix = AdverbSuffix::new("이다", PredicatePos::Verb);
 static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
 static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
-static ADVERB_PREDICATE_COMPONENTS: &[(&str, &[&AdverbSuffix])] =
+struct AdverbTable {
+    starts: [usize; ('힣' as usize - '가' as usize) / 64 + 2],
+    entries: &'static [(&'static str, &'static [&'static AdverbSuffix])],
+}
+
+static ADVERB_PREDICATE_COMPONENTS: AdverbTable =
     include!("../../../../data/rules/nikl-adverb-predicate-components.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
@@ -1274,6 +1279,7 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("뺀죽뺀죽", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
     let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
+        .entries
         .iter()
         .find(|(base, _)| *base == "떨떨")
         .unwrap();
@@ -1375,6 +1381,7 @@ fn adverb_suffix_filter_preserves_every_generated_anchor() {
     }
     assert!(
         ADVERB_PREDICATE_COMPONENTS
+            .entries
             .windows(2)
             .all(|pair| pair[0].0 < pair[1].0)
     );
@@ -1400,11 +1407,35 @@ fn adverb_suffix_entry(lemma: &str, pos: PredicatePos) -> crate::PredicateEntry 
     crate::PredicateEntry::new(lemma, pos, alternation)
 }
 
+#[test]
+fn adverb_lookup_preserves_all_entries_and_rejects_longer_words() {
+    for &(base, suffixes) in ADVERB_PREDICATE_COMPONENTS.entries {
+        assert!(
+            std::ptr::eq(attested_adverb_suffixes(base).unwrap(), suffixes),
+            "{base}"
+        );
+        // 첫 두 바이트가 같아도 어기 전체가 일치해야 한다.
+        assert!(attested_adverb_suffixes(&format!("{base}x")).is_none());
+    }
+    for other in ["", "a", "가", "힣!"] {
+        assert!(attested_adverb_suffixes(other).is_none());
+    }
+}
+
 fn attested_adverb_suffixes(base: &str) -> Option<&'static [&'static AdverbSuffix]> {
-    ADVERB_PREDICATE_COMPONENTS
+    let [lead @ 0xea..=0xed, next, ..] = *base.as_bytes() else {
+        return None;
+    };
+    // 가(U+AC00)부터 64음절 단위로 묶은 UTF-8 접두 구간을 찾는다.
+    let prefix = usize::from(lead & 0x0f) * 64 + usize::from(next & 0x3f);
+    let index = prefix.checked_sub('가' as usize / 64)?;
+    let table = &ADVERB_PREDICATE_COMPONENTS;
+    let bounds = table.starts.get(index..=index + 1)?;
+    let entries = &table.entries[bounds[0]..bounds[1]];
+    entries
         .binary_search_by_key(&base, |&(word, _)| word)
         .ok()
-        .map(|index| ADVERB_PREDICATE_COMPONENTS[index].1)
+        .map(|index| entries[index].1)
 }
 
 impl ConstraintResolver {
