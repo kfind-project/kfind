@@ -1206,6 +1206,19 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("쩔쩔", "하는"),
         ("쩔컥", "이며"),
         ("쩔컹", "이어"),
+        ("쩝쩝", "거렸다"),
+        ("쩡쩡", "한"),
+        ("쪼르륵", "댔다"),
+        ("쫄깃쫄깃", "한"),
+        ("쫑쫑", "하는"),
+        ("쫑쫑", "한"),
+        ("쫘르르", "하는"),
+        ("쫘르륵", "거렸다"),
+        ("쭈글쭈글", "한"),
+        ("쭈룩쭈룩", "하는"),
+        ("쭈물쭈물", "하는"),
+        ("쭈뼛쭈뼛", "하는"),
+        ("쭈뼛쭈뼛", "한"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1270,6 +1283,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("쩔쑥", "거렸다"));
     assert!(!accepts("쩔걱", "이"));
     assert!(!accepts("쩔컹", "였"));
+    // 쭈물은 어근이고 쫘르르거리다와 쭈룩대다는 북한어다.
+    assert!(!accepts("쭈물", "거렸다"));
+    assert!(!accepts("쫘르르", "거렸다"));
+    assert!(!accepts("쭈룩", "댔다"));
+    assert!(!accepts("쭈글쭈글", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
