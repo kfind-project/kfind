@@ -1333,6 +1333,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("폴짝", "였다"),
         ("출렁", "여서"),
         ("끔벅", "이는"),
+        ("푸다닥", "거렸다"),
+        ("풀렁", "댔다"),
+        ("푸슬푸슬", "하는"),
+        ("푸슬푸슬", "한"),
+        ("푸시시", "하는"),
+        ("푸시시", "한"),
+        ("펄럭", "였다"),
+        ("홀짝", "여서"),
+        ("헐레벌떡", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1446,6 +1455,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("폭삭", "거렸다"));
     assert!(!accepts("폭삭", "댔다"));
     assert!(!accepts("포슬포슬", "하는"));
+    // 떨림을 나타내는 푸들과 눈이 내리는 푸설은 단형이 어근이다.
+    assert!(!accepts("푸들", "거렸다"));
+    assert!(!accepts("푸설", "거렸다"));
+    // 푹석대다는 북한어에서만 확인된다.
+    assert!(!accepts("푹석", "댔다"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
