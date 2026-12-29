@@ -1316,6 +1316,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("팡당", "거렸다"),
         ("풀떡", "였다"),
         ("해쭉", "여서"),
+        ("팡팡", "거렸다"),
+        ("퍼떡", "댔다"),
+        ("퍼서석", "하는"),
+        ("퍼서석", "한"),
+        ("펄렁펄렁", "하는"),
+        ("펄렁펄렁", "한"),
+        ("펄떡", "였다"),
+        ("꼴짝", "여서"),
+        ("희뜩", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1421,6 +1430,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("판둥", "거렸다"));
     assert!(!accepts("팍팍", "거렸다"));
     assert!(!accepts("팅팅", "하는"));
+    // 퍼들은 단형 어근이고, 퍼뜩대다는 북한어다. 펑하다는 마작 감탄사에서 파생한다.
+    assert!(!accepts("퍼들", "거렸다"));
+    assert!(!accepts("퍼뜩", "댔다"));
+    assert!(!accepts("펑", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
