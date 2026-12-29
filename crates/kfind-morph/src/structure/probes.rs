@@ -1146,6 +1146,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("족족", "댔다"),
         ("준득준득", "하는"),
         ("준득준득", "한"),
+        ("줄깃줄깃", "한"),
+        ("줄줄", "댔다"),
+        ("지끈", "거렸다"),
+        ("지르르", "한"),
+        ("지분지분", "하는"),
+        ("지저지저", "하는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1210,6 +1216,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("좀", "하는"));
     assert!(!accepts("족족", "하는"));
     assert!(!accepts("주억", "였"));
+    // 줄깃줄깃과 지르르는 형용사만, 지끈은 거리다와 대다만 결합한다.
+    assert!(!accepts("줄깃줄깃", "하는"));
+    assert!(!accepts("지르르", "하는"));
+    assert!(!accepts("지끈", "하는"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
