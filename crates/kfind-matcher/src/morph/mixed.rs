@@ -137,11 +137,17 @@ impl StartBytes {
         }
         if self.syllable != self.alternate {
             let at = self.skip_to_continuation(bytes);
-            return if check_pair && at < bytes.len() {
-                at + self.skip_disjoint_prefix(&bytes[at..])
-            } else {
-                at
-            };
+            let rest = &bytes[at..];
+            // 첫 후보가 바로 앞에 있으면 두 검색기를 준비할 필요가 없다.
+            if !check_pair
+                || rest.len() < 3
+                || rest[0] == 0xe1
+                || rest[0] == self.syllable_start
+                || rest[1] == self.syllable_start
+            {
+                return at;
+            }
+            return at + self.skip_disjoint_prefix(rest);
         }
         let Some(i) = memchr::memchr2(self.syllable, self.leading_jamo, bytes) else {
             return bytes.len();
