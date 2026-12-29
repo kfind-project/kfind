@@ -72,13 +72,24 @@ impl StartBytes {
         let mut end = None;
         let mut shared = true;
         let mut shared_lead = true;
+        let mut previous = None;
+        let mut leading_jamo = None;
         for anchor in anchors {
             // Composition cannot remove an ASCII separator within an anchor.
             if anchor.iter().any(u8::is_ascii) {
                 return None;
             }
+            // 같은 어간에 어미만 달리 붙은 앵커는 첫 음절을 다시 분해하지 않는다.
+            let prefix = anchor.get(..3)?;
+            if previous == Some(prefix) {
+                continue;
+            }
+            previous = Some(prefix);
             let (_, first) = next_character_with_end(anchor, 0)?;
             if ('\u{1100}'..='\u{1112}').contains(&first) {
+                if *leading_jamo.get_or_insert(anchor[2]) != anchor[2] {
+                    return None;
+                }
                 continue;
             }
             let parts = kfind_morph::decompose_syllable(first)?;
@@ -88,11 +99,11 @@ impl StartBytes {
             let mut buf = [0; 4];
             let lv_bytes = lv.encode_utf8(&mut buf).as_bytes();
             let leading = 0x80 + parts.choseong;
-            let (first, second, other, jamo) =
-                required.get_or_insert((anchor[0], anchor[1], lv_bytes[1], leading));
-            if *jamo != leading {
+            if *leading_jamo.get_or_insert(leading) != leading {
                 return None;
             }
+            let (first, second, other) =
+                required.get_or_insert((anchor[0], anchor[1], lv_bytes[1]));
             shared_lead &= *first == anchor[0] && *first == lv_bytes[0];
             // 완성형과 받침을 분리한 표기의 둘째 바이트를 함께 모은다.
             // 초성 자모까지 memchr3 한 번에 확인할 수 있는 경우만 사용한다.
@@ -105,16 +116,13 @@ impl StartBytes {
                 }
             }
         }
-        let (syllable_start, syllable, alternate, leading_jamo) = required?;
-        if anchors.iter().any(|a| a[0] == 0xe1 && a[2] != leading_jamo) {
-            return None;
-        }
+        let (syllable_start, syllable, alternate) = required?;
         Some(Self {
             syllable_start,
             syllable,
             alternate,
             shared_lead,
-            leading_jamo,
+            leading_jamo: leading_jamo?,
             common_end: if shared { end } else { None },
         })
     }
@@ -245,6 +253,14 @@ fn two_prefixes_preserve_each_spelling_and_chunk_boundaries() {
         }
     }
     assert!(StartBytes::from_anchors(&["차".as_bytes(), "카".as_bytes()]).is_none());
+    for anchors in [
+        ["ᄏ", "차", "채"],
+        ["차", "채", "ᄏ"],
+        ["차", "채", "치"],
+        ["차", "채", "채 "],
+    ] {
+        assert!(StartBytes::from_anchors(&anchors.map(str::as_bytes)).is_none());
+    }
 }
 
 #[test]
