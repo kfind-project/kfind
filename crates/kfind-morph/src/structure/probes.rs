@@ -1249,6 +1249,22 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("찰칵", "이며"),
         ("찰캉", "였다"),
         ("찰팍", "여서"),
+        ("참방참방", "하는"),
+        ("창알창알", "하는"),
+        ("처렁", "댔다"),
+        ("처르렁", "거렸다"),
+        ("천야만야", "한"),
+        ("철걱", "이는"),
+        ("철껑", "여서"),
+        ("철럭", "여서"),
+        ("철럼철럼", "하는"),
+        ("철렁", "한"),
+        ("철렁", "하는"),
+        ("철벅", "하는"),
+        ("철썩", "거렸다"),
+        ("철커덕", "거렸다"),
+        ("철컥", "였다"),
+        ("철컹", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1262,8 +1278,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("쌩", "하는"));
     assert!(!accepts("쓰렁쓰렁", "하는"));
     // ‘한’은 동사의 과거 관형형으로도 성립한다. 같은 표기의 형용사는
-    // 각각 별도 어근(219423, 215310, 283888·283892, 311655)에서 온다.
-    for base in ["앙", "알알", "절절", "찡찡"] {
+    // 각각 별도 어근(219423, 215310, 283888·283892, 311655, 320141)에서 온다.
+    for base in ["앙", "알알", "절절", "찡찡", "철벅"] {
         assert!(accepts(base, "한"), "{base}");
         assert!(
             attested_adverb_suffixes(base)
@@ -1328,6 +1344,11 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("찰각", "이"));
     assert!(!accepts("찰카닥", "였다"));
     assert!(!accepts("찰파닥", "였다"));
+    assert!(!accepts("천야만야", "하는"));
+    assert!(!accepts("철상철하", "하는"));
+    // 처덕과 천덩의 단형은 어근이며 중첩형은 독립 부사다.
+    assert!(!accepts("처덕", "거렸다"));
+    assert!(!accepts("천덩", "댔다"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
