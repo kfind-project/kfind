@@ -55,13 +55,12 @@ pub(super) fn syllable(bytes: &[u8], start: usize) -> Option<(usize, char, Optio
     Some((next, ch, last))
 }
 
-/// Two necessary byte alternatives for the start of every anchor. A syllable
-/// can start as L+V(+T), LV+T or a single scalar. Check all three spellings
-/// before allowing a prefix to be skipped by both scans.
+/// 완성형과 받침 분리형의 둘째 바이트, 초성 자모의 셋째 바이트를 대조한다.
 #[derive(Debug)]
 pub(super) struct StartBytes {
     syllable_start: u8,
     syllable: u8,
+    lv_byte: u8,
     leading_jamo: u8,
 }
 
@@ -80,32 +79,40 @@ impl StartBytes {
             let parts = kfind_morph::decompose_syllable(first)?;
             let lv = kfind_morph::drop_final(first).unwrap_or(first);
             // Modern leading jamo U+1100..U+1112 encode as E1 84 80..92.
-            let bytes = (anchor[0], anchor[1], 0x80 + parts.choseong);
-            if lv.encode_utf8(&mut [0; 4]).as_bytes()[..2] != anchor[..2]
-                || *required.get_or_insert(bytes) != bytes
-            {
+            let lv_byte = lv.encode_utf8(&mut [0; 4]).as_bytes()[1];
+            let bytes = (anchor[0], anchor[1], lv_byte, 0x80 + parts.choseong);
+            if *required.get_or_insert(bytes) != bytes {
                 return None;
             }
         }
-        let (syllable_start, syllable, leading_jamo) = required?;
+        let (syllable_start, syllable, lv_byte, leading_jamo) = required?;
         if anchors.iter().any(|a| a[0] == 0xe1 && a[2] != leading_jamo) {
             return None;
         }
         Some(Self {
             syllable_start,
             syllable,
+            lv_byte,
             leading_jamo,
         })
     }
 
     fn skip_to_continuation(&self, bytes: &[u8]) -> usize {
-        memchr::memchr2(self.syllable, self.leading_jamo, bytes)
-            .map_or(bytes.len(), |i| i.saturating_sub(2))
+        let first = if self.syllable == self.lv_byte {
+            memchr::memchr2(self.syllable, self.leading_jamo, bytes)
+        } else {
+            memchr::memchr3(self.syllable, self.lv_byte, self.leading_jamo, bytes)
+        };
+        first.map_or(bytes.len(), |i| i.saturating_sub(2))
     }
 
     // 짧은 입력에도 쓰이는 반복자 생성 경로와 두 번의 바이트 검색을 분리한다.
     #[inline(never)]
     fn skip(&self, bytes: &[u8]) -> usize {
+        // 받침 분리 시 첫 바이트까지 달라질 수 있어 완성형의 첫 바이트로 좁히지 않는다.
+        if self.syllable != self.lv_byte {
+            return self.skip_to_continuation(bytes);
+        }
         let Some(i) = memchr::memchr2(self.syllable, self.leading_jamo, bytes) else {
             return bytes.len();
         };
@@ -126,6 +133,39 @@ impl StartBytes {
             None => bytes.len(),
         }
     }
+}
+
+#[test]
+fn split_final_prefix_keeps_all_hangul_spellings() {
+    use unicode_normalization::UnicodeNormalization;
+
+    let prefix = "바람이 분다. ".repeat(128);
+    let mut checked = 0;
+    for ch in '가'..='힣' {
+        let Some(lv) = kfind_morph::drop_final(ch) else {
+            continue;
+        };
+        let word = ch.to_string();
+        if word.as_bytes()[1] == lv.to_string().as_bytes()[1] {
+            continue;
+        }
+        let nfd: String = word.nfd().collect();
+        let mixed = format!("{lv}{}", nfd.chars().last().unwrap());
+        let start = StartBytes::from_anchors(&[word.as_bytes(), nfd.as_bytes()]).unwrap();
+        for tail in [&word, &mixed, &nfd] {
+            let text = format!("{prefix}{tail}");
+            assert!(start.skip(text.as_bytes()) <= prefix.len(), "{tail}");
+            assert!(
+                start.skip_to_continuation(text.as_bytes()) <= prefix.len(),
+                "{tail}"
+            );
+        }
+        if matches!(ch, '쫄' | '쫑' | '쫀') {
+            assert_eq!(start.skip(prefix.as_bytes()), prefix.len());
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 2100);
 }
 
 #[test]
