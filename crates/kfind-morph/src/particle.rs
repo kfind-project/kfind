@@ -235,7 +235,7 @@ impl Default for ParticleChainModel {
                         role,
                         surface.clone(),
                         condition,
-                        rule.id.clone(),
+                        RuleId::from_static(&rule.id),
                     ));
                 }
             }
@@ -243,11 +243,10 @@ impl Default for ParticleChainModel {
                 .iter()
                 .map(|rule| {
                     ParticleTransition::new(
-                        rule.id.clone(),
+                        RuleId::from_static(&rule.id),
                         rule.next
                             .iter()
-                            .cloned()
-                            .map(RuleId::from)
+                            .map(|id| RuleId::from_static(id))
                             .collect::<Vec<_>>()
                             .into_boxed_slice(),
                     )
@@ -305,15 +304,31 @@ pub struct ParticleMatch {
     pub rule_path: Vec<RuleId>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct ParticleVerifier {
     model: ParticleChainModel,
+    non_ascii_initials_only: bool,
+}
+
+impl Default for ParticleVerifier {
+    fn default() -> Self {
+        Self::new(ParticleChainModel::default())
+    }
 }
 
 impl ParticleVerifier {
     #[must_use]
     pub fn new(model: ParticleChainModel) -> Self {
-        Self { model }
+        let non_ascii_initials_only = model.allomorphs.iter().all(|form| {
+            form.surface
+                .as_bytes()
+                .first()
+                .is_some_and(|byte| !byte.is_ascii())
+        });
+        Self {
+            model,
+            non_ascii_initials_only,
+        }
     }
 
     #[must_use]
@@ -387,7 +402,7 @@ impl ParticleVerifier {
         if self.model.allow_plural && self.model.max_rules > 0 && following.starts_with('들') {
             consumed += '들'.len_utf8();
             previous = Some('들');
-            plural = RuleId::from("particle.plural");
+            plural = RuleId::from_static("particle.plural");
             rule_path.push(plural.clone());
             previous_rule = Some(&plural);
         }
@@ -573,22 +588,35 @@ impl ParticleVerifier {
         previous_was_nominal_initial: bool,
     ) -> Option<&ParticleAllomorph> {
         let previous = previous?;
-        self.model
-            .allomorphs
-            .iter()
-            .filter(|form| {
-                remaining.starts_with(form.surface.as_ref())
-                    && form.condition.accepts(previous)
-                    && self.transition_allows(
-                        if previous_was_nominal_initial {
-                            previous_rule.map(|rule| self.nominal_initial_rule(rule))
-                        } else {
-                            previous_rule
-                        },
-                        &form.rule_id,
-                    )
-            })
-            .max_by_key(|form| form.surface.len())
+        // 조사 뒤의 공백과 문장 부호도 remaining에 들어온다. 등록된 첫 바이트와
+        // 겹치지 않을 때만 전체 이형태 순회를 생략한다.
+        if self.non_ascii_initials_only && remaining.as_bytes().first().is_some_and(u8::is_ascii) {
+            return None;
+        }
+        // 길이가 같으면 뒤에 등록된 규칙이 우선한다. 남은 입력을 모두 쓴 후보보다
+        // 긴 일치는 없으므로 이때는 앞선 규칙을 더 찾지 않는다.
+        let mut longest: Option<&ParticleAllomorph> = None;
+        for form in self.model.allomorphs.iter().rev() {
+            if longest.is_some_and(|best| form.surface.len() <= best.surface.len())
+                || !remaining.starts_with(form.surface.as_ref())
+                || !form.condition.accepts(previous)
+            {
+                continue;
+            }
+            let prior = if previous_was_nominal_initial {
+                previous_rule.map(|rule| self.nominal_initial_rule(rule))
+            } else {
+                previous_rule
+            };
+            if !self.transition_allows(prior, &form.rule_id) {
+                continue;
+            }
+            if form.surface.len() == remaining.len() {
+                return Some(form);
+            }
+            longest = Some(form);
+        }
+        longest
     }
 
     fn transition_allows(&self, previous: Option<&RuleId>, next: &RuleId) -> bool {
@@ -606,6 +634,78 @@ impl ParticleVerifier {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn particle_initials_follow_the_supplied_model() {
+        let standard = ParticleVerifier::default();
+        assert!(standard.non_ascii_initials_only);
+        assert_eq!(standard.verify_prefix("길", ". 다음").consumed_bytes, 0);
+        assert_eq!(
+            standard.verify_prefix("길", "로. 다음").consumed_bytes,
+            "로".len()
+        );
+        let marker = ParticleAllomorph::new(
+            ParticleKind::Topic,
+            ParticleRole::Auxiliary,
+            ".",
+            FinalCondition::Any,
+            "marker",
+        );
+        let custom = ParticleVerifier::new(ParticleChainModel::with_graph(
+            Arc::from([marker]),
+            Arc::from([]),
+        ));
+        assert_eq!(
+            custom.verify_prefix("길", ". 다음").rule_path,
+            [RuleId::from("marker")]
+        );
+    }
+
+    #[test]
+    fn embedded_particle_paths_borrow_their_rule_names() {
+        let verifier = ParticleVerifier::default();
+        for suffix in ["들", "하고", "에게는", "이랑", "들도"] {
+            let matched = verifier.verify_exact("학생", suffix).unwrap();
+            assert!(!matched.rule_path.is_empty());
+            assert!(
+                matched
+                    .rule_path
+                    .iter()
+                    .all(|rule| rule.owned_capacity() == 0)
+            );
+        }
+    }
+
+    #[test]
+    fn longest_particle_prefers_the_last_eligible_tie() {
+        let form = |text: &str, condition, name: &str| {
+            ParticleAllomorph::new(
+                ParticleKind::Topic,
+                ParticleRole::Auxiliary,
+                text,
+                condition,
+                name,
+            )
+        };
+        let verifier = ParticleVerifier::new(ParticleChainModel::with_graph(
+            Arc::from([
+                form("라도", FinalCondition::Any, "first"),
+                form("라도", FinalCondition::Any, "last"),
+                form("라", FinalCondition::Any, "short"),
+                form("라도", FinalCondition::Consonant, "consonant"),
+            ]),
+            Arc::from([]),
+        ));
+        for text in ["라도", "라도."] {
+            let matched = verifier.verify_prefix("학교", text);
+            assert_eq!(matched.rule_path, [RuleId::from("last")]);
+            assert_eq!(matched.consumed_bytes, "라도".len());
+            assert_eq!(
+                verifier.verify_prefix("책", text).rule_path,
+                [RuleId::from("consonant")]
+            );
+        }
+    }
 
     #[test]
     fn single_marker_proof_preserves_the_rule_and_reason_for_deferral() {
