@@ -31,7 +31,7 @@
 
 ## 측정 조건
 
-- 기준 `eb739492e4432b0c1dcd00fe728ff0b5310bbe9f`, 후보 `4dafeb62fdb349ca3f20b0e1e23d4910aebc611a`
+- 기준 `052c9059ed023ccc2eeffd64a11e3b039ceb23f9`, 후보 `8226221136b749db919f3b5a50b9c67d6caff068`
 - Apple M1 Max, macOS 26.6.2 arm64, rustc 1.97.0, release
 - [실행 명령과 자원](2026-12-29-adverb-prefix-ranges.md#측정-조건)은 양쪽이 같다.
   아래 54행의 SHA-256은 `5b41b466ddd665b589ad675714399668b025d1c3b76ff39f5adff34ef42a712e`다.
