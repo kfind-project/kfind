@@ -113,7 +113,8 @@ impl AnchorEngine {
         haystack: &'haystack [u8],
         at: usize,
     ) -> AnchorHits<'engine, 'haystack> {
-        if at > haystack.len() {
+        // 모든 앵커는 한 바이트 이상이므로 건너뛴 뒤 입력이 없으면 탐색도 끝난다.
+        if at >= haystack.len() {
             return AnchorHits::Empty;
         }
         profile::record(Stage::AnchorRequest, haystack.len() - at);
@@ -549,6 +550,14 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn exhausted_input_skips_direct_anchor_setup() {
+        let engine = AnchorEngine::new(&anchors(&["들", "들어", "들고"])).unwrap();
+        let text = "바람이 분다.".as_bytes();
+        assert!(matches!(engine.hits(text, text.len()), AnchorHits::Empty));
+        assert!(matches!(engine.hits(b"", 0), AnchorHits::Empty));
     }
 
     #[test]
