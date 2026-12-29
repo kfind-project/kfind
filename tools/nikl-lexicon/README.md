@@ -207,6 +207,8 @@ python3 "$t/compound_mine.py" "$out"
 같은 결합에 근거가 여러 개면 각각 기록합니다. 마지막 근거를 지우면 결합이 사라집니다.
 `python3 tools/nikl-lexicon/adverb_table.py`로 검색 표를 생성하고
 `python3 tools/nikl-lexicon/adverb_table.py --check`로 일치 여부를 확인합니다.
+생성기는 완성형 한글의 첫 두 UTF-8 바이트가 같은 어기들의 시작 위치를 기록합니다.
+검색기는 해당 구간에서 어기 전체를 이진 탐색한 뒤 등록된 접미사와 결과 품사를 확인합니다.
 
 직접 기록한 `data/rules/compound-verbs.tsv`, 후행 동사 성분과 완전한 활용을 요구하는
 `data/rules/compound-heads.tsv`, 전수 판정에서 개별 승인한
