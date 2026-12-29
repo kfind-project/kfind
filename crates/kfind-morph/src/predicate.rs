@@ -2,7 +2,6 @@
 
 use std::error::Error;
 use std::fmt;
-use std::sync::OnceLock;
 
 use crate::hangul::{
     JONG_IEUNG, JONG_MIEUM, JONG_NIEUN, JONG_NONE, JONG_RIEUL, JONG_SSANGSIOT, JUNG_U, JUNG_WEO,
@@ -15,12 +14,14 @@ use crate::{
 
 mod alternation;
 mod continuation;
+mod copula;
 pub(crate) use alternation::{is_light_vowel, wa_stem_vowel};
 #[cfg(feature = "syntax-diagnostics")]
 pub(crate) use continuation::has_resultative_vowel_connective;
 pub(crate) use continuation::{
     a_or_eo_seo_suffix, has_complete_resultative_inflection, resultative_with_particle_tail,
 };
+use copula::{compile_copula, verify_complete_copula_surface_matching};
 
 pub use continuation::{
     PredicateContinuationMatch, predicate_continuation_uses_wrapped_context,
@@ -405,47 +406,6 @@ pub fn verifies_enumerative_copula(surface: &str, separator: &str) -> bool {
             surface.len(),
             |ending| ending.is_some_and(|rule| rule.as_str() == "ending.copula-enumerative-yo"),
         )
-}
-
-fn verify_complete_copula_surface_matching(
-    surface: &str,
-    token_end: usize,
-    accepts_ending: impl Fn(Option<&RuleId>) -> bool,
-) -> bool {
-    static BRANCHES: OnceLock<Box<[SurfaceBranchSpec]>> = OnceLock::new();
-
-    BRANCHES
-        .get_or_init(|| {
-            generate_predicate_branches(&PredicateEntry::new(
-                "이다",
-                PredicatePos::Copula,
-                LexicalAlternation::Copula,
-            ))
-            .unwrap_or_default()
-            .into_boxed_slice()
-        })
-        .iter()
-        .any(|branch| {
-            surface
-                .strip_prefix(branch.anchor.as_ref())
-                .and_then(|following| {
-                    verify_predicate_continuation(
-                        branch.continuation,
-                        branch.pos,
-                        branch.anchor.as_ref(),
-                        following,
-                    )
-                })
-                .is_some_and(|matched| {
-                    matched.token_end == token_end
-                        && (branch.continuation == ContinuationState::Terminal
-                            || !matched.rule_path.is_empty()
-                            || matched.consumed_bytes > 0)
-                        && accepts_ending(
-                            matched.rule_path.last().or_else(|| branch.rule_path.last()),
-                        )
-                })
-        })
 }
 
 /// Verifies an explicit or phonologically contracted copula after a nominal surface.
@@ -1402,228 +1362,6 @@ fn compile_rieul_honorific(
             vec![rule("ending.honorific"), rule("ending.present-adnominal")],
         );
     }
-}
-
-fn compile_copula(
-    entry: &PredicateEntry,
-    stem: &str,
-    branches: &mut Vec<SurfaceBranchSpec>,
-) -> Result<(), GenerateError> {
-    if stem != "이" {
-        return Err(GenerateError::AlternationMismatch {
-            lemma: entry.lemma.clone(),
-            alternation: entry.alternation,
-        });
-    }
-    push_branch(
-        branches,
-        entry,
-        "일".to_owned(),
-        stem.len(),
-        ContinuationState::RieulFinal,
-        vec![rule("lexical.copula")],
-    );
-    push_branch(
-        branches,
-        entry,
-        stem.to_owned(),
-        stem.len(),
-        ContinuationState::Prospective,
-        vec![rule("lexical.copula")],
-    );
-    for (surface, rules) in [
-        ("이", vec![rule("lexical.copula")]),
-        (
-            "이시",
-            vec![rule("lexical.copula"), rule("ending.honorific")],
-        ),
-    ] {
-        push_branch(
-            branches,
-            entry,
-            surface.to_owned(),
-            stem.len(),
-            ContinuationState::StemEnding,
-            rules,
-        );
-    }
-    push_branch(
-        branches,
-        entry,
-        "이겠".to_owned(),
-        stem.len(),
-        ContinuationState::Future,
-        vec![rule("lexical.copula"), rule("ending.future")],
-    );
-    for surface in ["인", "이신", "이시는"] {
-        let mut rules = vec![rule("lexical.copula")];
-        if surface != "인" {
-            rules.push(rule("ending.honorific"));
-        }
-        push_branch(
-            branches,
-            entry,
-            surface.to_owned(),
-            stem.len(),
-            ContinuationState::NieunEnding,
-            rules,
-        );
-    }
-    push_branch(
-        branches,
-        entry,
-        "이신".to_owned(),
-        stem.len(),
-        ContinuationState::Terminal,
-        vec![
-            rule("lexical.copula"),
-            rule("ending.honorific"),
-            rule("ending.past-adnominal"),
-        ],
-    );
-    for ending in std::iter::once(continuation::NYA).chain(continuation::honorific_questions()) {
-        let mut rules = vec![rule("lexical.copula")];
-        rules.extend(ending.rules.iter().copied().map(rule));
-        push_branch(
-            branches,
-            entry,
-            format!("이{}", ending.surface),
-            stem.len(),
-            ContinuationState::Interrogative,
-            rules,
-        );
-    }
-    for (surface, honorific) in [("이뇨", false), ("이시뇨", true), ("이시느뇨", true)] {
-        let mut rules = vec![rule("lexical.copula")];
-        if honorific {
-            rules.push(rule("ending.honorific"));
-        }
-        rules.push(rule("ending.archaic-interrogative-nyo"));
-        push_branch(
-            branches,
-            entry,
-            surface.to_owned(),
-            stem.len(),
-            ContinuationState::Terminal,
-            rules,
-        );
-    }
-    for suffix in continuation::COPULA_NECESSITY_ENDINGS {
-        let rules = [rule("lexical.copula"), rule("ending.aoeo")]
-            .into_iter()
-            .chain(suffix.rules.iter().map(|id| rule(id)))
-            .collect();
-        push_branch(
-            branches,
-            entry,
-            format!("여{}", suffix.surface),
-            stem.len(),
-            ContinuationState::Terminal,
-            rules,
-        );
-    }
-    for suffix in continuation::GEODEUN_ENDINGS {
-        let rules = std::iter::once(rule("lexical.copula"))
-            .chain(suffix.rules.iter().map(|id| rule(id)))
-            .collect();
-        push_branch(
-            branches,
-            entry,
-            format!("{stem}{}", suffix.surface),
-            stem.len(),
-            ContinuationState::Terminal,
-            rules,
-        );
-    }
-    for (surface, continuation, ending_rule) in [
-        (
-            "다".to_owned(),
-            ContinuationState::Terminal,
-            "ending.final-da",
-        ),
-        (
-            format!("{stem}고"),
-            ContinuationState::Terminal,
-            "ending.connective-go",
-        ),
-        (format!("{stem}어"), ContinuationState::AOrEo, "ending.aoeo"),
-        (
-            "여서".to_owned(),
-            ContinuationState::Terminal,
-            "ending.aoeo-seo",
-        ),
-        (
-            "여서야".to_owned(),
-            ContinuationState::Terminal,
-            "ending.aoeo-seoya",
-        ),
-        (
-            "인".to_owned(),
-            ContinuationState::Terminal,
-            "ending.past-adnominal",
-        ),
-        (
-            "일".to_owned(),
-            ContinuationState::Terminal,
-            "ending.future-adnominal",
-        ),
-        (
-            format!("{stem}지"),
-            ContinuationState::Terminal,
-            "ending.connective-ji",
-        ),
-        (
-            format!("{stem}며"),
-            ContinuationState::Terminal,
-            "ending.coordinate-myeo",
-        ),
-        (
-            format!("{stem}려면"),
-            ContinuationState::Terminal,
-            "ending.intentive-ryeomyeon",
-        ),
-    ] {
-        push_branch(
-            branches,
-            entry,
-            surface,
-            stem.len(),
-            continuation,
-            vec![rule("lexical.copula"), rule(ending_rule)],
-        );
-    }
-    for (surface, rules) in [
-        ("이라", vec![rule("lexical.copula")]),
-        (
-            "이시라",
-            vec![rule("lexical.copula"), rule("ending.honorific")],
-        ),
-    ] {
-        push_branch(
-            branches,
-            entry,
-            surface.to_owned(),
-            stem.len(),
-            ContinuationState::CopulaRa,
-            rules,
-        );
-    }
-
-    let mut polite = formal_bieup_anchor(stem)?;
-    polite.rules.insert(0, rule("lexical.copula"));
-    push_derived(branches, entry, polite, ContinuationState::BieupFinal);
-
-    for anchor in COPULA_PAST_ANCHORS {
-        push_branch(
-            branches,
-            entry,
-            anchor.to_owned(),
-            stem.len(),
-            ContinuationState::Past,
-            vec![rule("lexical.copula"), rule("ending.past")],
-        );
-    }
-    Ok(())
 }
 
 fn push_derived(

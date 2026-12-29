@@ -1021,6 +1021,62 @@ fn copula_prefix_filter_covers_every_generated_branch() {
 }
 
 #[test]
+fn copula_verification_preserves_the_ordered_ending_rules() {
+    let entry = PredicateEntry::new("이다", PredicatePos::Copula, LexicalAlternation::Copula);
+    let branches = generate_predicate_branches(&entry).unwrap();
+    for base in &branches {
+        for tail in [
+            "",
+            "다",
+            "고",
+            "요",
+            "지만",
+            "까요",
+            "습니다",
+            "는",
+            "서",
+            "다른",
+        ] {
+            let surface = format!("{}{tail}", base.anchor);
+            let expected: Vec<_> = branches
+                .iter()
+                .filter_map(|branch| {
+                    let following = surface.strip_prefix(branch.anchor.as_ref())?;
+                    let result = verify_predicate_continuation(
+                        branch.continuation,
+                        branch.pos,
+                        &branch.anchor,
+                        following,
+                    )?;
+                    (result.token_end == surface.len()
+                        && (branch.continuation == ContinuationState::Terminal
+                            || !result.rule_path.is_empty()
+                            || result.consumed_bytes > 0))
+                        .then(|| {
+                            result
+                                .rule_path
+                                .last()
+                                .or_else(|| branch.rule_path.last())
+                                .cloned()
+                        })
+                })
+                .collect();
+            let actual = std::cell::RefCell::new(Vec::new());
+            // 모든 경쟁 경로를 관찰하기 위해 각 어미를 기록한 뒤 다음 분기로 진행한다.
+            assert!(!verify_complete_copula_surface_matching(
+                &surface,
+                surface.len(),
+                |ending| {
+                    actual.borrow_mut().push(ending.cloned());
+                    false
+                }
+            ));
+            assert_eq!(actual.into_inner(), expected, "{surface}");
+        }
+    }
+}
+
+#[test]
 fn past_copula_verification_matches_generated_branches() {
     for anchor in super::COPULA_PAST_ANCHORS {
         for ending in [
