@@ -1283,6 +1283,13 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("쿨렁", "하는"),
         ("쿵적적", "거렸다"),
         ("탈칵", "이는"),
+        ("쿵적쿵", "거렸다"),
+        ("큼직큼직", "한"),
+        ("타닥타닥", "하는"),
+        ("탈락", "댔다"),
+        ("탈박탈박", "하는"),
+        ("털벅", "였다"),
+        ("털컹", "이는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1374,6 +1381,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     // 쿵작은 어근이고, 쿠렁쿠렁의 표준 부표제는 형용사다.
     assert!(!accepts("쿵작", "거렸다"));
     assert!(!accepts("쿠렁쿠렁", "하는"));
+    // 타닥은 어근이고 부사는 타닥타닥이다. 큼직큼직의 부표제는 형용사다.
+    assert!(!accepts("타닥", "거렸다"));
+    assert!(!accepts("큼직큼직", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
