@@ -61,6 +61,7 @@ pub(super) struct StartBytes {
     syllable_start: u8,
     syllable: u8,
     alternate: u8,
+    third: Option<u8>,
     shared_lead: bool,
     leading_jamo: u8,
     common_end: Option<u8>,
@@ -69,6 +70,7 @@ pub(super) struct StartBytes {
 impl StartBytes {
     pub(super) fn from_anchors(anchors: &[&[u8]]) -> Option<Self> {
         let mut required = None;
+        let mut third = None;
         let mut end = None;
         let mut shared = true;
         let mut shared_lead = true;
@@ -106,13 +108,13 @@ impl StartBytes {
                 required.get_or_insert((anchor[0], anchor[1], lv_bytes[1]));
             shared_lead &= *first == anchor[0] && *first == lv_bytes[0];
             // 완성형과 받침을 분리한 표기의 둘째 바이트를 함께 모은다.
-            // 초성 자모까지 memchr3 한 번에 확인할 수 있는 경우만 사용한다.
             for byte in [anchor[1], lv_bytes[1]] {
                 if byte != *second && byte != *other {
-                    if *second != *other {
+                    if *second == *other {
+                        *other = byte;
+                    } else if *third.get_or_insert(byte) != byte {
                         return None;
                     }
-                    *other = byte;
                 }
             }
         }
@@ -121,6 +123,7 @@ impl StartBytes {
             syllable_start,
             syllable,
             alternate,
+            third,
             shared_lead,
             leading_jamo: leading_jamo?,
             common_end: if shared { end } else { None },
@@ -128,6 +131,9 @@ impl StartBytes {
     }
 
     fn skip_to_continuation(&self, bytes: &[u8]) -> usize {
+        if let Some(third) = self.third {
+            return self.skip_three(bytes, third);
+        }
         let first = if self.syllable == self.alternate {
             memchr::memchr2(self.syllable, self.leading_jamo, bytes)
         } else {
@@ -136,11 +142,31 @@ impl StartBytes {
         first.map_or(bytes.len(), |i| i.saturating_sub(2))
     }
 
+    // 완성형 세 종류와 초성 자모를 두 번에 찾는다. 앞에서 일치할 때는
+    // 뒤쪽까지 미리 읽지 않도록 두 검색을 같은 구간 안에서 진행한다.
+    #[inline(never)]
+    fn skip_three(&self, bytes: &[u8], third: u8) -> usize {
+        let mut start = 0;
+        let mut end = 128.min(bytes.len());
+        while start < end {
+            let chunk = &bytes[start..end];
+            let syllable =
+                memchr::memchr3(self.syllable, self.alternate, third, chunk).unwrap_or(chunk.len());
+            let first = memchr(self.leading_jamo, &chunk[..syllable]).unwrap_or(syllable);
+            if first < chunk.len() {
+                return (start + first).saturating_sub(2);
+            }
+            start = end;
+            end = (end * 2).min(bytes.len());
+        }
+        bytes.len()
+    }
+
     // 짧은 입력에도 쓰이는 반복자 생성 경로와 두 번의 바이트 검색을 분리한다.
     #[inline(never)]
     fn skip(&self, bytes: &[u8], check_pair: bool) -> usize {
         // 받침 분리 시 첫 바이트까지 달라질 수 있어 완성형의 첫 바이트로 좁히지 않는다.
-        if !self.shared_lead {
+        if !self.shared_lead || self.third.is_some() {
             return self.skip_to_continuation(bytes);
         }
         if self.syllable != self.alternate {
@@ -268,14 +294,38 @@ fn two_prefixes_preserve_each_spelling_and_chunk_boundaries() {
         }
     }
     assert!(StartBytes::from_anchors(&["차".as_bytes(), "카".as_bytes()]).is_none());
-    for anchors in [
-        ["ᄏ", "차", "채"],
-        ["차", "채", "ᄏ"],
-        ["차", "채", "치"],
-        ["차", "채", "채 "],
-    ] {
+    for anchors in [["ᄏ", "차", "채"], ["차", "채", "ᄏ"], ["차", "채", "채 "]] {
         assert!(StartBytes::from_anchors(&anchors.map(str::as_bytes)).is_none());
     }
+}
+
+#[test]
+fn three_continuations_preserve_each_spelling_and_leading_jamo() {
+    use unicode_normalization::UnicodeNormalization;
+
+    for (words, prefix) in [
+        (["크", "컸", "키"], "바람이 분다. "),
+        (["차", "채", "치"], "마루 "),
+    ] {
+        let start = StartBytes::from_anchors(&words.map(str::as_bytes)).unwrap();
+        let noise = prefix.repeat(4096);
+        assert_eq!(start.skip(noise.as_bytes(), true), noise.len());
+        for word in words {
+            let nfd: String = word.nfd().collect();
+            let mixed = format!(
+                "{}{}",
+                nfd.chars().take(2).nfc().collect::<String>(),
+                &nfd[6..]
+            );
+            for tail in [word, &mixed, &nfd] {
+                for n in [0, 1, 126, 127, 128, 255, 256, 511, 1023, noise.len()] {
+                    let text = format!("{}{tail}", " ".repeat(n));
+                    assert!(start.skip(text.as_bytes(), true) <= n);
+                }
+            }
+        }
+    }
+    assert!(StartBytes::from_anchors(&["차", "채", "치", "초"].map(str::as_bytes)).is_none());
 }
 
 #[test]
