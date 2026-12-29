@@ -2970,6 +2970,17 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
         ("질금", "거리", "거렸다"),
         ("질룩질룩", "하", "한"),
         ("질질", "대", "댔다"),
+        ("질척질척", "하", "하는"),
+        ("징글징글", "하", "한"),
+        ("짤깡", "거리", "거렸다"),
+        ("짜랑", "대", "댔다"),
+        ("짝자글", "하", "한"),
+        ("짤깍", "하", "하는"),
+        ("짤각", "이", "이는"),
+        ("짤깍", "이", "였다"),
+        ("짜박", "이", "이어"),
+        ("짤강", "이", "여서"),
+        ("짤깡", "이", "이는"),
         ("깡충", "거리", "거리며"),
         ("깽깽", "대", "대고"),
         ("꺼벅", "대", "대며"),
@@ -3147,6 +3158,16 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
             }
         }
         if suffix == "이" {
+            // 동사와 서술격 조사로 모두 읽히는 연결형은 조사까지 반환한다.
+            let linked = format!("{stem}며");
+            for word in [linked.clone(), linked.nfd().collect()] {
+                let spans = matcher
+                    .find_all_with_meta(word.as_bytes())
+                    .iter()
+                    .map(|m| (m.span.start, m.span.end))
+                    .collect::<Vec<_>>();
+                assert_eq!(spans, [(0, word.len())], "{word}");
+            }
             // 주격 조사가 허용되지 않는 부사 뒤에서 이-만으로 동사 활용을 완성할 수 없다.
             for word in [stem.clone(), stem.nfd().collect(), format!("{base}이")] {
                 for input in [word.clone(), format!("그는 {word}.")] {
