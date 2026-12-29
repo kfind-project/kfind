@@ -1164,6 +1164,21 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("질뚝질뚝", "한"),
         ("질룩질룩", "한"),
         ("질질", "댔다"),
+        ("질척질척", "하는"),
+        ("질척질척", "한"),
+        ("징징", "거렸다"),
+        ("짤깡", "댔다"),
+        ("짜랑", "한"),
+        ("짜랑", "하는"),
+        ("짜르르", "한"),
+        ("짝자글", "한"),
+        ("짝자글", "하는"),
+        ("짤깡", "하는"),
+        ("짤각", "이는"),
+        ("짤깍", "였다"),
+        ("짜박", "이어"),
+        ("짤강", "여서"),
+        ("짤깡", "이며"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1213,6 +1228,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("잘록", "거렸다"));
     assert!(!accepts("잘록", "하는"));
     assert!(!accepts("잘강", "였"));
+    assert!(!accepts("짤깍", "였"));
+    assert!(!accepts("짤각", "이"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
@@ -1235,6 +1252,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("지적지적", "하는"));
     assert!(!accepts("질룩질룩", "하는"));
     assert!(!accepts("질쑥질쑥", "하는"));
+    // 짜르르하다와 징글징글하다는 형용사다.
+    assert!(!accepts("짜르르", "하는"));
+    assert!(!accepts("징글징글", "하는"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
