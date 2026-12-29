@@ -1152,6 +1152,18 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("지르르", "한"),
         ("지분지분", "하는"),
         ("지저지저", "하는"),
+        ("지적지적", "한"),
+        ("지절지절", "하는"),
+        ("지척지척", "한"),
+        ("지척지척", "하는"),
+        ("직직", "댔다"),
+        ("진득진득", "하는"),
+        ("진득진득", "한"),
+        ("질금", "거렸다"),
+        ("질뚝질뚝", "하는"),
+        ("질뚝질뚝", "한"),
+        ("질룩질룩", "한"),
+        ("질질", "댔다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1220,6 +1232,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("줄깃줄깃", "하는"));
     assert!(!accepts("지르르", "하는"));
     assert!(!accepts("지끈", "하는"));
+    assert!(!accepts("지적지적", "하는"));
+    assert!(!accepts("질룩질룩", "하는"));
+    assert!(!accepts("질쑥질쑥", "하는"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
