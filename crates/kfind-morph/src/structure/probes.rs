@@ -61,6 +61,7 @@ static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
 static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
 struct AdverbTable {
     starts: [usize; ('힣' as usize - '가' as usize) / 64 + 2],
+    ends: [u64; ('힣' as usize - '가' as usize) / 64 + 1],
     entries: &'static [(&'static str, &'static [&'static AdverbSuffix])],
 }
 
@@ -1567,8 +1568,17 @@ fn attested_adverb_suffixes(base: &str) -> Option<&'static [&'static AdverbSuffi
     let prefix = usize::from(lead & 0x0f) * 64 + usize::from(next & 0x3f);
     let index = prefix.checked_sub('가' as usize / 64)?;
     let table = &ADVERB_PREDICATE_COMPONENTS;
-    let bounds = table.starts.get(index..=index + 1)?;
-    let entries = &table.entries[bounds[0]..bounds[1]];
+    let ends = *table.ends.get(index)?;
+    if ends == 0 {
+        return None;
+    }
+    // 같은 끝 바이트라도 어기와 중첩형을 구분할 수 있도록 길이를 더한다.
+    // 비트가 겹치면 아래에서 어기 전체를 비교한다.
+    let bit = (usize::from(*base.as_bytes().last()?) + base.len()) % 64;
+    if ends & (1 << bit) == 0 {
+        return None;
+    }
+    let entries = &table.entries[table.starts[index]..table.starts[index + 1]];
     entries
         .binary_search_by_key(&base, |&(word, _)| word)
         .ok()
