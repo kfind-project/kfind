@@ -16,6 +16,12 @@ class AdverbTableTest(unittest.TestCase):
         self.assertIn("starts: [0, 2, 3, 3,", result)
         self.assertIn("3, 3, 4],", result)
 
+    def test_prefix_masks_keep_distinct_lengths_and_shared_bits(self):
+        rows = [(word, "하다", "VV", "stdict:1>2", "accepted") for word in ("가", "가가", "갃", "걀")]
+        # 가가와 갃은 같은 비트를 쓴다. 한 어기를 철회해도 다른 어기의 비트는 남는다.
+        self.assertIn("ends: [72, 8, 0,", render(rows).decode())
+        self.assertIn("ends: [72, 8, 0,", render(rows[:1] + rows[2:]).decode())
+
     def test_order_and_withdrawal(self):
         rows = [
             ("갸웃", "하다", "VA", "stdict:390430>393264.81839", "accepted"),
