@@ -791,6 +791,9 @@ impl MorphMatcher {
                         && branch.decision.is_structural()
                         && self.constraint_resolver.is_some()
                         && is_boundary_before(haystack, hit.span.start)
+                        // 주격 조사와 겹치는 동사 접미사 이-는 어미 없이 어절을 완성할 수 없다.
+                        && !(consumption_following.starts_with('이')
+                            && is_boundary_after(consumption_following.as_bytes(), '이'.len_utf8()))
                         && ConstraintResolver::has_attested_adverb_predicate_component(
                             &consumption_anchor,
                             || {

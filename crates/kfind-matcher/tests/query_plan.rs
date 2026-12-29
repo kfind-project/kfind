@@ -3119,6 +3119,17 @@ fn attested_adverb_starts_a_complete_derived_predicate() {
                 assert_eq!(spans, [(start, start + expected_len)], "{input}");
             }
         }
+        if suffix == "이" {
+            // 주격 조사가 허용되지 않는 부사 뒤에서 이-만으로 동사 활용을 완성할 수 없다.
+            for word in [stem.clone(), stem.nfd().collect(), format!("{base}이")] {
+                for input in [word.clone(), format!("그는 {word}.")] {
+                    assert!(
+                        matcher.find_all_with_meta(input.as_bytes()).is_empty(),
+                        "{input}"
+                    );
+                }
+            }
+        }
         // 대+어는 대로 줄어 종결할 수 있다. 경계 대조에는 어미가 빠진 과거형을 쓴다.
         for text in [format!("앞{stem}다"), format!("{base}거렸")] {
             assert!(
