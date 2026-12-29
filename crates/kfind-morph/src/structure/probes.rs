@@ -1106,6 +1106,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("이렁성저렁성", "한"),
         ("일렁일렁", "한다고"),
         ("잉잉", "댔다"),
+        ("자작자작", "하는"),
+        ("자작자작", "한"),
+        ("잘강", "이는"),
+        ("잘록잘록", "하는"),
+        ("잘록", "한"),
+        ("잘못", "됐다"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1151,6 +1157,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("으슴푸레", "하는"));
     assert!(!accepts("일렁일렁", "댔다"));
     assert!(!accepts("잉잉", "거렸"));
+    // 다리를 저는 잘록거리다의 어근과 모양을 나타내는 부사 잘록을 구분한다.
+    assert!(!accepts("잘록", "거렸다"));
+    assert!(!accepts("잘록", "하는"));
+    assert!(!accepts("잘강", "였"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
