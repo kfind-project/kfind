@@ -326,8 +326,26 @@ pub struct DirectAnchorHits<'engine, 'haystack> {
 impl<'engine, 'haystack> DirectAnchorHits<'engine, 'haystack> {
     fn new(finders: &'engine [Finder<'static>], haystack: &'haystack [u8], at: usize) -> Self {
         let mut next_starts = Vec::new();
+        let input = &haystack[at..];
+        // 짧은 원문은 후보마다 다시 훑기 전에 마지막 바이트가 존재하는지 확인한다.
+        let suffix_mask = (input.len() < finders.len()).then(|| {
+            profile::record(Stage::AnchorFrontier, input.len());
+            let mut present = [false; 256];
+            for &byte in input {
+                present[usize::from(byte)] = true;
+            }
+            present
+        });
         for (index, finder) in finders.iter().enumerate() {
-            if let Some(start) = find_with_frontier(finder, &haystack[at..]) {
+            if let Some(mask) = &suffix_mask {
+                let needle = finder.needle();
+                if needle.len() > input.len()
+                    || needle.last().is_some_and(|&byte| !mask[usize::from(byte)])
+                {
+                    continue;
+                }
+            }
+            if let Some(start) = find_with_frontier(finder, input) {
                 if next_starts.is_empty() {
                     next_starts.reserve_exact(finders.len());
                 }
@@ -531,6 +549,33 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn short_direct_scan_keeps_overlaps_and_non_utf8_matches_after_offset() {
+        let values = (0..=255)
+            .map(|byte| Box::<[u8]>::from([byte]))
+            .chain([
+                Box::<[u8]>::from([0xff, 0xff]),
+                Box::<[u8]>::from([0, 0xff]),
+            ])
+            .collect::<Vec<_>>();
+        let engine = AnchorEngine::new(&values).unwrap();
+        let reference = AhoCorasickBuilder::new()
+            .match_kind(MatchKind::Standard)
+            .build(&values)
+            .unwrap();
+        let text = [0x7f, 0, 0xff, 0xff, 0xff, 0];
+        for at in 0..=text.len() {
+            let expected = reference
+                .find_overlapping_iter(&text[at..])
+                .map(|hit| AnchorHit {
+                    anchor_index: hit.pattern().as_usize(),
+                    span: at + hit.start()..at + hit.end(),
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(engine.find_overlapping(&text, at), expected);
+        }
     }
 
     #[test]
