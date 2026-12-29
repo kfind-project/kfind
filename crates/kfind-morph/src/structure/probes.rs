@@ -1307,6 +1307,15 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("퉤", "하고"),
         ("퍼떡", "였다"),
         ("폴락", "이는"),
+        ("티격태격", "하는"),
+        ("팅팅", "한"),
+        ("파릿파릿", "한"),
+        ("파사삭", "하는"),
+        ("파사삭", "한"),
+        ("팔랑", "댔다"),
+        ("팡당", "거렸다"),
+        ("풀떡", "였다"),
+        ("해쭉", "여서"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1408,6 +1417,10 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("토닥", "거렸다"));
     assert!(!accepts("투드럭", "댔다"));
     assert!(!accepts("토실토실", "하는"));
+    // 판둥은 단형 어근이고 팍팍거리다는 북한어다. 팅팅하다는 형용사다.
+    assert!(!accepts("판둥", "거렸다"));
+    assert!(!accepts("팍팍", "거렸다"));
+    assert!(!accepts("팅팅", "하는"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
