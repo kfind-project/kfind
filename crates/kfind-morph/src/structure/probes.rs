@@ -56,6 +56,7 @@ impl AdverbSuffix {
 static GEORIDA: AdverbSuffix = AdverbSuffix::new("거리다", PredicatePos::Verb);
 static DAEDA: AdverbSuffix = AdverbSuffix::new("대다", PredicatePos::Verb);
 static DOEDA: AdverbSuffix = AdverbSuffix::new("되다", PredicatePos::Verb);
+static DOEDA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("되다", PredicatePos::Adjective);
 static IDA_VERB: AdverbSuffix = AdverbSuffix::new("이다", PredicatePos::Verb);
 static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
 static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
@@ -1342,10 +1343,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("펄럭", "였다"),
         ("홀짝", "여서"),
         ("헐레벌떡", "이는"),
+        ("한갓", "된"),
+        ("한갓", "되게"),
+        ("한갓", "됨을"),
+        ("그릇", "되는"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
     // 모양이나 상태를 나타내는 형용사에는 동사 관형형이 붙지 않는다.
+    assert!(!accepts("한갓", "되는"));
+    assert!(!accepts("한갓", "된다"));
     assert!(!accepts("시큼시큼", "하는"));
     assert!(!accepts("시끌벅적", "하는"));
     assert!(!accepts("싱숭생숭", "하는"));
@@ -1682,6 +1689,17 @@ fn adverb_components_accept_particles_only_after_nominalization() {
 }
 
 #[cfg(test)]
+const ADVERB_SUFFIXES: [&AdverbSuffix; 7] = [
+    &GEORIDA,
+    &DAEDA,
+    &DOEDA,
+    &DOEDA_ADJECTIVE,
+    &IDA_VERB,
+    &HA_VERB,
+    &HA_ADJECTIVE,
+];
+
+#[cfg(test)]
 #[test]
 fn adverb_suffix_filter_preserves_every_generated_anchor() {
     // 거리다의 활용과 앞말이 있어야 생기는 축약은 하다 접미사의 활용 생성을 건너뛴다.
@@ -1694,7 +1712,7 @@ fn adverb_suffix_filter_preserves_every_generated_anchor() {
             .windows(2)
             .all(|pair| pair[0].0 < pair[1].0)
     );
-    for suffix in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
+    for suffix in ADVERB_SUFFIXES {
         let (lemma, pos) = (suffix.lemma, suffix.pos);
         let entry = adverb_suffix_entry(lemma, pos);
         for form in crate::generate_predicate_branches(&entry).unwrap() {
@@ -1909,6 +1927,7 @@ fn adverb_suffix_aeo_and_past_match_without_all_forms() {
         (&GEORIDA, "거려", "거렸"),
         (&DAEDA, "대", "댔"),
         (&DOEDA, "돼", "됐"),
+        (&DOEDA_ADJECTIVE, "돼", "됐"),
         (&IDA_VERB, "여", "였"),
         (&HA_VERB, "해", "했"),
         (&HA_ADJECTIVE, "하여", "하였"),
@@ -1937,7 +1956,7 @@ fn adverb_suffix_aeo_and_past_match_without_all_forms() {
 #[cfg(test)]
 #[test]
 fn adverb_suffix_gi_uses_the_same_particle_chain_without_building_all_forms() {
-    for template in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
+    for template in ADVERB_SUFFIXES {
         let suffix = AdverbSuffix::new(template.lemma, template.pos);
         let stem = template.lemma.strip_suffix('다').unwrap();
         let forms =
@@ -1976,6 +1995,7 @@ fn vowel_stem_declaratives_use_the_action_constraint_without_building_all_forms(
         (&GEORIDA, "거린다"),
         (&DAEDA, "댄다"),
         (&DOEDA, "된다"),
+        (&DOEDA_ADJECTIVE, "된다"),
         (&IDA_VERB, "인다"),
         (&HA_VERB, "한다"),
         (&HA_ADJECTIVE, "한다"),
@@ -2028,6 +2048,7 @@ fn vowel_stem_adnominals_match_without_generating_all_forms() {
         (&GEORIDA, "거린", "거릴"),
         (&DAEDA, "댄", "댈"),
         (&DOEDA, "된", "될"),
+        (&DOEDA_ADJECTIVE, "된", "될"),
         (&IDA_VERB, "인", "일"),
         (&HA_VERB, "한", "할"),
         (&HA_ADJECTIVE, "한", "할"),
@@ -2061,7 +2082,7 @@ fn vowel_stem_adnominals_match_without_generating_all_forms() {
 #[cfg(test)]
 #[test]
 fn vowel_stem_endings_do_not_initialize_all_suffix_forms() {
-    for template in [&GEORIDA, &DAEDA, &DOEDA, &IDA_VERB, &HA_VERB, &HA_ADJECTIVE] {
+    for template in ADVERB_SUFFIXES {
         let suffix = AdverbSuffix::new(template.lemma, template.pos);
         let stem = template.lemma.strip_suffix('다').unwrap();
         let forms =

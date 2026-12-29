@@ -14,6 +14,7 @@ ORDER = {
     ("거리다", "VV"): "GEORIDA",
     ("대다", "VV"): "DAEDA",
     ("되다", "VV"): "DOEDA",
+    ("되다", "VA"): "DOEDA_ADJECTIVE",
     ("이다", "VV"): "IDA_VERB",
     ("하다", "VV"): "HA_VERB",
     ("하다", "VA"): "HA_ADJECTIVE",

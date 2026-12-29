@@ -7830,3 +7830,5 @@ base	suffix	pos	source	decision
 홀짝	이다	VV	krdict:87642.2>87644.2	accepted
 홀짝	이다	VV	stdict:507841.443996>507842.30878	accepted
 홀짝	이다	VV	stdict:507841.447593>507842.61661	accepted
+한갓	되다	VA	krdict:84090>84087	accepted
+한갓	되다	VA	stdict:504751>363612	accepted

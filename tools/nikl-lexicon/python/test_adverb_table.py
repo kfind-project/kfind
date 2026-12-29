@@ -9,6 +9,18 @@ from adverb_table import TABLE, generate, render
 
 
 class AdverbTableTest(unittest.TestCase):
+    def test_doeda_keeps_the_predicate_part_of_speech(self):
+        rows = [
+            ("그릇", "되다", "VV", "stdict:43574>43636", "accepted"),
+            ("한갓", "되다", "VA", "stdict:504751>363612", "accepted"),
+            ("한갓", "되다", "VA", "krdict:84090>84087", "accepted"),
+        ]
+        result = render(rows).decode()
+        self.assertIn('("그릇", &[&DOEDA])', result)
+        self.assertIn('("한갓", &[&DOEDA_ADJECTIVE])', result)
+        self.assertEqual(result, render(rows[:-1]).decode())
+        self.assertNotIn("한갓", render(rows[:1]).decode())
+
     def test_utf8_prefix_ranges(self):
         # 각과 가는 접두 바이트가 같고, 비어 있는 중간 구간은 다음 어기 위치를 가리킨다.
         rows = [(word, "하다", "VV", "stdict:1>2", "accepted") for word in ("힣", "걀", "각", "가")]
