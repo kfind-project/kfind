@@ -360,12 +360,21 @@ fn compile_stem(
 
 const COPULA_PAST_ANCHORS: [&str; 2] = ["이었", "였"];
 
+fn starts_copula_branch(surface: &str) -> bool {
+    // 이-에 받침이 붙은 활용과 여·였·다로 줄어든 활용도 후보에 둔다.
+    surface.starts_with(['이', '인', '일', '임', '입', '여', '였', '다'])
+}
+
 /// Returns whether the whole surface is a generated inflection of the copula `이다`.
 ///
 /// This is intentionally stricter than prefix verification: terminal branches must consume the
 /// whole input, and productive branches must also consume their complete continuation.
 #[must_use]
 fn verify_complete_copula_surface(surface: &str) -> bool {
+    // 생략형은 호출자가 먼저 처리한다. 어간 이-만으로는 어절이 완성되지 않는다.
+    if surface == "이" || !starts_copula_branch(surface) {
+        return false;
+    }
     // 복합 명사 뒤 과거형은 지정사의 전체 활용 목록을 만들기 전에 같은 전이로 검증한다.
     for anchor in COPULA_PAST_ANCHORS {
         if let Some(following) = surface.strip_prefix(anchor)
@@ -445,10 +454,8 @@ pub fn verify_copula_surface_after_nominal(preceding: char, surface: &str) -> bo
     if is_omitted_copula_ending(surface) {
         return preceding_allows_copula_contraction(preceding);
     }
-    if !verify_complete_copula_surface(surface) {
-        return false;
-    }
-    !is_contracted_copula_surface(surface) || preceding_allows_copula_contraction(preceding)
+    (!is_contracted_copula_surface(surface) || preceding_allows_copula_contraction(preceding))
+        && verify_complete_copula_surface(surface)
 }
 
 /// Verifies a copula inflection whose last ending satisfies the caller's rule catalog.
@@ -468,6 +475,17 @@ pub fn verify_copula_ending_after_nominal(
 /// Tests the ending after a vowel-final nominal when `이-` is omitted.
 #[must_use]
 pub fn is_omitted_copula_ending(surface: &str) -> bool {
+    if !surface
+        .chars()
+        .next()
+        .is_some_and(starts_omitted_copula_ending)
+    {
+        return false;
+    }
+    matches_omitted_copula_ending(surface)
+}
+
+fn matches_omitted_copula_ending(surface: &str) -> bool {
     let ending = surface.strip_prefix('시').unwrap_or(surface);
     matches!(surface, "시던고" | "시던걸" | "시던걸요" | "시던바")
         || continuation::is_copula_reo_ending(ending)

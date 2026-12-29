@@ -948,6 +948,79 @@ fn complete_copula_surface_requires_an_exact_generated_inflection() {
 }
 
 #[test]
+fn omitted_copula_initials_preserve_the_ending_catalog() {
+    let mut endings: Vec<_> = kfind_data::COPULA_STEM_ENDINGS
+        .iter()
+        .map(|entry| entry.suffix.surface.to_owned())
+        .chain(
+            kfind_data::COPULA_RA_SUFFIXES
+                .iter()
+                .map(|suffix| format!("라{}", suffix.surface)),
+        )
+        .chain(
+            kfind_data::COPULA_REPORTING_AND_RO_ENDINGS
+                .iter()
+                .map(|suffix| suffix.surface.to_owned()),
+        )
+        .collect();
+    endings.extend(
+        [
+            "란",
+            "더군",
+            "더군요",
+            "냐",
+            "지만",
+            "지마는",
+            "예요",
+            "여요",
+            "러라",
+            "런가",
+            "던고",
+            "던걸",
+            "던걸요",
+            "던바",
+            "",
+            "이",
+            "이는",
+            "거리는",
+        ]
+        .map(str::to_owned),
+    );
+    for ending in endings {
+        for surface in [format!("시{ending}"), ending] {
+            assert_eq!(
+                is_omitted_copula_ending(&surface),
+                matches_omitted_copula_ending(&surface),
+                "{surface}"
+            );
+        }
+    }
+}
+
+#[test]
+fn copula_prefix_filter_covers_every_generated_branch() {
+    let entry = PredicateEntry::new("이다", PredicatePos::Copula, LexicalAlternation::Copula);
+    for branch in generate_predicate_branches(&entry).unwrap() {
+        let anchor = branch.anchor.as_ref();
+        assert!(starts_copula_branch(anchor), "{anchor}");
+        assert_eq!(
+            verify_complete_copula_surface(anchor),
+            verify_complete_copula_surface_matching(anchor, anchor.len(), |_| true),
+            "{anchor}"
+        );
+    }
+    // 동사 접미사와 조사 표면은 지정사 활용을 시작하지 않는다.
+    for tail in ["거리는", "댔다", "하는", "부터", ""] {
+        assert!(!starts_copula_branch(tail));
+        assert!(!verify_complete_copula_surface_matching(
+            tail,
+            tail.len(),
+            |_| true
+        ));
+    }
+}
+
+#[test]
 fn past_copula_verification_matches_generated_branches() {
     for anchor in super::COPULA_PAST_ANCHORS {
         for ending in [
