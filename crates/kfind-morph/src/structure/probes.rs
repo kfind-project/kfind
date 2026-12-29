@@ -3996,6 +3996,22 @@ impl ConstraintResolver {
         )
     }
 
+    /// 관형형을 요구하는 보조 용언이면 선행 어절 부분의 결합 가능성을 반환한다.
+    /// 다른 문형은 해당 문형의 검증기에 맡긴다.
+    #[must_use]
+    pub fn adnominal_auxiliary_host(&self, host: &str, stem: &str) -> Option<bool> {
+        let &(_, _, _, future, present_or_past) = ADNOMINAL_AUXILIARIES
+            .iter()
+            .find(|(lemma, ..)| lemma.strip_suffix('다') == Some(stem))?;
+        let last = host.chars().next_back().and_then(decompose_syllable)?;
+        let compatible = match last.jongseong {
+            crate::hangul::JONG_RIEUL => future,
+            crate::hangul::JONG_NIEUN => present_or_past,
+            _ => false,
+        };
+        Some(compatible && super::lexical::adnominal_before_auxiliary(&self.resource, host))
+    }
+
     #[must_use]
     pub fn has_adnominal_auxiliary_tail(
         &self,

@@ -293,6 +293,93 @@ pub(super) fn calendar_chain_last_unit(
     (count > 1 && matched).then_some(unit)
 }
 
+pub(super) fn adnominal_before_auxiliary(resource: &ComponentResource, host: &str) -> bool {
+    use crate::hangul::{
+        JONG_DIGEUT, JONG_NONE, JONG_RIEUL, JONG_SIOT, decompose_syllable, replace_last_final,
+    };
+    const IRREGULAR: &[&str] = include!(concat!(env!("OUT_DIR"), "/irregular_adnominals.rs"));
+    if let Some(stem) = host.strip_suffix(['은', '을'])
+        && let Some(last) = stem.chars().next_back().and_then(decompose_syllable)
+        && matches!(last.jongseong, JONG_NONE | JONG_RIEUL)
+        && let Some(base) = replace_last_final(
+            stem,
+            if last.jongseong == JONG_NONE {
+                JONG_SIOT
+            } else {
+                JONG_DIGEUT
+            },
+        )
+        && IRREGULAR.binary_search(&base.as_str()).is_ok()
+    {
+        return true;
+    }
+    let adnominal = |pos| pos == StructuralPos::ETM;
+    let mut matched = false;
+    resource.common_prefix_positions(host.as_bytes(), |len, tags| {
+        let Some((&pos, endings)) = tags.split_first() else {
+            return;
+        };
+        if matched {
+            return;
+        }
+        let (stem, tail) = host.split_at(len);
+        if matches!(tags, [StructuralPos::NNG | StructuralPos::XR]) {
+            // 어미만 남은 경계는 명사·어근에 붙은 용언 접미사의 근거가 되지 않는다.
+            matched = !matches!(tail, "는" | "은" | "을" | "던")
+                && predicate_inflected_path(
+                    resource,
+                    tail,
+                    |p| matches!(p, StructuralPos::XSV | StructuralPos::XSA),
+                    adnominal,
+                );
+            return;
+        }
+        if !pos.is_predicate_tag() || pos == StructuralPos::VCP {
+            return;
+        }
+        // 독립된 -은과 -을은 받침 또는 불규칙 어간이 필요하다.
+        if matches!(tail, "은" | "을")
+            && stem
+                .chars()
+                .next_back()
+                .and_then(decompose_syllable)
+                .is_some_and(|s| matches!(s.jongseong, JONG_NONE | JONG_RIEUL))
+        {
+            return;
+        }
+        if tail == "는"
+            && pos == StructuralPos::VA
+            && endings.is_empty()
+            && !crate::predicate::allows_regular_adnominal_neun(
+                &format!("{stem}다"),
+                PredicatePos::Adjective,
+                stem,
+            )
+        {
+            return;
+        }
+        matched = complete_inflected_ending(resource, host, len, endings, adnominal);
+    });
+    matched
+        || host.char_indices().skip(1).any(|(split, _)| {
+            let (base, rest) = host.split_at(split);
+            // '학생인 양하며'(한국어기초사전 67249). 성분 사전의 은·는에도
+            // VCP+ETM 표지가 있으므로 실제 지정사 활용과 대조한다.
+            has_exact_sequence(resource, rest, &[StructuralPos::VCP, StructuralPos::ETM])
+                && base.chars().next_back().is_some_and(|last| {
+                    crate::verify_copula_ending_after_nominal(last, rest, |rule| {
+                        matches!(
+                            rule.as_str(),
+                            "ending.past-adnominal"
+                                | "ending.future-adnominal"
+                                | "ending.present-adnominal"
+                        )
+                    })
+                })
+                && complete_nominal_host(resource, base)
+        })
+}
+
 pub(super) fn complete_predicate_adnominal_path(resource: &ComponentResource, text: &str) -> bool {
     predicate_inflected_path(resource, text, StructuralPos::is_predicate_tag, |pos| {
         pos == StructuralPos::ETM
