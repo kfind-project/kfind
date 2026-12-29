@@ -61,7 +61,7 @@ static HA_VERB: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Verb);
 static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Adjective);
 struct AdverbTable {
     starts: [usize; ('힣' as usize - '가' as usize) / 64 + 2],
-    ends: [u64; ('힣' as usize - '가' as usize) / 64 + 1],
+    ends: [[u64; 4]; ('힣' as usize - '가' as usize) / 64 + 1],
     entries: &'static [(&'static str, &'static [&'static AdverbSuffix])],
 }
 
@@ -1607,7 +1607,10 @@ fn attested_adverb_suffixes(base: &str) -> Option<&'static [&'static AdverbSuffi
     let prefix = usize::from(lead & 0x0f) * 64 + usize::from(next & 0x3f);
     let index = prefix.checked_sub('가' as usize / 64)?;
     let table = &ADVERB_PREDICATE_COMPONENTS;
-    let ends = *table.ends.get(index)?;
+    // 둘째 음절의 8·9번 비트는 UTF-8 다섯째 바이트의 2·3번 비트다.
+    // 한 음절은 첫 마스크를 쓴다. 같은 길이의 ‘찰가닥’과 ‘찰파닥’도 구분된다.
+    let group = base.as_bytes().get(4).map_or(0, |byte| (byte >> 2) & 3);
+    let ends = table.ends.get(index)?[usize::from(group)];
     if ends == 0 {
         return None;
     }

@@ -44,12 +44,14 @@ def render(rows):
         raise ValueError("부사 결합이 없습니다.")
     # 완성형 한글은 64자씩 UTF-8의 첫 두 바이트를 공유한다.
     starts = [0] * ((ord("힣") - ord("가")) // 64 + 2)
-    ends = [0] * (len(starts) - 1)
+    ends = [[0] * 4 for _ in range(len(starts) - 1)]
     for base in groups:
         index = (ord(base[0]) - ord("가")) // 64
         starts[index + 1] += 1
         encoded = base.encode("utf-8")
-        ends[index] |= 1 << ((encoded[-1] + len(encoded)) % 64)
+        # 둘째 음절의 256자 구간에 따라 끝 바이트 마스크를 나눈다.
+        group = (ord(base[1]) >> 8) & 3 if len(base) > 1 else 0
+        ends[index][group] |= 1 << ((encoded[-1] + len(encoded)) % 64)
     for i in range(1, len(starts)):
         starts[i] += starts[i - 1]
     lines = [
