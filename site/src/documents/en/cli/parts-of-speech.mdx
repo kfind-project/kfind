@@ -10,7 +10,9 @@ An untagged atom uses lexical analyses from the dictionaries. If the dictionarie
 
 ## Selection rules [#selection-order]
 
-As a standalone query, `aux:싶다` finds `싶었다` in `먹고 싶었다`, and `aux:말다` finds `마라` in `하지 마라`. The match identifies a possible form of a dictionary auxiliary. It does not establish a link to the preceding word.
+As a standalone query, `aux:싶다` finds `싶었다` in `먹고 싶었다`, and `aux:말다` finds `마라` in `하지 마라`. The match identifies a possible form of a dictionary auxiliary. Check its relationship to other space-separated words separately.
+
+When an auxiliary follows an adnominal form without a space, kfind checks that the two forms can combine. In `아는척했다`, `알다` finds `아는` and `aux:척하다` finds `척했다`.
 
 Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 

@@ -1,6 +1,7 @@
 use std::{collections::BTreeSet, env, fs, path::PathBuf};
 
 fn main() {
+    println!("cargo:rerun-if-changed=../../data/lexicon/predicates.tsv");
     println!("cargo:rerun-if-changed=../../data/enriched/predicates.tsv");
     let dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     let mut adjectives = BTreeSet::new();
@@ -35,7 +36,24 @@ fn main() {
             stems.insert(stem);
         }
     }
-    for (file, items) in [("adnominals.rs", adjectives), ("voice.rs", stems)] {
+    // 모음이나 ㄹ로 끝나는 표면 뒤에 -은/-을을 따로 붙이는 불규칙 활용.
+    let irregular = include_str!("../../data/lexicon/predicates.tsv")
+        .lines()
+        .chain(include_str!("../../data/enriched/predicates.tsv").lines())
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            let lemma = fields.next()?;
+            match fields.nth(1)? {
+                "DToL" | "DropS" => lemma.strip_suffix('다'),
+                _ => None,
+            }
+        })
+        .collect();
+    for (file, items) in [
+        ("adnominals.rs", adjectives),
+        ("voice.rs", stems),
+        ("irregular_adnominals.rs", irregular),
+    ] {
         let values: Vec<_> = items.into_iter().collect();
         fs::write(dir.join(file), format!("&{values:?}")).expect("predicate forms");
     }

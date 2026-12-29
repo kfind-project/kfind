@@ -5023,6 +5023,107 @@ fn standalone_auxiliary_queries_preserve_source_ranges() {
 }
 
 #[test]
+fn attached_auxiliary_uses_its_own_adnominal_frame() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: ["척하다", "체하다", "듯하다", "뻔하다"]
+            .into_iter()
+            .map(|lemma| PredicateRecord {
+                lemma: lemma.to_owned(),
+                pos: DataFinePos::Vx,
+                alternation: DataAlternation::Ha,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    let resource = component_resource_from_entries([
+        component_entry("아는", "VV+ETM"),
+        component_entry("가", "VV"),
+        component_entry("갓", "VA"),
+        component_entry("좋", "VA"),
+        component_entry("은", "VCP+ETM"),
+        component_entry("는", "VCP+ETM"),
+        component_entry("는", "XSV+ETM"),
+        component_entry("학교", "NNG"),
+        component_entry("공부", "NNG"),
+        component_entry("하", "XSV"),
+        component_entry("학생", "NNG"),
+        component_entry("인", "VCP+ETM"),
+        component_entry("먹", "VV"),
+        component_entry("는", "ETM"),
+        component_entry("은", "ETM"),
+        component_entry("을", "ETM"),
+        component_entry("고", "EC"),
+        component_entry("밥", "NNG"),
+        component_entry("은", "JX"),
+        component_entry("척하", "VX"),
+        component_entry("체하", "VX"),
+        component_entry("듯하", "VX"),
+        component_entry("뻔하", "VX"),
+        component_entry("다", "EF"),
+    ]);
+    for (query, text, expected) in [
+        ("aux:척하다", "아는척했다", Some("척했다")),
+        ("aux:척하다", "먹는척했다", Some("척했다")),
+        ("aux:체하다", "먹은체했다", Some("체했다")),
+        ("aux:듯하다", "먹는듯했다", Some("듯했다")),
+        ("aux:양하다", "학생인양했다", Some("양했다")),
+        ("aux:척하다", "공부하는척했다", Some("척했다")),
+        ("aux:체하다", "좋은체했다", Some("체했다")),
+        ("aux:척하다", "들은척했다", Some("척했다")),
+        ("aux:척하다", "지은척했다", Some("척했다")),
+        ("aux:뻔하다", "먹을뻔했다", Some("뻔했다")),
+        ("aux:척하다", "아는 척했다", Some("척했다")),
+        // 연결형, 다른 시제의 관형형, 보조사는 이 결합을 허용하지 않는다.
+        ("aux:척하다", "먹고척했다", None),
+        ("aux:척하다", "먹을척했다", None),
+        ("aux:뻔하다", "먹는뻔했다", None),
+        ("aux:척하다", "밥은척했다", None),
+        ("aux:척하다", "학교는척했다", None),
+        ("aux:척하다", "가은척했다", None),
+        ("aux:척하다", "좋는척했다", None),
+        ("aux:척하다", "먹는척했", None),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&lexicons),
+            Arc::clone(&resource),
+        );
+        for input in [text.to_owned(), text.nfd().collect()] {
+            let spans = matcher
+                .find_all_with_meta(input.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect::<Vec<_>>();
+            let wanted = expected.map(|tail| {
+                let len = if input == text {
+                    tail.len()
+                } else {
+                    tail.nfd().collect::<String>().len()
+                };
+                input.len() - len..input.len()
+            });
+            assert_eq!(
+                spans,
+                wanted.into_iter().collect::<Vec<_>>(),
+                "{query} {input}"
+            );
+        }
+    }
+}
+
+#[test]
 fn attached_auxiliary_preserves_contracted_connective_alongside_a_nominal() {
     let resource = component_resource_from_entries([
         component_entry("해", "VV+EC"),
