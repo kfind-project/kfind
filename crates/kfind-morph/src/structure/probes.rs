@@ -1220,6 +1220,35 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("쭈물쭈물", "하는"),
         ("쭈뼛쭈뼛", "하는"),
         ("쭈뼛쭈뼛", "한"),
+        ("쭈절쭈절", "하는"),
+        ("쭉쭉", "거렸다"),
+        ("쭌득쭌득", "하는"),
+        ("쭌득쭌득", "한"),
+        ("쯧쯧", "댔다"),
+        ("찌걱", "거렸다"),
+        ("찌르르", "한"),
+        ("찍찍", "하는"),
+        ("찔뚝찔뚝", "하는"),
+        ("찔뚝찔뚝", "한"),
+        ("찝쩍찝쩍", "하는"),
+        ("찡찡", "하는"),
+        ("차곡차곡", "한"),
+        ("차근차근", "하는"),
+        ("차근차근", "한"),
+        ("차랑", "거렸다"),
+        ("차랑차랑", "하는"),
+        ("차일피일", "하는"),
+        ("찰각", "이는"),
+        ("찰딱", "였다"),
+        ("찰람찰람", "하는"),
+        ("찰랑", "하는"),
+        ("찰랑", "한"),
+        ("찰락", "여서"),
+        ("찰싹", "댔다"),
+        ("찰카닥", "거렸다"),
+        ("찰칵", "이며"),
+        ("찰캉", "였다"),
+        ("찰팍", "여서"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1233,8 +1262,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("쌩", "하는"));
     assert!(!accepts("쓰렁쓰렁", "하는"));
     // ‘한’은 동사의 과거 관형형으로도 성립한다. 같은 표기의 형용사는
-    // 각각 별도 어근(219423, 215310, 283888·283892)에서 온다.
-    for base in ["앙", "알알", "절절"] {
+    // 각각 별도 어근(219423, 215310, 283888·283892, 311655)에서 온다.
+    for base in ["앙", "알알", "절절", "찡찡"] {
         assert!(accepts(base, "한"), "{base}");
         assert!(
             attested_adverb_suffixes(base)
@@ -1289,6 +1318,16 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("쫘르르", "거렸다"));
     assert!(!accepts("쭈룩", "댔다"));
     assert!(!accepts("쭈글쭈글", "하는"));
+    // 찔뚝은 어근이며 찔룩의 보행 동사는 북한어다.
+    assert!(!accepts("찔뚝", "거렸다"));
+    assert!(!accepts("찔룩", "하는"));
+    assert!(!accepts("쭐깃쭐깃", "하는"));
+    assert!(!accepts("차곡차곡", "하는"));
+    assert!(!accepts("차분차분", "하는"));
+    assert!(!accepts("차닥", "거렸다"));
+    assert!(!accepts("찰각", "이"));
+    assert!(!accepts("찰카닥", "였다"));
+    assert!(!accepts("찰파닥", "였다"));
     // 단형 잘쏙은 보행과 굴곡 모두 어근이고 반복형에는 독립 부사가 있다.
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
