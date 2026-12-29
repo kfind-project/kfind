@@ -1123,6 +1123,12 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
         ("잘쏙잘쏙", "하는"),
         ("잘쏙잘쏙", "한"),
         ("잘방", "댔다"),
+        ("절뚝절뚝", "하는"),
+        ("절절", "하는"),
+        ("절절", "거렸다"),
+        ("절커덩", "댔다"),
+        ("절퍽", "이는"),
+        ("점벙", "여서"),
     ] {
         assert!(accepts(base, tail), "{base}{tail}");
     }
@@ -1136,8 +1142,8 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("쌩", "하는"));
     assert!(!accepts("쓰렁쓰렁", "하는"));
     // ‘한’은 동사의 과거 관형형으로도 성립한다. 같은 표기의 형용사는
-    // 각각 별도 어근(219423, 215310)에서 온다.
-    for base in ["앙", "알알"] {
+    // 각각 별도 어근(219423, 215310, 283888·283892)에서 온다.
+    for base in ["앙", "알알", "절절"] {
         assert!(accepts(base, "한"), "{base}");
         assert!(
             attested_adverb_suffixes(base)
@@ -1176,6 +1182,9 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("잘쏙", "거렸다"));
     assert!(!accepts("잘쏙", "한"));
     assert!(!accepts("잘칵", "였"));
+    // 절뚝은 일반어 어근이고 절뚝절뚝은 독립 부사다.
+    assert!(!accepts("절뚝", "거렸다"));
+    assert!(!accepts("절퍽", "였"));
     // 웽겅젱겅의 거리다·대다는 북한어로만 확인된다.
     assert!(!accepts("웽겅젱겅", "댔다"));
     assert!(!accepts("웽겅젱겅", "거렸다"));
