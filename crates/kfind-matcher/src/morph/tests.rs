@@ -2441,6 +2441,42 @@ fn predicate_analysis(lemma: &str, alternation: LexicalAlternation) -> Analysis 
     }
 }
 
+#[test]
+fn same_token_reuses_nominal_evidence_only_for_independent_patterns() {
+    let matcher = component_matcher("사용자", Arc::new(component_resource()));
+    let mut cache = StructuralCache::default();
+    let text = "사용자권한".as_bytes();
+    let mut prepare = |copula, derivation, patterns: &[kfind_morph::QueryMorphPattern]| {
+        let result = cache.prepare(
+            text,
+            &(0..text.len()),
+            StructuralPreparation {
+                resolver: matcher.constraint_resolver.as_ref().unwrap(),
+                node_limit: DEFAULT_LATTICE_NODE_LIMIT,
+                include_nominal_copula: copula,
+                include_nominal_derivation_predicate: derivation,
+                prepared_exact_tokens: &matcher.prepared_exact_tokens,
+            },
+            patterns,
+        );
+        std::ptr::from_ref(result.unwrap())
+    };
+    let patterns = matcher.plan.atoms[0].programs[0].structural_patterns();
+    let nominal = prepare(false, true, patterns);
+    let mut other = patterns.to_vec();
+    other[0].continuation = kfind_morph::MorphContinuation::Predicate {
+        state: ContinuationState::Past,
+        nominal_particles: false,
+    };
+    assert_eq!(nominal, prepare(false, false, &other));
+    assert_ne!(nominal, prepare(true, false, &other));
+    // 원래 형식이 파생 근거를 요구하지 않아도 대명사와 조사 후보는
+    // 다른 해석에 쓰인 접두 목록을 볼 수 없어야 한다.
+    other[0].fine_pos = DataFinePos::Np;
+    assert_ne!(nominal, prepare(false, false, &other));
+    assert_ne!(nominal, prepare(false, false, patterns));
+}
+
 fn component_resource() -> ComponentResource {
     let entries = [
         component_entry("사용자", "NNG", -5_000),

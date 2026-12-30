@@ -1879,6 +1879,7 @@ impl MorphMatcher {
                 include_nominal_derivation_predicate,
                 prepared_exact_tokens: &self.prepared_exact_tokens,
             },
+            patterns,
         ) else {
             structural_cache.record_unavailable();
             return false;

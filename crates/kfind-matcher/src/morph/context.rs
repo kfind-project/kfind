@@ -5,6 +5,7 @@ use std::hash::{BuildHasher, Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
+use kfind_data::DataFinePos;
 use kfind_morph::{
     BoundedTokenContext, CandidateSpans, ConstraintDecision, ConstraintResolver, MorphContinuation,
     ParticleMatch, ParticleVerifier, PreparedStructuralContext, QueryMorphPattern,
@@ -41,6 +42,7 @@ struct ConnectiveKey<'a> {
 struct StructuralWindows<'a> {
     token: Range<usize>,
     windows: HashMap<(bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
+    derived: [bool; 2],
     prepared_contexts: PreparedStructuralContextCache,
 }
 
@@ -93,6 +95,7 @@ impl<'a> StructuralCache<'a> {
     pub(super) fn clear_windows(&mut self) {
         if let Some(structural) = &mut self.structural {
             structural.windows.clear();
+            structural.derived = [false; 2];
         }
     }
 
@@ -117,27 +120,40 @@ impl<'a> StructuralCache<'a> {
         haystack: &'a [u8],
         window: &Range<usize>,
         preparation: StructuralPreparation<'_>,
+        patterns: &[QueryMorphPattern],
     ) -> Option<&PreparedStructuralContextAnalysis<'a>> {
         let structural = self
             .structural
             .get_or_insert_with(StructuralWindows::default);
         if structural.token != *window {
             structural.windows.clear();
+            structural.derived = [false; 2];
             structural.token = window.clone();
         }
+        let copula = preparation.include_nominal_copula;
+        // 파생 명사 접두 목록은 대명사와 체언 조사 경로에서만 읽는다.
+        // 그 외의 후보는 지정사 조건이 같은 앞선 체언의 그래프를 공유한다.
+        let derivation = preparation.include_nominal_derivation_predicate
+            || (structural.derived[usize::from(copula)]
+                && !patterns.iter().any(|pattern| {
+                    pattern.fine_pos == DataFinePos::Np
+                        || (pattern.fine_pos.is_nominal()
+                            && matches!(pattern.continuation, MorphContinuation::NominalParticles))
+                }));
         structural
             .windows
-            .entry((
-                preparation.include_nominal_copula,
-                preparation.include_nominal_derivation_predicate,
-            ))
+            .entry((copula, derivation))
             .or_insert_with(|| {
-                PreparedStructuralContextAnalysis::extract(
+                let analysis = PreparedStructuralContextAnalysis::extract(
                     haystack,
                     window.clone(),
                     preparation,
                     &mut structural.prepared_contexts,
-                )
+                );
+                if derivation && analysis.is_some() {
+                    structural.derived[usize::from(copula)] = true;
+                }
+                analysis
             })
             .as_ref()
     }
