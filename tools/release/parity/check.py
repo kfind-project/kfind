@@ -22,16 +22,21 @@ def origins(analysis):
 def compare(engine, case):
     text = case["text"]
     encoded = text.encode()
-    options = {k: case[k] for k in ("precise", "fuzzy") if k in case}
+    options = {k: case[k] for k in ("precise", "fuzzy", "derived") if k in case}
     source = {k: case[k] for k in ("extension", "limit") if k in case}
     source["scope"] = "comments" if case.get("comments") else "auto"
     source["details"] = True
     try:
         matcher = engine.compile(case["query"], **options)
     except api.QueryError as error:
+        if "program_error" in case:
+            assert error.code == 3 and str(error) == case["program_error"]
+            assert error.location == {"atom_index": 7}
+            return str(error)
         assert error.code == 3 and not case["query"]
         return "query"
     with matcher:
+        assert "program_error" not in case
         result = matcher.search(text, **source)
         native = api._read(
             matcher._invoke(api._search, encoded, len(encoded), *api._json(**source))
