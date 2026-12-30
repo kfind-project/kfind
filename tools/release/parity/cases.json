@@ -28,5 +28,11 @@
   {"query":"시트","text":"시트룰린과 시트를 구별했다.","expected_spans":[[16,25]]},
   {"query":"n:시트","text":"시트룰린이라고","precise":true,"expected_spans":[]},
   {"query":"렌즈","text":"대물렌즈가","expected_spans":[[6,15]]},
+  {"query":"치단","text":"지방자치단체는 치단을 경계한다.","expected_spans":[[22,31]]},
+  {"query":"n:치단","text":"자치단체","precise":true,"expected_spans":[]},
+  {"query":"방자","text":"지방자치의","expected_spans":[]},
+  {"query":"자치","text":"지방자치단체의","expected_spans":[[6,12]]},
+  {"query":"단체","text":"지방자치단체의","expected_spans":[[12,21]]},
+  {"query":"정기","text":"행정기관의","expected_spans":[]},
   {"query":"","text":"질의 오류"}
 ]
