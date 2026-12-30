@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 use crate::lexer::parse_literal_query;
@@ -268,6 +268,16 @@ fn compile_ast(
         }
 
         let mut drafts = Vec::<DraftBranch>::new();
+        // 한 레코드 안의 중복 파생은 사전 파서가 제거한다.
+        let mut targets = analyses
+            .iter()
+            .filter(|a| {
+                matches!(
+                    &a.morphology, Morphology::Predicate(p) if !p.derivations.is_empty()
+                )
+            })
+            .nth(1)
+            .map(|_| TargetDrafts::new());
         let mut analysis_draft_ranges = Vec::<(usize, usize)>::with_capacity(analyses.len());
         for (analysis_index, analysis) in analyses.iter().enumerate() {
             let draft_range = if let Some((prior_index, source_pos)) =
@@ -303,6 +313,7 @@ fn compile_ast(
                     known_rule_ids,
                     &mut excluded_rules,
                     &mut drafts,
+                    targets.as_mut(),
                 )?;
                 (start, drafts.len())
             };
@@ -445,6 +456,10 @@ fn reusable_predicate_analysis(
     let Morphology::Predicate(current_predicate) = &current.morphology else {
         return None;
     };
+    // 사전 파생은 결과어별로 앞선 분석의 초안을 공유하므로 한 구간으로 복제할 수 없다.
+    if !current_predicate.derivations.is_empty() {
+        return None;
+    }
     analyses[..current_index]
         .iter()
         .enumerate()
@@ -464,11 +479,15 @@ fn reusable_predicate_analysis(
         })
 }
 
+// 같은 어절의 원형 분석들만 공유한다. 질의 옵션과 사전은 이 범위에서 고정된다.
+type TargetDrafts<'a> =
+    HashMap<(&'a str, kfind_morph::PredicatePos, &'a str), std::ops::Range<usize>>;
+
 #[allow(clippy::too_many_arguments)]
-fn compile_analysis(
+fn compile_analysis<'a>(
     atom_surface: &str,
     analysis_index: u16,
-    analysis: &Analysis,
+    analysis: &'a Analysis,
     options: &CompileOptions,
     analyzer: &LexiconQueryAnalyzer,
     predicate_rules: &Arc<[RuleId]>,
@@ -478,6 +497,7 @@ fn compile_analysis(
     known_rule_ids: &HashSet<Box<str>>,
     excluded_rules: &mut Vec<RuleId>,
     output: &mut Vec<DraftBranch>,
+    targets: Option<&mut TargetDrafts<'a>>,
 ) -> Result<(), CompileError> {
     if options.expand == ExpandMode::Literal {
         output.push(exact_branch(atom_surface, analysis_index, Vec::new(), true));
@@ -595,7 +615,7 @@ fn compile_analysis(
                 }
                 return Ok(());
             }
-            compile_predicate(
+            compile_predicate_with_generated(
                 analysis,
                 analysis_index,
                 Vec::new(),
@@ -607,6 +627,9 @@ fn compile_analysis(
                 known_rule_ids,
                 excluded_rules,
                 output,
+                None,
+                None,
+                targets,
             )?;
             compile_copula_host_ending_contractions(
                 analysis,
@@ -947,12 +970,13 @@ fn compile_predicate(
         output,
         None,
         None,
+        None,
     )
 }
 
 #[allow(clippy::too_many_arguments)]
-fn compile_predicate_with_generated(
-    analysis: &Analysis,
+fn compile_predicate_with_generated<'a>(
+    analysis: &'a Analysis,
     analysis_index: u16,
     prefix_rules: Vec<RuleId>,
     expand: ExpandMode,
@@ -969,11 +993,29 @@ fn compile_predicate_with_generated(
             kfind_morph::PredicateStemClass,
         )],
     >,
+    mut targets: Option<&mut TargetDrafts<'a>>,
 ) -> Result<(), CompileError> {
     let Morphology::Predicate(predicate) = &analysis.morphology else {
         unreachable!("predicate compile received non-predicate analysis")
     };
     for derivation in &predicate.derivations {
+        let key = (
+            derivation.target_lemma.as_ref(),
+            derivation.target_pos,
+            derivation.rule_id.as_str(),
+        );
+        if let Some(range) = targets.as_ref().and_then(|t| t.get(&key)) {
+            // 정규화 전의 각 결과어 초안은 하나의 활용 경로를 갖는다.
+            // 원형의 분석 번호는 서로 다르므로 출처만 별도로 보존한다.
+            for draft in &mut output[range.clone()] {
+                draft.origins.push(Origin {
+                    analysis_index,
+                    rule_path: draft.origins[0].rule_path.clone(),
+                });
+            }
+            continue;
+        }
+        let start = output.len();
         let derived_predicate = kfind_morph::PredicateEntry::new(
             derivation.target_lemma.clone(),
             derivation.target_pos,
@@ -1008,7 +1050,11 @@ fn compile_predicate_with_generated(
             output,
             Some(branches),
             fallback_stems,
+            None,
         )?;
+        if let Some(t) = &mut targets {
+            t.insert(key, start..output.len());
+        }
     }
     let owned = if generated_branches.is_some() {
         Vec::new()

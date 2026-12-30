@@ -115,6 +115,52 @@ fn derived_predicate_checks_both_prefix_and_individual_ending_rules() {
 }
 
 #[test]
+fn voice_targets_share_inflection_without_losing_source_analyses() {
+    let mut analyzer = analyzer();
+    analyzer
+        .load_enriched_predicates(concat!(
+            "lemma\tpos\talternation\tflags\toverrides\tderivations\n",
+            "차다\tVA\tS\t\t\tv=채우다\n",
+            "차다\tVV\tS\t\t\tv=채우다\n",
+            "차다\tVV\tS\t\t\tv=차이다\n",
+        ))
+        .unwrap();
+    for (query, expected) in [
+        ("차다", vec![FinePos::Adjective, FinePos::Verb]),
+        ("adj:차다", vec![FinePos::Adjective]),
+        ("v:차다", vec![FinePos::Verb]),
+    ] {
+        let options = CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..Default::default()
+        };
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let atom = &plan.atoms[0];
+        for anchor in ["채우다", "채우다"] {
+            let program = atom
+                .programs
+                .iter()
+                .find(|p| p.anchor.as_ref() == anchor.as_bytes())
+                .unwrap();
+            let sources = program
+                .origins
+                .iter()
+                .filter(|o| o.rule_path[0].as_str() == DICTIONARY_VOICE_DERIVATION_RULE_ID)
+                .map(|o| atom.analyses[usize::from(o.analysis_index)].fine_pos)
+                .collect::<Vec<_>>();
+            assert_eq!(sources.len(), expected.len(), "{query}");
+            assert!(expected.iter().all(|pos| sources.contains(pos)));
+        }
+        assert_eq!(
+            atom.programs
+                .iter()
+                .any(|p| p.anchor.as_ref() == "차이다".as_bytes()),
+            query != "adj:차다"
+        );
+    }
+}
+
+#[test]
 fn predicate_drafts_reuse_owned_storage_and_preserve_shared_paths() {
     let entry = kfind_morph::PredicateEntry::new(
         "잡히다",
