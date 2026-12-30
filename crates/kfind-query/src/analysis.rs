@@ -590,7 +590,7 @@ fn forced_non_predicate_analysis(lemma: &str, pos: CoarsePos, fine_pos: FinePos)
     }
 }
 
-fn exact_analysis(lemma: &str, pos: CoarsePos, source: AnalysisSource) -> Analysis {
+pub(crate) fn exact_analysis(lemma: &str, pos: CoarsePos, source: AnalysisSource) -> Analysis {
     let fine_pos = match pos {
         CoarsePos::Noun => FinePos::CommonNoun,
         CoarsePos::Pronoun => FinePos::Pronoun,

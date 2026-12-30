@@ -11,6 +11,9 @@ mod options;
 mod phrase;
 mod plan;
 
+#[doc(hidden)]
+pub use compile::literal_execution_plan;
+
 pub use analysis::{
     Analysis, AnalysisSource, AnalyzeError, LexiconQueryAnalyzer, Morphology, NominalMorphology,
     NominalOverride, ParticleMorphology, QueryAnalyzer,
