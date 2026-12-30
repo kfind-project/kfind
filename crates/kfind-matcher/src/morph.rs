@@ -1051,17 +1051,20 @@ impl MorphMatcher {
         }
         let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         let core = &candidate.verified.core;
-        // 뒤 용언의 활용은 질의가 검증했다. 같은 경계에서 선행 관형형을 확인한다.
+        // 뒤 어미의 일부만 소비해도 보조 용언이 요구하는 선행 관형형은 같다.
         if whole.start < core.start
             && candidate.consumed.start == core.start
-            && candidate.consumed.end == whole.end
             && let [pattern] = patterns
             && pattern.fine_pos == DataFinePos::Vx
             && let Some(host) = context::normalized_token(haystack, whole.start..core.start)
             && let Some(accepted) = resolver.adnominal_auxiliary_host(&host, &pattern.lexical_form)
         {
-            return accepted
-                && !(candidate.suffix_rules.is_empty()
+            if !accepted {
+                return false;
+            }
+            // 남은 표면이 있으면 아래의 어절 검증도 거친다.
+            if candidate.consumed.end == whole.end {
+                return !(candidate.suffix_rules.is_empty()
                     && matches!(
                         branch.consumption,
                         CandidateConsumption::PredicateContinuation {
@@ -1070,6 +1073,7 @@ impl MorphMatcher {
                             ..
                         }
                     ));
+            }
         }
         if matches!(
             branch.consumption,
