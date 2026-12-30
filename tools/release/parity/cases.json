@@ -25,5 +25,8 @@
   {"query":"사람 | 학교 | 집 | 책 | 나무 | 물 | 하늘 | 바다","text":"선택 질의의 프로그램 한도 초과","derived":true,"program_error":"atom[7]: program count 4108 exceeds limit 4096"},
   {"query":"aux:척하다","text":"개척하려고 아는 척했다.","expected_spans":[[23,32]]},
   {"query":"aux:체하다","text":"해체하려고 먹는체하려고.","precise":true,"expected_spans":[[22,34]]},
+  {"query":"시트","text":"시트룰린과 시트를 구별했다.","expected_spans":[[16,25]]},
+  {"query":"n:시트","text":"시트룰린이라고","precise":true,"expected_spans":[]},
+  {"query":"렌즈","text":"대물렌즈가","expected_spans":[[6,15]]},
   {"query":"","text":"질의 오류"}
 ]
