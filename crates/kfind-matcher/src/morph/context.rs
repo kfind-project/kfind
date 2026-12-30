@@ -805,7 +805,10 @@ pub(super) fn has_parallel_nominal(
         (Direction::Next, token.end),
     ] {
         let mut at = start;
-        let limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes;
+        let mut remaining = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes;
+        // 한글 한 음절은 초·중·종성 세 자모까지 펼쳐진다. 예비 탐색만
+        // 분해 길이를 허용하고 실제 거리는 간격과 NFC 어절로 계산한다.
+        let limit = remaining * 3;
         // 두 이형태가 공유하는 끝음절이 있는 쪽에서만 체언 경로를 조회한다.
         let window = match direction {
             Direction::Previous => &bytes[start.saturating_sub(limit)..start],
@@ -816,19 +819,19 @@ pub(super) fn has_parallel_nominal(
         {
             continue;
         }
-        while let Ok(Some(span)) =
-            adjacent_token_span(bytes, at, direction, limit - start.abs_diff(at))
-        {
-            at = match direction {
-                Direction::Previous => span.start,
-                Direction::Next => span.end,
+        while let Ok(Some(span)) = adjacent_token_span(bytes, at, direction, remaining) {
+            let (gap, next) = match direction {
+                Direction::Previous => (at - span.end, span.start),
+                Direction::Next => (span.start - at, span.end),
             };
-            if start.abs_diff(at) > limit {
-                break;
-            }
             let Some(word) = normalized_token(bytes, span) else {
                 break;
             };
+            let Some(rest) = remaining.checked_sub(gap + word.len()) else {
+                break;
+            };
+            remaining = rest;
+            at = next;
             // 사과니 배니, 공부니 운동이니, 노트북이니 전공 서적이니.
             for suffix in ["이니", "니"] {
                 if let Some(host) = word.strip_suffix(suffix).filter(|s| !s.is_empty())
@@ -985,6 +988,38 @@ fn is_utf8_continuation(byte: u8) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Direction, adjacent_token_span};
+
+    #[test]
+    fn parallel_nominal_budget_counts_normalized_neighbors_in_both_directions() {
+        use unicode_normalization::UnicodeNormalization;
+        for (current, neighbor) in [("가방이니", "모자니"), ("배니", "책이니")] {
+            let limit = super::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes - neighbor.len();
+            for word in [
+                neighbor.to_owned(),
+                neighbor.nfd().collect(),
+                neighbor.replace('니', "니"),
+            ] {
+                for (gap, expected) in [(limit, true), (limit + 1, false)] {
+                    let spaces = " ".repeat(gap);
+                    for text in [
+                        format!("{current}{spaces}{word}"),
+                        format!("{word}{spaces}{current}"),
+                    ] {
+                        let start = text.find(current).unwrap();
+                        assert_eq!(
+                            super::has_parallel_nominal(
+                                text.as_bytes(),
+                                start..start + current.len(),
+                                None
+                            ),
+                            expected,
+                            "{text:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn connective_cache_scopes_misses_to_one_program_and_anchor() {
