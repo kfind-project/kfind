@@ -2930,6 +2930,38 @@ mod tests {
     }
 
     #[test]
+    fn quiet_literal_keeps_long_line_suffix_and_binary_offsets() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = kfind_query::compile_literal_query("끝표식", &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let options = InputOptions {
+            encoding: InputEncoding::Utf8,
+            capture_records: false,
+            stop_after_first_match: true,
+            ..InputOptions::default()
+        };
+        for delta in 0..="끝표식".len() {
+            let prefix = format!(
+                "a\n{}",
+                "x".repeat(3 * source::SOURCE_CHUNK_BYTES - delta - 2)
+            );
+            let source = format!("{prefix}끝표식");
+            let found =
+                search_reader(&program, "test.txt".into(), source.as_bytes(), options).unwrap();
+            assert_eq!(found.matching_lines, 1);
+            assert_eq!(found.progress.enumeration, SearchEnumeration::Limited);
+        }
+        let prefix = "a\n".repeat(source::SOURCE_CHUNK_BYTES);
+        for (suffix, count) in [("끝표식\n", 1), ("끝표식", 0)] {
+            let source = format!("{prefix}{suffix}\0");
+            let found =
+                search_reader(&program, "test.txt".into(), source.as_bytes(), options).unwrap();
+            assert_eq!(found.matching_lines, count);
+            assert_eq!(found.binary_byte_offset, Some((source.len() - 1) as u64));
+        }
+    }
+
+    #[test]
     fn quiet_literal_matches_across_a_read_boundary_and_stops_before_eof() {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let plan = kfind_query::compile_literal_query("희귀표식", &analyzer).unwrap();

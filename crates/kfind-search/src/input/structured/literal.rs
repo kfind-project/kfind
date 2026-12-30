@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::io::Read;
 
 use kfind_matcher::structured::{InputView, ProjectedMatch, SearchEnumeration, SearchProgram};
+use kfind_matcher::structured_profile::{self as profile, Stage};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::{CandidateConsumption, CandidateDecision, CoreMapping, RoutedMatch};
 use memchr::{memchr_iter, memmem};
@@ -52,6 +53,14 @@ pub(super) fn search(
 ) -> Result<FileSearchResult, InputSearchError> {
     let finder = memmem::Finder::new(needle);
     let multiline = needle.contains(&b'\n');
+    if options.stop_after_first_match
+        && !options.capture_records
+        && !multiline
+        && needle.len() <= SOURCE_CHUNK_BYTES
+        && decoder_bytes >= 2 * SOURCE_CHUNK_BYTES
+    {
+        return exists(reader, &finder, result);
+    }
     let mut state = BatchState::default();
     let mut previous_match_line = None;
     let mut store = options.capture_records.then(SourceStore::default);
@@ -189,4 +198,63 @@ pub(super) fn search(
     }
     state.check_record_workspace()?;
     Ok(result)
+}
+
+// Keep the same decode and binary checkpoints as the line-oriented visitor.
+// The pending suffix is shorter than a chunk, so reads fit without growing.
+fn exists(
+    reader: &mut impl Read,
+    finder: &memmem::Finder<'_>,
+    mut result: FileSearchResult,
+) -> Result<FileSearchResult, InputSearchError> {
+    let mut buf = [0; 2 * SOURCE_CHUNK_BYTES];
+    let mut used = 0;
+    let mut offset = 0;
+    let mut last_line = 0;
+    loop {
+        let len = match reader.read(&mut buf[used..used + SOURCE_CHUNK_BYTES]) {
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            read => read?,
+        };
+        profile::record(Stage::Decode, len);
+        let added = &buf[used..used + len];
+        let nul = memchr::memchr(0, added);
+        let added = &added[..nul.unwrap_or(len)];
+        if let Some(end) = memchr::memrchr(b'\n', added) {
+            last_line = used + end + 1;
+        }
+        used += added.len();
+        if nul.is_some() {
+            result.binary_byte_offset = Some(offset + used as u64);
+            if finder.find(&buf[..last_line]).is_some() {
+                result.matching_lines = 1;
+                result.progress.enumeration = SearchEnumeration::Limited;
+            } else {
+                result.progress.enumeration = SearchEnumeration::Stopped;
+            }
+            return Ok(result);
+        }
+        while used >= SOURCE_CHUNK_BYTES || len == 0 {
+            let end = if last_line == 0 { used } else { last_line };
+            if finder.find(&buf[..end]).is_some()
+                || len == 0 && finder.find(&buf[end..used]).is_some()
+            {
+                result.matching_lines = 1;
+                result.progress.enumeration = SearchEnumeration::Limited;
+                return Ok(result);
+            }
+            if len == 0 {
+                return Ok(result);
+            }
+            let discard = if last_line == 0 {
+                used - (finder.needle().len() - 1)
+            } else {
+                last_line
+            };
+            buf.copy_within(discard..used, 0);
+            used -= discard;
+            last_line = 0;
+            offset += discard as u64;
+        }
+    }
 }
