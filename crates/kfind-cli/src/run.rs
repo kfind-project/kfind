@@ -151,17 +151,22 @@ where
         } else {
             FullPosMode::Disabled(FullPosNotRequiredReason::LiteralQuery)
         };
-    let loaded_lexicons = load_lexicons(args, full_pos_mode)?;
-    let full_pos_status = loaded_lexicons.full_pos;
-    let lexicons = Arc::new(loaded_lexicons.lexicons);
-    let analyzer = LexiconQueryAnalyzer::new(lexicons);
-    let plan = if args.literal {
-        compile_literal_query(query, &analyzer)
+    let (plan, full_pos_status) = if args.literal && args.explain.is_none() {
+        (
+            kfind_query::literal_execution_plan(query),
+            FullPosStatus::NotRequired(FullPosNotRequiredReason::LiteralQuery),
+        )
     } else {
-        compile_query(query, &options, &analyzer)
-    }
-    .map(Arc::new)
-    .map_err(CliError::Compile)?;
+        let loaded = load_lexicons(args, full_pos_mode)?;
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(loaded.lexicons));
+        let plan = if args.literal {
+            compile_literal_query(query, &analyzer)
+        } else {
+            compile_query(query, &options, &analyzer)
+        };
+        (plan, loaded.full_pos)
+    };
+    let plan = Arc::new(plan.map_err(CliError::Compile)?);
     features.validate_plan(&plan).map_err(CliError::Policy)?;
     let component_path = match features.component_requirement(&plan) {
         ComponentRequirement::Required

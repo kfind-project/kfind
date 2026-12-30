@@ -184,15 +184,20 @@ impl MorphMatcher {
                 max_memory_bytes: plan.limits.max_matcher_bytes,
             },
         )?;
-        let particle_model =
-            if plan.particle_allomorphs.is_empty() || plan.particle_transitions.is_empty() {
-                ParticleChainModel::default()
-            } else {
-                ParticleChainModel::with_graph(
-                    Arc::clone(&plan.particle_allomorphs),
-                    Arc::clone(&plan.particle_transitions),
-                )
-            };
+        // 원문 한 개만 소비하는 실행 계획에는 조사 검증 단계가 없다.
+        let raw_only = plan.explicit_literal
+            && matches!(plan.atoms.as_slice(), [atom]
+            if matches!(atom.programs.as_slice(), [program] if matches!(program.consumption, CandidateConsumption::Anchor)));
+        let particle_model = if !raw_only
+            && (plan.particle_allomorphs.is_empty() || plan.particle_transitions.is_empty())
+        {
+            ParticleChainModel::default()
+        } else {
+            ParticleChainModel::with_graph(
+                Arc::clone(&plan.particle_allomorphs),
+                Arc::clone(&plan.particle_transitions),
+            )
+        };
         let particle_verifier = ParticleVerifier::new(particle_model);
         let prepared_exact_tokens = constraint_resolver
             .as_ref()

@@ -288,6 +288,39 @@ fn full_pos_analyzer() -> LexiconQueryAnalyzer {
 }
 
 #[test]
+fn literal_execution_preserves_the_analyzed_atom_and_input_errors() {
+    let analyzer = analyzer();
+    let longest = "한".repeat(crate::DEFAULT_MAX_QUERY_SCALARS);
+    for source in ["가", "가", "n:집 | (문)", " x  y\r\n끝", &longest] {
+        let expected = compile_literal_query(source, &analyzer).unwrap();
+        let actual = literal_execution_plan(source).unwrap();
+        assert_eq!(actual.raw_query, expected.raw_query);
+        assert_eq!(actual.atoms, expected.atoms);
+        assert_eq!(actual.graph, expected.graph);
+        assert_eq!(actual.composition, expected.composition);
+        assert_eq!(actual.normalization, expected.normalization);
+        assert_eq!(actual.phrase_policy, expected.phrase_policy);
+        assert_eq!(actual.limits, expected.limits);
+        assert_eq!(actual.diagnostics, expected.diagnostics);
+        assert!(actual.explicit_literal);
+        assert!(actual.particle_allomorphs.is_empty());
+        assert!(actual.particle_transitions.is_empty());
+    }
+    // 빈 입력과 최대 길이 초과는 일반 계획과 같은 오류 위치에서 거절한다.
+    for source in ["", &format!("{longest}가")] {
+        let actual = literal_execution_plan(source).unwrap_err();
+        let expected = compile_literal_query(source, &analyzer).unwrap_err();
+        assert_eq!(actual.atom_index, expected.atom_index);
+        let (CompileErrorKind::Query(a), CompileErrorKind::Query(b)) =
+            (*actual.kind, *expected.kind)
+        else {
+            panic!("expected literal query validation errors");
+        };
+        assert_eq!(a, b);
+    }
+}
+
+#[test]
 fn explicit_literal_preserves_forced_analysis_for_dictionary_entries() {
     let analyzer = full_pos_analyzer();
     let plan = compile_query(

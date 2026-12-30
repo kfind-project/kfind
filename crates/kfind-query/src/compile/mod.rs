@@ -179,11 +179,7 @@ pub fn compile_query(
     compile_ast(source, ast, options, analyzer)
 }
 
-/// Compiles one physical substring without query syntax or normalization.
-pub fn compile_literal_query(
-    source: &str,
-    analyzer: &LexiconQueryAnalyzer,
-) -> Result<QueryPlan, CompileError> {
+fn literal_input(source: &str) -> Result<(crate::QueryAst, CompileOptions), CompileError> {
     let options = CompileOptions {
         expand: ExpandMode::Literal,
         boundary: crate::BoundaryPolicy::Any,
@@ -193,7 +189,65 @@ pub fn compile_literal_query(
     };
     let ast = parse_literal_query(source, &options)
         .map_err(|error| CompileError::new(None, CompileErrorKind::Query(error)))?;
+    Ok((ast, options))
+}
+
+/// Compiles one physical substring without query syntax or normalization.
+pub fn compile_literal_query(
+    source: &str,
+    analyzer: &LexiconQueryAnalyzer,
+) -> Result<QueryPlan, CompileError> {
+    let (ast, options) = literal_input(source)?;
     compile_ast(source, ast, &options, analyzer)
+}
+
+/// CLI 실행 전용. 조사 그래프를 포함한 계획 설명은 compile_literal_query를 사용한다.
+#[doc(hidden)]
+pub fn literal_execution_plan(source: &str) -> Result<QueryPlan, CompileError> {
+    let (ast, options) = literal_input(source)?;
+    let analyses = vec![crate::analysis::exact_analysis(
+        source,
+        CoarsePos::Literal,
+        AnalysisSource::Forced,
+    )];
+    let programs = normalize_and_merge(
+        vec![exact_branch(source, 0, Vec::new(), true)],
+        &analyses,
+        &options,
+        source.chars().count() == 1,
+        0,
+        0,
+    )?;
+    let estimated_matcher_bytes = programs.iter().map(estimate_program_bytes).sum();
+    if estimated_matcher_bytes > options.limits.max_matcher_bytes {
+        return Err(CompileError::new(
+            Some(0),
+            CompileErrorKind::MatcherMemoryExceeded {
+                estimated: estimated_matcher_bytes,
+                limit: options.limits.max_matcher_bytes,
+            },
+        ));
+    }
+    Ok(QueryPlan {
+        raw_query: source.into(),
+        explicit_literal: true,
+        atoms: vec![AtomPlan {
+            analyses,
+            programs,
+            boundary: options.boundary,
+        }],
+        composition: ast.composition,
+        graph: ast.graph,
+        phrase_policy: ast.phrase,
+        normalization: options.normalization,
+        limits: options.limits,
+        diagnostics: Vec::new(),
+        particle_allomorphs: Arc::default(),
+        particle_transitions: Arc::default(),
+        auxiliary_particle_rules: Arc::default(),
+        predicate_ending_initial_particle_rules: Arc::default(),
+        estimated_matcher_bytes,
+    })
 }
 
 fn compile_ast(
