@@ -5,6 +5,7 @@ use std::hash::{BuildHasher, Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
+use kfind_data::DataFinePos;
 use kfind_morph::{
     BoundedTokenContext, CandidateSpans, ConstraintDecision, ConstraintResolver, MorphContinuation,
     ParticleMatch, ParticleVerifier, PreparedStructuralContext, QueryMorphPattern,
@@ -117,6 +118,7 @@ impl<'a> StructuralCache<'a> {
         haystack: &'a [u8],
         window: &Range<usize>,
         preparation: StructuralPreparation<'_>,
+        patterns: &[QueryMorphPattern],
     ) -> Option<&PreparedStructuralContextAnalysis<'a>> {
         let structural = self
             .structural
@@ -125,12 +127,23 @@ impl<'a> StructuralCache<'a> {
             structural.windows.clear();
             structural.token = window.clone();
         }
+        let copula = preparation.include_nominal_copula;
+        // 파생 명사 접두 목록은 대명사와 체언 조사 경로에서만 읽는다.
+        // 그 외의 후보는 지정사 조건이 같은 앞선 체언의 그래프를 공유한다.
+        let derivation = preparation.include_nominal_derivation_predicate
+            || (!structural.windows.is_empty()
+                && structural
+                    .windows
+                    .get(&(copula, true))
+                    .is_some_and(Option::is_some)
+                && !patterns.iter().any(|pattern| {
+                    pattern.fine_pos == DataFinePos::Np
+                        || (pattern.fine_pos.is_nominal()
+                            && matches!(pattern.continuation, MorphContinuation::NominalParticles))
+                }));
         structural
             .windows
-            .entry((
-                preparation.include_nominal_copula,
-                preparation.include_nominal_derivation_predicate,
-            ))
+            .entry((copula, derivation))
             .or_insert_with(|| {
                 PreparedStructuralContextAnalysis::extract(
                     haystack,
