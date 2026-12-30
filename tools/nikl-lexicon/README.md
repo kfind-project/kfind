@@ -208,6 +208,8 @@ python3 "$t/compound_mine.py" "$out"
 `python3 tools/nikl-lexicon/adverb_table.py`로 검색 표를 생성하고
 `python3 tools/nikl-lexicon/adverb_table.py --check`로 일치 여부를 확인합니다.
 생성기는 완성형 한글의 첫 두 UTF-8 바이트가 같은 어기들의 시작 위치를 기록합니다.
+각 어기의 접미사와 결과 품사 조합은 한 바이트의 비트 집합으로 표시합니다.
+같은 집합을 가진 어기들은 생성기가 만든 접미사 목록을 공유합니다.
 검색기는 해당 구간에서 어기 전체를 이진 탐색한 뒤 등록된 접미사와 결과 품사를 확인합니다.
 
 직접 기록한 `data/rules/compound-verbs.tsv`, 후행 동사 성분과 완전한 활용을 요구하는
