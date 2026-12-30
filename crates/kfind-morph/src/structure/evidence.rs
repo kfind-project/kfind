@@ -156,12 +156,12 @@ impl TokenEvidence {
             .as_ref()
             .map(|unit| unit.start)
             .or_else(|| (!mixed_numeral_spans.is_empty()).then_some(numeric_end));
-        let forward = numeric_prefix.map_or_else(
+        let mut forward = numeric_prefix.map_or_else(
             || forward_positions(text.len(), &graph),
             |prefix_end| forward_positions_with_prefix(text.len(), &graph, prefix_end),
         );
-        let complete = complete_edges(text.len(), &graph, &forward);
         let has_complete_path = forward[text.len()];
+        let complete = complete_edges(&graph, &mut forward);
         let has_modifier_prefix = graph
             .starting_at(0)
             .iter()
@@ -239,7 +239,11 @@ impl TokenEvidence {
             if !eligible {
                 continue;
             }
-            runtime_spans.push(edge.span.clone());
+            // 같은 시작점에서 사전은 짧은 접두어부터 한 표면의 분석을 모아서 반환한다.
+            // 위치는 한 번만 적고 각 분석의 품사와 성분은 모두 검사한다.
+            if runtime_spans.last() != Some(&edge.span) {
+                runtime_spans.push(edge.span.clone());
+            }
             let positions = graph.positions(edge);
             if positions == [StructuralPos::XSN]
                 && edge.span.start > 0
@@ -495,8 +499,6 @@ impl TokenEvidence {
             }
             same_unit
         });
-        runtime_spans.sort_unstable_by_key(|span| (span.start, span.end));
-        runtime_spans.dedup();
         grammatical_nominal_suffixes.dedup();
         ordinal_counter_starts.dedup();
         adnominal_ends.sort_unstable();

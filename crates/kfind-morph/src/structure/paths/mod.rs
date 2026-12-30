@@ -436,17 +436,7 @@ fn ending_positions_end_in_connective(positions: &[StructuralPos]) -> Option<boo
 }
 
 pub(in crate::structure) fn forward_positions(text_len: usize, graph: &EdgeGraph<'_>) -> Vec<bool> {
-    let mut forward = vec![false; text_len + 1];
-    forward[0] = true;
-    for start in 0..text_len {
-        if !forward[start] {
-            continue;
-        }
-        for edge in graph.starting_at(start) {
-            forward[edge.span.end] = true;
-        }
-    }
-    forward
+    forward_positions_with_prefix(text_len, graph, 0)
 }
 
 pub(in crate::structure) fn forward_positions_with_prefix(
@@ -457,11 +447,9 @@ pub(in crate::structure) fn forward_positions_with_prefix(
     let mut forward = vec![false; text_len + 1];
     forward[0] = true;
     forward[prefix_end] = true;
-    for start in 0..text_len {
-        if !forward[start] {
-            continue;
-        }
-        for edge in graph.starting_at(start) {
+    // 간선은 시작 위치 순이고 길이가 양수이므로 시작점의 도달 여부가 먼저 확정된다.
+    for edge in graph.edges() {
+        if forward[edge.span.start] {
             forward[edge.span.end] = true;
         }
     }
@@ -469,21 +457,75 @@ pub(in crate::structure) fn forward_positions_with_prefix(
 }
 
 pub(in crate::structure) fn complete_edges(
-    text_len: usize,
     graph: &EdgeGraph<'_>,
-    forward: &[bool],
+    forward: &mut [bool],
 ) -> Vec<bool> {
-    let mut backward = vec![false; text_len + 1];
-    backward[text_len] = true;
-    for start in (0..text_len).rev() {
-        backward[start] = graph
-            .starting_at(start)
-            .iter()
-            .any(|edge| backward[edge.span.end]);
+    let mut complete = vec![false; graph.edges().len()];
+    if forward.last() != Some(&true) {
+        // 미완성 어절의 성분 검사는 시작점까지 도달한 경로를 그대로 사용한다.
+        return complete;
     }
-    graph
-        .edges()
-        .iter()
-        .map(|edge| forward[edge.span.start] && backward[edge.span.end])
-        .collect()
+    // 도달한 끝점 중 어절 끝으로 이어지는 것만 남긴다. 같은 시작점의 간선을
+    // 모두 검사한 뒤 해당 시작점의 도달 여부를 갱신한다.
+    for start in (0..forward.len() - 1).rev() {
+        if !forward[start] {
+            continue;
+        }
+        let mut connected = false;
+        for index in graph.starting_range(start) {
+            let reaches_end = forward[graph.edges()[index].span.end];
+            complete[index] = reaches_end;
+            connected |= reaches_end;
+        }
+        forward[start] = connected;
+    }
+    complete
+}
+
+#[test]
+fn complete_paths_match_independent_reachability() {
+    // 다섯 위치 사이의 모든 순방향 간선 조합에서 숫자 접두와 미완성 경로도 검사한다.
+    let spans: Vec<_> = (0..4)
+        .flat_map(|a| (a + 1..=4).map(move |b| a..b))
+        .collect();
+    for subset in 0..1 << spans.len() {
+        let edges = spans
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| subset & (1 << i) != 0)
+            .map(|(_, span)| (span.clone(), &[StructuralPos::NNG][..]))
+            .collect();
+        let graph = EdgeGraph::from_test_edges(4, edges);
+        let mut reachable = [[false; 5]; 5];
+        for (i, row) in reachable.iter_mut().enumerate() {
+            row[i] = true;
+        }
+        for edge in graph.edges() {
+            reachable[edge.span.start][edge.span.end] = true;
+        }
+        for k in 0..5 {
+            for i in 0..5 {
+                for j in 0..5 {
+                    reachable[i][j] |= reachable[i][k] && reachable[k][j];
+                }
+            }
+        }
+        for prefix in 0..5 {
+            let mut forward = forward_positions_with_prefix(4, &graph, prefix);
+            let expected = (0..5)
+                .map(|i| reachable[0][i] || reachable[prefix][i])
+                .collect::<Vec<_>>();
+            assert_eq!(forward, expected);
+            let complete = complete_edges(&graph, &mut forward);
+            if !expected[4] {
+                assert_eq!(forward, expected);
+            }
+            for (edge, actual) in graph.edges().iter().zip(complete) {
+                assert_eq!(
+                    actual,
+                    expected[edge.span.start] && reachable[edge.span.end][4]
+                );
+            }
+        }
+    }
 }
