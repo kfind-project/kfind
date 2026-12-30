@@ -9,82 +9,184 @@ use std::sync::OnceLock;
 
 const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
-const UNSEGMENTED_NOMINAL_HEADS: &[&str] =
-    include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
-
-const NOMINAL_PHRASES: &[&[&str]] =
-    include!("../../../../../data/rules/attested-nominal-phrases.rs");
-
-// 두 경계가 서로 다른 명사 내부를 자르는 실행 중 분절만 판정한다.
-pub(super) fn crosses_phrase_junction(
-    pattern: &QueryMorphPattern,
-    spans: &CandidateSpans,
-    text: &str,
-    evidence: &TokenEvidence,
-) -> bool {
-    if spans.core.start <= spans.token.start || spans.core.end >= spans.token.end {
-        return false;
-    }
-    NOMINAL_PHRASES.iter().any(|parts| {
-        let mut end = spans.token.start;
-        let mut starts_inside = false;
-        let mut ends_inside = false;
-        for part in *parts {
-            let start = end;
-            end += part.len();
-            if end > spans.token.end || text.get(start..end) != Some(*part) {
-                return false;
-            }
-            if !evidence.units.starting_at(start).iter().any(|unit| {
-                unit.span.end == end && unit.aligned_pos && unit.pos == DataFinePos::Nng
-            }) {
-                return false;
-            }
-            if start < spans.core.start && spans.core.start < end && end < spans.core.end {
-                starts_inside = true;
-            }
-            if start < spans.core.end && spans.core.end < end && start > spans.core.start {
-                ends_inside = true;
-            }
-        }
-        let host = spans.token.start..end;
-        starts_inside
-            && ends_inside
-            && !evidence.has_declared_nominal_source_component(&host, &spans.core, pattern.fine_pos)
-            && (end == spans.token.end
-                || has_grammatical_particle_chain(&text[host], &text[end..spans.token.end]))
-    })
+enum Evidence {
+    Atomic,
+    Phrase(&'static [usize]),
+    Loan(&'static [usize]),
 }
 
-pub(super) fn is_inside_unsegmented_nominal(
+include!(concat!(env!("OUT_DIR"), "/boundaries.rs"));
+
+fn suffix(index: usize) -> &'static str {
+    &SUFFIXES[OFFSETS[index] as usize..OFFSETS[index + 1] as usize]
+}
+
+// 첫 음절의 순번으로 표제어 구간을 구한 뒤, 완성된 모든 접두부를 검사한다.
+fn matching_hosts(token: &str, mut matches: impl FnMut(&str, &Evidence) -> bool) -> bool {
+    let Some(first @ '가'..='힣') = token.chars().next() else {
+        return false;
+    };
+    let code = first as usize - '가' as usize;
+    let mask = MASKS[code / 64];
+    let bit = 1u64 << (code % 64);
+    if mask & bit == 0 {
+        return false;
+    }
+    let group = usize::from(RANKS[code / 64]) + (mask & (bit - 1)).count_ones() as usize;
+    let mut lo = GROUPS[group] as usize;
+    let mut hi = GROUPS[group + 1] as usize;
+    let rest = &token[first.len_utf8()..];
+    for (i, byte) in rest.bytes().enumerate() {
+        if hi - lo <= 1 {
+            break;
+        }
+        let offset = |n: &u32| SUFFIXES.as_bytes()[*n as usize + i];
+        lo += OFFSETS[lo..hi].partition_point(|n| offset(n) < byte);
+        hi = lo + OFFSETS[lo..hi].partition_point(|n| offset(n) == byte);
+        if lo < hi && suffix(lo).len() == i + 1 {
+            if matches(
+                &token[..first.len_utf8() + i + 1],
+                &FACTS[usize::from(IDS[lo])],
+            ) {
+                return true;
+            }
+            lo += 1;
+        }
+    }
+    if hi - lo != 1 {
+        return false;
+    }
+    let tail = suffix(lo);
+    rest.starts_with(tail)
+        && matches(
+            &token[..first.len_utf8() + tail.len()],
+            &FACTS[usize::from(IDS[lo])],
+        )
+}
+
+#[test]
+fn indexed_hosts_match_every_complete_prefix() {
+    let inherited: &[&str] =
+        include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
+    let mut words: Vec<_> = include_str!("../../../../../data/rules/nikl-nominal-boundaries.tsv")
+        .lines()
+        .map(|line| line.split_once('\t').unwrap().0)
+        .chain(inherited.iter().copied())
+        .collect();
+    words.sort_unstable();
+    for token in words.iter().map(|word| format!("{word}의")).chain([
+        String::new(),
+        "🙂".to_owned(),
+        "가".to_owned(),
+    ]) {
+        let mut actual = Vec::new();
+        assert!(!matching_hosts(&token, |word, _| {
+            actual.push(word.len());
+            false
+        }));
+        let expected: Vec<_> = words
+            .iter()
+            .filter(|word| token.starts_with(**word))
+            .map(|word| word.len())
+            .collect();
+        assert_eq!(actual, expected, "{token}");
+    }
+}
+
+pub(super) fn nominal_boundary_decision(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
     text: &str,
     evidence: &TokenEvidence,
-) -> bool {
-    if !pattern.fine_pos.is_nominal() {
-        return false;
+    source: StructuralEvidence,
+) -> Option<bool> {
+    if !pattern.fine_pos.is_nominal()
+        || source == StructuralEvidence::Whole
+        || spans.core == spans.token
+        || spans.core.start < spans.token.start
+    {
+        return None;
     }
-    UNSEGMENTED_NOMINAL_HEADS.iter().any(|&noun| {
-        let host = spans.token.start..spans.token.start + noun.len();
-        spans.core != host
-            && spans.core.start >= host.start
-            && spans.core.end <= host.end
-            && text.get(host.clone()) == Some(noun)
-            && evidence
-                .units
-                .starting_at(host.start)
-                .iter()
-                .any(|unit| unit.span == host && unit.aligned_pos && unit.pos == DataFinePos::Nng)
-            && !evidence.has_declared_nominal_source_component(&host, &spans.core, pattern.fine_pos)
-            && (host == spans.token
-                || evidence.nominal_particle_hosts.contains(&host)
-                || evidence.complete_nominal_particle_host.as_ref() == Some(&host)
-                || evidence.runtime_nominal_derivation_spans.contains(&host)
-                || text
-                    .get(host.end..spans.token.end)
-                    .is_some_and(|tail| has_grammatical_particle_chain(noun, tail)))
-    })
+    let token = text.get(spans.token.clone())?;
+    let start = spans.token.start;
+    let left = spans.core.start - start;
+    let right = spans.core.end - start;
+    let aligned = |a, b, pos| {
+        evidence
+            .units
+            .starting_at(a)
+            .iter()
+            .any(|u| u.span.end == b && u.aligned_pos && u.pos == pos)
+    };
+    let mut conflict = false;
+    let supported = matching_hosts(token, |word, fact| {
+        let host = start..start + word.len();
+        if right > word.len()
+            || spans.core == host
+            || evidence.has_declared_nominal_source_component(&host, &spans.core, pattern.fine_pos)
+        {
+            return false;
+        }
+        let particle =
+            || host == spans.token || has_grammatical_particle_chain(word, &token[word.len()..]);
+        if let Evidence::Phrase(edges) = fact {
+            if source != StructuralEvidence::RuntimeComponent {
+                return false;
+            }
+            let crosses = left > 0
+                && right < word.len()
+                && !edges.contains(&left)
+                && !edges.contains(&right)
+                && edges.iter().any(|&cut| left < cut && cut < right);
+            let component = pattern.fine_pos == DataFinePos::Nng
+                && matches!(pattern.continuation, MorphContinuation::NominalParticles)
+                && text.get(spans.core.clone()) == Some(pattern.lexical_form.as_ref())
+                && (spans.consumed == spans.core
+                    || (right == word.len() && spans.consumed == spans.token));
+            if !crosses && !component {
+                return false;
+            }
+            let mut prev = start;
+            let mut exact = false;
+            for offset in edges.iter().copied().chain([word.len()]) {
+                if !aligned(prev, start + offset, DataFinePos::Nng) {
+                    return false;
+                }
+                exact |= spans.core == (prev..start + offset);
+                prev = start + offset;
+            }
+            if (crosses || exact) && particle() {
+                conflict |= crosses;
+                return exact && component;
+            }
+            return false;
+        }
+        if !aligned(start, host.end, DataFinePos::Nng) {
+            return false;
+        }
+        if let Evidence::Loan(cuts) = fact {
+            // 원어가 맞지 않는 분절과 고유명사에만 의존하는 잔여 경계에 한정한다.
+            if source != StructuralEvidence::RuntimeComponent
+                || !cuts.iter().any(|&cut| {
+                    let mid = start + cut;
+                    ((left == 0 && right == cut) || (left == cut && right == word.len()))
+                        && ((aligned(start, mid, DataFinePos::Nnp)
+                            && !aligned(start, mid, DataFinePos::Nng))
+                            || (aligned(mid, host.end, DataFinePos::Nnp)
+                                && !aligned(mid, host.end, DataFinePos::Nng)))
+                })
+            {
+                return false;
+            }
+        }
+        conflict |= evidence.nominal_particle_hosts.contains(&host)
+            || evidence.complete_nominal_particle_host.as_ref() == Some(&host)
+            || evidence.runtime_nominal_derivation_spans.contains(&host)
+            || particle();
+        false
+    });
+    // 다른 완결 경로의 직접 구성 근거는 부분 분절의 충돌보다 우선한다.
+    (supported || conflict).then_some(supported)
 }
 
 // A runtime span borrowed from an ending or a noun cannot supply VV/VX after a

@@ -34,5 +34,10 @@
   {"query":"자치","text":"지방자치단체의","expected_spans":[[6,12]]},
   {"query":"단체","text":"지방자치단체의","expected_spans":[[12,21]]},
   {"query":"정기","text":"행정기관의","expected_spans":[]},
+  {"query":"신문","text":"신문광고","expected_spans":[[0,6]]},
+  {"query":"광고","text":"신문광고","expected_spans":[[6,12]]},
+  {"query":"송절","text":"소송절차","expected_spans":[]},
+  {"query":"스타","text":"스타일링","expected_spans":[]},
+  {"query":"소스","text":"디오니소스","expected_spans":[]},
   {"query":"","text":"질의 오류"}
 ]

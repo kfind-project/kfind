@@ -27,7 +27,8 @@
 - `data/rules/nikl-attached-nominal-suffixes.tsv`
 - `data/rules/stdict-nominal-prefix-components.csv`와 component 리소스의 해당 분석
 - `data/rules/stdict-nominal-suffix-components.tsv`와 component 리소스의 해당 분석
-- `data/rules/krdict-unsegmented-loanword-heads.rs`의 단일 차용 명사
+- `data/rules/attested-unsegmented-nominal-heads.rs`의 단일 명사
+- `data/rules/nikl-nominal-boundaries.tsv`의 명사구 구성 및 차용어 경계와 원천 식별자
 - `data/rules/nikl-lexical-temporal-nouns.rs`의 기간 명사
 - `data/rules/stdict-initial-noun-compound-origins.rs`의 합성어 첫 성분 기원
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
