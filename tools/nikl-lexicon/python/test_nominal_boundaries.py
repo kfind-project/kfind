@@ -1,6 +1,8 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from nominal_boundaries import Catalog  # noqa: E402
@@ -12,6 +14,25 @@ class NominalBoundaryTest(unittest.TestCase):
 
     def noun(self, word, origin, category="한자어"):
         self.data.record("stdict", "1", word, {"명사"}, "단어", category, origin)
+
+    def test_reply_is_evidence_but_turns_cannot_be_joined(self):
+        for source in ("stdict", "opendict"):
+            for word, origin in [("학교^생활", "學校生活"), ("생활^비용", "生活費用")]:
+                self.data.record(source, "1", word, set(), "구", "한자어", origin)
+        for word, origin in [("학교", "學校"), ("생활", "生活"), ("비용", "費用")]:
+            self.noun(word, origin)
+        item = ElementTree.fromstring("""
+            <LexicalEntry val="5">
+              <Lemma><feat att="writtenForm" val="알다"/></Lemma>
+              <Sense><SenseExample>
+                <feat att="example" val="무슨 생활"/>
+                <feat att="example" val="비용 말고 학교 생활"/>
+              </SenseExample></Sense>
+            </LexicalEntry>""")
+        with patch("nominal_boundaries.entries", side_effect=[[], [], [item]]):
+            self.data.read(None)
+        self.assertEqual(self.data.phrase("학교생활")[2]["krdict"], "5")
+        self.assertIsNone(self.data.phrase("생활비용"))
 
     def test_spacing_alone_does_not_supply_a_decomposition(self):
         for source in ("stdict", "opendict"):

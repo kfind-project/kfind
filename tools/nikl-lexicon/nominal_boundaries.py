@@ -106,8 +106,8 @@ class Catalog:
                 "krdict", entry, written, {direct_feat(item, "partOfSpeech")},
                 direct_feat(item, "lexicalUnit"), "", direct_feat(item, "origin") or "",
             )
-            for sentence in [written, *(direct_feat(ex, "example") or ""
-                                        for ex in item.iter("SenseExample"))]:
+            for sentence in [written, *(turn.get("val", "") for turn in
+                                        item.findall(".//SenseExample/feat[@att='example']"))]:
                 for tokens in re.findall(r"[가-힣]+(?: [가-힣]+)+", sentence):
                     words = tokens.split()
                     for i, first in enumerate(words):
