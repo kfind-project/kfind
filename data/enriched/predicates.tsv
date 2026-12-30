@@ -669,6 +669,7 @@ lemma	pos	alternation	flags	overrides	derivations
 걸메다	VV	S			v=걸메이다
 걸어앉다	VV	S			v=걸어앉히다
 걸터앉다	VV	S			v=걸터앉히다
+검다	VA	S			v=검기다
 검뜯다	VV	S			v=검뜯기다
 겉늙다	VV	S			v=겉늙히다
 겯다	VV	S			v=결리다
@@ -934,6 +935,7 @@ lemma	pos	alternation	flags	overrides	derivations
 들까불다	VV	S			v=들까불리다
 들다	VV	S			v=들리다
 들다	VV	S			v=들이다
+들다	VV	S			v=들추다
 들뜨다	VV	S			v=들띄우다
 들볶다	VV	S			v=들볶이다
 들쓰다	VV	S			v=들씌우다
@@ -1313,6 +1315,7 @@ lemma	pos	alternation	flags	overrides	derivations
 찌르다	VV	S			v=찔리다
 찍다	VV	S			v=찍히다
 찢다	VV	S			v=찢기다
+차다	VA	S			v=채우다
 차다	VV	S			v=차이다
 차다	VV	S			v=채다
 차다	VV	S			v=채우다
@@ -1331,6 +1334,7 @@ lemma	pos	alternation	flags	overrides	derivations
 치오르다	VV	S			v=치올리다
 켜다	VV	S			v=켜이다
 켜다	VV	S			v=키다
+크다	VA	S			v=키우다
 크다	VV	S			v=키우다
 타다	VV	S			v=태우다
 털다	VV	S			v=털리다

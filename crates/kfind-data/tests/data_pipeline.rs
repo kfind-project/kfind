@@ -217,11 +217,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "e2d39618b2ac469afbe7525ba2bd369d50a4e4e8d07688f6f4082508304beb16",
+            "cf29626aa22e81a717be9f7650f8093c468dbab5bba66bb5b12e609fcfb6218d",
         ),
         (
             "enriched/REPORT.tsv",
-            "5513be42dc8391f0785d31fda93a49189ffabaa18f75ccba48bb7b4c1b20a77e",
+            "d018e3bd92357ccd91db40968c1203299064200ba4068e3246652088ed815cb8",
         ),
         (
             "rules/nikl-modern-endings.tsv",
@@ -315,7 +315,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
         .iter()
         .filter(|entry| entry.alternation == DataAlternation::SurfaceOnly)
         .collect::<Vec<_>>();
-    assert_eq!(surface_only.len(), 1114);
+    assert_eq!(surface_only.len(), 1118);
     assert!(read("enriched/predicates.tsv").len() <= 64 * 1024);
     assert_eq!(
         surface_only
@@ -357,7 +357,7 @@ fn repository_enriched_predicates_are_valid_and_disjoint_from_core() {
                 derivation.rule_id == DICTIONARY_VOICE_DERIVATION_RULE_ID
             }))
             .count(),
-        767
+        771
     );
     assert!(surface_only.iter().any(|entry| {
         entry.lemma == "밀다"
@@ -472,11 +472,13 @@ fn shortened_passive_keeps_the_sting_sense() {
 }
 
 #[test]
-fn rieul_causatives_keep_the_reviewed_part_of_speech_and_senses() {
+fn reviewed_causatives_keep_the_source_part_of_speech_and_senses() {
     let report = read("enriched/REPORT.tsv");
     for (lemma, target, pos, evidence) in [
         ("걸다", "걸우다", "VA", "source:3155:1|target:82764:1"),
         ("벌다", "벌기다", "VV", "source:10292:1|target:167477:1"),
+        ("검다", "검기다", "VA", "source:331183:1|target:514895:1"),
+        ("들다", "들추다", "VV", "source:31051:1|target:2099:1"),
     ] {
         let pairs: Vec<_> = report
             .lines()
@@ -485,6 +487,24 @@ fn rieul_causatives_keep_the_reviewed_part_of_speech_and_senses() {
             .map(|row| (row[1], row[8]))
             .collect();
         assert_eq!(pairs, [(pos, evidence)], "{lemma} → {target}");
+    }
+}
+
+#[test]
+fn causatives_shared_by_verbs_and_adjectives_keep_both_sources() {
+    let report = read("enriched/REPORT.tsv");
+    for (base, target, evidence) in [
+        ("크다", "키우다", "source:338523:1|target:1458187:1"),
+        ("차다", "채우다", "source:31040:1|target:288287:1"),
+    ] {
+        let rows: Vec<_> = report
+            .lines()
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+            .filter(|r| r[0] == base && r[5] == target)
+            .collect();
+        assert_eq!(rows.len(), 2);
+        assert!(rows.iter().any(|r| r[1] == "VA" && r[8] == evidence));
+        assert!(rows.iter().any(|r| r[1] == "VV" && !r[6].is_empty()));
     }
 }
 
