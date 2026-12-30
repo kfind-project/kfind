@@ -196,6 +196,12 @@ impl StructureSelection {
                 return false;
             }
         }
+        if support.evidence == StructuralEvidence::RuntimeComponent
+            && pattern.fine_pos.is_nominal()
+            && components::crosses_phrase_junction(pattern, spans, text, evidence)
+        {
+            return false;
+        }
         if support.evidence != StructuralEvidence::Whole
             && is_inside_unsegmented_nominal(pattern, spans, text, evidence)
         {

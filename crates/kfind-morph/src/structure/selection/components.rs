@@ -12,6 +12,50 @@ const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
 const UNSEGMENTED_NOMINAL_HEADS: &[&str] =
     include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
 
+const NOMINAL_PHRASES: &[&[&str]] =
+    include!("../../../../../data/rules/attested-nominal-phrases.rs");
+
+// 두 경계가 서로 다른 명사 내부를 자르는 실행 중 분절만 판정한다.
+pub(super) fn crosses_phrase_junction(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    if spans.core.start <= spans.token.start || spans.core.end >= spans.token.end {
+        return false;
+    }
+    NOMINAL_PHRASES.iter().any(|parts| {
+        let mut end = spans.token.start;
+        let mut starts_inside = false;
+        let mut ends_inside = false;
+        for part in *parts {
+            let start = end;
+            end += part.len();
+            if end > spans.token.end || text.get(start..end) != Some(*part) {
+                return false;
+            }
+            if !evidence.units.starting_at(start).iter().any(|unit| {
+                unit.span.end == end && unit.aligned_pos && unit.pos == DataFinePos::Nng
+            }) {
+                return false;
+            }
+            if start < spans.core.start && spans.core.start < end && end < spans.core.end {
+                starts_inside = true;
+            }
+            if start < spans.core.end && spans.core.end < end && start > spans.core.start {
+                ends_inside = true;
+            }
+        }
+        let host = spans.token.start..end;
+        starts_inside
+            && ends_inside
+            && !evidence.has_declared_nominal_source_component(&host, &spans.core, pattern.fine_pos)
+            && (end == spans.token.end
+                || has_grammatical_particle_chain(&text[host], &text[end..spans.token.end]))
+    })
+}
+
 pub(super) fn is_inside_unsegmented_nominal(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
