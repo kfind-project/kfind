@@ -97,10 +97,13 @@ pub fn build_component_resources(input: ComponentBuildInput<'_>) -> Result<()> {
         .with_context(|| format!("failed to read {}", input.char_def.display()))?;
     let unk_def = fs::read(input.unk_def)
         .with_context(|| format!("failed to read {}", input.unk_def.display()))?;
-    let entries = load_entries(input.csv)?;
+    let mut entries = load_entries(input.csv)?;
+    let compact = encode_component_resource(input.source_digest, &entries)?;
+    // 제품 인코더는 원본을 받는다. 비교용 전체 사전에는 같은 표기에서
+    // 사이시옷을 관형사로 잘못 분류한 행만 제외하고 다른 분석을 남긴다.
+    entries.retain(|entry| !saisiot_determiner(&entry.surface, &entry.pos));
     let full =
         encode_morphology_resource(input.source_digest, &entries, &matrix, &char_def, &unk_def)?;
-    let compact = encode_component_resource(input.source_digest, &entries)?;
     let full_view =
         decode_morphology_resource("full benchmark resource", &full, &input.source_digest)?;
     let compact_view = decode_component_resource(
@@ -323,22 +326,55 @@ struct StructuralSignature {
     components: Vec<(usize, usize, String)>,
 }
 
+fn saisiot_determiner(surface: &str, pos: &str) -> bool {
+    const SURFACES: &[&str] = include!("../../../data/rules/mecab-saisiot-determiner-surfaces.rs");
+    pos == "MM" && SURFACES.contains(&surface)
+}
+
 fn source_signature(surface: &str, analysis: &MorphologyAnalysis<'_>) -> StructuralSignature {
     let aligned = align_morphology_expression(surface, analysis.expression);
+    // 기초사전 85033·85037의 현재 평서형은 인용 앞에서도 종결 어미다.
+    let final_ending = |s: &str| matches!(s, "ᆫ다" | "ㄴ다" | "는다");
+    let inflection = analysis.pos.rsplit_once('+').filter(|&(_, tag)| {
+        analysis.analysis_type == "Inflect"
+            && matches!(tag, "EC" | "ETM")
+            && aligned
+                .components
+                .last()
+                .is_some_and(|c| c.pos == tag && final_ending(c.surface))
+    });
+    let count = aligned.components.len();
     let components = if aligned.kind == MorphologyExpressionAlignmentKind::SpanAligned {
         aligned
             .components
             .into_iter()
-            .filter_map(|component| {
+            .enumerate()
+            .filter_map(|(i, component)| {
                 let span = component.span?;
-                Some((span.start, span.end, component.pos.to_owned()))
+                let tag = if inflection.is_some() && i + 1 == count {
+                    "EF"
+                } else if analysis.analysis_type == "Compound"
+                    && analysis.pos == "NNG"
+                    && saisiot_determiner(&surface[span.clone()], component.pos)
+                {
+                    "NA"
+                } else {
+                    component.pos
+                };
+                Some((span.start, span.end, tag.to_owned()))
             })
             .collect()
     } else {
         Vec::new()
     };
     StructuralSignature {
-        pos: analysis.pos.to_owned(),
+        pos: match inflection {
+            Some((prefix, _)) => format!("{prefix}+EF"),
+            None if matches!(analysis.pos, "EC" | "ETM") && final_ending(surface) => {
+                "EF".to_owned()
+            }
+            None => analysis.pos.to_owned(),
+        },
         components,
     }
 }
@@ -409,4 +445,41 @@ fn mix_signature(mut checksum: u64, analysis: &StructuralSignature) -> u64 {
 
 fn mix(checksum: u64, value: u64) -> u64 {
     checksum.rotate_left(7) ^ value.wrapping_mul(0x9E37_79B1_85EB_CA87)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reference_corrects_only_the_attested_tags() {
+        assert!(saisiot_determiner("뒷", "MM"));
+        assert!(saisiot_determiner("아랫", "MM"));
+        assert!(!saisiot_determiner("뒷", "NNG"));
+        assert!(!saisiot_determiner("새", "MM"));
+        let mut row = MorphologyAnalysis {
+            pos: "NNG",
+            analysis_type: "Compound",
+            expression: "뒷/MM/~명사+거래/NNG/*",
+            left_id: 1,
+            right_id: 1,
+            word_cost: 1,
+            start_pos: "*",
+            end_pos: "*",
+        };
+        assert_eq!(
+            source_signature("뒷거래", &row).components,
+            [(0, 3, "NA".to_owned()), (3, 9, "NNG".to_owned())]
+        );
+        row.pos = "VV+EC";
+        row.analysis_type = "Inflect";
+        row.expression = "먹/VV/*+는다/EC/*";
+        let present = source_signature("먹는다", &row);
+        assert_eq!(present.pos, "VV+EF");
+        assert_eq!(present.components[1], (3, 9, "EF".to_owned()));
+        row.expression = "먹/VV/*+고/EC/*";
+        let connective = source_signature("먹고", &row);
+        assert_eq!(connective.pos, "VV+EC");
+        assert_eq!(connective.components[1], (3, 6, "EC".to_owned()));
+    }
 }
