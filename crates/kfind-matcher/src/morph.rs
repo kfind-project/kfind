@@ -2392,7 +2392,14 @@ fn follows_predicate_adnominal(
         context::previous_word_with_start(haystack, at)
     };
     preceding.is_some_and(|(start, previous)| {
-        resolver.has_predicate_adnominal_surface(&previous)
+        // 터의 축약형은 앞말의 ㄹ 받침과 완성된 관형형 경로를 함께 확인한다.
+        // ‘올’의 관형사 분석도 오다의 관형형을 배제하지 않는다.
+        let adnominal = if require_rieul {
+            resolver.has_predicate_adnominal_analysis(&previous)
+        } else {
+            resolver.has_predicate_adnominal_surface(&previous)
+        };
+        adnominal
             && !(resolver.has_object_marked_nominal(&previous)
                 && context::previous_word(haystack, start)
                     .is_some_and(|modifier| resolver.has_predicate_adnominal_surface(&modifier)))

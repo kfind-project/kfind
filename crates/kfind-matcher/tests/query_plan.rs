@@ -8020,6 +8020,52 @@ fn copula_question_consumes_na_only_after_a_complete_prefinal() {
 }
 
 #[test]
+fn dependent_teo_preserves_adnominals_alongside_modifiers() {
+    let resource = component_resource_from_entries([
+        component_entry("터", "NNB"),
+        component_entry("테", "NNB+VCP"),
+        component_entry("올", "MM"),
+        component_entry("올", "VV+ETM"),
+        component_entry("잘", "MAG"),
+        component_entry("잘", "VV+ETM"),
+        component_entry("깨끗", "XR"),
+        component_entry("할", "XSA+ETM"),
+        component_entry("갈", "VV+ETM"),
+        component_entry("별", "MM"),
+        component_entry("가는", "VV+ETM"),
+    ]);
+    for boundary in [BoundaryPolicy::Smart, BoundaryPolicy::Any] {
+        let matcher = compile_with_full_pos_and_resource(
+            "n:터",
+            CompileOptions {
+                boundary,
+                normalization: NormalizationMode::Canonical,
+                ..Default::default()
+            },
+            Arc::clone(&resource),
+        );
+        for head in ["올", "잘", "갈", "깨끗할"] {
+            for text in [
+                format!("{head} 테니"),
+                format!("{head} 테니").nfd().collect(),
+            ] {
+                let start = text.find(' ').unwrap() + 1;
+                let hit = matcher
+                    .find_at_with_meta(text.as_bytes(), 0)
+                    .unwrap_or_else(|| panic!("{text}"));
+                assert_eq!(hit.span, start..text.len(), "{text}");
+            }
+        }
+        for text in ["별 테니", "가는 테니", "올. 테니", "테니", "깨끗 테니"] {
+            assert!(
+                matcher.find_at_with_meta(text.as_bytes(), 0).is_none(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
 fn explicit_copula_requires_a_nominal_before_the_stem() {
     let resource = component_resource_from_entries([
         component_entry("높", "VA"),
