@@ -23,5 +23,7 @@
   {"query":"n:사람 | n:학교 | n:집 | n:책 | n:나무 | n:물 | n:하늘 | n:바다","text":"사람이 학교에서 책을 본다."},
   {"query":"검다 크다 차다 들다 사람 먹다 보다 가다","text":"구의 프로그램 한도 초과","derived":true,"program_error":"atom[7]: program count 4718 exceeds limit 4096"},
   {"query":"사람 | 학교 | 집 | 책 | 나무 | 물 | 하늘 | 바다","text":"선택 질의의 프로그램 한도 초과","derived":true,"program_error":"atom[7]: program count 4108 exceeds limit 4096"},
+  {"query":"aux:척하다","text":"개척하려고 아는 척했다.","expected_spans":[[23,32]]},
+  {"query":"aux:체하다","text":"해체하려고 먹는체하려고.","precise":true,"expected_spans":[[22,34]]},
   {"query":"","text":"질의 오류"}
 ]

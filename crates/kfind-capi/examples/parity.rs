@@ -15,6 +15,7 @@ struct Case {
     precise: bool,
     derived: bool,
     program_error: Option<String>,
+    expected_spans: Option<Vec<[usize; 2]>>,
     fuzzy: bool,
     limit: Option<usize>,
 }
@@ -70,6 +71,17 @@ fn main() {
                 details: true,
             },
         );
+        if let Some(expected) = c.expected_spans {
+            let actual = result
+                .matches
+                .iter()
+                .map(|hit| {
+                    let span = &hit.routed.matched.span;
+                    [span.start, span.end]
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(actual, expected, "{} in {}", c.query, c.text);
+        }
         let p = result.progress;
         let mut hits = Vec::new();
         for hit in result.matches {
