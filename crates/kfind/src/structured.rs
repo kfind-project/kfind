@@ -244,77 +244,6 @@ impl Engine {
     }
 }
 
-#[cfg(test)]
-mod repeated_predicate_tests {
-    use super::*;
-
-    #[test]
-    fn repeat_reuses_only_the_same_predicate_and_resource_snapshot() {
-        let mut engine = Engine::new().unwrap();
-        let options = SearchQueryOptions::default();
-        let data = include_str!("../../../data/enriched/predicates.tsv");
-        engine.load_enriched_predicates(data).unwrap();
-        let first = engine.compile("adj:검다", options).unwrap();
-        let same = |other: &SearchMatcher| {
-            Arc::ptr_eq(
-                first.program.standard().plan(),
-                other.program.standard().plan(),
-            )
-        };
-        assert!(same(&engine.compile("adj:검다", options).unwrap()));
-        assert!(!same(&engine.clone().compile("adj:검다", options).unwrap()));
-        assert!(!same(&engine.compile("검다", options).unwrap()));
-        assert!(!same(&engine.compile("adj:검다", options).unwrap()));
-        let expanded = SearchQueryOptions {
-            derived: true,
-            ..options
-        };
-        let next = engine.compile("adj:검다", expanded).unwrap();
-        let weak = Arc::downgrade(next.program.standard().plan());
-        assert_eq!(
-            next.search("검겼다", SourceOptions::default())
-                .matches
-                .len(),
-            1
-        );
-        std::thread::scope(|scope| {
-            for _ in 0..4 {
-                scope.spawn(|| {
-                    let m = engine.compile("adj:검다", expanded).unwrap();
-                    assert_eq!(m.program.standard().plan(), next.program.standard().plan());
-                });
-            }
-        });
-        let mut partial = Engine::new().unwrap();
-        partial.load_enriched_predicates("lemma\tpos\talternation\tflags\toverrides\tderivations\n들다\tVV\tS\t\t\tv=들리다\n").unwrap();
-        let before = partial.compile("v:들다", expanded).unwrap();
-        partial.load_enriched_predicates(data).unwrap();
-        assert_eq!(
-            partial
-                .compile("v:들다", expanded)
-                .unwrap()
-                .search("들췄다", SourceOptions::default())
-                .matches
-                .len(),
-            1
-        );
-        assert!(
-            before
-                .search("들췄다", SourceOptions::default())
-                .matches
-                .is_empty()
-        );
-        assert_eq!(
-            next.search("검겼다", SourceOptions::default())
-                .matches
-                .len(),
-            1
-        );
-        drop(next);
-        assert!(weak.upgrade().is_none());
-    }
-}
-
 /// Selects the portion of an input to search and bounds returned results.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SourceOptions<'a> {
@@ -473,5 +402,76 @@ impl Matcher {
     ) -> Result<Vec<ProjectedMatch>, MatchLimitExceeded> {
         self.inner
             .find_all_structured(source, format, max_matches, diagnostics)
+    }
+}
+
+#[cfg(test)]
+mod repeated_predicate_tests {
+    use super::*;
+
+    #[test]
+    fn repeat_reuses_only_the_same_predicate_and_resource_snapshot() {
+        let mut engine = Engine::new().unwrap();
+        let options = SearchQueryOptions::default();
+        let data = include_str!("../../../data/enriched/predicates.tsv");
+        engine.load_enriched_predicates(data).unwrap();
+        let first = engine.compile("adj:검다", options).unwrap();
+        let same = |other: &SearchMatcher| {
+            Arc::ptr_eq(
+                first.program.standard().plan(),
+                other.program.standard().plan(),
+            )
+        };
+        assert!(same(&engine.compile("adj:검다", options).unwrap()));
+        assert!(!same(&engine.clone().compile("adj:검다", options).unwrap()));
+        assert!(!same(&engine.compile("검다", options).unwrap()));
+        assert!(!same(&engine.compile("adj:검다", options).unwrap()));
+        let expanded = SearchQueryOptions {
+            derived: true,
+            ..options
+        };
+        let next = engine.compile("adj:검다", expanded).unwrap();
+        let weak = Arc::downgrade(next.program.standard().plan());
+        assert_eq!(
+            next.search("검겼다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    let m = engine.compile("adj:검다", expanded).unwrap();
+                    assert_eq!(m.program.standard().plan(), next.program.standard().plan());
+                });
+            }
+        });
+        let mut partial = Engine::new().unwrap();
+        partial.load_enriched_predicates("lemma\tpos\talternation\tflags\toverrides\tderivations\n들다\tVV\tS\t\t\tv=들리다\n").unwrap();
+        let before = partial.compile("v:들다", expanded).unwrap();
+        partial.load_enriched_predicates(data).unwrap();
+        assert_eq!(
+            partial
+                .compile("v:들다", expanded)
+                .unwrap()
+                .search("들췄다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        assert!(
+            before
+                .search("들췄다", SourceOptions::default())
+                .matches
+                .is_empty()
+        );
+        assert_eq!(
+            next.search("검겼다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        drop(next);
+        assert!(weak.upgrade().is_none());
     }
 }
