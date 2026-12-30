@@ -1760,6 +1760,14 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("꼼짝", "되다"));
     assert!(!accepts("꽹", "하다"));
     assert!(!accepts("꿀떡", "되다"));
+    // 표준 249925와 470487은 상태를 나타내는 형용사다.
+    for base in ["우둘우둘", "으스스"] {
+        assert!(accepts(base, "한"));
+        assert!(!accepts(base, "하는"));
+    }
+    // 표준 276480의 258085와 432689는 형용사와 동사로 나뉜다.
+    assert!(accepts("잘팍잘팍", "한"));
+    assert!(accepts("잘팍잘팍", "하는"));
 }
 
 #[cfg(test)]
