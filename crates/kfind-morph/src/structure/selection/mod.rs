@@ -8,10 +8,10 @@ use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_
 use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
-    has_nominal_copula_tail, is_inside_unsegmented_nominal,
-    modifier_led_nominal_component_is_on_component_path, nominal_component_is_supported,
-    nominal_prefix_is_shadowed_by_predicate, proper_noun_dependent_noun_frame,
-    runtime_nominal_component_is_supported, unaligned_nominal_prefix_is_inside_noun,
+    has_nominal_copula_tail, modifier_led_nominal_component_is_on_component_path,
+    nominal_component_is_supported, nominal_prefix_is_shadowed_by_predicate,
+    proper_noun_dependent_noun_frame, runtime_nominal_component_is_supported,
+    unaligned_nominal_prefix_is_inside_noun,
 };
 use crate::structure::selection::runtime::{
     composed_nominal_subpath, has_complete_nominal_tail, is_predicate_nominalization,
@@ -123,6 +123,12 @@ impl StructureSelection {
                 return false;
             }
         }
+        // 조사로도 읽히는 어절 끝이 명사구의 직접 성분과 겹치면 완결된 명사구도 검사한다.
+        if let Some(accepted) =
+            components::nominal_boundary_decision(pattern, spans, text, evidence, support.evidence)
+        {
+            return accepted;
+        }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(
                 pattern.fine_pos,
@@ -195,17 +201,6 @@ impl StructureSelection {
             {
                 return false;
             }
-        }
-        if support.evidence == StructuralEvidence::RuntimeComponent
-            && pattern.fine_pos.is_nominal()
-            && components::crosses_phrase_junction(pattern, spans, text, evidence)
-        {
-            return false;
-        }
-        if support.evidence != StructuralEvidence::Whole
-            && is_inside_unsegmented_nominal(pattern, spans, text, evidence)
-        {
-            return false;
         }
         if query_nominal_particle_path(pattern, spans) {
             return true;
