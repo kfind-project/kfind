@@ -238,6 +238,43 @@ fn ignored_files_are_skipped_but_explicit_files_are_searched() {
 }
 
 #[test]
+fn quiet_literal_workers_share_filters_and_stop_with_a_full_queue() {
+    let tree = TempTree::new();
+    tree.write(".git/HEAD", "ref: refs/heads/main\n");
+    tree.write(".gitignore", "ignored.txt\n");
+    let ignored = tree.write("ignored.txt", "needle\n");
+    tree.write(".hidden.txt", "needle\n");
+    for n in 0..32 {
+        tree.write(format!("nested/{n}.txt"), "other\n");
+    }
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let plan = kfind_query::compile_literal_query("needle", &analyzer).unwrap();
+    let literal = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
+    let run = |paths, hidden, no_ignore| {
+        let mut search = config(paths);
+        search.execution.quiet = true;
+        search.execution.channel_capacity = 1;
+        search.walk.hidden = hidden;
+        search.walk.no_ignore = no_ignore;
+        execute_search_with_stdin(Arc::clone(&literal), search, io::empty(), |_| Ok(())).unwrap()
+    };
+    let all = run(vec![tree.0.clone()], false, false);
+    assert_eq!(all.searched_files, 32);
+    assert!(!all.has_match);
+    assert!(run(vec![ignored], false, false).has_match);
+    assert!(run(vec![tree.0.clone()], true, false).has_match);
+    assert!(run(vec![tree.0.clone()], false, true).has_match);
+    // 없는 파일을 명시하면 순회 오류를 보고해야 한다.
+    assert_eq!(run(vec![tree.0.join("missing")], false, false).errors, 1);
+    for n in 0..32 {
+        tree.write(format!("nested/{n}.txt"), "needle\n");
+    }
+    let hit = run(vec![tree.0.clone()], false, false);
+    assert_eq!(hit.searched_files, 1);
+    assert_eq!(hit.matching_lines, 1);
+}
+
+#[test]
 fn quiet_stops_after_the_first_global_match() {
     let tree = TempTree::new();
     for index in 0..64 {

@@ -214,7 +214,10 @@ where
     let mut stdin_searcher =
         InputSearcher::for_traversal(input_options, Arc::clone(&cancelled), allocation.workspace);
     let mut walk = config.walk;
-    walk.threads = Some(allocation.workers);
+    let queued = config.execution.quiet
+        && matcher.standard().plan().explicit_literal
+        && allocation.workers > 1;
+    walk.threads = Some(if queued { 1 } else { allocation.workers });
     let walker = (!file_paths.is_empty())
         .then(|| build_walker(&file_paths, &walk))
         .transpose()
@@ -258,9 +261,14 @@ where
         if !cancelled.load(Ordering::Acquire)
             && let Some(walker) = walker
         {
+            let source = if queued {
+                Traversal::Queued(walker, allocation.workers, capacity)
+            } else {
+                Traversal::Parallel(walker)
+            };
             run_walker(
-                walker,
-                matcher.clone(),
+                source,
+                matcher,
                 input_options,
                 &sender,
                 Arc::clone(&cancelled),
@@ -337,8 +345,13 @@ fn send_stdin(
     stream_sender.send(cancelled, message);
 }
 
+enum Traversal {
+    Parallel(WalkParallel),
+    Queued(WalkParallel, usize, usize),
+}
+
 fn run_walker(
-    walker: WalkParallel,
+    walker: Traversal,
     matcher: SearchProgram,
     input_options: InputOptions,
     sender: &Sender<WorkerEvent>,
@@ -347,7 +360,7 @@ fn run_walker(
     stream_records: bool,
 ) {
     let traversal = panic::catch_unwind(AssertUnwindSafe(|| {
-        walker.run(|| {
+        let worker = || {
             let matcher = matcher.clone();
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
@@ -356,7 +369,7 @@ fn run_walker(
                 Arc::clone(&cancelled),
                 streams.workspace(),
             );
-            Box::new(move |entry| {
+            move |entry| {
                 if cancelled.load(Ordering::Acquire) {
                     return WalkState::Quit;
                 }
@@ -385,8 +398,37 @@ fn run_walker(
                         }
                     }
                 }
-            })
-        });
+            }
+        };
+        match walker {
+            Traversal::Parallel(walk) => walk.run(|| Box::new(worker())),
+            Traversal::Queued(walk, workers, capacity) => thread::scope(|scope| {
+                // 한 곳에서 경로를 열거하고 빈 작업자가 다음 파일을 가져간다.
+                // 취소 때 마지막 수신자가 사라지면 가득 찬 큐의 송신도 깨어난다.
+                let (tx, rx) = bounded(capacity);
+                for _ in 0..workers {
+                    let rx = rx.clone();
+                    let mut visit = worker();
+                    scope.spawn(move || {
+                        for entry in rx {
+                            if matches!(visit(entry), WalkState::Quit) {
+                                break;
+                            }
+                        }
+                    });
+                }
+                drop(rx);
+                walk.run(|| {
+                    Box::new(|entry| {
+                        if cancelled.load(Ordering::Acquire) || tx.send(entry).is_err() {
+                            WalkState::Quit
+                        } else {
+                            WalkState::Continue
+                        }
+                    })
+                });
+            }),
+        }
     }));
 
     if let Err(payload) = traversal {
