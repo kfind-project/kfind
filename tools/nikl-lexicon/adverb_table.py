@@ -55,16 +55,31 @@ def render(rows):
         ends[index][group] |= 1 << ((encoded[-1] + len(encoded)) % 64)
     for i in range(1, len(starts)):
         starts[i] += starts[i - 1]
+    if len(ORDER) > 8:
+        raise ValueError("접미사 결합이 8비트 범위를 초과합니다.")
+    keys = sorted(groups)
+    masks = [
+        sum(1 << bit for bit, form in enumerate(ORDER) if form in groups[key])
+        for key in keys
+    ]
     lines = [
         "// tools/nikl-lexicon/adverb_table.py",
         "AdverbTable {",
         "    starts: [" + ", ".join(map(str, starts)) + "],",
         "    ends: [" + ", ".join(map(str, ends)) + "],",
-        "    entries: &[",
+        "    masks: &[" + ", ".join(map(str, masks)) + "],",
+        "    suffixes: &[",
     ]
-    for base, forms in sorted(groups.items()):
-        refs = ", ".join("&" + name for form, name in ORDER.items() if form in forms)
-        lines.append(f'    ("{base}", &[{refs}]),')
+    used = set(masks)
+    for mask in range(max(used) + 1):
+        refs = ", ".join(
+            "&" + name for bit, name in enumerate(ORDER.values())
+            if mask in used and mask & (1 << bit)
+        )
+        lines.append(f"        &[{refs}],")
+    lines.extend(["    ],", "    entries: &["])
+    for base in keys:
+        lines.append(f'        "{base}",')
     return ("\n".join(lines) + "\n    ],\n}\n").encode("utf-8")
 
 

@@ -63,7 +63,9 @@ static HA_ADJECTIVE: AdverbSuffix = AdverbSuffix::new("하다", PredicatePos::Ad
 struct AdverbTable {
     starts: [usize; ('힣' as usize - '가' as usize) / 64 + 2],
     ends: [[u64; 4]; ('힣' as usize - '가' as usize) / 64 + 1],
-    entries: &'static [(&'static str, &'static [&'static AdverbSuffix])],
+    entries: &'static [&'static str],
+    masks: &'static [u8],
+    suffixes: &'static [&'static [&'static AdverbSuffix]],
 }
 
 static ADVERB_PREDICATE_COMPONENTS: AdverbTable =
@@ -1691,11 +1693,7 @@ fn adverb_predicate_boundaries_follow_the_attested_part_of_speech() {
     assert!(!accepts("빼드득", "하고"));
     assert!(!accepts("뺀죽뺀죽", "하고"));
     // 떨떨하다의 형용사(418962)는 바퀴 소리 부사에서 파생하지 않는다.
-    let (_, suffixes) = ADVERB_PREDICATE_COMPONENTS
-        .entries
-        .iter()
-        .find(|(base, _)| *base == "떨떨")
-        .unwrap();
+    let suffixes = attested_adverb_suffixes("떨떨").unwrap();
     assert!(
         suffixes
             .iter()
@@ -1807,7 +1805,7 @@ fn adverb_suffix_filter_preserves_every_generated_anchor() {
         ADVERB_PREDICATE_COMPONENTS
             .entries
             .windows(2)
-            .all(|pair| pair[0].0 < pair[1].0)
+            .all(|pair| pair[0] < pair[1])
     );
     for suffix in ADVERB_SUFFIXES {
         let (lemma, pos) = (suffix.lemma, suffix.pos);
@@ -1833,7 +1831,12 @@ fn adverb_suffix_entry(lemma: &str, pos: PredicatePos) -> crate::PredicateEntry 
 
 #[test]
 fn adverb_lookup_preserves_all_entries_and_rejects_longer_words() {
-    for &(base, suffixes) in ADVERB_PREDICATE_COMPONENTS.entries {
+    let table = &ADVERB_PREDICATE_COMPONENTS;
+    assert_eq!(table.entries.len(), table.masks.len());
+    for (&base, &mask) in table.entries.iter().zip(table.masks) {
+        let suffixes = table.suffixes[usize::from(mask)];
+        assert!(!suffixes.is_empty());
+        assert_eq!(suffixes.len(), usize::try_from(mask.count_ones()).unwrap());
         assert!(
             std::ptr::eq(attested_adverb_suffixes(base).unwrap(), suffixes),
             "{base}"
@@ -1869,9 +1872,9 @@ fn attested_adverb_suffixes(base: &str) -> Option<&'static [&'static AdverbSuffi
     }
     let entries = &table.entries[table.starts[index]..table.starts[index + 1]];
     entries
-        .binary_search_by_key(&base, |&(word, _)| word)
+        .binary_search(&base)
         .ok()
-        .map(|index| entries[index].1)
+        .map(|offset| table.suffixes[usize::from(table.masks[table.starts[index] + offset])])
 }
 
 impl ConstraintResolver {

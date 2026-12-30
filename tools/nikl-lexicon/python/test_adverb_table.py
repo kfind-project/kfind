@@ -2,13 +2,21 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from adverb_table import TABLE, generate, render
+from adverb_table import ORDER, TABLE, generate, render
 
 
 class AdverbTableTest(unittest.TestCase):
+    def test_mask_capacity(self):
+        rows = [("가득", "하다", "VA", "stdict:386425>1028", "accepted")]
+        # 한 바이트로 표현할 수 없는 아홉 번째 조합은 생성을 거절한다.
+        with patch.dict(ORDER, {("시험", "VV"): "TEST", ("시험", "VA"): "TEST_VA"}):
+            with self.assertRaisesRegex(ValueError, "8비트"):
+                render(rows)
+
     def test_doeda_keeps_the_predicate_part_of_speech(self):
         rows = [
             ("그릇", "되다", "VV", "stdict:43574>43636", "accepted"),
@@ -16,8 +24,9 @@ class AdverbTableTest(unittest.TestCase):
             ("한갓", "되다", "VA", "krdict:84090>84087", "accepted"),
         ]
         result = render(rows).decode()
-        self.assertIn('("그릇", &[&DOEDA])', result)
-        self.assertIn('("한갓", &[&DOEDA_ADJECTIVE])', result)
+        self.assertIn('masks: &[4, 8]', result)
+        self.assertIn('&[&DOEDA],', result)
+        self.assertIn('&[&DOEDA_ADJECTIVE],', result)
         self.assertEqual(result, render(rows[:-1]).decode())
         self.assertNotIn("한갓", render(rows[:1]).decode())
 
