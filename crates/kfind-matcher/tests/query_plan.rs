@@ -2789,6 +2789,12 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         ("윙윙", "윙윙거렸다"),
         ("으쓱", "으쓱하는"),
         ("으슴푸레", "으슴푸레한"),
+        ("으스스", "으스스한"),
+        ("우중충", "우중충한"),
+        ("아르렁", "아르렁거리는"),
+        ("왈카당", "왈카당댔다"),
+        ("움씰", "움씰거렸다"),
+        ("잘팍잘팍", "잘팍잘팍하는"),
         ("일렁일렁", "일렁일렁한다"),
         ("고리", "고리되는"),
         ("고리", "고리하면서"),
@@ -2818,6 +2824,9 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         ("가", "학교가"),
         ("무던", "무던거리며"),
         ("무던", "무던한뒤엉킴"),
+        ("아르렁", "아르렁거렸"),
+        ("왈카당", "왈카당댔"),
+        ("으스스", "으스스한사람"),
     ] {
         let matcher = compile_embedded_with_component(query, CompileOptions::default());
         assert!(
