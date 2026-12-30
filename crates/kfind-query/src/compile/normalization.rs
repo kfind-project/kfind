@@ -7,7 +7,7 @@ use crate::{
     CandidateProgram, CompileError, CompileErrorKind, CoreMapping, NormalizationMode, Origin,
     QueryAtom,
 };
-use kfind_morph::{ComponentCapability, QueryMorphPattern};
+use kfind_morph::ComponentCapability;
 
 #[derive(Clone)]
 pub(super) struct DraftBranch {
@@ -25,36 +25,6 @@ pub(super) enum DraftDecision {
     Structural(ComponentCapability),
 }
 
-#[derive(Clone, Debug)]
-struct ProgramKey {
-    consumption: CandidateConsumption,
-    core_mapping: CoreMapping,
-    boundary: BoundaryProof,
-    decision: DraftDecision,
-}
-
-struct MergedProgram {
-    anchor: Option<Box<str>>,
-    key: ProgramKey,
-    origins: Vec<Origin>,
-    next_same_anchor: Option<usize>,
-}
-
-impl ProgramKey {
-    fn matches(
-        &self,
-        consumption: &CandidateConsumption,
-        core_mapping: CoreMapping,
-        boundary: BoundaryProof,
-        decision: DraftDecision,
-    ) -> bool {
-        self.consumption.merge_compatible(consumption)
-            && self.core_mapping == core_mapping
-            && self.boundary == boundary
-            && self.decision == decision
-    }
-}
-
 pub(super) fn normalize_and_merge(
     drafts: Vec<DraftBranch>,
     analyses: &[Analysis],
@@ -64,119 +34,23 @@ pub(super) fn normalize_and_merge(
     previous_programs: usize,
 ) -> Result<Vec<CandidateProgram>, CompileError> {
     let mode = options.normalization;
-    let boundary = options.boundary;
-    let limit = options.limits.max_programs;
     // 완성형 한글만 있으면 NFC와 NFD 사이에 충돌이 없고 서로 다른
     // 음절 경계도 분해 뒤에 구별된다. 같은 후보는 분해 전에 한 번만 합친다.
     let paired = mode == NormalizationMode::Canonical
         && drafts.iter().all(|d| {
             !matches!(d.consumption, CandidateConsumption::FusedCopulaEnding)
                 && !d.anchor.is_empty()
+                && !matches!(d.core_mapping, CoreMapping::PrefixBytes(n) if !d.anchor.is_char_boundary(n))
                 && d.anchor.chars().all(|c| ('가'..='힣').contains(&c))
         });
-    let mode = if paired {
-        NormalizationMode::None
+    let mut drafts = if paired {
+        drafts
     } else {
-        mode
+        expand_forms(drafts, mode, atom_index)?
     };
-    let form_capacity = drafts
-        .len()
-        .saturating_mul(if mode == NormalizationMode::Canonical {
-            2
-        } else {
-            1
-        });
-    let mut anchor_heads = HashMap::<Box<str>, usize>::with_capacity(form_capacity);
-    let mut merged = Vec::<MergedProgram>::with_capacity(form_capacity);
-    for mut draft in drafts {
-        let allow_attached = matches!(
-            draft.consumption,
-            CandidateConsumption::DirectParticleHost { .. }
-        );
-        let boundary_proof =
-            boundary_proof(boundary, draft.smart_left, one_scalar_atom, allow_attached);
-        let decision = candidate_decision(boundary, draft.decision);
-        let anchor_mode = if matches!(draft.consumption, CandidateConsumption::FusedCopulaEnding) {
-            NormalizationMode::Nfc
-        } else {
-            mode
-        };
-        let (first, second) = normalized_forms(
-            std::mem::take(&mut draft.anchor),
-            draft.core_mapping,
-            anchor_mode,
-            atom_index,
-        )?;
-        let has_second = second.is_some();
-        let forms = std::iter::once(first).chain(second);
-        'forms: for (form_index, (anchor, core_mapping)) in forms.enumerate() {
-            let last_form = !has_second || form_index == 1;
-            let entry = anchor_heads.entry(anchor.into_boxed_str());
-            let next_same_anchor = match entry {
-                Entry::Occupied(mut head) => {
-                    let previous_head = *head.get();
-                    let mut current = Some(previous_head);
-                    while let Some(index) = current {
-                        if merged[index].key.matches(
-                            &draft.consumption,
-                            core_mapping,
-                            boundary_proof,
-                            decision,
-                        ) {
-                            let program = &mut merged[index];
-                            program
-                                .key
-                                .consumption
-                                .merge_source_positions(&draft.consumption);
-                            let origins = &mut program.origins;
-                            if last_form {
-                                for origin in draft.origins.drain(..) {
-                                    if !origins.contains(&origin) {
-                                        origins.push(origin);
-                                    }
-                                }
-                            } else {
-                                for origin in &draft.origins {
-                                    if !origins.contains(origin) {
-                                        origins.push(origin.clone());
-                                    }
-                                }
-                            }
-                            origins.sort();
-                            continue 'forms;
-                        }
-                        current = merged[index].next_same_anchor;
-                    }
-
-                    head.insert(merged.len());
-                    Some(previous_head)
-                }
-                Entry::Vacant(head) => {
-                    head.insert(merged.len());
-                    None
-                }
-            };
-            let (consumption, origins) = draft.metadata_for_form(last_form);
-            merged.push(MergedProgram {
-                anchor: None,
-                key: ProgramKey {
-                    consumption,
-                    core_mapping,
-                    boundary: boundary_proof,
-                    decision,
-                },
-                origins,
-                next_same_anchor,
-            });
-        }
-    }
-    // Count unique programs before duplicating shared anchors and expanding
-    // structural patterns. Drafts may collapse into a single program.
-    let count = if paired {
-        merged.len() * 2
-    } else {
-        merged.len()
-    };
+    let merges = merge_indices(&drafts, options.boundary, one_scalar_atom);
+    let count = (drafts.len() - merges.len()) * if paired { 2 } else { 1 };
+    let limit = options.limits.max_programs;
     let actual = previous_programs + count;
     if actual > limit {
         return Err(CompileError::new(
@@ -184,14 +58,18 @@ pub(super) fn normalize_and_merge(
             CompileErrorKind::TooManyPrograms { actual, limit },
         ));
     }
-    for (anchor, mut index) in anchor_heads {
-        while let Some(next) = merged[index].next_same_anchor {
-            merged[index].anchor = Some(anchor.clone());
-            index = next;
+    for &(target, source) in &merges {
+        let (prior, rest) = drafts.split_at_mut(source);
+        let dst = &mut prior[target];
+        dst.consumption.merge_source_positions(&rest[0].consumption);
+        for origin in rest[0].origins.drain(..) {
+            if !dst.origins.contains(&origin) {
+                dst.origins.push(origin);
+            }
         }
-        merged[index].anchor = Some(anchor);
+        dst.origins.sort();
     }
-    let defaults = if boundary == BoundaryPolicy::Smart {
+    let defaults = if options.boundary == BoundaryPolicy::Smart {
         analyses
             .iter()
             .map(Analysis::structural_pattern_defaults)
@@ -199,50 +77,150 @@ pub(super) fn normalize_and_merge(
     } else {
         Vec::new()
     };
-    if paired {
-        let mut programs = Vec::with_capacity(count);
-        for m in merged {
-            let anchor = m.anchor.as_deref().expect("anchor group");
-            let (text, mapping) = decompose_hangul(anchor, m.key.core_mapping);
-            let decision = m.key.decision;
-            let (nfc, uses_anchor) = materialize_program(m, &defaults);
-            let mut nfd = CandidateProgram {
-                anchor: text.into_bytes().into_boxed_slice(),
-                core_mapping: mapping,
-                consumption: nfc.consumption.clone(),
-                origins: nfc.origins.clone(),
-                decision: CandidateDecision::Boundary(nfc.boundary()),
-            };
-            if let DraftDecision::Structural(capability) = decision {
-                // 앵커 표기에서 만든 어휘형은 분해형의 바이트로 다시 구성한다.
-                if uses_anchor {
-                    nfd.apply_structural_pattern_defaults(&defaults, capability);
-                } else {
-                    nfd.decision = nfc.decision.clone();
-                }
-            }
-            programs.push(nfc);
-            programs.push(nfd);
+    let mut programs = Vec::with_capacity(count);
+    let mut skip = merges.into_iter().peekable();
+    for (i, m) in drafts.into_iter().enumerate() {
+        if skip.next_if(|&(_, source)| source == i).is_some() {
+            continue;
         }
-        return Ok(programs);
+        let decision = candidate_decision(options.boundary, m.decision);
+        let proof = m.proof(options.boundary, one_scalar_atom);
+        let decomposed = paired.then(|| decompose_hangul(&m.anchor, m.core_mapping));
+        let mut nfc = CandidateProgram {
+            anchor: m.anchor.into_bytes().into_boxed_slice(),
+            core_mapping: m.core_mapping,
+            consumption: m.consumption,
+            origins: m.origins,
+            decision: CandidateDecision::Boundary(proof),
+        };
+        let uses_anchor = if let DraftDecision::Structural(capability) = decision {
+            nfc.apply_structural_pattern_defaults(&defaults, capability)
+        } else {
+            false
+        };
+        let Some((text, mapping)) = decomposed else {
+            programs.push(nfc);
+            continue;
+        };
+        let mut nfd = CandidateProgram {
+            anchor: text.into_bytes().into_boxed_slice(),
+            core_mapping: mapping,
+            consumption: nfc.consumption.clone(),
+            origins: nfc.origins.clone(),
+            decision: CandidateDecision::Boundary(nfc.boundary()),
+        };
+        if let DraftDecision::Structural(capability) = decision {
+            // 앵커 표기에서 만든 어휘형은 분해형의 바이트로 다시 구성한다.
+            if uses_anchor {
+                nfd.apply_structural_pattern_defaults(&defaults, capability);
+            } else {
+                nfd.decision = nfc.decision.clone();
+            }
+        }
+        programs.push(nfc);
+        programs.push(nfd);
     }
-    Ok(merged
-        .into_iter()
-        .map(|merged| materialize_program(merged, &defaults).0)
-        .collect())
+    Ok(programs)
 }
 
 impl DraftBranch {
-    fn metadata_for_form(&mut self, last_form: bool) -> (CandidateConsumption, Vec<Origin>) {
-        if last_form {
-            (
-                std::mem::replace(&mut self.consumption, CandidateConsumption::Anchor),
-                std::mem::take(&mut self.origins),
-            )
-        } else {
-            (self.consumption.clone(), self.origins.clone())
-        }
+    fn proof(&self, policy: BoundaryPolicy, one_scalar_atom: bool) -> BoundaryProof {
+        boundary_proof(
+            policy,
+            self.smart_left,
+            one_scalar_atom,
+            matches!(
+                self.consumption,
+                CandidateConsumption::DirectParticleHost { .. }
+            ),
+        )
     }
+}
+
+fn expand_forms(
+    mut drafts: Vec<DraftBranch>,
+    mode: NormalizationMode,
+    atom_index: usize,
+) -> Result<Vec<DraftBranch>, CompileError> {
+    let normalize = |draft: &mut DraftBranch| {
+        let anchor_mode = if matches!(draft.consumption, CandidateConsumption::FusedCopulaEnding) {
+            NormalizationMode::Nfc
+        } else {
+            mode
+        };
+        normalized_forms(
+            std::mem::take(&mut draft.anchor),
+            draft.core_mapping,
+            anchor_mode,
+            atom_index,
+        )
+    };
+    if mode != NormalizationMode::Canonical {
+        for draft in &mut drafts {
+            let (first, second) = normalize(draft)?;
+            debug_assert!(second.is_none());
+            (draft.anchor, draft.core_mapping) = first;
+        }
+        return Ok(drafts);
+    }
+    let mut result = Vec::with_capacity(drafts.len());
+    for mut draft in drafts {
+        let ((anchor, mapping), second) = normalize(&mut draft)?;
+        if let Some((text, core_mapping)) = second {
+            result.push(DraftBranch {
+                anchor,
+                core_mapping: mapping,
+                ..draft.clone()
+            });
+            draft.anchor = text;
+            draft.core_mapping = core_mapping;
+        } else {
+            draft.anchor = anchor;
+            draft.core_mapping = mapping;
+        }
+        result.push(draft);
+    }
+    Ok(result)
+}
+
+// 앵커는 초안에서 빌리고, 같은 실행 조건에 합쳐질 출처의 순번만 기록한다.
+// 구조 패턴과 완성형 한글 전용 경로의 분해형은 프로그램 수 검사 뒤에 만든다.
+fn merge_indices(
+    drafts: &[DraftBranch],
+    policy: BoundaryPolicy,
+    one_scalar_atom: bool,
+) -> Vec<(usize, usize)> {
+    let mut heads = HashMap::<&str, usize>::with_capacity(drafts.len());
+    let mut links = Vec::<Option<usize>>::with_capacity(drafts.len());
+    let mut merges = Vec::new();
+    'draft: for (i, d) in drafts.iter().enumerate() {
+        let prior = match heads.entry(&d.anchor) {
+            Entry::Vacant(slot) => {
+                slot.insert(i);
+                None
+            }
+            Entry::Occupied(mut slot) => {
+                let mut prev = Some(*slot.get());
+                while let Some(index) = prev {
+                    let other = &drafts[index];
+                    if d.core_mapping == other.core_mapping
+                        && d.proof(policy, one_scalar_atom) == other.proof(policy, one_scalar_atom)
+                        && candidate_decision(policy, d.decision)
+                            == candidate_decision(policy, other.decision)
+                        && other.consumption.merge_compatible(&d.consumption)
+                    {
+                        merges.push((index, i));
+                        links.push(None);
+                        continue 'draft;
+                    }
+                    prev = links[index];
+                }
+                Some(slot.insert(i))
+            }
+        };
+        links.push(prior);
+    }
+    merges
 }
 
 fn candidate_decision(policy: BoundaryPolicy, requested: DraftDecision) -> DraftDecision {
@@ -251,34 +229,6 @@ fn candidate_decision(policy: BoundaryPolicy, requested: DraftDecision) -> Draft
     } else {
         DraftDecision::Boundary
     }
-}
-
-fn materialize_program(
-    merged: MergedProgram,
-    defaults: &[Vec<QueryMorphPattern>],
-) -> (CandidateProgram, bool) {
-    let MergedProgram {
-        anchor,
-        key,
-        origins,
-        ..
-    } = merged;
-    let mut program = CandidateProgram {
-        anchor: anchor
-            .expect("each program belongs to an anchor group")
-            .into_boxed_bytes(),
-        core_mapping: key.core_mapping,
-        consumption: key.consumption,
-        origins,
-        decision: CandidateDecision::Boundary(key.boundary),
-    };
-    let uses_anchor = match key.decision {
-        DraftDecision::Structural(capability) => {
-            program.apply_structural_pattern_defaults(defaults, capability)
-        }
-        DraftDecision::Boundary => false,
-    };
-    (program, uses_anchor)
 }
 
 fn boundary_proof(
