@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// Selects the search behavior shared by one-shot and prepared queries.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SearchQueryOptions {
     pub mode: SearchMode,
     pub derived: bool,
@@ -135,6 +135,21 @@ impl PreparedSearchQuery {
     }
 }
 
+#[derive(Default, Debug)]
+pub(crate) struct LastPredicate(std::sync::Mutex<Option<PredicatePlan>>);
+
+#[derive(Debug)]
+struct PredicatePlan {
+    options: SearchQueryOptions,
+    plan: std::sync::Weak<QueryPlan>,
+}
+
+impl Clone for LastPredicate {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
 impl Engine {
     /// Enable Fuzzy and include common-noun corrections of possible proper names.
     pub fn prepare_fuzzy_recall(
@@ -154,7 +169,40 @@ impl Engine {
         query: &str,
         options: SearchQueryOptions,
     ) -> Result<SearchMatcher, SearchCompileError> {
-        self.prepare_search_query(query, options)?.compile(self)
+        if options.mode == SearchMode::Literal || options.fuzzy || options.precise {
+            return self.prepare_search_query(query, options)?.compile(self);
+        }
+        // Only immutable programs are shared. Contending callers can always compile
+        // independently and never wait for a different query to finish.
+        if let Some(plan) = self.last_predicate.0.try_lock().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|entry| entry.options == options)?
+                .plan
+                .upgrade()
+        }) && plan.raw_query.as_ref() == query
+        {
+            return PreparedSearchQuery {
+                plan,
+                features: options.features()?.0,
+            }
+            .compile(self);
+        }
+        let matcher = self.prepare_search_query(query, options)?.compile(self)?;
+        let plan = matcher.program.standard().plan();
+        if let [atom] = plan.atoms.as_slice()
+            && plan.graph.is_none()
+            && atom.analyses.iter().any(|a| {
+                matches!(&a.morphology,
+                kfind_query::Morphology::Predicate(p) if !p.derivations.is_empty())
+            })
+            && let Ok(mut slot) = self.last_predicate.0.try_lock()
+        {
+            *slot = Some(PredicatePlan {
+                options,
+                plan: Arc::downgrade(plan),
+            });
+        }
+        Ok(matcher)
     }
 
     pub(crate) fn prepare_search_query(
@@ -193,6 +241,77 @@ impl Engine {
         Ok(self
             .compile(query, query_options)?
             .search(source, source_options))
+    }
+}
+
+#[cfg(test)]
+mod repeated_predicate_tests {
+    use super::*;
+
+    #[test]
+    fn repeat_reuses_only_the_same_predicate_and_resource_snapshot() {
+        let mut engine = Engine::new().unwrap();
+        let options = SearchQueryOptions::default();
+        let data = include_str!("../../../data/enriched/predicates.tsv");
+        engine.load_enriched_predicates(data).unwrap();
+        let first = engine.compile("adj:검다", options).unwrap();
+        let same = |other: &SearchMatcher| {
+            Arc::ptr_eq(
+                first.program.standard().plan(),
+                other.program.standard().plan(),
+            )
+        };
+        assert!(same(&engine.compile("adj:검다", options).unwrap()));
+        assert!(!same(&engine.clone().compile("adj:검다", options).unwrap()));
+        assert!(!same(&engine.compile("검다", options).unwrap()));
+        assert!(!same(&engine.compile("adj:검다", options).unwrap()));
+        let expanded = SearchQueryOptions {
+            derived: true,
+            ..options
+        };
+        let next = engine.compile("adj:검다", expanded).unwrap();
+        let weak = Arc::downgrade(next.program.standard().plan());
+        assert_eq!(
+            next.search("검겼다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    let m = engine.compile("adj:검다", expanded).unwrap();
+                    assert_eq!(m.program.standard().plan(), next.program.standard().plan());
+                });
+            }
+        });
+        let mut partial = Engine::new().unwrap();
+        partial.load_enriched_predicates("lemma\tpos\talternation\tflags\toverrides\tderivations\n들다\tVV\tS\t\t\tv=들리다\n").unwrap();
+        let before = partial.compile("v:들다", expanded).unwrap();
+        partial.load_enriched_predicates(data).unwrap();
+        assert_eq!(
+            partial
+                .compile("v:들다", expanded)
+                .unwrap()
+                .search("들췄다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        assert!(
+            before
+                .search("들췄다", SourceOptions::default())
+                .matches
+                .is_empty()
+        );
+        assert_eq!(
+            next.search("검겼다", SourceOptions::default())
+                .matches
+                .len(),
+            1
+        );
+        drop(next);
+        assert!(weak.upgrade().is_none());
     }
 }
 

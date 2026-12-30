@@ -78,6 +78,7 @@ pub struct ResourceBundle<'a> {
 /// Reusable lexicon and query-analysis state.
 #[derive(Clone, Debug)]
 pub struct Engine {
+    last_predicate: structured::LastPredicate,
     analyzer: LexiconQueryAnalyzer,
     component_resource: Option<Arc<ComponentResource>>,
     predicate_frames: Option<Arc<PredicateFrames>>,
@@ -167,6 +168,7 @@ impl Engine {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: None,
             predicate_frames: None,
+            last_predicate: Default::default(),
         }
     }
 
@@ -179,6 +181,7 @@ impl Engine {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: Some(decode_component(component_resource)?),
             predicate_frames: None,
+            last_predicate: Default::default(),
         })
     }
 
@@ -189,6 +192,7 @@ impl Engine {
     ) -> Result<(), DataError> {
         let component_resource = decode_component(component_resource)?;
         self.component_resource = Some(component_resource);
+        self.last_predicate = Default::default();
         Ok(())
     }
 
@@ -207,12 +211,14 @@ impl Engine {
             |section| digest(section).unwrap_or_else(|| kfind_data::sha256(section)),
         )?;
         self.component_resource = Some(Arc::new(resource));
+        self.last_predicate = Default::default();
         Ok(())
     }
 
     /// Validates and installs predicate frames for subsequently compiled Precise searches.
     pub fn load_predicate_frames(&mut self, bytes: &[u8]) -> Result<(), PredicateFrameError> {
         self.predicate_frames = Some(Arc::new(PredicateFrames::decode(bytes)?));
+        self.last_predicate = Default::default();
         Ok(())
     }
 
@@ -230,11 +236,13 @@ impl Engine {
 
     /// Validates and installs Full POS data for subsequently compiled queries.
     pub fn load_full_pos(&mut self, bytes: &[u8]) -> Result<(), DataError> {
+        self.last_predicate = Default::default();
         self.analyzer.load_full_pos(bytes)
     }
 
     /// Validates and installs predicate metadata for subsequently compiled queries.
     pub fn load_enriched_predicates(&mut self, input: &str) -> Result<(), DataError> {
+        self.last_predicate = Default::default();
         self.analyzer.load_enriched_predicates(input)
     }
 
