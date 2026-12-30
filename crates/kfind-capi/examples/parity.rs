@@ -13,6 +13,8 @@ struct Case {
     extension: String,
     comments: bool,
     precise: bool,
+    derived: bool,
+    program_error: Option<String>,
     fuzzy: bool,
     limit: Option<usize>,
 }
@@ -40,9 +42,15 @@ fn main() {
             SearchQueryOptions {
                 fuzzy: c.fuzzy,
                 precise: c.precise,
+                derived: c.derived,
                 ..Default::default()
             },
         ) {
+            Err(kfind::SearchCompileError::Query(error)) if c.program_error.is_some() => {
+                assert_eq!(Some(error.to_string()), c.program_error);
+                println!("{}", json!(error.to_string()));
+                continue;
+            }
             Err(kfind::SearchCompileError::Query(_)) if c.query.is_empty() => {
                 println!("{}", json!("query"));
                 continue;

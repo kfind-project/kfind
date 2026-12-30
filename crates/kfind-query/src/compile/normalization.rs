@@ -394,6 +394,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn program_budget_counts_unique_actions_even_with_repeated_sources() {
+        let options = crate::CompileOptions::default();
+        assert_eq!(options.limits.max_programs, 4096);
+        let draft = |i: usize| DraftBranch {
+            anchor: format!("표기{i}"),
+            consumption: CandidateConsumption::Anchor,
+            core_mapping: CoreMapping::WholeAnchor,
+            origins: vec![Origin {
+                analysis_index: 0,
+                rule_path: Vec::new(),
+            }],
+            smart_left: true,
+            decision: DraftDecision::Boundary,
+        };
+        for n in [4095, 4096, 4097] {
+            // 같은 출처가 반복돼도 먼저 합치고 앞 원자의 프로그램까지 합산한다.
+            let drafts = (0..n - 1).flat_map(|i| [draft(i), draft(i)]).collect();
+            let result = normalize_and_merge(drafts, &[], &options, false, 1, 1);
+            if n <= 4096 {
+                assert_eq!(result.unwrap().len(), n - 1);
+            } else {
+                let error = result.unwrap_err();
+                assert_eq!(error.atom_index, Some(1));
+                assert!(matches!(
+                    *error.kind,
+                    CompileErrorKind::TooManyPrograms {
+                        actual: 4097,
+                        limit: 4096
+                    }
+                ));
+            }
+        }
+    }
+
+    #[test]
     fn dictionary_patterns_keep_their_own_normalized_anchor() {
         let draft = DraftBranch {
             anchor: "가여이".into(),

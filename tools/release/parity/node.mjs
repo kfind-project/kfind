@@ -13,13 +13,20 @@ try {
     extension,
     comments,
     fuzzy,
+    derived,
+    program_error: programError,
     precise,
     limit,
   } of cases) {
     let matcher;
     try {
-      matcher = await engine.compile(query, { fuzzy, precise });
+      matcher = await engine.compile(query, { fuzzy, precise, derived });
     } catch (error) {
+      if (programError && error.name === "SearchCompileError" &&
+          error.message === `failed to compile query: ${programError}`) {
+        console.log(JSON.stringify(programError));
+        continue;
+      }
       if (query || error.name !== "SearchCompileError") throw error;
       console.log(JSON.stringify("query"));
       continue;
