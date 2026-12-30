@@ -2795,6 +2795,12 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         ("왈카당", "왈카당댔다"),
         ("움씰", "움씰거렸다"),
         ("잘팍잘팍", "잘팍잘팍하는"),
+        ("시물시물", "시물시물하는"),
+        ("싱둥싱둥", "싱둥싱둥한"),
+        ("쏘삭쏘삭", "쏘삭쏘삭하는"),
+        ("잘팍", "잘팍였다"),
+        ("철떡", "철떡였다"),
+        ("참방", "참방였다"),
         ("일렁일렁", "일렁일렁한다"),
         ("고리", "고리되는"),
         ("고리", "고리하면서"),
@@ -2808,6 +2814,16 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         let matcher = compile_embedded_with_component(query, CompileOptions::default());
         let hit = matcher.find_at_with_meta(text.as_bytes(), 0).expect(text);
         assert_eq!(hit.span, 0..query.len(), "{text}");
+    }
+    // 동사 이다와 서술격 조사 이-가 겹치면 긴 어절을 반환하고 부사 핵심을 보존한다.
+    for base in ["잘팍", "철떡"] {
+        let matcher = compile_embedded_with_component(base, CompileOptions::default());
+        for ending in ["이다", "이고"] {
+            let text = format!("{base}{ending}");
+            let hit = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
+            assert_eq!(hit.span, 0..text.len(), "{text}");
+            assert_eq!(hit.atoms[0].core, 0..base.len(), "{text}");
+        }
     }
     let pager = compile_embedded_with_component("삐삐", CompileOptions::default());
     for text in ["삐삐를", "삐삐가", "삐삐하고"] {
@@ -2827,6 +2843,9 @@ fn automatic_adverb_preserves_lexical_and_grammatical_boundaries() {
         ("아르렁", "아르렁거렸"),
         ("왈카당", "왈카당댔"),
         ("으스스", "으스스한사람"),
+        ("잘팍", "잘팍였"),
+        ("철떡", "철떡였"),
+        ("쏘삭쏘삭", "쏘삭쏘삭하는사람"),
     ] {
         let matcher = compile_embedded_with_component(query, CompileOptions::default());
         assert!(
