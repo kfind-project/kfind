@@ -1,5 +1,27 @@
 # 언어별 검색 결과 대조
 
+## 자연문 위치 판독 원장
+
+```sh
+python3 tools/release/parity/location_review.py "$observations" "$decisions"
+```
+
+관측 디렉터리에는 `집단/품사지정/기본또는파생/입력해시/result.jsonl`과 다음 두 JSONL을 둡니다.
+품사지정은 `True` 또는 `False`, 검색 설정은 `basic` 또는 `derived`입니다.
+
+- `references.jsonl`의 각 행은 `path`와 입력 순번 `j`, `mode`(판독 집단·품사지정·검색 설정·
+  Smart 0 또는 Precise 1), `kind`(extra 또는 missing), `unit`(full 또는 core), UTF-8
+  `span`, 관련 `hits`, 상세 응답 해시 `answer`와 참조 해시 `id`를 가집니다.
+- `locations.jsonl`은 같은 입력 위치의 참조 ID를 `refs`로 묶습니다. 원문 `text`, 접두사를 뺀
+  `query`, 기대 범위 `expected`, `group`, `j`, `kind`, `start`, `end`와 위치 해시 `id`를 기록합니다.
+  분석·질의 방식이 다른 각 참조의 근거는 원래 응답에 남습니다.
+
+판독 JSONL은 위치마다 `id`, 판정 `status`, 출처 `sources`, 사유 `reason`을 기록합니다.
+위치 해시는 id를 제외한 행에서 계산합니다. 해시 입력은 키를 정렬하고 유니코드를 이스케이프하지 않은
+Python 기본 JSON의 UTF-8 바이트이며 SHA-256을 사용합니다. 참조 해시의 필드 순서는
+`check_answers`에 정의합니다. 검사는 입력 원장 안의 누락·중복·해시 불일치를 찾습니다.
+원장에 수집한 후보의 완전성과 개별 문법 판정은 원시 결과와 별도로 대조합니다.
+
 ## 단일 어휘 전수 재생과 재개
 
 입력 JSONL에는 각 행의 `query`, `text`와 원래 ID, 정답을 넣습니다. 리소스
