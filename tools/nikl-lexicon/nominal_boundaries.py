@@ -52,6 +52,21 @@ class Catalog:
         self.constituents = set()
         self.conflict = set()
         self.examples = {}
+        self.prefixes = defaultdict(dict)
+
+    def prefix(self, source, entry, written, origin, grammar):
+        form = re.sub(r"\d+$", "", written)
+        if not form.endswith("-") or not origin or not HANGUL.fullmatch(form[:-1]):
+            return
+        condition = "고유 명사를 포함하는 대다수 명사 앞에 붙"
+        ending = "는다." if source == "krdict" else "어"
+        if condition + ending in grammar:
+            self.prefixes[form[:-1], origin][source] = entry
+
+    def prefix_evidence(self, word):
+        for (prefix, _), refs in sorted(self.prefixes.items()):
+            if refs.keys() == SNAPSHOTS.keys() and word.startswith(prefix):
+                yield ":".join([str(len(prefix)), *(refs[s] for s in SNAPSHOTS)])
 
     def record(self, source, entry, written, tags, unit, kind, origin):
         word, _ = normalize_headword(written)
@@ -85,11 +100,18 @@ class Catalog:
         for source in ("stdict", "opendict"):
             for item in entries(cache, source):
                 info = item.find("word_info" if source == "stdict" else "wordInfo")
+                tags = {tag.text for tag in item.iter("pos")}
+                origin = "|".join(t.text or "" for t in info.iter("original_language"))
+                if "접사" in tags:
+                    self.prefix(
+                        source, item.findtext("target_code"), info.findtext("word", ""),
+                        origin,
+                        (t.text for t in item.iter("grammar")),
+                    )
                 self.record(
                     source, item.findtext("target_code"), info.findtext("word", ""),
-                    {tag.text for tag in item.iter("pos")}, info.findtext("word_unit"),
-                    info.findtext("word_type"),
-                    "|".join(t.text or "" for t in info.iter("original_language")),
+                    tags, info.findtext("word_unit"),
+                    info.findtext("word_type"), origin,
                 )
         # 두 사전의 ^ 표기와 별도의 띄어 쓴 기초사전 표제어·용례를 구분한다.
         heads = defaultdict(list)
@@ -102,6 +124,11 @@ class Catalog:
         for item in entries(cache, "krdict"):
             written = direct_feat(item.find("Lemma"), "writtenForm") or ""
             entry = item.get("val")
+            if direct_feat(item, "partOfSpeech") == "접사":
+                self.prefix(
+                    "krdict", entry, written, direct_feat(item, "origin"),
+                    (t.get("val") for t in item.iter("feat") if t.get("att") == "annotation"),
+                )
             self.record(
                 "krdict", entry, written, {direct_feat(item, "partOfSpeech")},
                 direct_feat(item, "lexicalUnit"), "", direct_feat(item, "origin") or "",
@@ -210,8 +237,9 @@ def main():
     catalog.read(args.cache)
     lines = []
     for word, kind, edges, refs in generate(catalog, args.probe, args.component):
+        prefixes = catalog.prefix_evidence(word) if kind == "phrase" else ()
         lines.append("\t".join([word, kind, ",".join(map(str, edges)),
-                               *(refs.get(s, "-") for s in SNAPSHOTS)]))
+                               *(refs.get(s, "-") for s in SNAPSHOTS), *prefixes]))
     if not lines:
         raise ValueError("생성 결과가 비었습니다")
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")

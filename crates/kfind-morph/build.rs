@@ -116,12 +116,21 @@ fn nominal_boundaries() {
             })
             .collect::<Vec<_>>();
         assert!(cuts.windows(2).all(|w| w[0] < w[1]));
-        assert!(
-            entries
-                .insert(word, format!("Evidence::{variant}(&{cuts:?})"))
-                .is_none(),
-            "{word}"
-        );
+        let fact = if variant == "Phrase" {
+            let prefixes: Vec<_> = fields
+                .skip(3)
+                .map(|field| {
+                    let (length, _) = field.split_once(':').unwrap();
+                    let end = length.parse::<usize>().unwrap().checked_mul(3).unwrap();
+                    assert!(end > 0 && end < word.len());
+                    end
+                })
+                .collect();
+            format!("Evidence::Phrase(&{cuts:?}, &{prefixes:?})")
+        } else {
+            format!("Evidence::{variant}(&{cuts:?})")
+        };
+        assert!(entries.insert(word, fact).is_none(), "{word}");
     }
     // 한글 음절 64개마다 존재 비트와 첫 묶음 번호를 저장한다.
     const SYLLABLES: usize = '힣' as usize - '가' as usize + 1;
