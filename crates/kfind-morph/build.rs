@@ -88,6 +88,7 @@ fn nominal_boundaries() {
     println!("cargo:rerun-if-changed=../../data/rules/nikl-nominal-boundaries.tsv");
     println!("cargo:rerun-if-changed=../../data/rules/attested-unsegmented-nominal-heads.rs");
     let inherited: &[&str] = include!("../../data/rules/attested-unsegmented-nominal-heads.rs");
+    let mut numeral_prefixes = Vec::new();
     let mut entries = BTreeMap::new();
     for &word in inherited {
         assert!(
@@ -101,6 +102,13 @@ fn nominal_boundaries() {
         let word = fields.next().unwrap();
         assert!(!word.is_empty() && word.chars().all(|c| ('가'..='힣').contains(&c)));
         let variant = match fields.next().unwrap() {
+            "numeral-prefix" => {
+                assert_eq!(fields.next(), Some("-"));
+                assert_eq!(fields.clone().count(), 3);
+                assert!(fields.all(|id| id.parse::<u32>().is_ok()));
+                numeral_prefixes.push(word);
+                continue;
+            }
             "phrase" => "Phrase",
             "loan" => "Loan",
             other => panic!("unknown boundary type: {other}"),
@@ -169,6 +177,12 @@ fn nominal_boundaries() {
         rank += mask.count_ones();
     }
     let mut data = String::new();
+    assert!(numeral_prefixes.windows(2).all(|pair| pair[0] < pair[1]));
+    writeln!(
+        &mut data,
+        "pub(in crate::structure) const NUMERAL_PREFIXES: &[&str] = &{numeral_prefixes:?};"
+    )
+    .unwrap();
     writeln!(&mut data, "const MASKS: &[u64] = &{masks:?};").unwrap();
     writeln!(&mut data, "const RANKS: &[u16] = &{ranks:?};").unwrap();
     writeln!(&mut data, "const GROUPS: &[u32] = &{groups:?};").unwrap();

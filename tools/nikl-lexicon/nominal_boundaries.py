@@ -53,15 +53,31 @@ class Catalog:
         self.conflict = set()
         self.examples = {}
         self.prefixes = defaultdict(dict)
+        self.numeral_prefixes = defaultdict(dict)
+        self.other_prefixes = set()
 
     def prefix(self, source, entry, written, origin, grammar):
         form = re.sub(r"\d+$", "", written)
-        if not form.endswith("-") or not origin or not HANGUL.fullmatch(form[:-1]):
+        if not form.endswith("-") or not HANGUL.fullmatch(form[:-1]):
             return
+        prefix = form[:-1]
+        grammar = {value.strip() for value in grammar if value}
         condition = "고유 명사를 포함하는 대다수 명사 앞에 붙"
         ending = "는다." if source == "krdict" else "어"
-        if condition + ending in grammar:
+        if origin and condition + ending in grammar:
             self.prefixes[form[:-1], origin][source] = entry
+        if origin and grammar == {"대다수 한자어 수사 앞에 붙" + ending}:
+            self.numeral_prefixes[prefix][source, entry] = origin
+        else:
+            self.other_prefixes.add(prefix)
+
+    def restricted_prefixes(self):
+        for prefix in sorted(self.numeral_prefixes.keys() - self.other_prefixes):
+            entries = self.numeral_prefixes[prefix]
+            refs = dict(entries.keys())
+            if (len(entries) == len(refs) and refs.keys() == SNAPSHOTS.keys()
+                    and len(set(entries.values())) == 1):
+                yield prefix, refs
 
     def prefix_evidence(self, word):
         for (prefix, _), refs in sorted(self.prefixes.items()):
@@ -242,6 +258,8 @@ def main():
                                *(refs.get(s, "-") for s in SNAPSHOTS), *prefixes]))
     if not lines:
         raise ValueError("생성 결과가 비었습니다")
+    for prefix, refs in catalog.restricted_prefixes():
+        lines.append("\t".join([prefix, "numeral-prefix", "-", *(refs[s] for s in SNAPSHOTS)]))
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

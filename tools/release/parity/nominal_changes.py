@@ -12,6 +12,10 @@ from location_review import rows
 
 def targets(table):
     for word, kind, offsets, *_ in table:
+        if kind == "numeral-prefix":
+            if offsets != "-":
+                raise ValueError(f"수사 접두사에 내부 경계가 있습니다: {word}")
+            continue
         edges = [0, *map(int, offsets.split(",")), len(word)]
         yield word, kind, "whole", 0, len(word)
         if kind == "loan":

@@ -15,6 +15,19 @@ class NominalBoundaryTest(unittest.TestCase):
     def noun(self, word, origin, category="한자어"):
         self.data.record("stdict", "1", word, {"명사"}, "단어", category, origin)
 
+    def test_numeral_prefix_requires_consensus_across_homographs(self):
+        constraint = "대다수 한자어 수사 앞에 붙"
+        self.data.prefix("stdict", "1", "제-20", "第", [constraint + "어"])
+        self.data.prefix("opendict", "2", "제-", "第", [constraint + "어"])
+        self.assertEqual(list(self.data.restricted_prefixes()), [])
+        self.data.prefix("krdict", "3", "제-", "第", [constraint + "는다. "])
+        self.assertEqual(list(self.data.restricted_prefixes()), [
+            ("제", {"stdict": "1", "opendict": "2", "krdict": "3"}),
+        ])
+        # 같은 표기에 일반 명사도 허용하는 분석이 있으면 제약을 공유할 수 없다.
+        self.data.prefix("stdict", "4", "제-21", "", ["일부 명사 앞에 붙어"])
+        self.assertEqual(list(self.data.restricted_prefixes()), [])
+
     def test_prefix_requires_matching_origin_and_unrestricted_noun_class(self):
         condition = "고유 명사를 포함하는 대다수 명사 앞에 붙"
         self.data.prefix("stdict", "1", "대-01", "對", [condition + "어"])

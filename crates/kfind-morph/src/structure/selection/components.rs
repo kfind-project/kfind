@@ -70,7 +70,10 @@ fn indexed_hosts_match_every_complete_prefix() {
         include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
     let mut words: Vec<_> = include_str!("../../../../../data/rules/nikl-nominal-boundaries.tsv")
         .lines()
-        .map(|line| line.split_once('\t').unwrap().0)
+        .filter_map(|line| {
+            let (word, rest) = line.split_once('\t').unwrap();
+            (!rest.starts_with("numeral-prefix\t")).then_some(word)
+        })
         .chain(inherited.iter().copied())
         .collect();
     words.sort_unstable();
