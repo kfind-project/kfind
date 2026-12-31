@@ -98,5 +98,11 @@
   {"query":"n:출하","text":"제출하여야 한다.","precise":true,"expected_spans":[]},
   {"query":"v:제공하다","text":"제공하여야 한다.","expected_spans":[[0,15]]},
   {"query":"n:사회","text":"반사회적인 행위다.","expected_spans":[[3,9]]},
+  {"query":"다면","text":"보았다면서도 다면 평가를 했다.","expected_spans":[[19,25]]},
+  {"query":"n:다고","text":"왔다고만","precise":true,"expected_spans":[]},
+  {"query":"n:지만","text":"읽었지만도","expected_spans":[]},
+  {"query":"다고","text":"주었다고만","expected_spans":[]},
+  {"query":"n:고서","text":"한국고서는","expected_spans":[[6,15]]},
+  {"query":"v:읽다","text":"읽었지만도","expected_spans":[[0,12]]},
   {"query":"","text":"질의 오류"}
 ]

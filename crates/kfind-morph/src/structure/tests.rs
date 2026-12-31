@@ -6688,6 +6688,66 @@ fn letter_names_must_cover_the_prefix_and_the_requested_suffix() {
 }
 
 #[test]
+fn prefinal_needs_an_ending_before_an_auxiliary_particle() {
+    use StructuralPos as Pos;
+    for (word, stem, start, end) in [
+        ("먹었다고만", 3, 6, 12),
+        ("보았다면서도", 3, 6, 15),
+        ("읽었지만도", 3, 6, 12),
+        ("보았다고만", 3, 6, 12),
+        ("왔다고만", 0, 3, 9),
+    ] {
+        // 같은 음절에 별도 명사나 관형형이 정렬된 격자에서만 명사 시작을 보존한다.
+        for alternate in [&[][..], &[Pos::NNP], &[Pos::VV, Pos::ETM], &[Pos::MM]] {
+            let mut edges = vec![];
+            if !alternate.is_empty() {
+                edges.push((0..start, alternate));
+            }
+            if stem == 0 {
+                edges.push((0..start, &[Pos::VV, Pos::EP]));
+            } else {
+                edges.push((0..stem, &[Pos::VV]));
+                edges.push((stem..start, &[Pos::EP]));
+            }
+            edges.extend([
+                (start..end, &[Pos::EC][..]),
+                (start..end, &[Pos::NNG]),
+                (end..word.len(), &[Pos::JX]),
+            ]);
+            let graph = EdgeGraph::from_test_edges(word.len(), edges);
+            let facts = CommonPathFacts::collect(word, &graph);
+            assert_eq!(
+                facts.blocked_noun_starts.contains(&start),
+                alternate.is_empty(),
+                "{word} {alternate:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn incomplete_prefinal_or_particle_paths_leave_the_boundary_open() {
+    use StructuralPos as Pos;
+    let word = "받았다고만";
+    // 어간, 연결 어미, 보조사 가운데 하나가 빠지면 이 경로로 배제할 수 없다.
+    for missing in [0, 2, 3] {
+        let mut edges = vec![
+            (0..3, &[Pos::VV][..]),
+            (3..6, &[Pos::EP]),
+            (6..12, &[Pos::EC]),
+            (12..15, &[Pos::JX]),
+        ];
+        edges.remove(missing);
+        let graph = EdgeGraph::from_test_edges(word.len(), edges);
+        assert!(
+            !CommonPathFacts::collect(word, &graph)
+                .blocked_noun_starts
+                .contains(&6)
+        );
+    }
+}
+
+#[test]
 fn a_bare_stem_needs_an_independent_join_before_a_nominal() {
     use StructuralPos as Pos;
     let word = "그러하지";
