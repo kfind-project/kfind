@@ -25,6 +25,7 @@ pub(super) use punctuated_particle::{preceding_quote, quoted_word_before};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ProgramPolicy {
+    pub(super) redirected: bool,
     pub(super) pronoun_context: Option<PronounContext>,
     checks_possibility_subject: bool,
     attested_nominal_prefix: bool,
@@ -37,6 +38,7 @@ impl ProgramPolicy {
         contractions: PronounContractions,
     ) -> Self {
         Self {
+            redirected: program.is_redirected_adverb(atom),
             pronoun_context: PronounContext::select(
                 contractions,
                 atom.boundary,

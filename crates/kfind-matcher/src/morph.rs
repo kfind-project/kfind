@@ -706,6 +706,7 @@ impl MorphMatcher {
         mut alternatives: Option<&mut Vec<VerifiedSpan>>,
     ) -> Option<VerifiedSpan> {
         let mut best = None;
+        let mut redirected = false;
         for hit in self.anchor_hits(haystack, at) {
             if best.as_ref().is_some_and(|matched: &VerifiedSpan| {
                 hit.span.end
@@ -729,6 +730,25 @@ impl MorphMatcher {
                 ) else {
                     continue;
                 };
+                let next = branch_ref.policy.redirected;
+                if redirected != next {
+                    if let Some(current) = &best {
+                        if current.token == candidate.token {
+                            if redirected {
+                                best = Some(candidate);
+                                redirected = false;
+                                if let Some(others) = &mut alternatives {
+                                    others.clear();
+                                }
+                            }
+                            continue;
+                        }
+                        if !is_better_span(&candidate, current) {
+                            continue;
+                        }
+                    }
+                    redirected = next;
+                }
                 merge_best_span(&mut best, candidate, alternatives.as_deref_mut());
             }
         }

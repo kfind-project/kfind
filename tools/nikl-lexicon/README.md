@@ -371,6 +371,16 @@ python3 tools/nikl-lexicon/audit_bound_si_hosts.py --cache-dir "$CACHE" --format
 합칩니다. Component 빌드는 이 자료에 정렬된 명사의 마지막 성분을 `XSN`으로
 기록합니다.
 
+`adverb_redirects.py`는 MeCab의 `MAG.csv`에서 표준국어대사전과 우리말샘의
+모든 부사 뜻이 동일한 규범 표기 뜻번호로 연결되는 표제어를 추출합니다.
+두 사전에서 대상 번호의 실제 부사 표기가 일치해야 하며 한국어기초사전에
+원래 표기의 독립 부사가 있으면 제외합니다. 빌드할 때는
+`data/rules/nikl-adverb-redirects.tsv`의 표제어만 사용합니다.
+
+```sh
+python3 tools/nikl-lexicon/adverb_redirects.py "$cache" "$mecab/MAG.csv" --check
+```
+
 `nominal_suffix_table.py`는 세 사전의 고정 XML 캐시와 MeCab 원본 `NNG.csv`로
 `data/rules/stdict-nominal-suffix-components.tsv` 전체를 생성합니다.
 
