@@ -554,6 +554,13 @@ impl StructureSelection {
                             .is_some_and(|start| start < spans.core.start)
                         && !evidence.has_nominal_source_component(&spans.core);
                     !overlaps_predicate_ending
+                        && !(pattern.fine_pos == DataFinePos::Nnb
+                            && spans.core == spans.consumed
+                            && spans.core.end == spans.token.end
+                            && graph_nominal_host.as_ref().is_some_and(|host| {
+                                host.end == spans.core.start
+                                    && runtime::unaligned_particle_tail(host, spans, text, evidence)
+                            }))
                         && !(pattern.fine_pos.is_nominal()
                             && *bound_noun_conflict.get_or_init(|| {
                                 components::unlicensed_bound_noun_before_copula(

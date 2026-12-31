@@ -114,7 +114,8 @@ python3 tools/release/parity/check.py target/release/examples/parity "$SDK/share
 
 [공통 입력](cases.json)은 standard 사전과 Smart를 사용합니다. 분해 자모, 이모지,
 결합문자, CRLF, 마크다운 조각, 복수 분석, 표시 건수 한도, 무적중, 교정과 검증 한도,
-사동 파생, 어절 내부 보조 용언의 관형형 조건, 프로그램 한도와 잘못된 빈 질의를 검사합니다. 한도 초과 입력은
+사동 파생, 어절 내부 보조 용언의 관형형 조건, 조사와 의존 명사의 범위,
+프로그램 한도와 잘못된 빈 질의를 검사합니다. 한도 초과 입력은
 실패한 원자 위치와 실제 프로그램 수, 적용된 상한을 대조합니다.
 JS UTF-16 위치와 Python 문자 위치는 각각 앞부분을
 UTF-8로 인코딩해 바이트로 환산합니다. Python은 같은 wheel에서 C ABI를 직접
