@@ -4998,6 +4998,18 @@ fn ascii_numeric_unit_consumes_a_complete_particle_chain() {
 }
 
 #[test]
+fn numeric_unit_subject_is_not_a_second_dependent_noun() {
+    let resolver = resolver_from_entries([
+        atomic("권", "NNBC"),
+        atomic("이", "NNB"),
+        atomic("이", "JKS"),
+    ]);
+    let path = numeric_unit_path(resolver.resource(), "12권이").unwrap();
+    assert_eq!(path.unit, 2..5);
+    assert!(path.tail.is_none());
+}
+
+#[test]
 fn ascii_numeric_unit_keeps_an_exact_dependent_noun_tail() {
     let resolver = resolver();
     let unit = "1".len().."1년".len();
