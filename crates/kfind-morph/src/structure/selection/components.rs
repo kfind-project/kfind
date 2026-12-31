@@ -120,7 +120,7 @@ pub(in crate::structure) fn prefixed_particle_path(
         )
 }
 
-pub(super) fn nominal_boundary_decision(
+pub(in crate::structure) fn nominal_boundary_decision(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
     text: &str,
@@ -169,7 +169,8 @@ pub(super) fn nominal_boundary_decision(
                 && matches!(pattern.continuation, MorphContinuation::NominalParticles)
                 && text.get(spans.core.clone()) == Some(pattern.lexical_form.as_ref())
                 && (spans.consumed == spans.core
-                    || (right == word.len() && spans.consumed == spans.token));
+                    || (right == word.len()
+                        && spans.consumed == (spans.core.start..spans.token.end)));
             if !crosses && !component {
                 return false;
             }

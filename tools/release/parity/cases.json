@@ -48,6 +48,8 @@
   {"query":"방자","text":"지방자치의","expected_spans":[]},
   {"query":"자치","text":"지방자치단체의","expected_spans":[[6,12]]},
   {"query":"단체","text":"지방자치단체의","expected_spans":[[12,21]]},
+  {"query":"기관","text":"감각기관의","expected_spans":[[6,15]]},
+  {"query":"n:도로","text":"고가도로에도","expected_spans":[[6,18]]},
   {"query":"정기","text":"행정기관의","expected_spans":[]},
   {"query":"신문","text":"신문광고","expected_spans":[[0,6]]},
   {"query":"광고","text":"신문광고","expected_spans":[[6,12]]},

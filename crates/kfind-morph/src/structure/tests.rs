@@ -7348,6 +7348,45 @@ fn competing_prefix_needs_an_aligned_noun_and_a_complete_particle_path() {
 }
 
 #[test]
+fn final_phrase_component_consumes_its_own_particle_span() {
+    use super::selection::components::nominal_boundary_decision;
+    let resolver = resolver_from_entries([
+        atomic("감각", "NNG"),
+        atomic("기관", "NNG"),
+        atomic("의", "JKG"),
+        atomic("에", "JKB"),
+        atomic("도", "JX"),
+    ]);
+    // 끝 성분의 조사 연쇄는 모두 소비해야 한다. 앞 명사의 바이트를
+    // 빌리거나 조사 이형태를 잘못 고른 후보는 이 경로가 지지하지 않는다.
+    for (token, consumed, expected) in [
+        ("감각기관의", 6..15, Some(true)),
+        ("감각기관에도", 6..18, Some(true)),
+        ("감각기관에도", 6..15, None),
+        ("감각기관의", 0..15, None),
+        ("감각기관를", 6..15, None),
+    ] {
+        let graph = resolver
+            .prepare_token_graph_for_candidate(token, 128, false, false)
+            .unwrap();
+        let mut candidate = spans(6..12, consumed);
+        candidate.token.end = token.len();
+        assert_eq!(
+            nominal_boundary_decision(
+                &nominal_pattern(DataFinePos::Nng, "기관"),
+                &candidate,
+                token,
+                &graph.evidence,
+                StructuralEvidence::RuntimeComponent,
+            ),
+            expected,
+            "{token} {:?}",
+            candidate.consumed
+        );
+    }
+}
+
+#[test]
 fn annotated_nominal_requires_explicit_alignment_to_exclude_a_component() {
     // Conflicting and incomplete records exercise the proof boundary for one surface.
     let root = expression(
