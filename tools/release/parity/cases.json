@@ -104,5 +104,11 @@
   {"query":"다고","text":"주었다고만","expected_spans":[]},
   {"query":"n:고서","text":"한국고서는","expected_spans":[[6,15]]},
   {"query":"v:읽다","text":"읽었지만도","expected_spans":[[0,12]]},
+  {"query":"어지","text":"가을이 깊어지면 낙엽을 긁는다.","expected_spans":[]},
+  {"query":"n:어지","text":"넓어지면 어지는","expected_spans":[[13,22]]},
+  {"query":"아지","text":"밝아지면 강아지면","precise":true,"expected_spans":[[16,25]]},
+  {"query":"n:어지","text":"늦어지면","expected_spans":[[3,12]]},
+  {"query":"v:깊어지다","text":"깊어지면","expected_spans":[[0,12]]},
+  {"query":"adj:깊다","text":"깊어지면","expected_spans":[[0,12]]},
   {"query":"","text":"질의 오류"}
 ]
