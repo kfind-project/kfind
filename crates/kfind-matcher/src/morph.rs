@@ -1206,6 +1206,15 @@ impl MorphMatcher {
         ) && core.start > whole.start
             && candidate.consumed.end == whole.end
             && overlaps_explicit_copula(haystack, &whole, core.start, resolver)
+            && !(candidate.consumed == *core
+                && context::normalized_token(haystack, core.clone()).is_some_and(|noun| {
+                    patterns.iter().any(|pattern| {
+                        pattern.fine_pos == DataFinePos::Nng
+                            && pattern.component_capability.allows_runtime()
+                            && pattern.lexical_form.as_ref() == noun.as_ref()
+                    }) && context::normalized_token(haystack, whole.clone())
+                        .is_some_and(|word| resolver.has_final_phrase_noun(&word, &noun))
+                }))
         {
             return false;
         }
