@@ -890,10 +890,11 @@ impl MorphMatcher {
             return false;
         };
         let trailing = trailing.nfc().collect::<String>();
-        model
-            .allomorphs
-            .iter()
-            .any(|form| is_terminal(&form.rule_id) && trailing.starts_with(form.surface.as_ref()))
+        model.allomorphs.iter().any(|form| {
+            form.can_start_chain()
+                && is_terminal(&form.rule_id)
+                && trailing.starts_with(form.surface.as_ref())
+        })
     }
 }
 

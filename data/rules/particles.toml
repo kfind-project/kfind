@@ -9,6 +9,17 @@ selection = "literal"
 next = ["particle.subject", "particle.subject.honorific", "particle.object", "particle.vocative", "particle.topic", "particle.comitative", "particle.comitative.irang-rang", "particle.comitative.hago", "particle.direction", "particle.capacity.roseo", "particle.instrument.rosseo", "particle.dative", "particle.dative.deoreo", "particle.dative.bogo", "particle.locative", "particle.source", "particle.source.egeseo", "particle.source.hanteseo", "particle.from", "particle.genitive", "particle.additive", "particle.only", "particle.restrictive.ppun", "particle.exclusive.bakke", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.similarity.gachi", "particle.similarity.cheoreom", "particle.conformance.daero", "particle.distributive.mada", "particle.extent.mankeum", "particle.comparison.boda", "particle.contrast.keonyeong", "particle.alternative.ina-na", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
 terminal = true
 
+# 우리말샘 가(72797)·이(30567). 부사어 뒤의 강조 보조사.
+# 선행 조사와의 연쇄에서만 사용한다.
+[[particle]]
+id = "particle.emphasis"
+role = "auxiliary"
+hosts = ["nominal"]
+forms = ["이", "가"]
+selection = "final-pair"
+next = []
+terminal = true
+
 [[particle]]
 id = "particle.subject"
 role = "case"
@@ -133,7 +144,7 @@ role = "case"
 hosts = ["nominal"]
 forms = ["에서", "서"]
 selection = "literal"
-next = ["particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
+next = ["particle.emphasis", "particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
 terminal = true
 
 [[particle]]
@@ -142,7 +153,7 @@ role = "case"
 hosts = ["nominal"]
 forms = ["에게서"]
 selection = "literal"
-next = ["particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
+next = ["particle.emphasis", "particle.from", "particle.genitive", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
 terminal = true
 
 [[particle]]
@@ -151,7 +162,7 @@ role = "case"
 hosts = ["nominal"]
 forms = ["한테서"]
 selection = "literal"
-next = ["particle.from", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
+next = ["particle.emphasis", "particle.from", "particle.topic", "particle.additive", "particle.only", "particle.limit.ggaji", "particle.even.jocha", "particle.even.majeo", "particle.alternative.ina-na", "particle.alternative.ideun-deun", "particle.alternative.ideunji-deunji", "particle.concessive.inama-nama", "particle.concessive.irado-rado", "particle.emphasis.yamallo"]
 terminal = true
 
 [[particle]]

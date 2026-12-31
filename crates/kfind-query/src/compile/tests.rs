@@ -1076,7 +1076,16 @@ fn generated_particle_paths_reach_the_structural_verifier() {
         for form in direct.model().allomorphs.iter() {
             let surface = form.surface.as_ref();
             let matched = direct.verify_exact(host, surface);
-            if form.condition.accepts(host.chars().next_back().unwrap()) {
+            if !form.can_start_chain() {
+                // 강조 보조사와 동형인 단독 이/가는 주격으로만 시작한다.
+                assert_eq!(form.rule_id.as_str(), "particle.emphasis");
+                assert_eq!(
+                    matched.as_ref().map(|m| m.rule_path[0].as_str()),
+                    form.condition
+                        .accepts(host.chars().next_back().unwrap())
+                        .then_some("particle.subject")
+                );
+            } else if form.condition.accepts(host.chars().next_back().unwrap()) {
                 assert_eq!(
                     matched.as_ref().unwrap().rule_path,
                     std::slice::from_ref(&form.rule_id),
