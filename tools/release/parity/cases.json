@@ -124,5 +124,11 @@
   {"query":"사회","text":"경제사회이사회","expected_spans":[[6,12],[15,21]]},
   {"query":"n:사회","text":"경제사회이사회의","precise":true,"expected_spans":[[6,12],[15,24]]},
   {"query":"식량","text":"세계식량이사회","expected_spans":[[6,15]]},
+  {"query":"n:에","text":"80리에","expected_spans":[]},
+  {"query":"n:에","text":"1965년에 24일에","precise":true,"expected_spans":[]},
+  {"query":"n:일","text":"24일에","expected_spans":[[2,8]]},
+  {"query":"n:에","text":"2명에도","expected_spans":[]},
+  {"query":"n:께","text":"3월께","expected_spans":[[4,7]]},
+  {"query":"n:에","text":"에","expected_spans":[[0,3]]},
   {"query":"","text":"질의 오류"}
 ]
