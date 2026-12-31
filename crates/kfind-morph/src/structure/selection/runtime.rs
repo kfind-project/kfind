@@ -152,6 +152,30 @@ pub(in crate::structure) fn runtime_position_is_supported(
         pattern.fine_pos,
         DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
     ) && pattern.lexical_form.chars().count() > 1;
+    // A topic particle cannot leave part of a predicate ending unattached.
+    // Licensed copulas already extend consumed to the end of the token.
+    if matches!(pattern.continuation, MorphContinuation::NominalParticles)
+        && spans.consumed.end > spans.core.end
+        && spans.consumed.end < spans.token.end
+        && evidence
+            .terminal_ending_positions
+            .binary_search(&spans.core.end)
+            .is_ok()
+        && let Some(matched) = crate::structure::lexical::PARTICLE_VERIFIER.verify_exact(
+            &text[spans.core.clone()],
+            &text[spans.core.end..spans.consumed.end],
+        )
+        && matched
+            .rule_path
+            .last()
+            .is_some_and(|rule| rule.as_str() == "particle.topic")
+        && !has_grammatical_particle_chain(
+            &text[spans.core.clone()],
+            &text[spans.core.end..spans.token.end],
+        )
+    {
+        return false;
+    }
     let trailing_nominal_chain =
         matches!(pattern.continuation, MorphContinuation::NominalParticles)
             && spans.consumed.end != spans.token.end
