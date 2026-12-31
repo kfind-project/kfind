@@ -2984,13 +2984,27 @@ impl ConstraintResolver {
     ) -> bool {
         if !has_exact_sequence(&self.resource, prefix, &[StructuralPos::XPN])
             || !has_exact_sequence(&self.resource, noun, &[StructuralPos::NNG])
+            || (super::selection::components::NUMERAL_PREFIXES.contains(&prefix)
+                && !Self::is_mixed_cardinal(noun)
+                && !has_exact_fine_pos(&self.resource, noun, |pos| pos == DataFinePos::Nr))
             || !suffix.char_indices().skip(1).any(|(split, _)| {
                 let (derivation, copula) = suffix.split_at(split);
-                derivation
+                if !derivation
                     .chars()
                     .next_back()
                     .is_some_and(|preceding| verify_copula_surface_after_nominal(preceding, copula))
-                    && complete_suffix(&self.resource, derivation, |pos| pos == StructuralPos::XSN)
+                    || !complete_suffix(&self.resource, derivation, |pos| pos == StructuralPos::XSN)
+                {
+                    return false;
+                }
+                // 파생 후보와 겹치는 지정사 축약은 수량 접미사 餘와 따로 검증한다.
+                !derivation.chars().eq([APPROXIMATE_CARDINAL_SUFFIX])
+                    || noun
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix))
+                    || self.is_counted_approximation_unit(noun, prefix)
+                    || self.is_counter_quantity(&format!("{prefix}{noun}"))
             })
         {
             return false;

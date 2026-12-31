@@ -2734,6 +2734,33 @@ fn nominal_suffix_overlap_needs_an_unlicensed_left_boundary() {
 }
 
 #[test]
+fn prefixed_derivation_checks_the_class_required_by_each_affix() {
+    let resolver = resolver_from_entries([
+        atomic("제", "XPN"),
+        atomic("신", "XPN"),
+        atomic("연구", "NNG"),
+        atomic("실험", "NNG"),
+        atomic("삼", "NNG"),
+        atomic("삼", "NR"),
+        atomic("자", "XSN"),
+        atomic("적", "XSN"),
+        atomic("여", "XSN"),
+    ]);
+    let accepts =
+        |prefix, noun, tail| resolver.has_prefixed_nominal_derivation_copula(prefix, noun, tail);
+    assert!(!accepts("제", "연구", "적인"));
+    assert!(!accepts("제", "연구", "여야"));
+    assert!(accepts("제", "삼", "자이다"));
+    assert!(accepts("신", "연구", "적인"));
+    // 모음 뒤 ‘여야’는 ‘이어야’의 축약으로도 성립한다.
+    assert!(accepts("신", "연구", "여야"));
+    // ‘서’만으로 지정사가 완성되지 않아 별도의 파생 후보가 없다.
+    assert!(!accepts("신", "연구", "여서"));
+    assert!(!accepts("신", "실험", "여야"));
+    assert!(!accepts("신", "연구", "여다"));
+}
+
+#[test]
 fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
     let entries = [
         atomic("제", "XPN"),

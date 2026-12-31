@@ -58,5 +58,9 @@
   {"query":"n:교실","text":"교실에서가 아니라","precise":true,"expected_spans":[[0,15]]},
   {"query":"n:친구","text":"친구에게서가 아니라","expected_spans":[[0,18]]},
   {"query":"n:아이","text":"아이한테서가 아니라","expected_spans":[[0,18]]},
+  {"query":"시하","text":"제시하여야 합니다.","expected_spans":[]},
+  {"query":"n:출하","text":"제출하여야 한다.","precise":true,"expected_spans":[]},
+  {"query":"v:제공하다","text":"제공하여야 한다.","expected_spans":[[0,15]]},
+  {"query":"n:사회","text":"반사회적인 행위다.","expected_spans":[[3,9]]},
   {"query":"","text":"질의 오류"}
 ]
