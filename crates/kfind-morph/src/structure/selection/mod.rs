@@ -106,6 +106,13 @@ impl StructureSelection {
         {
             return false;
         }
+        // A shorter nominal host plus a particle cannot invalidate a complete
+        // phrase with independently aligned constituents.
+        if let Some(accepted) =
+            components::nominal_boundary_decision(pattern, spans, text, evidence, support.evidence)
+        {
+            return accepted;
+        }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
             && evidence.crosses_declared_nominal_boundary(&spans.token, &spans.core)
@@ -122,12 +129,6 @@ impl StructureSelection {
             if !derived {
                 return false;
             }
-        }
-        // 조사로도 읽히는 어절 끝이 명사구의 직접 성분과 겹치면 완결된 명사구도 검사한다.
-        if let Some(accepted) =
-            components::nominal_boundary_decision(pattern, spans, text, evidence, support.evidence)
-        {
-            return accepted;
         }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(
