@@ -185,7 +185,8 @@ pub(super) fn numeric_unit_path_at(
         }
         let unit_end = numeric_end + unit_length;
         let numeral = positions == [StructuralPos::NR];
-        let particle_tail = complete_suffix(resource, &text[unit_end..], StructuralPos::is_particle);
+        let particle_tail =
+            complete_suffix(resource, &text[unit_end..], StructuralPos::is_particle);
         if particle_tail {
             select_numeric_unit_path(
                 &mut selected,
@@ -220,14 +221,29 @@ pub(super) fn numeric_unit_path_at(
                         Some(NumericTail::Suffix { end: tail_end }),
                     )
                 } else {
-                    // 단위 자체는 뒤 의존 명사의 관형어가 아니다. 수사와 계수 단위의
-                    // 별도 분석은 같은 표면의 주격 조사가 있어도 유지한다.
+                    // 단위나 수사는 ‘데’ 앞의 관형형을 만들지 않는다.
+                    // 주격과 겹치는 ‘이’에는 수사열 분석도 있으므로 따로 확인한다.
                     if particle_tail
                         && positions == [StructuralPos::NNB]
-                        && !numeral
-                        && tail_end == text.len()
-                        && PARTICLE_VERIFIER.verify_exact(&text[numeric_end..unit_end], &text[unit_end..])
-                            .is_some_and(|matched| matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.subject"))
+                        && PARTICLE_VERIFIER
+                            .verify_exact(&text[numeric_end..unit_end], &text[unit_end..])
+                            .is_some_and(|matched| match matched.rule_path.as_slice() {
+                                [rule] if rule.as_str() == "particle.subject" => {
+                                    !numeral && tail_end == text.len()
+                                }
+                                [rule, ..] if rule.as_str() == "particle.locative" => {
+                                    tail_end == text.len()
+                                        || PARTICLE_VERIFIER
+                                            .verify_exact(
+                                                &text[numeric_end..unit_end],
+                                                &text[unit_end..tail_end],
+                                            )
+                                            .is_some_and(|prefix| {
+                                                prefix.rule_path == matched.rule_path[..1]
+                                            })
+                                }
+                                _ => false,
+                            })
                     {
                         return;
                     }
