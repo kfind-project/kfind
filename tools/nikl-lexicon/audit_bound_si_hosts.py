@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent / "python"))
 
 from nikl_catalog import load_catalog_records  # noqa: E402
 from nikl_import import STDICT_SHA256, normalize_headword  # noqa: E402
+from nominal_boundaries import entries as snapshot_entries  # noqa: E402
 
 
 def headwords(item: Element) -> Iterator[tuple[str, str, str, str, set[str]]]:
@@ -37,14 +38,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="표준국어대사전에서 접미사 시(視)가 붙은 표제어를 추출합니다."
     )
-    parser.add_argument("--stdict", required=True, type=Path)
+    parser.add_argument("--stdict", type=Path, help="표준국어대사전 ZIP. 생략하면 고정 XML 캐시를 검증합니다.")
     parser.add_argument("--cache-dir", required=True, type=Path)
     parser.add_argument("--format", choices=("rust", "fixture"), default="rust")
     args = parser.parse_args()
     words = defaultdict(list)
-    for word, spelling, source_id, origin, positions in load_catalog_records(
-        "stdict", args.stdict, STDICT_SHA256, "item", headwords, args.cache_dir
-    ):
+    if args.stdict is None:
+        records = (row for item in snapshot_entries(args.cache_dir, "stdict") for row in headwords(item))
+    else:
+        records = load_catalog_records(
+            "stdict", args.stdict, STDICT_SHA256, "item", headwords, args.cache_dir
+        )
+    for word, spelling, source_id, origin, positions in records:
         words[word].append((spelling, source_id, origin, positions))
     independent_origins = {
         origin for _, _, origin, positions in words["시"] if "명사" in positions
@@ -58,6 +63,7 @@ def main() -> None:
         print("const STDICT_BOUND_SI_HOSTS: &[(&str, bool, bool)] = &[")
     else:
         writer.writerow(("id", "query", "pos", "expected", "byte_start", "byte_end", "text"))
+    rust_rows = []
     for word, entries in sorted(words.items()):
         identifiers = [
             source_id
@@ -79,10 +85,8 @@ def main() -> None:
         )
         source_id = "|".join(sorted(identifiers))
         if args.format == "rust":
-            print(
-                f'    ("{word}", {str(no_noun_component).lower()}, '
-                f'{str(has_hada).lower()}), // {source_id}'
-            )
+            fields = f'    ("{word}", {str(no_noun_component).lower()}, {str(has_hada).lower()}),'
+            rust_rows.append((fields, source_id))
         else:
             for form, enabled, text in (
                 ("noun", no_noun_component, f"그는 {word}도 언급했다."),
@@ -102,6 +106,9 @@ def main() -> None:
                         )
                     )
     if args.format == "rust":
+        width = max(len(fields) for fields, _ in rust_rows)
+        for fields, source_id in rust_rows:
+            print(f"{fields:<{width}} // {source_id}")
         print("];")
 
 
