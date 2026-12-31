@@ -1,5 +1,24 @@
 # 언어별 검색 결과 대조
 
+## 명사 경계 대조
+
+```sh
+python3 tools/release/parity/nominal_changes.py "$executions" --detail "$changes"
+```
+
+`executions`의 각 JSONL 행은 실행 키, 입력, 기준 응답, 비교 응답 순이다.
+실행 키는 무조사(`""`) 또는 의 결합(`of-`), 기본(`replay`) 또는 파생(`derived`),
+0부터 시작하는 질의 순번과 정밀 여부로 구성한다. 입력은 `index`, `text`, `query`,
+`kind`, `role`, UTF-8 바이트 범위 `span`을 포함한다. 응답은 순번, 정밀 여부,
+열거·검증 진행 상태, 정밀 프로필, 표시 제한 여부, 적중 배열과 상세 출력 순이다.
+
+기본 자료는 `data/rules/nikl-nominal-boundaries.tsv`이며 `--table`로 다른 판본을
+선택한다. 표제어, 직접 구성 단위, 경계를 가로지르는 질의를 복원해 실행 키의
+중복·누락을 검사한다. `extended`와 `extended-of`는 같은 시작점에서 목표보다
+길었던 범위가 사라진 실행 수다. `extended_pairs`는 두 집단의 원문·질의 조합 수다.
+`--detail`은 새 파일에 변화 및 잔여 사례의 키, 변화 유형, 사라진 긴 범위, 입력과
+두 응답을 기록한다. 각 분석의 결합 조건은 원천 자료와 개별 대조한다.
+
 ## 분석 경로와 사전 원천
 
 ```sh
