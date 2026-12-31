@@ -6655,6 +6655,27 @@ fn ending_position_inside_a_stem_cannot_license_a_second_verb() {
 }
 
 #[test]
+fn letter_names_must_cover_the_prefix_and_the_requested_suffix() {
+    for (word, suffix, expected) in [
+        ("시피이", "이", true),
+        ("오비이", "이", true),
+        ("에이치제이", "제이", true),
+        ("아르이", "이", true),
+        ("알이", "이", true),
+        ("에이치제이", "이", false),
+        ("이에이치나이", "이", false),
+        ("시초이", "이", false),
+        ("이", "이", false),
+    ] {
+        assert_eq!(
+            ConstraintResolver::ends_in_letter_name(word, suffix),
+            expected,
+            "{word} {suffix}"
+        );
+    }
+}
+
+#[test]
 fn a_bare_stem_needs_an_independent_join_before_a_nominal() {
     use StructuralPos as Pos;
     let word = "그러하지";

@@ -17,6 +17,36 @@ enum Evidence {
 
 include!(concat!(env!("OUT_DIR"), "/boundaries.rs"));
 
+pub(in crate::structure) fn ends_in_letter_name(word: &str, suffix: &str) -> bool {
+    let Some(prefix) = word.strip_suffix(suffix) else {
+        return false;
+    };
+    if prefix.is_empty() || LETTER_NAMES.binary_search(&suffix).is_err() {
+        return false;
+    }
+    // Keep all possible joins, including a short name that prefixes a longer one.
+    let mut reachable = [false; MAX_LETTER_BYTES + 1];
+    reachable[0] = true;
+    for (start, _) in prefix.char_indices() {
+        let slot = start % reachable.len();
+        if !reachable[slot] {
+            continue;
+        }
+        reachable[slot] = false;
+        let tail = &prefix[start..];
+        for end in tail
+            .char_indices()
+            .map(|(i, c)| i + c.len_utf8())
+            .take_while(|&i| i <= MAX_LETTER_BYTES)
+        {
+            if LETTER_NAMES.binary_search(&&tail[..end]).is_ok() {
+                reachable[(start + end) % reachable.len()] = true;
+            }
+        }
+    }
+    reachable[prefix.len() % reachable.len()]
+}
+
 fn suffix(index: usize) -> &'static str {
     &SUFFIXES[OFFSETS[index] as usize..OFFSETS[index + 1] as usize]
 }
@@ -72,7 +102,7 @@ fn indexed_hosts_match_every_complete_prefix() {
         .lines()
         .filter_map(|line| {
             let (word, rest) = line.split_once('\t').unwrap();
-            (!rest.starts_with("numeral-prefix\t")).then_some(word)
+            (rest.starts_with("loan\t") || rest.starts_with("phrase\t")).then_some(word)
         })
         .chain(inherited.iter().copied())
         .collect();

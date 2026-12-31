@@ -6,6 +6,13 @@ from nominal_changes import classify, compare, targets
 class NominalChangesTest(unittest.TestCase):
     table = [["자료보기", "phrase", "2"], ["테스트", "loan", "1"]]
 
+    def test_letter_metadata_preserves_execution_indexes(self):
+        self.assertEqual(list(targets([["시", "letter", "C"], *self.table])),
+                         list(targets(self.table)))
+        # 자모 코드에 경계 숫자가 들어간 표는 실행 순번을 부여하기 전에 거절한다.
+        with self.assertRaisesRegex(ValueError, "영어 자모 코드 오류"):
+            list(targets([["시", "letter", "1"]]))
+
     def observations(self):
         for i, (word, kind, role, a, b) in enumerate(targets(self.table)):
             for form in ("", "of-"):

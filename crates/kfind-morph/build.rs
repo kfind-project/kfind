@@ -89,6 +89,7 @@ fn nominal_boundaries() {
     println!("cargo:rerun-if-changed=../../data/rules/attested-unsegmented-nominal-heads.rs");
     let inherited: &[&str] = include!("../../data/rules/attested-unsegmented-nominal-heads.rs");
     let mut numeral_prefixes = Vec::new();
+    let mut letter_names = Vec::new();
     let mut entries = BTreeMap::new();
     for &word in inherited {
         assert!(
@@ -102,6 +103,16 @@ fn nominal_boundaries() {
         let word = fields.next().unwrap();
         assert!(!word.is_empty() && word.chars().all(|c| ('가'..='힣').contains(&c)));
         let variant = match fields.next().unwrap() {
+            "letter" => {
+                let letter = fields.next().unwrap();
+                assert!(letter.len() == 1 && letter.as_bytes()[0].is_ascii_uppercase());
+                assert_eq!(fields.next(), Some("-"));
+                assert!(fields.next().unwrap().parse::<u32>().is_ok());
+                assert_eq!(fields.next(), Some("-"));
+                assert!(fields.next().is_none());
+                letter_names.push(word);
+                continue;
+            }
             "numeral-prefix" => {
                 assert_eq!(fields.next(), Some("-"));
                 assert_eq!(fields.clone().count(), 3);
@@ -177,6 +188,14 @@ fn nominal_boundaries() {
         rank += mask.count_ones();
     }
     let mut data = String::new();
+    assert!(letter_names.windows(2).all(|pair| pair[0] < pair[1]));
+    writeln!(
+        &mut data,
+        "const LETTER_NAMES: &[&str] = &{letter_names:?};"
+    )
+    .unwrap();
+    let max = letter_names.iter().map(|word| word.len()).max().unwrap();
+    writeln!(&mut data, "const MAX_LETTER_BYTES: usize = {max};").unwrap();
     assert!(numeral_prefixes.windows(2).all(|pair| pair[0] < pair[1]));
     writeln!(
         &mut data,

@@ -1205,25 +1205,7 @@ impl MorphMatcher {
             CandidateConsumption::NominalParticleChain { .. }
         ) && core.start > whole.start
             && candidate.consumed.end == whole.end
-            && let Some(initial @ ('이' | '인' | '일' | '임' | '입')) =
-                nominal_copula_initial_at(haystack, core.start, whole.end)
-            && context::normalized_token(haystack, whole.start..core.start).is_some_and(|host| {
-                (if matches!(initial, '이' | '입') {
-                    resolver.has_complete_nominal_surface(&host)
-                } else {
-                    resolver.has_exact_pronoun_surface(&host)
-                        || (resolver.has_exact_dependent_noun_surface(&host)
-                            && context::previous_word(haystack, whole.start).is_some_and(|word| {
-                                resolver.has_predicate_adnominal_surface(&word)
-                            }))
-                }) && host.chars().next_back().is_some_and(|preceding| {
-                    context::normalized_token(haystack, core.start..whole.end).is_some_and(
-                        |ending| verify_copula_surface_after_nominal(preceding, &ending),
-                    )
-                })
-            })
-            && context::normalized_token(haystack, whole.clone())
-                .is_some_and(|token| !resolver.has_exact_nominal_surface(&token))
+            && overlaps_explicit_copula(haystack, &whole, core.start, resolver)
         {
             return false;
         }
@@ -1783,18 +1765,20 @@ impl MorphMatcher {
         {
             return true;
         }
-        let contracted_copula = !compound_copula
+        let initial = if !compound_copula
             && licensed_trailing.is_none()
             && nominal_particle_chain
             && candidate.consumed.end < whole.end
-            && contracted_copula_surface_follows(
-                haystack,
-                candidate.consumed.end,
-                whole.end,
-                patterns
-                    .iter()
-                    .any(|pattern| pattern.fine_pos == DataFinePos::Nr),
-            );
+        {
+            nominal_copula_initial_at(haystack, candidate.consumed.end, whole.end)
+        } else {
+            None
+        };
+        let numeral_da = initial == Some('다')
+            && patterns
+                .iter()
+                .any(|pattern| pattern.fine_pos == DataFinePos::Nr);
+        let contracted_copula = matches!(initial, Some('였' | '여' | '다')) && !numeral_da;
         let copula_program = matches!(
             branch.consumption,
             CandidateConsumption::PredicateContinuation {
@@ -1935,9 +1919,28 @@ impl MorphMatcher {
             },
             patterns,
         });
-        let accepted = decision
-            .as_ref()
-            .is_some_and(|decision| ProductPolicy::RecallFirst.accepts(decision));
+        let accepted = decision.as_ref().is_some_and(|decision| {
+            ProductPolicy::RecallFirst.accepts(decision)
+                && (!numeral_da
+                    || compound_prefix
+                    || aligned_prefix
+                    || core.start == whole.start
+                    || decision.supported.iter().any(|s| {
+                        s.evidence != kfind_morph::StructuralEvidence::RuntimeComponent
+                            || patterns[s.pattern_index].fine_pos == DataFinePos::Nr
+                    })
+                    || !overlaps_explicit_copula(haystack, &whole, core.start, resolver)
+                    || context::normalized_token(haystack, whole.start..core.end).is_some_and(
+                        |word| {
+                            resolver.has_exact_nominal_surface(&word)
+                                || context::normalized_token(haystack, core.clone()).is_some_and(
+                                    |suffix| {
+                                        ConstraintResolver::ends_in_letter_name(&word, &suffix)
+                                    },
+                                )
+                        },
+                    ))
+        });
         // 구조 검증에는 후보가 소비한 구간을 쓰고, 반환할 때는 파생 접미사의 시작을 지킨다.
         let overlaps_derivation = accepted
             && partial_nominal
@@ -2370,19 +2373,31 @@ fn has_approximate_numeral(resource: &ComponentResource, token: &str) -> bool {
     has(token, ComponentPos::MM) && has(number, ComponentPos::NR) && has("여", ComponentPos::XSN)
 }
 
-fn contracted_copula_surface_follows(
+fn overlaps_explicit_copula(
     haystack: &[u8],
+    whole: &Range<usize>,
     start: usize,
-    end: usize,
-    preserve_numeral_da: bool,
+    resolver: &ConstraintResolver,
 ) -> bool {
-    haystack
-        .get(start..end)
-        .and_then(|suffix| std::str::from_utf8(suffix).ok())
-        .and_then(|suffix| suffix.nfc().next())
-        .is_some_and(|character| {
-            matches!(character, '였' | '여') || (character == '다' && !preserve_numeral_da)
+    let Some(initial @ ('이' | '인' | '일' | '임' | '입')) =
+        nominal_copula_initial_at(haystack, start, whole.end)
+    else {
+        return false;
+    };
+    context::normalized_token(haystack, whole.start..start).is_some_and(|host| {
+        (if matches!(initial, '이' | '입') {
+            resolver.has_complete_nominal_surface(&host)
+        } else {
+            resolver.has_exact_pronoun_surface(&host)
+                || (resolver.has_exact_dependent_noun_surface(&host)
+                    && context::previous_word(haystack, whole.start)
+                        .is_some_and(|word| resolver.has_predicate_adnominal_surface(&word)))
+        }) && host.chars().next_back().is_some_and(|preceding| {
+            context::normalized_token(haystack, start..whole.end)
+                .is_some_and(|ending| verify_copula_surface_after_nominal(preceding, &ending))
         })
+    }) && context::normalized_token(haystack, whole.clone())
+        .is_some_and(|token| !resolver.has_exact_nominal_surface(&token))
 }
 
 fn follows_predicate_adnominal(
