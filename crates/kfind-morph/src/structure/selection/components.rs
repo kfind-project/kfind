@@ -193,6 +193,32 @@ pub(in crate::structure) fn phrase_prefix(
     })
 }
 
+impl crate::structure::ConstraintResolver {
+    /// Checks a complete dictionary phrase whose final noun can also be a copula form.
+    #[must_use]
+    pub fn has_final_phrase_noun(&self, token: &str, noun: &str) -> bool {
+        let Some(prefix) = token.strip_suffix(noun) else {
+            return false;
+        };
+        matching_hosts(token, |word, fact| {
+            let Evidence::Phrase(edges, _) = fact else {
+                return false;
+            };
+            if word != token || edges.last() != Some(&prefix.len()) {
+                return false;
+            }
+            let mut prev = 0;
+            for end in edges.iter().copied().chain([word.len()]) {
+                if !self.has_exact_common_noun_surface(&word[prev..end]) {
+                    return false;
+                }
+                prev = end;
+            }
+            true
+        })
+    }
+}
+
 pub(in crate::structure) fn nominal_boundary_decision(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,

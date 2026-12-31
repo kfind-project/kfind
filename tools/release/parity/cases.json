@@ -117,5 +117,9 @@
   {"query":"n:자전거","text":"자전거도로","precise":true,"expected_spans":[[0,9]]},
   {"query":"결산","text":"결산보고의","expected_spans":[[0,6]]},
   {"query":"결산","text":"결산보고","expected_spans":[[0,12]]},
+  {"query":"이자","text":"예금이자","expected_spans":[[6,12]]},
+  {"query":"n:이자","text":"연체이자","precise":true,"expected_spans":[[6,12]]},
+  {"query":"이다","text":"예금이자","expected_spans":[[6,12]]},
+  {"query":"이자","text":"학생이자","expected_spans":[]},
   {"query":"","text":"질의 오류"}
 ]
