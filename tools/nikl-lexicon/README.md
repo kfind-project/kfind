@@ -360,6 +360,27 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 합칩니다. Component 빌드는 이 자료에 정렬된 명사의 마지막 성분을 `XSN`으로
 기록합니다.
 
+`nominal_suffix_table.py`는 세 사전의 고정 XML 캐시와 MeCab 원본 `NNG.csv`로
+`data/rules/stdict-nominal-suffix-components.tsv` 전체를 생성합니다.
+
+```sh
+python3 tools/nikl-lexicon/nominal_suffix_table.py "$CACHE" "$MECAB/NNG.csv" --check
+```
+
+`--check`를 빼면 TSV를 표준 출력에 씁니다. 모든 행에서 MeCab 복합 명사의
+표면 전체와 마지막 명사 성분 범위가 일치해야 합니다.
+
+- 사람과 약제를 나타내는 접미사(표준 281809·299654)는
+  `audit_bound_nominal_suffixes.py`의 표준국어대사전 판정을 사용합니다.
+  이 카탈로그는 첫 원어 필드를 사용하므로 혼종어에서 원어가 여러 필드로 나뉘면
+  끝 성분의 근거를 모두 포괄하지 못합니다.
+- 사람·기관 접미사(표준 254433·252675)는 같은 원어를 가진 한국어기초사전 접사의
+  용례와 출처가 있는 직명 합성어의 끝 두 성분에서 후보를 모읍니다.
+  표준국어대사전에서 다른 품사, 원어 또는 경계의 동형 표기가 있으면 제외합니다.
+- 변화 접미사(표준 379257)는 마지막 원어 필드를 사용하고 우리말샘에서도
+  같은 붙임 표기에 다른 분석이 있는지 확인합니다. 띄어 쓴 별도 구는 구분합니다.
+  같은 경계와 원어를 지지하는 표준국어대사전 번호는 고정 XML 순서로 보존합니다.
+
 `compound_release.py`는 [재검토표](../morph-compare/predicates/reclass/reclassification.tsv)와
 추가 원형의 키, 성립 판정, 근거 행의 SHA-256을 `data/rules/compound-reclassified.tsv`와
 대조합니다. `compound_table.py --check`로 생성 결과를 확인합니다.
