@@ -113,5 +113,9 @@
   {"query":"시장","text":"시장조사","expected_spans":[[0,6]]},
   {"query":"n:문장","text":"문장부사의","precise":true,"expected_spans":[[0,6]]},
   {"query":"자치","text":"자치기관","expected_spans":[[0,6]]},
+  {"query":"가설","text":"가설도로","expected_spans":[[0,6]]},
+  {"query":"n:자전거","text":"자전거도로","precise":true,"expected_spans":[[0,9]]},
+  {"query":"결산","text":"결산보고의","expected_spans":[[0,6]]},
+  {"query":"결산","text":"결산보고","expected_spans":[[0,12]]},
   {"query":"","text":"질의 오류"}
 ]

@@ -482,6 +482,11 @@ impl PreparedStructuralContext {
                         &token.text[host.end..],
                     )
             })
+            || (pos == DataFinePos::Nng
+                && span.start == 0
+                && span.end < end
+                && end < whole.end
+                && selection::components::phrase_prefix(&token.text, evidence, span))
     }
 
     #[must_use]
