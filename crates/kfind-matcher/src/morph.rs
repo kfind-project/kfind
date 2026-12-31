@@ -1920,27 +1920,30 @@ impl MorphMatcher {
         if additive_host && !aligned_prefix {
             return false;
         }
-        if !compound_prefix
+        let suffix_conflict = !compound_prefix
             && !aligned_prefix
             && (contracted_copula
                 || terminal_particle_conflict
                 || (rejected_suffix
-                    && !context.has_nominal_copula_host(candidate.verified.core.clone())))
-            && !(nominal_particle_chain
-                && core.start > whole.start
-                && candidate.consumed == *core
-                && core.end < whole.end
-                && patterns.iter().any(|pattern| {
-                    pattern.fine_pos == DataFinePos::Nng
-                        && pattern.component_capability.allows_runtime()
-                })
-                && context.has_nonfinal_phrase_component(core.clone()))
-        {
+                    && !context.has_nominal_copula_host(candidate.verified.core.clone())));
+        // 주격 조사가 뒤 성분의 첫 음절만 소비한 경우, 완결된 후행 분석을 먼저 보호한다.
+        let partial_subject = consumed_end < whole.end
+            && matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "particle.subject");
+        let middle_component = nominal_particle_chain
+            && core.start > whole.start
+            && ((suffix_conflict && candidate.consumed == *core) || partial_subject)
+            && core.end < whole.end
+            && patterns.iter().any(|pattern| {
+                pattern.fine_pos == DataFinePos::Nng
+                    && pattern.component_capability.allows_runtime()
+            })
+            && context.has_nonfinal_phrase_component(core.clone());
+        if suffix_conflict && !middle_component {
             return false;
         }
         // 전공과처럼 사전 분석에서 과가 명사인 경우와 주격 이의 경합은 기존 경계를 유지한다.
         let trim_particle = candidate.verified.token != *core
-            && (compound_prefix || aligned_prefix)
+            && (compound_prefix || aligned_prefix || middle_component)
             && (aligned_prefix
                 || !particle_before_copula
                 || candidate
