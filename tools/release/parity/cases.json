@@ -1,5 +1,10 @@
 [
   {"query":"n:시","text":"통상시하고 위급할 때를 비교했다."},
+  {"query":"유용하다","text":"유용한지 유용하는지","expected_spans":[[0,12],[13,28]]},
+  {"query":"adj:유용하다","text":"유용한지 유용하는지","expected_spans":[[0,12]]},
+  {"query":"v:유용하다","text":"유용한지 유용하는지","expected_spans":[[13,28]]},
+  {"query":"건조하다","text":"건조한지 건조하는지","precise":true,"expected_spans":[[0,12],[13,28]]},
+  {"query":"고소하다","text":"고소한지 고소하는지","derived":true,"expected_spans":[[0,12],[13,28]]},
   {"query":"n:시","text":"황혼시도 좋다. 황혼시도 좋다.","precise":true},
   {"query":"n:시","text":"그는 둘을 동일시하고 있다."},
   {"query":"n:는","text":"숲나비는 날았다. 숲나비는 날았다."},

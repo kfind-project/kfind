@@ -132,6 +132,9 @@ pub fn write_predicates(
             candidate.key.lemma, candidate.key.pos, candidate.key.target_lemma,
         ));
     }
+    for (lemma, pos, _) in &surfaces.homographic_ha {
+        output.push_str(&format!("{lemma}\t{pos}\tHa\t\t\t\n"));
+    }
     fs::write(path, output)?;
     Ok(fs::metadata(path)?.len() as usize)
 }
@@ -183,6 +186,14 @@ pub fn write_report(
             candidate.evidence.ids("opendict"),
         ));
     }
+    for (lemma, pos, evidence) in &surfaces.homographic_ha {
+        output.push_str(&format!(
+            "{lemma}\t{pos}\tHa\t\t\t\t{}\t{}\t{}\thomographic-ha\n",
+            evidence.ids("krdict"),
+            evidence.ids("stdict"),
+            evidence.ids("opendict"),
+        ));
+    }
     fs::write(path, output)?;
     Ok(())
 }
@@ -221,6 +232,10 @@ pub fn write_stats(
         surfaces.candidates.len() + surfaces.predicate_derivations.len(),
         artifact_bytes,
     );
+    output.push_str(&format!(
+        "homographic_ha_count = {}\n",
+        surfaces.homographic_ha.len()
+    ));
     for status in CandidateStatus::VALUES {
         output.push_str(&format!(
             "{} = {}\n",

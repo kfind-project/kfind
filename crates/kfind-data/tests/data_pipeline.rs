@@ -217,11 +217,11 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "cf29626aa22e81a717be9f7650f8093c468dbab5bba66bb5b12e609fcfb6218d",
+            "fcd8f102345a6b936127fe9fe0ca54a08671eac70098d5fe4d7329b8c22cf6c2",
         ),
         (
             "enriched/REPORT.tsv",
-            "d018e3bd92357ccd91db40968c1203299064200ba4068e3246652088ed815cb8",
+            "40b7021078a71054353998a1f21617009d6e4458ade963918e07ce449d191641",
         ),
         (
             "rules/nikl-modern-endings.tsv",
