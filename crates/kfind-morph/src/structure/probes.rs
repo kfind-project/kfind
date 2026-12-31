@@ -449,80 +449,76 @@ impl ConstraintResolver {
     }
 }
 
-fn curated_irregular_branches() -> &'static [(LexicalAlternation, crate::SurfaceBranchSpec)] {
-    static FORMS: std::sync::OnceLock<Vec<(LexicalAlternation, crate::SurfaceBranchSpec)>> =
-        std::sync::OnceLock::new();
+#[derive(Default)]
+struct IrregularBranches {
+    reo: Vec<crate::SurfaceBranchSpec>,
+    progressive: Vec<crate::SurfaceBranchSpec>,
+}
+
+fn curated_irregular_branches() -> &'static IrregularBranches {
+    static FORMS: std::sync::OnceLock<IrregularBranches> = std::sync::OnceLock::new();
     FORMS.get_or_init(|| {
         let (records, _) = kfind_data::parse_predicates_tsv(
             "data/lexicon/predicates.tsv",
             include_str!("../../../../data/lexicon/predicates.tsv"),
         )
         .expect("valid embedded predicate lexicon");
-        records
+        let mut forms = IrregularBranches::default();
+        for entry in records
             .iter()
             .filter_map(crate::PredicateEntry::from_lexicon_record)
-            .filter(|entry| {
-                matches!(
-                    entry.alternation,
-                    LexicalAlternation::DToL | LexicalAlternation::DropS | LexicalAlternation::Reo
-                )
-            })
-            .flat_map(|entry| {
+        {
+            let (target, rule) = match entry.alternation {
+                LexicalAlternation::Reo => (&mut forms.reo, "lexical.reo"),
+                LexicalAlternation::DropS => (&mut forms.progressive, "lexical.drop-s"),
+                _ => continue,
+            };
+            target.extend(
                 crate::generate_predicate_branches(&entry)
                     .expect("valid dictionary alternation")
                     .into_iter()
-                    .map(move |form| (entry.alternation, form))
-            })
-            .collect()
+                    .filter(|form| {
+                        (entry.alternation == LexicalAlternation::Reo
+                            || (form.pos == PredicatePos::Verb
+                                && form.continuation == crate::ContinuationState::AOrEo))
+                            && form.rule_path.iter().any(|step| step.as_str() == rule)
+                    }),
+            );
+        }
+        forms
     })
 }
 
 pub(super) fn has_longer_reo_predicate(text: &str, prefix_end: usize) -> bool {
     (text.contains("르러") || text.contains("르렀"))
         && curated_irregular_branches()
+            .reo
             .iter()
-            .any(|(alternation, form)| {
-                *alternation == LexicalAlternation::Reo
-                    && form.core_len > prefix_end
-                    && form
-                        .rule_path
-                        .iter()
-                        .any(|rule| rule.as_str() == "lexical.reo")
-                    && matches_predicate_branch(text, form)
-            })
+            .any(|form| form.core_len > prefix_end && matches_predicate_branch(text, form))
 }
 
 pub(super) fn has_longer_attached_progressive_verb(text: &str, prefix_end: usize) -> bool {
     text[prefix_end..]
         .chars()
         .any(|ch| ch == '가' || crate::drop_final(ch) == Some('가'))
-        && curated_irregular_branches()
-            .iter()
-            .any(|(alternation, form)| {
-                *alternation == LexicalAlternation::DropS
-                    && form.pos == PredicatePos::Verb
-                    && form.anchor.len() > prefix_end
-                    && form.continuation == crate::ContinuationState::AOrEo
-                    && form
-                        .rule_path
-                        .iter()
-                        .any(|rule| rule.as_str() == "lexical.drop-s")
-                    && text.strip_prefix(form.anchor.as_ref()).is_some_and(|tail| {
-                        crate::verify_predicate_continuation(
-                            form.continuation,
-                            form.pos,
-                            &form.anchor,
-                            tail,
-                        )
-                        .is_some_and(|matched| {
-                            matched.token_end == text.len()
-                                && matched
-                                    .rule_path
-                                    .iter()
-                                    .any(|rule| rule.as_str() == "ending.auxiliary-gada")
-                        })
+        && curated_irregular_branches().progressive.iter().any(|form| {
+            form.anchor.len() > prefix_end
+                && text.strip_prefix(form.anchor.as_ref()).is_some_and(|tail| {
+                    crate::verify_predicate_continuation(
+                        form.continuation,
+                        form.pos,
+                        &form.anchor,
+                        tail,
+                    )
+                    .is_some_and(|matched| {
+                        matched.token_end == text.len()
+                            && matched
+                                .rule_path
+                                .iter()
+                                .any(|rule| rule.as_str() == "ending.auxiliary-gada")
                     })
-            })
+                })
+        })
 }
 
 pub fn matches_negative_auxiliary_inflection(text: &str, pos: PredicatePos) -> bool {
