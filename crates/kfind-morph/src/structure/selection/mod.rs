@@ -170,36 +170,45 @@ impl StructureSelection {
             return false;
         }
         if support.evidence == StructuralEvidence::RuntimeComponent
-            && pattern.fine_pos == DataFinePos::Np
             && spans.core.start == spans.token.start
             && spans.consumed == spans.core
             && spans.core.end < spans.token.end
+            && matches!(pattern.fine_pos, DataFinePos::Np | DataFinePos::Nr)
             && !evidence.has_nominal_copula_host(&spans.core)
         {
             let has_longer_predicate = evidence
                 .leading_predicate_spans
                 .iter()
                 .any(|part| part.end > spans.core.end);
-            if ((has_longer_predicate && !evidence.leading_predicate_spans.contains(&spans.core))
-                || has_longer_reo_predicate(text, spans.core.end)
-                || has_longer_attached_progressive_verb(text, spans.core.end))
-                && !evidence.has_whole_nominal_source_component(&spans.core, pattern.fine_pos)
-                && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
-            {
-                return false;
-            }
-            if (has_longer_predicate
-                || evidence
-                    .nominal_derivation_predicate_prefixes
-                    .iter()
-                    .any(|part| part.end > spans.core.end)
-                || evidence
-                    .adnominal_derivation_suffix_starts
-                    .iter()
-                    .any(|start| *start > spans.core.end))
-                && !has_complete_nominal_tail(&spans.core, &spans.token, evidence)
-            {
-                return false;
+            if pattern.fine_pos == DataFinePos::Nr {
+                if (has_longer_predicate || has_longer_reo_predicate(text, spans.core.end))
+                    && !has_competing_numeral_path(text, spans, evidence)
+                {
+                    return false;
+                }
+            } else {
+                if ((has_longer_predicate
+                    && !evidence.leading_predicate_spans.contains(&spans.core))
+                    || has_longer_reo_predicate(text, spans.core.end)
+                    || has_longer_attached_progressive_verb(text, spans.core.end))
+                    && !evidence.has_whole_nominal_source_component(&spans.core, pattern.fine_pos)
+                    && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
+                {
+                    return false;
+                }
+                if (has_longer_predicate
+                    || evidence
+                        .nominal_derivation_predicate_prefixes
+                        .iter()
+                        .any(|part| part.end > spans.core.end)
+                    || evidence
+                        .adnominal_derivation_suffix_starts
+                        .iter()
+                        .any(|start| *start > spans.core.end))
+                    && !has_complete_nominal_tail(&spans.core, &spans.token, evidence)
+                {
+                    return false;
+                }
             }
         }
         if query_nominal_particle_path(pattern, spans) {
@@ -585,6 +594,38 @@ impl StructureSelection {
             },
         }
     }
+}
+
+fn has_competing_numeral_path(
+    text: &str,
+    spans: &CandidateSpans,
+    evidence: &TokenEvidence,
+) -> bool {
+    let core = &spans.core;
+    let end = spans.token.end;
+    if evidence.has_whole_nominal_path
+        || !evidence.nominal_particle_hosts.is_empty()
+        || evidence.numeric_spans.contains(core)
+        || evidence.has_whole_nominal_source_component(core, DataFinePos::Nr)
+        || has_nominal_copula_tail(text, core, end, evidence)
+    {
+        return true;
+    }
+    // 수사 뒤나 다음 체언 뒤에서 시작하는 별도 용언은 보존한다.
+    // 지정사 간선은 앞 체언과 실제로 결합해 어절을 닫는지 확인한다.
+    evidence.units.starting_at(core.end).iter().any(|unit| {
+        unit.pos.is_predicate()
+            || (unit.pos.is_nominal()
+                && evidence
+                    .units
+                    .starting_at(unit.span.end)
+                    .iter()
+                    .any(|next| {
+                        next.pos.is_predicate()
+                            && (next.pos != DataFinePos::Vcp
+                                || has_nominal_copula_tail(text, &unit.span, end, evidence))
+                    }))
+    }) || has_complete_nominal_tail(core, &spans.token, evidence)
 }
 
 fn has_unverified_particle_suffix(
