@@ -60,6 +60,7 @@ impl CommonPathFacts {
         let mut terminal_predicate_edge_start = None;
         let mut split_predicate_ends = Vec::new();
         let mut terminal_ending_positions = Vec::new();
+        let mut blocked_noun_starts = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -289,13 +290,24 @@ impl CommonPathFacts {
                         }
                     } else {
                         predicate_path[edge.span.end] |= PREDICATE;
+                        let end = edge.span.end;
+                        if positions.last() == Some(&StructuralPos::EP)
+                            && has_connective_with_particle(text, graph, end)
+                        {
+                            blocked_noun_starts.push(end);
+                        }
                     }
                 }
             }
         }
 
         let mut ending_suffix = vec![false; text.len() + 1];
-        let mut blocked_noun_starts = Vec::new();
+        // Resolve alternatives only after every prefix has reached the join.
+        blocked_noun_starts.retain(|&start| {
+            nominal_prefix[start] == [false, false]
+                && predicate_path[start] & (CLOSED_MODIFIER | AFTER_CONNECTIVE) == 0
+                && !has_alternate_root_boundary(graph, start)
+        });
         let mut particle_suffix = vec![false; text.len() + 1];
         ending_suffix[text.len()] = true;
         particle_suffix[text.len()] = true;
@@ -381,6 +393,20 @@ impl CommonPathFacts {
             complete_particle_host,
         }
     }
+}
+
+// An EP cannot directly precede a noun. Require the whole EC + JX tail.
+// The nominal verifier alone can select a homophonous case particle.
+fn has_connective_with_particle(text: &str, graph: &EdgeGraph<'_>, start: usize) -> bool {
+    graph.starting_at(start).iter().any(|ending| {
+        let split = ending.span.end;
+        split < text.len()
+            && graph.positions(ending) == [StructuralPos::EC]
+            && graph.starting_at(split).iter().any(|particle| {
+                particle.span.end == text.len() && graph.positions(particle) == [StructuralPos::JX]
+            })
+            && has_grammatical_particle_chain(&text[start..split], &text[split..])
+    })
 }
 
 fn has_alternate_root_boundary(graph: &EdgeGraph<'_>, end: usize) -> bool {
