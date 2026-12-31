@@ -6655,6 +6655,41 @@ fn ending_position_inside_a_stem_cannot_license_a_second_verb() {
 }
 
 #[test]
+fn a_bare_stem_needs_an_independent_join_before_a_nominal() {
+    use StructuralPos as Pos;
+    let word = "그러하지";
+    // 같은 어근에 독립적인 명사·수식·연결 경로를 추가해 경계 보존을 검사한다.
+    for alternative in [
+        &[][..],
+        &[Pos::NNG],
+        &[Pos::NNP],
+        &[Pos::XPN],
+        &[Pos::MM],
+        &[Pos::NNBC],
+        &[Pos::VA, Pos::ETM],
+        &[Pos::VV, Pos::EC],
+    ] {
+        let mut edges = vec![
+            (0..6, &[Pos::VA][..]),
+            (0..6, &[Pos::XR]),
+            (6..9, &[Pos::XSA]),
+            (6..12, &[Pos::NNG]),
+            (9..12, &[Pos::EC]),
+        ];
+        if !alternative.is_empty() {
+            edges.insert(0, (0..6, alternative));
+        }
+        let graph = EdgeGraph::from_test_edges(word.len(), edges);
+        let facts = CommonPathFacts::collect(word, &graph);
+        assert_eq!(
+            facts.blocked_noun_starts.contains(&6),
+            alternative.is_empty(),
+            "{alternative:?}",
+        );
+    }
+}
+
+#[test]
 fn only_reachable_modifiers_can_license_a_noun_inside_an_ending() {
     use StructuralPos as Pos;
     let word = "먹었습니다";

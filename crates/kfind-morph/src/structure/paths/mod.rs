@@ -295,6 +295,7 @@ impl CommonPathFacts {
         }
 
         let mut ending_suffix = vec![false; text.len() + 1];
+        let mut blocked_noun_starts = Vec::new();
         let mut particle_suffix = vec![false; text.len() + 1];
         ending_suffix[text.len()] = true;
         particle_suffix[text.len()] = true;
@@ -304,6 +305,22 @@ impl CommonPathFacts {
                     && graph.positions(edge).iter().all(|pos| pos.is_ending())
                 {
                     ending_suffix[start] = true;
+                }
+                // A stem that also serves as a derivation root cannot stand
+                // bare before a noun. Keep independent nominal and modifier paths.
+                if terminal_predicate_edge_start == Some(edge.span.end)
+                    && ending_suffix[edge.span.end]
+                    && predicate_path[start] & (PREDICATE | DERIVATION_ROOT | CLOSED_MODIFIER)
+                        == (PREDICATE | DERIVATION_ROOT)
+                    && nominal_prefix[start] == [true, false]
+                    && !exact_nominal_end[text.len()]
+                    && matches!(
+                        graph.positions(edge),
+                        [StructuralPos::XSA | StructuralPos::XSV]
+                    )
+                    && !has_alternate_root_boundary(graph, start)
+                {
+                    blocked_noun_starts.push(start);
                 }
                 if particle_suffix[edge.span.end]
                     && graph.positions(edge).iter().all(|pos| pos.is_particle())
@@ -325,7 +342,6 @@ impl CommonPathFacts {
 
         terminal_ending_positions.sort_unstable();
         terminal_ending_positions.dedup();
-        let mut blocked_noun_starts = Vec::new();
         for &start in &terminal_ending_positions {
             if nominal_prefix[start] == [false, false]
                 && predicate_path[start] & CLOSED_MODIFIER == 0
@@ -333,6 +349,8 @@ impl CommonPathFacts {
                 blocked_noun_starts.push(start);
             }
         }
+        blocked_noun_starts.sort_unstable();
+        blocked_noun_starts.dedup();
         Self {
             nominal_prefix,
             ending_suffix,
@@ -363,6 +381,19 @@ impl CommonPathFacts {
             complete_particle_host,
         }
     }
+}
+
+fn has_alternate_root_boundary(graph: &EdgeGraph<'_>, end: usize) -> bool {
+    graph.starting_at(0).iter().any(|edge| {
+        if edge.span.end != end {
+            return false;
+        }
+        let positions = graph.positions(edge);
+        matches!(
+            positions,
+            [StructuralPos::XPN | StructuralPos::MM | StructuralPos::NNBC]
+        ) || predicate_path_ends_in_connective(positions) == Some(true)
+    })
 }
 
 fn closes_modifier(start: usize, state: u8, positions: &[StructuralPos]) -> bool {
