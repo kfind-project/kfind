@@ -132,5 +132,10 @@
   {"query":"n:에","text":"2명에도","expected_spans":[]},
   {"query":"n:께","text":"3월께","expected_spans":[[4,7]]},
   {"query":"n:에","text":"에","expected_spans":[[0,3]]},
+  {"query":"안구","text":"안구적출","derived":true,"expected_spans":[[0,6]]},
+  {"query":"n:안구","text":"안구적출의","derived":true,"precise":true,"expected_spans":[[0,6]]},
+  {"query":"안구","text":"안구적이다","derived":true,"expected_spans":[[0,9]]},
+  {"query":"정기","text":"정기적금","derived":true,"expected_spans":[[0,9]]},
+  {"query":"질소","text":"질소화합물","derived":true,"expected_spans":[[0,9]]},
   {"query":"","text":"질의 오류"}
 ]

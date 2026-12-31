@@ -270,12 +270,29 @@ pub(in crate::structure) fn nominal_boundary_decision(
                 && (spans.consumed == spans.core
                     || (right == word.len()
                         && spans.consumed == (spans.core.start..spans.token.end)));
-            if !crosses && !component {
+            let derived_overlap = left == 0
+                && right < word.len()
+                && evidence.has_complete_path
+                && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+                && spans.consumed == spans.core
+                && matches!(pattern.continuation, MorphContinuation::NominalParticles)
+                && edges.first() == Some(&pattern.lexical_form.len())
+                && pattern.lexical_form.len() < right
+                && !edges.contains(&right)
+                && word.starts_with(pattern.lexical_form.as_ref());
+            if !crosses && !component && !derived_overlap {
                 return false;
             }
             let Some(exact) = aligned_phrase(evidence, &host, edges, &spans.core) else {
                 return false;
             };
+            if derived_overlap && particle() {
+                let next = evidence.units.starting_at(spans.core.end);
+                // 융합된 용언 태그만으로는 명사 뒤의 새 명사 성분이 성립하지 않는다.
+                conflict |=
+                    !next.is_empty() && next.iter().all(|u| !u.aligned_pos && u.pos.is_predicate());
+                return false;
+            }
             if (crosses || exact) && particle() {
                 // 명사구와 다른 원어를 쓰는 접두 파생 명사도 조사 끝까지 검증한다.
                 if crosses && prefixed_particle_path(pattern, spans, text, evidence, prefixes) {

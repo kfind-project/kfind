@@ -7515,6 +7515,48 @@ fn competing_prefix_needs_an_aligned_noun_and_a_complete_particle_path() {
 }
 
 #[test]
+fn nominal_extension_needs_a_compatible_remaining_component() {
+    use super::selection::components::nominal_boundary_decision;
+
+    // Vv+ETM은 한 음절에 융합되어 명사 연결을 지지하지 않는다.
+    // 같은 자리에 별도 명사 근거를 넣으면 이 경계 검사는 판단을 넘긴다.
+    for (token, root, second, rest, verb) in [
+        ("안구적출", "안구", "적출", "출", "추/VV/*+ᆯ/ETM/*"),
+        ("발암물질", "발암", "물질", "질", "지/VV/*+ᆯ/ETM/*"),
+    ] {
+        for alternative in [false, true] {
+            let mut entries = vec![
+                atomic(root, "NNG"),
+                atomic(second, "NNG"),
+                atomic(&second[..second.len() - rest.len()], "XSN"),
+                expression(rest, "VV+ETM", verb),
+            ];
+            if alternative {
+                entries.push(atomic(rest, "NNG"));
+            }
+            let resolver = resolver_from_entries(entries);
+            let graph = resolver
+                .prepare_token_graph_for_candidate(token, 128, false, false)
+                .unwrap();
+            let mut candidate = spans(0..9, 0..9);
+            candidate.token.end = token.len();
+            assert_eq!(
+                nominal_boundary_decision(
+                    &nominal_pattern(DataFinePos::Nng, root),
+                    &candidate,
+                    token,
+                    &graph.evidence,
+                    StructuralEvidence::RuntimeComponent
+                ),
+                (!alternative).then_some(false),
+                "{token}: {:?}",
+                graph.evidence.units.all()
+            );
+        }
+    }
+}
+
+#[test]
 fn final_phrase_component_consumes_its_own_particle_span() {
     use super::selection::components::nominal_boundary_decision;
     let resolver = resolver_from_entries([
