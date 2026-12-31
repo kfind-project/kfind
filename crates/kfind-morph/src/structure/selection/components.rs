@@ -11,7 +11,7 @@ const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
 enum Evidence {
     Atomic,
-    Phrase(&'static [usize]),
+    Phrase(&'static [usize], &'static [usize]),
     Loan(&'static [usize]),
 }
 
@@ -93,6 +93,30 @@ fn indexed_hosts_match_every_complete_prefix() {
     }
 }
 
+pub(in crate::structure) fn prefixed_particle_path(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+    prefixes: &[usize],
+) -> bool {
+    let core = &spans.core;
+    prefixes.contains(&(core.start - spans.token.start))
+        && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+        && matches!(pattern.continuation, MorphContinuation::NominalParticles)
+        && spans.consumed == (core.start..spans.token.end)
+        && text.get(core.clone()) == Some(pattern.lexical_form.as_ref())
+        && evidence
+            .units
+            .starting_at(core.start)
+            .iter()
+            .any(|unit| unit.span == *core && unit.aligned_pos && unit.pos == pattern.fine_pos)
+        && has_grammatical_particle_chain(
+            &text[spans.token.start..core.end],
+            &text[core.end..spans.token.end],
+        )
+}
+
 pub(super) fn nominal_boundary_decision(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
@@ -129,7 +153,7 @@ pub(super) fn nominal_boundary_decision(
         }
         let particle =
             || host == spans.token || has_grammatical_particle_chain(word, &token[word.len()..]);
-        if let Evidence::Phrase(edges) = fact {
+        if let Evidence::Phrase(edges, prefixes) = fact {
             if source != StructuralEvidence::RuntimeComponent {
                 return false;
             }
@@ -156,6 +180,10 @@ pub(super) fn nominal_boundary_decision(
                 prev = start + offset;
             }
             if (crosses || exact) && particle() {
+                // 명사구와 다른 원어를 쓰는 접두 파생 명사도 조사 끝까지 검증한다.
+                if crosses && prefixed_particle_path(pattern, spans, text, evidence, prefixes) {
+                    return true;
+                }
                 conflict |= crosses;
                 return exact && component;
             }

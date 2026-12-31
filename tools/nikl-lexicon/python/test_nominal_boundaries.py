@@ -15,6 +15,17 @@ class NominalBoundaryTest(unittest.TestCase):
     def noun(self, word, origin, category="한자어"):
         self.data.record("stdict", "1", word, {"명사"}, "단어", category, origin)
 
+    def test_prefix_requires_matching_origin_and_unrestricted_noun_class(self):
+        condition = "고유 명사를 포함하는 대다수 명사 앞에 붙"
+        self.data.prefix("stdict", "1", "대-01", "對", [condition + "어"])
+        self.data.prefix("opendict", "2", "대-", "對", [condition + "어"])
+        self.data.prefix("krdict", "3", "대-", "大", [condition + "는다."])
+        self.data.prefix("krdict", "4", "대-", "對", ["일부 명사 앞에 붙는다."])
+        self.assertEqual(list(self.data.prefix_evidence("대공방어")), [])
+        self.data.prefix("krdict", "5", "대-", "對", [condition + "는다."])
+        self.assertEqual(list(self.data.prefix_evidence("대공방어")), ["1:1:2:5"])
+        self.assertEqual(list(self.data.prefix_evidence("상대방")), [])
+
     def test_reply_is_evidence_but_turns_cannot_be_joined(self):
         for source in ("stdict", "opendict"):
             for word, origin in [("학교^생활", "學校生活"), ("생활^비용", "生活費用")]:

@@ -7280,6 +7280,47 @@ fn resolver() -> ConstraintResolver {
 }
 
 #[test]
+fn competing_prefix_needs_an_aligned_noun_and_a_complete_particle_path() {
+    use super::selection::components::prefixed_particle_path;
+    let resolver = resolver_from_entries([
+        atomic("대", "XPN"),
+        atomic("학제", "NNG"),
+        atomic("대학", "NNG"),
+        atomic("제도", "NNG"),
+        atomic("도", "JX"),
+        atomic("공방", "NNG"),
+    ]);
+    // 대-와 학제 또는 공방을 결합한다. 미소비 문자, 조사 이형태,
+    // 근거 없는 경계와 다른 품사는 같은 표면에서도 지지하지 않는다.
+    for (token, noun, pos, prefix, end, expected) in [
+        ("대학제도", "학제", DataFinePos::Nng, 3, 12, true),
+        ("대공방에도", "공방", DataFinePos::Nng, 3, 15, true),
+        ("대학제도", "학제", DataFinePos::Nng, 3, 9, false),
+        ("대학제을", "학제", DataFinePos::Nng, 3, 12, false),
+        ("대공방어", "공방", DataFinePos::Nng, 3, 12, false),
+        ("대학제도", "학제", DataFinePos::Nng, 6, 12, false),
+        ("대학제도", "학제", DataFinePos::Nnp, 3, 12, false),
+    ] {
+        let graph = resolver
+            .prepare_token_graph_for_candidate(token, 128, false, false)
+            .unwrap();
+        let mut candidate = spans(3..9, 3..end);
+        candidate.token.end = token.len();
+        assert_eq!(
+            prefixed_particle_path(
+                &nominal_pattern(pos, noun),
+                &candidate,
+                token,
+                &graph.evidence,
+                &[prefix]
+            ),
+            expected,
+            "{token} {pos:?} {prefix} {end}"
+        );
+    }
+}
+
+#[test]
 fn annotated_nominal_requires_explicit_alignment_to_exclude_a_component() {
     // Conflicting and incomplete records exercise the proof boundary for one surface.
     let root = expression(
