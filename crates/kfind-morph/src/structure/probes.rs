@@ -2549,7 +2549,9 @@ impl ConstraintResolver {
                 let (_, unambiguous, hada) = STDICT_BOUND_SI_HOSTS[index];
                 (unambiguous
                     && (nominal_end || verify_copula_surface_after_nominal('시', following)))
-                    || (hada && complete_ha_predicate_path(&self.resource, following))
+                    || (hada
+                        && complete_ha_predicate_path(&self.resource, following)
+                        && !(nominal_end && has_grammatical_particle_chain(host, following)))
             })
     }
     #[must_use]

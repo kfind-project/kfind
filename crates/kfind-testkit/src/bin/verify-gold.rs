@@ -541,6 +541,15 @@ fn verify_span_cases(
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
                 ("smart-only-exact", raw.clone(), *text)
             }
+            ("no-match", ["structurally-indistinguishable-homograph", full_end])
+                if pos == FixturePos::Noun && text.get(raw.clone()) == Some(*query) =>
+            {
+                let full_end = full_end.parse()?;
+                if full_end <= raw.end || !text.is_char_boundary(full_end) {
+                    return Err(invalid_row().into());
+                }
+                ("smart-only-exact", raw.start..full_end, *text)
+            }
             ("no-match-both", ["structurally-indistinguishable-homograph"]) => {
                 ("only-exact", raw.clone(), *text)
             }
@@ -646,10 +655,15 @@ fn verify_span_cases(
             ) {
                 !matches.is_empty()
             } else if only_span {
-                matches
+                let spans_match = matches
                     .iter()
                     .map(|matched| &matched.span)
-                    .eq(required_ranges)
+                    .eq(required_ranges);
+                spans_match
+                    && (!matches!(
+                        *contract_review,
+                        ["structurally-indistinguishable-homograph", _]
+                    ) || cores().eq(std::iter::once(&raw)))
             } else if exact {
                 matches.iter().any(|matched| matched.span == (start..end))
             } else if whole_sentence_negative {
@@ -949,6 +963,28 @@ mod tests {
         let component = encode_component_resource(COMPONENT_RESOURCE_SOURCE_DIGEST, &[entry])
             .expect("test component resource");
         GoldHarness::with_component(component).expect("gold harness")
+    }
+
+    #[test]
+    fn reviewed_homograph_keeps_core_and_particle_span() {
+        let harness = door_harness();
+        let row = "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\tcontract_review\n\
+                   case\t문\tnoun\tno-match\t0\t3\t문이 열렸다.\tstructurally-indistinguishable-homograph";
+        let check = |end| {
+            verify_span_cases(
+                &harness,
+                "particle span",
+                &format!("{row}\t{end}"),
+                &mut ReviewedDifferences::default(),
+            )
+        };
+        check(6).expect("명사 핵심과 조사 끝 일치");
+        // 조사 뒤의 공백까지 요구하면 전체 반환 범위가 달라야 한다.
+        let err = check(7).expect_err("조사 끝 초과").to_string();
+        assert!(err.contains("returned_spans=[0..6]"), "{err}");
+        // 조사 중간의 바이트는 유효한 검토 좌표가 아니다.
+        let err = check(4).expect_err("잘못된 UTF-8 경계").to_string();
+        assert!(err.contains("invalid particle span fixture row"), "{err}");
     }
 
     #[test]

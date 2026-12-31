@@ -337,6 +337,14 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 `audit_bound_si_hosts.py`는 표준국어대사전에서 `-시(視)`가 붙은 표제어와 동형 명사를
 대조합니다. 기본 출력은 검색에 사용하는 Rust 목록이고, `--format fixture`는 명사
 질의의 음성 회귀 TSV를 출력합니다.
+고정 판본을 풀어 둔 캐시는 `--cache-dir "$CACHE"`로 검산합니다. `--stdict`로 ZIP을
+지정할 수도 있습니다. 같은 위치에서 다른 원어의 명사가 성립하면 조사와 결합한
+명사 성분을 보호하며, `하다` 결합은 별도 열에 기록합니다.
+
+```sh
+python3 tools/nikl-lexicon/audit_bound_si_hosts.py --cache-dir "$CACHE" | cmp - data/rules/stdict-bound-si-hosts.rs
+python3 tools/nikl-lexicon/audit_bound_si_hosts.py --cache-dir "$CACHE" --format fixture | cmp - data/fixtures/bound_si_span_cases.tsv
+```
 
 `audit_bound_nominal_prefixes.py`는 표준국어대사전의 붙임표, 원어, 품사와
 동형 표제어를 대조합니다. 첫 성분의 독립 명사가 같은 원어를 쓰고 전체 명사의 뜻풀이를
