@@ -1906,6 +1906,15 @@ impl MorphMatcher {
                 || terminal_particle_conflict
                 || (rejected_suffix
                     && !context.has_nominal_copula_host(candidate.verified.core.clone())))
+            && !(nominal_particle_chain
+                && core.start > whole.start
+                && candidate.consumed == *core
+                && core.end < whole.end
+                && patterns.iter().any(|pattern| {
+                    pattern.fine_pos == DataFinePos::Nng
+                        && pattern.component_capability.allows_runtime()
+                })
+                && context.has_nonfinal_phrase_component(core.clone()))
         {
             return false;
         }
