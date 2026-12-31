@@ -54,5 +54,9 @@
   {"query":"송절","text":"소송절차","expected_spans":[]},
   {"query":"스타","text":"스타일링","expected_spans":[]},
   {"query":"소스","text":"디오니소스","expected_spans":[]},
+  {"query":"뜻","text":"뜻에서가 아니다.","expected_spans":[[0,12]]},
+  {"query":"n:교실","text":"교실에서가 아니라","precise":true,"expected_spans":[[0,15]]},
+  {"query":"n:친구","text":"친구에게서가 아니라","expected_spans":[[0,18]]},
+  {"query":"n:아이","text":"아이한테서가 아니라","expected_spans":[[0,18]]},
   {"query":"","text":"질의 오류"}
 ]

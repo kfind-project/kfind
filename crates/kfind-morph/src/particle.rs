@@ -146,6 +146,12 @@ pub struct ParticleAllomorph {
 }
 
 impl ParticleAllomorph {
+    /// 부사격 조사 뒤 강조와 체언 바로 뒤 주격은 표면형을 공유한다.
+    #[must_use]
+    pub fn can_start_chain(&self) -> bool {
+        self.rule_id.as_str() != "particle.emphasis"
+    }
+
     #[must_use]
     pub fn new(
         kind: ParticleKind,
@@ -342,7 +348,7 @@ impl ParticleVerifier {
         self.verify_prefix_for_host(core, following, true, None)
     }
 
-    /// Admits the shortened source and topic pair when the caller verifies its nominal host.
+    /// Admits shortened source combinations when the caller verifies the nominal host.
     #[must_use]
     pub fn verify_structural_nominal_prefix(
         &self,
@@ -450,6 +456,14 @@ impl ParticleVerifier {
             ) else {
                 break;
             };
+            // 축약형 ‘서’ 뒤의 강조는 ‘선’과 마찬가지로 체언 경계를
+            // 확인한 경로에서만 승인한다. 표면형만으로는 주격과 겹친다.
+            if particle.rule_id.as_str() == "particle.emphasis"
+                && following[..consumed] == *"서"
+                && !verifies_short_source_host.is_some_and(|verify| verify())
+            {
+                break;
+            }
             consumed += particle.surface.len();
             previous = particle.surface.chars().next_back();
             rule_path.push(particle.rule_id.clone());
@@ -608,7 +622,7 @@ impl ParticleVerifier {
             } else {
                 previous_rule
             };
-            if !self.transition_allows(prior, &form.rule_id) {
+            if !self.transition_allows(prior, form) {
                 continue;
             }
             if form.surface.len() == remaining.len() {
@@ -619,21 +633,64 @@ impl ParticleVerifier {
         longest
     }
 
-    fn transition_allows(&self, previous: Option<&RuleId>, next: &RuleId) -> bool {
+    fn transition_allows(&self, previous: Option<&RuleId>, next: &ParticleAllomorph) -> bool {
         let Some(previous) = previous else {
-            return true;
+            return next.can_start_chain();
         };
         self.model
             .transitions
             .iter()
             .find(|transition| transition.rule_id == *previous)
-            .is_some_and(|transition| transition.next.contains(next))
+            .is_some_and(|transition| transition.next.contains(&next.rule_id))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_emphasis_keeps_subject_conditions_separate() {
+        let verifier = ParticleVerifier::default();
+        for (head, tail, source) in [
+            ("교실", "에서", "particle.source"),
+            ("친구", "에게서", "particle.source.egeseo"),
+            ("아이", "한테서", "particle.source.hanteseo"),
+        ] {
+            let matched = verifier.verify_prefix(head, &format!("{tail}가 아니라"));
+            assert_eq!(matched.consumed_bytes, tail.len() + "가".len());
+            assert_eq!(
+                matched.rule_path,
+                [RuleId::from(source), RuleId::from("particle.emphasis")]
+            );
+            assert_eq!(
+                verifier
+                    .verify_prefix(head, &format!("{tail}이"))
+                    .consumed_bytes,
+                tail.len()
+            );
+        }
+        for verified in [false, true] {
+            let matched =
+                verifier.verify_structural_nominal_prefix("여기", "서가", || verified);
+            assert_eq!(
+                matched.consumed_bytes,
+                if verified {
+                    "서가".len()
+                } else {
+                    "서".len()
+                }
+            );
+        }
+        assert!(verifier.verify_exact("문", "서가").is_none());
+        for (head, tail) in [("집", "이"), ("학교", "가")] {
+            assert_eq!(
+                verifier.verify_prefix(head, tail).rule_path,
+                [RuleId::from("particle.subject")]
+            );
+        }
+        assert_eq!(verifier.verify_prefix("집", "가").consumed_bytes, 0);
+    }
 
     #[test]
     fn particle_initials_follow_the_supplied_model() {
