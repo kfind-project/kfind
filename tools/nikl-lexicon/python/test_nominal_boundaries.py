@@ -15,6 +15,14 @@ class NominalBoundaryTest(unittest.TestCase):
     def noun(self, word, origin, category="한자어"):
         self.data.record("stdict", "1", word, {"명사"}, "단어", category, origin)
 
+    def test_letter_names_require_matching_case_and_definition(self):
+        definition = "영어 알파벳의 열여덟 번째 자모 이름."
+        self.data.letter("1", "알", "R|/|r", definition)
+        self.data.letter("2", "아르", "R|/|r", definition)
+        self.data.letter("3", "시", "C|/|c", "서양 음악의 칠음 체계에서, 첫 번째 음이름.")
+        self.data.letter("4", "이", "E|/|f", definition)
+        self.assertEqual(self.data.letter_names, {("알", "R"): "1", ("아르", "R"): "2"})
+
     def test_numeral_prefix_requires_consensus_across_homographs(self):
         constraint = "대다수 한자어 수사 앞에 붙"
         self.data.prefix("stdict", "1", "제-20", "第", [constraint + "어"])

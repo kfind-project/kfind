@@ -55,6 +55,13 @@ class Catalog:
         self.prefixes = defaultdict(dict)
         self.numeral_prefixes = defaultdict(dict)
         self.other_prefixes = set()
+        self.letter_names = {}
+
+    def letter(self, entry, word, origin, definition):
+        pair = re.fullmatch(r"([A-Z])\|/\|([a-z])", origin)
+        if (pair and pair[1].lower() == pair[2] and HANGUL.fullmatch(word)
+                and re.fullmatch(r"영어 알파벳의 [가-힣]+ 번째 자모 이름\.", definition)):
+            self.letter_names[word, pair[1]] = entry
 
     def prefix(self, source, entry, written, origin, grammar):
         form = re.sub(r"\d+$", "", written)
@@ -118,6 +125,9 @@ class Catalog:
                 info = item.find("word_info" if source == "stdict" else "wordInfo")
                 tags = {tag.text for tag in item.iter("pos")}
                 origin = "|".join(t.text or "" for t in info.iter("original_language"))
+                if source == "opendict" and tags == {"명사"} and "|/|" in origin:
+                    self.letter(item.findtext("target_code"), info.findtext("word", ""),
+                                origin, item.findtext(".//definition", ""))
                 if "접사" in tags:
                     self.prefix(
                         source, item.findtext("target_code"), info.findtext("word", ""),
@@ -260,6 +270,10 @@ def main():
         raise ValueError("생성 결과가 비었습니다")
     for prefix, refs in catalog.restricted_prefixes():
         lines.append("\t".join([prefix, "numeral-prefix", "-", *(refs[s] for s in SNAPSHOTS)]))
+    if {letter for _, letter in catalog.letter_names} != set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+        raise ValueError("영어 자모 이름 누락")
+    for (word, letter), ref in sorted(catalog.letter_names.items()):
+        lines.append("\t".join([word, "letter", letter, "-", ref, "-"]))
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

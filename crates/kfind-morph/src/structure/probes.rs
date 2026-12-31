@@ -5611,6 +5611,12 @@ impl ConstraintResolver {
         !text.is_empty() && complete_nominal_host(&self.resource, text)
     }
 
+    /// Whether the final letter name follows a complete sequence of letter names.
+    #[must_use]
+    pub fn ends_in_letter_name(word: &str, suffix: &str) -> bool {
+        super::selection::components::ends_in_letter_name(word, suffix)
+    }
+
     #[must_use]
     pub fn has_exact_nominal_surface(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, DataFinePos::is_nominal)

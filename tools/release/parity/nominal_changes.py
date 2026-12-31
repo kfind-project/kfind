@@ -12,6 +12,10 @@ from location_review import rows
 
 def targets(table):
     for word, kind, offsets, *_ in table:
+        if kind == "letter":
+            if len(offsets) != 1 or not "A" <= offsets <= "Z":
+                raise ValueError(f"영어 자모 코드 오류: {word}")
+            continue
         if kind == "numeral-prefix":
             if offsets != "-":
                 raise ValueError(f"수사 접두사에 내부 경계가 있습니다: {word}")
