@@ -22,6 +22,15 @@ fn main() {
     }
     assert!(surfaces.windows(2).all(|pair| pair[0] < pair[1]));
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
+    let redirects = include_str!("../../data/rules/nikl-adverb-redirects.tsv");
+    let adverbs: Vec<_> = redirects
+        .lines()
+        .skip(1)
+        .map(|row| row.split_once('\t').expect("adverb sense link").0)
+        .collect();
+    assert!(!adverbs.is_empty() && adverbs.windows(2).all(|pair| pair[0] < pair[1]));
+    fs::write(output.join("adverb_redirects.rs"), format!("&{adverbs:?}"))
+        .expect("write adverb redirects");
     println!("cargo:rerun-if-changed=../../data/rules/attested-nominal-compound-components.csv");
     let compounds = include_str!("../../data/rules/attested-nominal-compound-components.csv");
     let surnames = compounds

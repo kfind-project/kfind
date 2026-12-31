@@ -325,6 +325,24 @@ pub struct PronounContractions {
 }
 
 impl CandidateProgram {
+    /// Every origin is a Full POS adverb with only nonstandard spellings.
+    #[must_use]
+    pub fn is_redirected_adverb(&self, atom: &AtomPlan) -> bool {
+        const REDIRECTS: &[&str] = include!(concat!(env!("OUT_DIR"), "/adverb_redirects.rs"));
+        atom.boundary == BoundaryPolicy::Smart
+            && atom.analyses.len() > 1
+            && !self.origins.is_empty()
+            && self.origins.iter().all(|origin| {
+                atom.analyses
+                    .get(usize::from(origin.analysis_index))
+                    .is_some_and(|analysis| {
+                        analysis.fine_pos == kfind_morph::FinePos::GeneralAdverb
+                            && analysis.source == crate::AnalysisSource::FullPosLexicon
+                            && REDIRECTS.binary_search(&analysis.lemma.as_ref()).is_ok()
+                    })
+            })
+    }
+
     #[inline]
     #[must_use]
     pub fn checks_possibility_subject(&self, atom: &AtomPlan) -> bool {

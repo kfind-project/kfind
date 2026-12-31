@@ -1583,6 +1583,71 @@ fn compound_it_stems_drop_s_only_before_vowels() {
 }
 
 #[test]
+fn redirected_adverb_does_not_replace_a_verified_stem() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let data = LexiconData {
+        predicates: vec![PredicateRecord {
+            lemma: "있다".to_owned(),
+            pos: DataFinePos::Va,
+            alternation: DataAlternation::Regular,
+            flags: Default::default(),
+            overrides: Vec::new(),
+            derivations: Vec::new(),
+        }],
+        modifiers: ["있다", "고추", "보다"]
+            .into_iter()
+            .map(|word| kfind_data::ModifierRecord {
+                lemma: word.to_owned(),
+                pos: DataFinePos::Mag,
+                flags: Default::default(),
+            })
+            .collect(),
+        nominals: vec![NominalRecord {
+            lemma: "고추".to_owned(),
+            pos: DataFinePos::Nng,
+            flags: Default::default(),
+            overrides: Vec::new(),
+        }],
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(&encode_pos_lexicon(&collect_pos_entries(&data)).unwrap())
+        .unwrap();
+    let lexicons = Arc::new(lexicons);
+    let resource = component_resource_from_entries([
+        component_entry("있다", "MAG"),
+        component_entry("고추", "MAG"),
+        component_entry("고추", "NNG"),
+        component_entry("보다", "MAG"),
+        component_entry("보", "VV"),
+        component_entry("있", "VA"),
+        component_entry("다", "EF"),
+        component_expression_entry("있다", "VA+EF", "있/VA/*+다/EF/*"),
+    ]);
+    for (query, text, core) in [
+        ("있다", "있다", 0..3),
+        ("adv:있다", "있다", 0..6),
+        ("있다 있다", "있다 있다", 0..3),
+        ("보다", "보다", 0..6),
+        ("고추", "고추", 0..6),
+    ] {
+        let matcher = compile_with_lexicons_and_resource(
+            query,
+            CompileOptions::default(),
+            Arc::clone(&lexicons),
+            Arc::clone(&resource),
+        );
+        let hit = matcher.find_at_with_meta(text.as_bytes(), 0).unwrap();
+        assert_eq!(hit.atoms[0].core, core, "{query}");
+        assert_eq!(hit.atoms[0].token, 0..6);
+        if query == "고추" {
+            // 명사와 같은 범위에 겹치는 비표준 부사 출처만 사라진다.
+            assert_eq!(hit.atoms[0].origins.len(), 1);
+        }
+    }
+}
+
+#[test]
 fn automatic_nominal_origins_follow_the_declared_component_pos() {
     let mut lexicons = Lexicons::embedded().unwrap();
     let data = LexiconData {

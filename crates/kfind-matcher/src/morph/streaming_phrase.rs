@@ -441,6 +441,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
                         && self.has_adjacent_nominal_successor(branch_ref.atom_index, span.core.end)
                     {
                         self.pending.push(PendingCandidate {
+                            redirected: branch_ref.policy.redirected,
                             atom_index: branch_ref.atom_index,
                             span: VerifiedSpan {
                                 core: span.core.clone(),
@@ -454,6 +455,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
                         });
                     }
                     self.pending.push(PendingCandidate {
+                        redirected: branch_ref.policy.redirected,
                         atom_index: branch_ref.atom_index,
                         span,
                     });
@@ -500,12 +502,22 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
             (
                 candidate.atom_index,
                 candidate.span.token.end,
+                candidate.redirected,
                 candidate.span.core.start,
                 candidate.span.core.end,
             )
         });
 
+        let mut accepted = None;
         for candidate in self.group.drain(..) {
+            let key = (candidate.atom_index, candidate.span.token.end);
+            if candidate.redirected {
+                if accepted == Some(key) {
+                    continue;
+                }
+            } else {
+                accepted = Some(key);
+            }
             if let Some(previous) = candidates.last_mut().filter(|previous| {
                 previous.atom_index == candidate.atom_index
                     && same_span(&previous.span, &candidate.span)
@@ -525,6 +537,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
 }
 
 struct PendingCandidate {
+    redirected: bool,
     atom_index: usize,
     span: VerifiedSpan,
 }
@@ -1366,10 +1379,11 @@ pub(super) fn select_verified_spans(
         .iter()
         .enumerate()
         .flat_map(|(atom_index, spans)| {
-            spans
-                .iter()
-                .cloned()
-                .map(move |span| PendingCandidate { atom_index, span })
+            spans.iter().cloned().map(move |span| PendingCandidate {
+                atom_index,
+                span,
+                redirected: false,
+            })
         })
         .collect::<Vec<_>>();
     candidates.sort_by_key(|candidate| {
