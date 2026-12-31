@@ -4725,6 +4725,48 @@ fn multisyllable_nominal_prefix_survives_a_graph_built_particle_host() {
 }
 
 #[test]
+fn particle_tail_needs_more_than_an_embedded_bound_noun_tag() {
+    for (first, last, tail) in [("봄", "비", "는"), ("별", "빛", "은")] {
+        let host = format!("{first}{last}");
+        let text = format!("{host}{tail}");
+        let core = host.len()..text.len();
+        let pattern = QueryMorphPattern::new(DataFinePos::Nnb, tail).with_candidate_contract(
+            CandidateTokenRelation::PrefixWithContinuation,
+            MorphContinuation::NominalParticles,
+            ComponentCapability::SourceAndRuntime,
+        );
+        for aligned in [false, true] {
+            // 두 자료 모두 완결된 조사 경로가 있다. 두 번째는 같은 범위의 독립 품사도 제공한다.
+            let mut entries = vec![
+                atomic(first, "NNG"),
+                atomic(last, "NNG"),
+                atomic(tail, "JX"),
+                atomic(tail, "ETM+NNB+JX"),
+            ];
+            if aligned {
+                entries.push(atomic(tail, "NNB"));
+            }
+            let decision = resolver_from_entries(entries).resolve_candidate(
+                BoundedTokenContext::current(&text),
+                CandidateSpans {
+                    core: core.clone(),
+                    anchor: core.clone(),
+                    consumed: core.clone(),
+                    token: 0..text.len(),
+                },
+                std::slice::from_ref(&pattern),
+                128,
+            );
+            assert_eq!(
+                ProductPolicy::RecallFirst.accepts(&decision),
+                aligned,
+                "{text} {decision:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn dependent_noun_after_a_proper_noun_consumes_its_particle() {
     let resolver = resolver();
     let core = "요코".len().."요코씨".len();

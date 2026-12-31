@@ -13,6 +13,32 @@ const INITIAL_NOUN_ORIGINS: &[(&str, Option<DataFinePos>)] =
 const INITIAL_NOUN_COMPOUND_ORIGINS: &[(&str, &str, Option<DataFinePos>, u32)] =
     include!("../../../../../data/rules/stdict-initial-noun-compound-origins.rs");
 
+pub(super) fn unaligned_particle_tail(
+    host: &Range<usize>,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    if evidence.has_numeral_sequence
+        || evidence.has_adnominal_ending_at(spans.core.start)
+        || evidence.has_nominal_source_component(&spans.core)
+    {
+        return false;
+    }
+    // A tag inside a fused edge does not identify the extent of that tag.
+    let mut embedded = false;
+    for unit in evidence.units.starting_at(spans.core.start) {
+        if unit.span != spans.core || !unit.pos.is_nominal() {
+            continue;
+        }
+        if unit.aligned_pos {
+            return false;
+        }
+        embedded |= unit.pos == DataFinePos::Nnb;
+    }
+    embedded && has_grammatical_particle_chain(&text[host.clone()], &text[spans.core.clone()])
+}
+
 pub(in crate::structure) fn runtime_position_is_supported(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,

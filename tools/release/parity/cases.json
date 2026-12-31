@@ -1,4 +1,7 @@
 [
+  {"query":"n:는","text":"숲나비는 날았다. 숲나비는 날았다."},
+  {"query":"n:도","text":"강원특별자치도","precise":true},
+  {"query":"n:글","text":"큰글"},
   {"query":"v:보다","text":"🙂 봣을때 먹어봣는데","fuzzy":true},
   {"query":"n:수","text":"먹을 수있다 먹고 수있다","fuzzy":true,"precise":true},
   {"query":"n:음악","text":"🙂 음아겡 음악에","fuzzy":true,"precise":true},
