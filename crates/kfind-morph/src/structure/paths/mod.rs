@@ -20,15 +20,16 @@ pub(in crate::structure) enum PredicateBoundary {
     NominalizedTopic,
 }
 
-const PREDICATE: u8 = 1;
-const DERIVATION_ROOT: u8 = 2;
-const DERIVED_PREDICATE: u8 = 4;
-const AFTER_CONNECTIVE: u8 = 8;
-const LINKED_PREDICATE: u8 = 16;
-const GI_NOMINALIZER: u8 = 32;
-const COPULAR_PREDICATE: u8 = 64;
-const CLOSED_MODIFIER: u8 = 128;
-const OPEN_PREDICATE: u8 = PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE;
+const PREDICATE: u16 = 1;
+const DERIVATION_ROOT: u16 = 2;
+const DERIVED_PREDICATE: u16 = 4;
+const AFTER_CONNECTIVE: u16 = 8;
+const LINKED_PREDICATE: u16 = 16;
+const GI_NOMINALIZER: u16 = 32;
+const COPULAR_PREDICATE: u16 = 64;
+const CLOSED_MODIFIER: u16 = 128;
+const AFTER_PREFINAL: u16 = 256;
+const OPEN_PREDICATE: u16 = PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE;
 
 pub(in crate::structure) struct NominalPathFacts {
     pub(in crate::structure) particle_hosts: Box<[Range<usize>]>,
@@ -60,7 +61,6 @@ impl CommonPathFacts {
         let mut terminal_predicate_edge_start = None;
         let mut split_predicate_ends = Vec::new();
         let mut terminal_ending_positions = Vec::new();
-        let mut blocked_noun_starts = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -290,11 +290,8 @@ impl CommonPathFacts {
                         }
                     } else {
                         predicate_path[edge.span.end] |= PREDICATE;
-                        let end = edge.span.end;
-                        if positions.last() == Some(&StructuralPos::EP)
-                            && has_connective_with_particle(text, graph, end)
-                        {
-                            blocked_noun_starts.push(end);
+                        if positions.last() == Some(&StructuralPos::EP) {
+                            predicate_path[edge.span.end] |= AFTER_PREFINAL;
                         }
                     }
                 }
@@ -302,17 +299,31 @@ impl CommonPathFacts {
         }
 
         let mut ending_suffix = vec![false; text.len() + 1];
-        // Resolve alternatives only after every prefix has reached the join.
-        blocked_noun_starts.retain(|&start| {
-            nominal_prefix[start] == [false, false]
-                && predicate_path[start] & (CLOSED_MODIFIER | AFTER_CONNECTIVE) == 0
-                && !has_alternate_root_boundary(graph, start)
-        });
+        let mut blocked_noun_starts = Vec::new();
         let mut particle_suffix = vec![false; text.len() + 1];
         ending_suffix[text.len()] = true;
         particle_suffix[text.len()] = true;
         for start in (0..text.len()).rev() {
+            // Check each reachable prefinal boundary once, after all alternatives have arrived.
+            let mut after_prefinal = predicate_path[start]
+                & (AFTER_PREFINAL | CLOSED_MODIFIER | AFTER_CONNECTIVE)
+                == AFTER_PREFINAL
+                && nominal_prefix[start] == [false, false];
             for edge in graph.starting_at(start) {
+                let split = edge.span.end;
+                if after_prefinal
+                    && split < text.len()
+                    && particle_suffix[split]
+                    && graph.positions(edge) == [StructuralPos::EC]
+                    && graph.starting_at(split).iter().any(|p| {
+                        p.span.end == text.len() && graph.positions(p) == [StructuralPos::JX]
+                    })
+                    && has_grammatical_particle_chain(&text[start..split], &text[split..])
+                    && !has_alternate_root_boundary(graph, start)
+                {
+                    blocked_noun_starts.push(start);
+                    after_prefinal = false;
+                }
                 if ending_suffix[edge.span.end]
                     && graph.positions(edge).iter().all(|pos| pos.is_ending())
                 {
@@ -395,20 +406,6 @@ impl CommonPathFacts {
     }
 }
 
-// An EP cannot directly precede a noun. Require the whole EC + JX tail.
-// The nominal verifier alone can select a homophonous case particle.
-fn has_connective_with_particle(text: &str, graph: &EdgeGraph<'_>, start: usize) -> bool {
-    graph.starting_at(start).iter().any(|ending| {
-        let split = ending.span.end;
-        split < text.len()
-            && graph.positions(ending) == [StructuralPos::EC]
-            && graph.starting_at(split).iter().any(|particle| {
-                particle.span.end == text.len() && graph.positions(particle) == [StructuralPos::JX]
-            })
-            && has_grammatical_particle_chain(&text[start..split], &text[split..])
-    })
-}
-
 fn has_alternate_root_boundary(graph: &EdgeGraph<'_>, end: usize) -> bool {
     graph.starting_at(0).iter().any(|edge| {
         if edge.span.end != end {
@@ -422,7 +419,7 @@ fn has_alternate_root_boundary(graph: &EdgeGraph<'_>, end: usize) -> bool {
     })
 }
 
-fn closes_modifier(start: usize, state: u8, positions: &[StructuralPos]) -> bool {
+fn closes_modifier(start: usize, state: u16, positions: &[StructuralPos]) -> bool {
     let [prefix @ .., StructuralPos::ETN | StructuralPos::ETM] = positions else {
         return false;
     };
@@ -437,7 +434,7 @@ fn closes_modifier(start: usize, state: u8, positions: &[StructuralPos]) -> bool
     prefinals.iter().all(|&pos| pos == StructuralPos::EP)
 }
 
-fn linked_prefix_flags(start: usize, state: u8, positions: &[StructuralPos]) -> u8 {
+fn linked_prefix_flags(start: usize, state: u16, positions: &[StructuralPos]) -> u16 {
     if (start == 0 || state & AFTER_CONNECTIVE != 0)
         && matches!(positions, [StructuralPos::NNG | StructuralPos::XR])
     {
