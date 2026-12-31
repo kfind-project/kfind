@@ -150,6 +150,49 @@ pub(in crate::structure) fn prefixed_particle_path(
         )
 }
 
+// None이면 구성 경로가 끊겼다. 완결되면 질의가 직접 성분인지 구분한다.
+fn aligned_phrase(
+    evidence: &TokenEvidence,
+    host: &Range<usize>,
+    edges: &[usize],
+    core: &Range<usize>,
+) -> Option<bool> {
+    let mut prev = host.start;
+    let mut exact = false;
+    for end in edges
+        .iter()
+        .map(|offset| host.start + offset)
+        .chain([host.end])
+    {
+        if !evidence
+            .units
+            .starting_at(prev)
+            .iter()
+            .any(|u| u.span.end == end && u.pos == DataFinePos::Nng && u.aligned_pos)
+        {
+            return None;
+        }
+        exact |= *core == (prev..end);
+        prev = end;
+    }
+    Some(exact)
+}
+
+pub(in crate::structure) fn phrase_prefix(
+    token: &str,
+    evidence: &TokenEvidence,
+    span: &Range<usize>,
+) -> bool {
+    matching_hosts(token, |word, fact| {
+        let Evidence::Phrase(edges, _) = fact else {
+            return false;
+        };
+        edges.first() == Some(&span.end)
+            && aligned_phrase(evidence, &(0..word.len()), edges, span) == Some(true)
+            && (token == word || has_grammatical_particle_chain(word, &token[word.len()..]))
+    })
+}
+
 pub(in crate::structure) fn nominal_boundary_decision(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
@@ -204,15 +247,9 @@ pub(in crate::structure) fn nominal_boundary_decision(
             if !crosses && !component {
                 return false;
             }
-            let mut prev = start;
-            let mut exact = false;
-            for offset in edges.iter().copied().chain([word.len()]) {
-                if !aligned(prev, start + offset, DataFinePos::Nng) {
-                    return false;
-                }
-                exact |= spans.core == (prev..start + offset);
-                prev = start + offset;
-            }
+            let Some(exact) = aligned_phrase(evidence, &host, edges, &spans.core) else {
+                return false;
+            };
             if (crosses || exact) && particle() {
                 // 명사구와 다른 원어를 쓰는 접두 파생 명사도 조사 끝까지 검증한다.
                 if crosses && prefixed_particle_path(pattern, spans, text, evidence, prefixes) {
