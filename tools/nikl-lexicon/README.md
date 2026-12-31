@@ -394,6 +394,14 @@ XML에서 한국의 성으로 풀이한 명사와 성씨 뒤에 붙는 문중 �
 성씨 구간을 검증합니다. `$CACHE`는 `stdict` 디렉터리를 담은 사전 캐시입니다.
 `--check`를 빼면 다른 성분과 주석을 보존한 CSV 전체를 표준 출력에 씁니다.
 
+`python3 tools/nikl-lexicon/attached_noun_components.py "$CACHE" "$MECAB/NNG.csv" --check`는
+같은 CSV에서 앞 명사에 붙는 직업 명사 성분을 검증합니다. 고정 표준국어대사전
+485883의 뜻 594415에서 명사 품사와 선행 명사 조건, 붙임 표기를 확인합니다.
+우리말샘의 명사 표제어에서 같은 한자와 끝 경계가 명시된 두 성분을 추출한 뒤
+MeCab에 이미 정렬된 일반 명사 분절을 제외합니다. 같은 표기와 경계를 지지하는
+뜻이 여러 개면 가장 작은 항목 번호를 출처로 기록합니다. 이 번호는 검색에서
+뜻을 선택하는 데 사용하지 않습니다. `--check`를 빼면 CSV 전체를 표준 출력에 씁니다.
+
 `python3 tools/nikl-lexicon/regular_connectives.py "$RECORDS"`는 고정 후보의
 `records.tsv`에서 기초와 표준의 일반어가 같은 품사와 표기로 제시하는 ㄷ·ㅂ·ㅅ·ㅎ
 받침 유지형을 출력합니다. `data/rules/regular-connectives.rs`와 대조합니다.
