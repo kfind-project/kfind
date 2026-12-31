@@ -66,6 +66,7 @@ pub struct PredicateDerivationCandidate {
 
 #[derive(Clone, Debug, Default)]
 pub struct SurfaceCollection {
+    pub homographic_ha: Vec<(String, String, Evidence)>,
     pub candidates: Vec<SurfaceCandidate>,
     pub predicate_derivations: Vec<PredicateDerivationCandidate>,
     pub agreed_conjugation_count: usize,
@@ -74,6 +75,41 @@ pub struct SurfaceCollection {
     pub related_adverb_count: usize,
     pub surface_related_adverb_count: usize,
     pub related_voice_derivation_count: usize,
+}
+
+// 자동 질의는 사전 분석이 있으면 생산적 동사 규칙을 호출하지 않는다.
+// 두 사전 모두에 두 품사가 있는 경우에만 빠진 분석을 함께 보강한다.
+fn homographic_ha(
+    general: &BTreeMap<(String, String, String), BTreeSet<String>>,
+    core: &CoreEntries,
+) -> Vec<(String, String, Evidence)> {
+    let mut output = Vec::new();
+    let known: BTreeSet<_> = core.iter().map(|(lemma, pos, _, _)| (lemma, pos)).collect();
+    for (source, lemma, pos) in general.keys() {
+        if source != "krdict" || pos != "VA" || !lemma.ends_with("하다") {
+            continue;
+        }
+        let pair = ["VV", "VA"].map(|tag| {
+            let mut evidence = Evidence::default();
+            for name in ["krdict", "stdict", "opendict"] {
+                if let Some(ids) = general.get(&(name.into(), lemma.clone(), tag.into())) {
+                    evidence.source_ids.insert(name.into(), ids.clone());
+                }
+            }
+            (tag.to_owned(), evidence)
+        });
+        if pair
+            .iter()
+            .all(|(_, evidence)| evidence.has_required_sources())
+        {
+            for (tag, evidence) in pair {
+                if !known.contains(&(lemma, &tag)) {
+                    output.push((lemma.clone(), tag, evidence));
+                }
+            }
+        }
+    }
+    output
 }
 
 pub fn collect_surfaces(
@@ -301,6 +337,7 @@ pub fn collect_surfaces(
         .map(|(key, evidence)| PredicateDerivationCandidate { key, evidence })
         .collect();
     SurfaceCollection {
+        homographic_ha: homographic_ha(&general_predicates, core),
         candidates: output,
         predicate_derivations,
         agreed_conjugation_count: conjugations.len(),
@@ -574,6 +611,30 @@ mod tests {
                 .collect(),
             related_nominals: BTreeMap::new(),
         }
+    }
+
+    #[test]
+    fn homonyms_need_both_sources_for_each_pos_and_preserve_the_core() {
+        let mut general = BTreeMap::new();
+        for src in ["krdict", "stdict", "opendict"] {
+            for pos in ["VV", "VA"] {
+                general.insert(
+                    (src.into(), "건조하다".into(), pos.into()),
+                    BTreeSet::from([format!("{src}-{pos}")]),
+                );
+            }
+        }
+        let mut core = CoreEntries::new();
+        let pair = homographic_ha(&general, &core);
+        assert_eq!(pair.len(), 2);
+        assert_eq!(pair[0].2.ids("stdict"), "stdict-VV");
+        assert_eq!(pair[1].2.ids("krdict"), "krdict-VA");
+        core.insert(("건조하다".into(), "VV".into(), "Ha".into(), String::new()));
+        let missing = homographic_ha(&general, &core);
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].1, "VA");
+        general.remove(&("stdict".into(), "건조하다".into(), "VA".into()));
+        assert!(homographic_ha(&general, &core).is_empty());
     }
 
     fn voice_record(
