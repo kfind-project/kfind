@@ -121,5 +121,8 @@
   {"query":"n:이자","text":"연체이자","precise":true,"expected_spans":[[6,12]]},
   {"query":"이다","text":"예금이자","expected_spans":[[6,12]]},
   {"query":"이자","text":"학생이자","expected_spans":[]},
+  {"query":"사회","text":"경제사회이사회","expected_spans":[[6,12],[15,21]]},
+  {"query":"n:사회","text":"경제사회이사회의","precise":true,"expected_spans":[[6,12],[15,24]]},
+  {"query":"식량","text":"세계식량이사회","expected_spans":[[6,15]]},
   {"query":"","text":"질의 오류"}
 ]

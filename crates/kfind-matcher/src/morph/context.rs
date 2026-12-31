@@ -416,6 +416,12 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
             .is_some_and(|span| self.prepared.has_nominal_derivation_base(&span))
     }
 
+    pub(super) fn has_nonfinal_phrase_component(&self, core: Range<usize>) -> bool {
+        self.current
+            .normalized_span(core)
+            .is_some_and(|span| self.prepared.has_nonfinal_phrase_component(&span))
+    }
+
     pub(super) fn has_nominal_copula_host(&self, span: Range<usize>) -> bool {
         self.current
             .normalized_span(span)

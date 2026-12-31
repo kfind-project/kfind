@@ -486,7 +486,13 @@ impl PreparedStructuralContext {
                 && span.start == 0
                 && span.end < end
                 && end < whole.end
-                && selection::components::phrase_prefix(&token.text, evidence, span))
+                && self.has_nonfinal_phrase_component(span))
+    }
+
+    #[must_use]
+    pub fn has_nonfinal_phrase_component(&self, span: &Range<usize>) -> bool {
+        let token = self.token.as_ref();
+        selection::components::nonfinal_phrase_component(&token.text, &token.evidence, span)
     }
 
     #[must_use]

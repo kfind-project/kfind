@@ -178,7 +178,7 @@ fn aligned_phrase(
     Some(exact)
 }
 
-pub(in crate::structure) fn phrase_prefix(
+pub(in crate::structure) fn nonfinal_phrase_component(
     token: &str,
     evidence: &TokenEvidence,
     span: &Range<usize>,
@@ -187,7 +187,7 @@ pub(in crate::structure) fn phrase_prefix(
         let Evidence::Phrase(edges, _) = fact else {
             return false;
         };
-        edges.first() == Some(&span.end)
+        edges.contains(&span.end)
             && aligned_phrase(evidence, &(0..word.len()), edges, span) == Some(true)
             && (token == word || has_grammatical_particle_chain(word, &token[word.len()..]))
     })
