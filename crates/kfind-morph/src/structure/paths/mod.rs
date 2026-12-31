@@ -304,6 +304,12 @@ impl CommonPathFacts {
         ending_suffix[text.len()] = true;
         particle_suffix[text.len()] = true;
         for start in (0..text.len()).rev() {
+            if predicate_path[start] == PREDICATE
+                && nominal_prefix[start] == [false, false]
+                && bare_stem_before_auxiliary(text, graph, start)
+            {
+                blocked_noun_starts.push(start);
+            }
             // Check each reachable prefinal boundary once, after all alternatives have arrived.
             let mut after_prefinal = predicate_path[start]
                 & (AFTER_PREFINAL | CLOSED_MODIFIER | AFTER_CONNECTIVE)
@@ -404,6 +410,52 @@ impl CommonPathFacts {
             complete_particle_host,
         }
     }
+}
+
+fn bare_stem_before_auxiliary(text: &str, graph: &EdgeGraph<'_>, start: usize) -> bool {
+    use crate::hangul::{JONG_BIEUP, JONG_DIGEUT, JONG_HIEUH, JONG_SIOT};
+    let tail = &text[start..];
+    if !tail.starts_with(['아', '어']) {
+        return false;
+    }
+    let Some(last) = text[..start]
+        .chars()
+        .next_back()
+        .and_then(crate::decompose_syllable)
+    else {
+        return false;
+    };
+    // For alternating stems the surface and a POS tag alone are insufficient.
+    if matches!(
+        last.jongseong,
+        JONG_NONE | JONG_BIEUP | JONG_DIGEUT | JONG_HIEUH | JONG_SIOT
+    ) || crate::predicate::is_light_vowel(last.jungseong) != tail.starts_with('아')
+        || graph.starting_at(0).iter().any(|e| {
+            e.span.end < start
+                || (e.span.end == start
+                    && !matches!(graph.positions(e), [StructuralPos::VV | StructuralPos::VA]))
+        })
+    {
+        return false;
+    }
+    let join = start + '어'.len_utf8();
+    graph
+        .starting_at(start)
+        .iter()
+        .any(|e| e.span.end == join && graph.positions(e) == [StructuralPos::EC])
+        && graph.starting_at(join).iter().any(|aux| {
+            graph.positions(aux) == [StructuralPos::VX]
+                && graph.starting_at(aux.span.end).iter().any(|end| {
+                    end.span.end == text.len()
+                        && matches!(
+                            graph.positions(end),
+                            [StructuralPos::EC
+                                | StructuralPos::EF
+                                | StructuralPos::ETM
+                                | StructuralPos::ETN]
+                        )
+                })
+        })
 }
 
 fn has_alternate_root_boundary(graph: &EdgeGraph<'_>, end: usize) -> bool {

@@ -6688,6 +6688,45 @@ fn letter_names_must_cover_the_prefix_and_the_requested_suffix() {
 }
 
 #[test]
+fn bare_stem_requires_a_join_before_a_noun_overlapping_an_auxiliary() {
+    use StructuralPos as Pos;
+    for (word, block) in [
+        ("깊어지면", true),
+        ("밝아지니", true),
+        // 모음 조화가 맞지 않거나 어간 교체 근거가 필요한 격자는 판단을 유보한다.
+        ("깊아지면", false),
+        ("덥어지면", false),
+    ] {
+        for alternative in [
+            &[][..],
+            &[Pos::NNG],
+            &[Pos::NNP],
+            &[Pos::MM],
+            &[Pos::VA, Pos::ETM],
+        ] {
+            let mut edges = vec![(0..3, &[Pos::VA][..])];
+            if !alternative.is_empty() {
+                edges.push((0..3, alternative));
+            }
+            edges.extend([
+                (3..6, &[Pos::EC][..]),
+                (3..9, &[Pos::NNG]),
+                (6..9, &[Pos::VX]),
+                (9..12, &[Pos::EC]),
+            ]);
+            let graph = EdgeGraph::from_test_edges(word.len(), edges);
+            assert_eq!(
+                CommonPathFacts::collect(word, &graph)
+                    .blocked_noun_starts
+                    .contains(&3),
+                block && alternative.is_empty(),
+                "{word} {alternative:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn prefinal_needs_an_ending_before_an_auxiliary_particle() {
     use StructuralPos as Pos;
     for (word, stem, start, end) in [
