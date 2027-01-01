@@ -250,6 +250,13 @@ regression.vowel-connective-continuation.quoted-invalid-negation	뵈다	verb	no-
 regression.vowel-connective-continuation.corrected-quoted-negation	뵈다	verb	smart-only-exact	19	25	안내문에는 ‘뵈지’라고 적혀 있다.
 regression.vowel-connective-continuation.attached-resultative	쓰다	verb	smart-only-exact	24	33	문구가 종이에 잘 써지지 않는다.
 regression.vowel-connective-continuation.attached-trial-contraction	읽다	verb	smart-only-exact	25	34	나는 이 책을 먼저 읽어봐.
+regression.conjunctive-adverb.suffix	내지	adverb	no-match	9	18	돌려보내지만
+regression.conjunctive-adverb.range	내지	adverb	smart-exact	4	10	열 내지 스물
+regression.conjunctive-adverb.city	역시	adverb	no-match	9	15	광주광역시
+regression.conjunctive-adverb.leading	역시	adverb	smart-exact	0	6	역시 좋다.
+regression.conjunctive-adverb.ending	다만	adverb	no-match	9	15	나옵니다만
+regression.conjunctive-adverb.declared	물론	noun	smart-only-exact	6	12	차치물론
+regression.conjunctive-adverb.declared-pos	물론	adverb	no-match	6	12	차치물론
 corpus.ud-gsd.test.test-s570.adverb-before-bare-object	무조건	adverb	smart-exact	13	22	겨울에는 무조건 내복 입고 주무세요.
 regression.geon-nominal-conflict.adverb-before-predicate	무조건	adverb	smart-exact	0	9	무조건 쉬세요.
 regression.geon-nominal-conflict.determiner	무조건	adverb	no-match	4	13	그 무조건 항복 요구를 거부했다.
