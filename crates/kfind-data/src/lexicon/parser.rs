@@ -63,8 +63,44 @@ pub fn parse_predicates_tsv(
         &["lemma", "pos", "alternation", "flags", "overrides"][..]
     };
     let parsed = parse_rows(source, input, columns)?;
-    let mut records = Vec::with_capacity(parsed.rows.len());
+    let count = parsed
+        .rows
+        .iter()
+        .map(|row| match row.fields.as_slice() {
+            [stems, "VV+VA", "Ha", "", "", ""] => 2 * stems.split(';').count(),
+            _ => 1,
+        })
+        .sum();
+    let mut records: Vec<PredicateRecord> = Vec::with_capacity(count);
     for row in parsed.rows {
+        if let [stems, "VV+VA", "Ha", "", "", ""] = row.fields.as_slice() {
+            for (index, stem) in stems.split(';').enumerate() {
+                let lemma = format!("{stem}하다");
+                if stem.is_empty()
+                    || (index > 0 && records.last().is_some_and(|last| last.lemma >= lemma))
+                {
+                    return Err(invalid_value(
+                        source,
+                        row.line,
+                        "lemma",
+                        stem,
+                        "어기가 비었거나 표제어 순서가 올바르지 않습니다",
+                    ));
+                }
+                require_nfc(source, Some(row.line), "lemma", stem)?;
+                for (pos, lemma) in [(DataFinePos::Vv, lemma.clone()), (DataFinePos::Va, lemma)] {
+                    records.push(PredicateRecord {
+                        lemma,
+                        pos,
+                        alternation: DataAlternation::Ha,
+                        flags: BTreeSet::new(),
+                        overrides: Vec::new(),
+                        derivations: Vec::new(),
+                    });
+                }
+            }
+            continue;
+        }
         let lemma = parse_nfc(source, row.line, "lemma", row.fields[0])?;
         if lemma.strip_suffix('다').is_none_or(str::is_empty) {
             return Err(DataError::line(

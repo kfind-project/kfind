@@ -372,6 +372,9 @@ core·enriched 분석이나 full POS fallback을 가리지 않으며, 기본형�
 `lexical.dictionary-conjugation`, `lexical.dictionary-adverbial-i`,
 `lexical.dictionary-related-adverb`, `lexical.dictionary-related-nominal`이며
 파생 열의 `v`는 `lexical.dictionary-voice`다.
+생성 사전의 여섯 열에서 `VV+VA`와 `Ha`가 함께 쓰이고 나머지 속성이 비어 있으면
+첫 열은 세미콜론으로 구분한 어기 목록이다. 각 어기에 하다를 붙여 동사, 형용사
+순서로 복원한다. 단일 품사 행은 완전한 표제어를 그대로 쓴다.
 내장 문법 판정용으로 빌드 시 현재 관형형이 확인된 형용사와 한 음절 동사의
 피·사동 어간을 추출한다. 모음 연결형 색인에는 생산적 활용을 만드는 행만 넣는다.
 검색용 사전은 리소스 프로필에서 지정한 전체 TSV를 사용한다.
