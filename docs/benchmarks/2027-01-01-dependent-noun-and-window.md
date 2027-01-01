@@ -27,6 +27,24 @@
 
 표기의 ^는 띄어쓰기 허용 정보로 보존했다. 성분 품사를 직접 지정하지 않는다. 전체를 막으면 이들 경쟁 경계까지 사라진다. 원천별 분류는 사전 표기와 품사 필드를 대조한 결과다. 신규 899조합의 모든 뜻과 용례를 판독한 수로 합산하지 않았다.
 
+### 관형사 경로와 수사 분석
+
+‘의’를 붙인 780조합 모두에서 `NumeralSequence`와 의존 명사 지지를 확인했다.
+선택기에서 관형사로 시작하는 성분 경로만 끄면 1,560응답이 모두 바뀐다.
+고유 명사와 의존 명사 결합 경로만 끄면 변화는 0건이다. 조사 말단 119표기는
+두 시험 모두 유지됐다. 예를 들어 ‘경작지의’는 ‘경’이 수사인 0..3과 체언
+0..9를 관측했으며, ‘동남부에·비주류·토양산도’에서 문제가 된 경로는
+`RuntimeCompatible`이었다.
+
+`modifier_led_nominal_component_is_on_component_path`는 맨 앞 관형사와
+뒤의 일반·고유·의존 명사가 연결되는지를 본다. 한 음절 관형사가 바로 앞에
+있으면 같은 범위의 수사도 확인한다. 이때 뒤 단위의 품사가 질의에서 승인할
+품사와 일치하는지까지 확인하지 않는다. ‘경작지의’에서는 ‘작지’의 일반 명사
+근거가 있는 상태에서 의존 명사 후보가 통과했다. 앞말에 대해
+`is_possible_count`가 참인 조합은 ‘넉박선의’ 한 건이다. 이 함수는 고유어
+수량 표현과 일부 부정 수량을 확인하므로 한자어 수사의 성립 여부를 대신하지 못한다.
+품사 일치만 강제하면 위의 경쟁 경계들까지 잃는 문제가 남는다.
+
 ### 사용자 사전으로 분리한 경로
 
 899조합과 검토 위치 19곳에서 질의 표면 624개를 추출했다. 실험용 사용자 사전에서
@@ -132,6 +150,8 @@ cargo run --release --locked -p kfind-testkit --bin verify-gold -- \
 python3 target/held30.py
 python3 target/tails30.py
 python3 target/sources30.py
+python3 target/select31.py
+python3 target/frame31.py
 python3 target/typed31.py
 python3 target/retained31.py
 python3 target/unicode30.py slot29 window30
