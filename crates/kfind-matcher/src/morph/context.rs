@@ -39,8 +39,8 @@ struct ConnectiveKey<'a> {
 #[derive(Default)]
 struct StructuralWindows<'a> {
     token: Range<usize>,
-    windows: HashMap<(bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
-    derived: [bool; 2],
+    // 지정사와 파생 허용 여부로 직접 조회한다. 분석 불가도 한 번만 계산한다.
+    windows: [[std::cell::OnceCell<Option<PreparedStructuralContextAnalysis<'a>>>; 2]; 2],
     prepared_contexts: PreparedStructuralContextCache<'a>,
 }
 
@@ -92,8 +92,7 @@ impl<'a> StructuralCache<'a> {
 
     pub(super) fn clear_windows(&mut self) {
         if let Some(structural) = &mut self.structural {
-            structural.windows.clear();
-            structural.derived = [false; 2];
+            structural.windows = Default::default();
         }
     }
 
@@ -124,34 +123,27 @@ impl<'a> StructuralCache<'a> {
             .structural
             .get_or_insert_with(StructuralWindows::default);
         if structural.token != *window {
-            structural.windows.clear();
-            structural.derived = [false; 2];
+            structural.windows = Default::default();
             structural.token = window.clone();
         }
-        let copula = preparation.include_nominal_copula;
+        let windows = &structural.windows[usize::from(preparation.include_nominal_copula)];
         // 파생 명사 접두 목록은 대명사와 체언 조사 경로에서만 읽는다.
         // 그 외의 후보는 지정사 조건이 같은 앞선 체언의 그래프를 공유한다.
         let derivation = preparation.include_nominal_derivation_predicate
-            || (structural.derived[usize::from(copula)]
+            || (windows[1].get().is_some_and(Option::is_some)
                 && !patterns.iter().any(|pattern| {
                     pattern.fine_pos == DataFinePos::Np
                         || (pattern.fine_pos.is_nominal()
                             && matches!(pattern.continuation, MorphContinuation::NominalParticles))
                 }));
-        structural
-            .windows
-            .entry((copula, derivation))
-            .or_insert_with(|| {
-                let analysis = PreparedStructuralContextAnalysis::extract(
+        windows[usize::from(derivation)]
+            .get_or_init(|| {
+                PreparedStructuralContextAnalysis::extract(
                     haystack,
                     window.clone(),
                     preparation,
                     &mut structural.prepared_contexts,
-                );
-                if derivation && analysis.is_some() {
-                    structural.derived[usize::from(copula)] = true;
-                }
-                analysis
+                )
             })
             .as_ref()
     }
@@ -933,6 +925,73 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn structural_slots_follow_token_boundaries_and_preparation_flags() {
+        let resolver = super::ConstraintResolver::new(std::sync::Arc::new(
+            super::super::tests::component_resource(),
+        ));
+        let graphs = super::PreparedExactTokenGraphs::default();
+        let prepare = |copula, derived| super::StructuralPreparation {
+            resolver: &resolver,
+            node_limit: 4096,
+            include_nominal_copula: copula,
+            include_nominal_derivation_predicate: derived,
+            prepared_exact_tokens: &graphs,
+        };
+        let mut cache = super::StructuralCache::default();
+        let text = "학교 권한".as_bytes();
+        for copula in [false, true] {
+            for derived in [false, true] {
+                let window = cache
+                    .prepare(text, &(0..6), prepare(copula, derived), &[])
+                    .unwrap();
+                assert_eq!(window.current.normalized(), "학교");
+                let slots = &cache.structural.as_ref().unwrap().windows;
+                assert!(
+                    slots[usize::from(copula)][usize::from(derived)]
+                        .get()
+                        .is_some()
+                );
+            }
+        }
+        // 같은 지정사 조건에서만 파생 그래프를 재사용한다.
+        for copula in [false, true] {
+            let derived = cache
+                .prepare(text, &(0..6), prepare(copula, true), &[])
+                .unwrap()
+                .prepared
+                .clone();
+            let next = cache
+                .prepare(text, &(0..6), prepare(copula, false), &[])
+                .unwrap();
+            assert!(std::sync::Arc::ptr_eq(&derived, &next.prepared));
+        }
+        let next = cache
+            .prepare(text, &(7..13), prepare(false, false), &[])
+            .unwrap();
+        assert_eq!(next.current.normalized(), "권한");
+        let slots = &cache.structural.as_ref().unwrap().windows;
+        assert_eq!(
+            slots
+                .iter()
+                .flatten()
+                .filter(|slot| slot.get().is_some())
+                .count(),
+            1
+        );
+        cache.clear_windows();
+        assert!(
+            cache
+                .structural
+                .as_ref()
+                .unwrap()
+                .windows
+                .iter()
+                .flatten()
+                .all(|slot| slot.get().is_none())
+        );
     }
 
     #[test]

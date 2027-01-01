@@ -2478,7 +2478,7 @@ fn same_token_reuses_nominal_evidence_only_for_independent_patterns() {
     assert_ne!(nominal, prepare(false, false, patterns));
 }
 
-fn component_resource() -> ComponentResource {
+pub(super) fn component_resource() -> ComponentResource {
     let entries = [
         component_entry("사용자", "NNG", -5_000),
         component_entry("권한", "NNG", -5_000),
