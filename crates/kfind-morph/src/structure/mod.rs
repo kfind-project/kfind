@@ -523,9 +523,9 @@ impl PreparedStructuralContext {
                     && !evidence.nominal_particle_hosts.contains(host)
                     && (evidence::minimum_unit_path(span, evidence, |pos| pos == DataFinePos::Nng)
                         == Some(1)
-                        || evidence.units.starting_at(span.start).iter().any(|unit| {
-                            unit.span == *span && unit.pos == DataFinePos::Nnp && unit.aligned_pos
-                        }))
+                        || evidence
+                            .aligned_positions(span.clone())
+                            .any(|pos| pos == DataFinePos::Nnp))
                     && evidence.units.starting_at(span.end).iter().any(|unit| {
                         unit.pos == DataFinePos::Nng
                             && unit.span.end <= host.end

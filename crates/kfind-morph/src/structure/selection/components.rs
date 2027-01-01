@@ -145,10 +145,8 @@ pub(in crate::structure) fn prefixed_particle_path(
         && spans.consumed == (core.start..spans.token.end)
         && text.get(core.clone()) == Some(pattern.lexical_form.as_ref())
         && evidence
-            .units
-            .starting_at(core.start)
-            .iter()
-            .any(|unit| unit.span == *core && unit.aligned_pos && unit.pos == pattern.fine_pos)
+            .aligned_positions(core.clone())
+            .any(|pos| pos == pattern.fine_pos)
         && has_grammatical_particle_chain(
             &text[spans.token.start..core.end],
             &text[core.end..spans.token.end],
@@ -170,10 +168,8 @@ fn aligned_phrase(
         .chain([host.end])
     {
         if !evidence
-            .units
-            .starting_at(prev)
-            .iter()
-            .any(|u| u.span.end == end && u.pos == DataFinePos::Nng && u.aligned_pos)
+            .aligned_positions(prev..end)
+            .any(|pos| pos == DataFinePos::Nng)
         {
             return None;
         }
@@ -242,12 +238,15 @@ pub(in crate::structure) fn nominal_boundary_decision(
     let start = spans.token.start;
     let left = spans.core.start - start;
     let right = spans.core.end - start;
-    let aligned = |a, b, pos| {
-        evidence
-            .units
-            .starting_at(a)
-            .iter()
-            .any(|u| u.span.end == b && u.aligned_pos && u.pos == pos)
+    let proper_without_common = |span| {
+        let mut proper = false;
+        for pos in evidence.aligned_positions(span) {
+            if pos == DataFinePos::Nng {
+                return false;
+            }
+            proper |= pos == DataFinePos::Nnp;
+        }
+        proper
     };
     let mut conflict = false;
     let supported = matching_hosts(token, |word, fact| {
@@ -308,7 +307,10 @@ pub(in crate::structure) fn nominal_boundary_decision(
             }
             return false;
         }
-        if !aligned(start, host.end, DataFinePos::Nng) {
+        if !evidence
+            .aligned_positions(host.clone())
+            .any(|pos| pos == DataFinePos::Nng)
+        {
             return false;
         }
         if let Evidence::ParticleLoan(cuts) = fact {
@@ -343,10 +345,8 @@ pub(in crate::structure) fn nominal_boundary_decision(
                 || !cuts.iter().any(|&cut| {
                     let mid = start + cut;
                     ((left == 0 && right == cut) || (left == cut && right == word.len()))
-                        && ((aligned(start, mid, DataFinePos::Nnp)
-                            && !aligned(start, mid, DataFinePos::Nng))
-                            || (aligned(mid, host.end, DataFinePos::Nnp)
-                                && !aligned(mid, host.end, DataFinePos::Nng)))
+                        && (proper_without_common(start..mid)
+                            || proper_without_common(mid..host.end))
                 })
             {
                 return false;
