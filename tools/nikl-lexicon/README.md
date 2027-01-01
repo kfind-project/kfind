@@ -401,6 +401,9 @@ python3 tools/nikl-lexicon/nominal_suffix_table.py "$CACHE" "$MECAB/NNG.csv" --c
 - 변화 접미사(표준 379257)는 마지막 원어 필드를 사용하고 우리말샘에서도
   같은 붙임 표기에 다른 분석이 있는지 확인합니다. 띄어 쓴 별도 구는 구분합니다.
   같은 경계와 원어를 지지하는 표준국어대사전 번호는 고정 XML 순서로 보존합니다.
+- 노래 접미사(표준 428)는 표준국어대사전과 우리말샘 양쪽에서 같은 원어의
+  접미사를 확인합니다. 같은 원어의 독립 명사가 있거나 한쪽이라도 해당 명사의
+  끝 분절과 원어를 지지하지 않으면 교정하지 않습니다.
 
 `compound_release.py`는 [재검토표](../morph-compare/predicates/reclass/reclassification.tsv)와
 추가 원형의 키, 성립 판정, 근거 행의 SHA-256을 `data/rules/compound-reclassified.tsv`와

@@ -69,6 +69,23 @@ def noun_readings(records, suffix, last_origins):
             yield record.word, record.written, origin, set(record.tags), record.source_id
 
 
+def bound_suffix_readings(readings, suffix, origin):
+    candidates = set()
+    has_affix = False
+    for word, written, source, tags, _ in readings:
+        if word != suffix:
+            candidates.add(word)
+        elif source == origin:
+            if written == suffix:
+                return {}
+            if written == "-" + suffix and tags == {"접사"}:
+                has_affix = True
+    if not has_affix:
+        return {}
+    found, conflicts = consistent_suffix(readings, suffix, {origin}, candidates)
+    return {word: ids for word, ids in found.items() if word not in conflicts}
+
+
 def generate(cache, nouns):
     records = []
     last_origins = {}
@@ -104,12 +121,26 @@ def generate(cache, nouns):
     found, conflicts = consistent_suffix(
         noun_readings(records, suffix, last_origins), suffix, {transition.origin}, candidates
     )
-    others = (open_reading(item) for item in entries(cache, "opendict")
-              if suffix in item.findtext("wordInfo/word", ""))
-    _, other = consistent_suffix(others, suffix, {transition.origin}, found)
+    song = affixes["428"]
+    by_suffix = {suffix: [], song.word: []}
+    for item in entries(cache, "opendict"):
+        written = item.findtext("wordInfo/word", "")
+        if any(tail in written for tail in by_suffix):
+            reading = open_reading(item)
+            for tail, group in by_suffix.items():
+                if reading[0].endswith(tail):
+                    group.append(reading)
+    _, other = consistent_suffix(by_suffix[suffix], suffix, {transition.origin}, found)
     for word in aligned_mecab_nouns(nouns, suffix, found) - conflicts - other:
         # 변화 접미사 표는 고정 XML에 나타나는 동형 표제어 순서를 보존한다.
         rows[word] = suffix, found[word]
+    standard = bound_suffix_readings(
+        list(noun_readings(records, song.word, last_origins)), song.word, song.origin
+    )
+    opened = bound_suffix_readings(by_suffix[song.word], song.word, song.origin)
+    common = standard.keys() & opened.keys()
+    for word in aligned_mecab_nouns(nouns, song.word, common):
+        rows[word] = song.word, sorted(standard[word])
     yield "surface\tsuffix\tstdict_ids\n"
     for word, (suffix, ids) in sorted(rows.items()):
         yield f"{word}\t{suffix}\t{'|'.join(ids)}\n"

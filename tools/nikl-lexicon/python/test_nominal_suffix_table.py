@@ -4,10 +4,26 @@ from pathlib import Path
 from xml.etree.ElementTree import fromstring
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from nominal_suffix_table import consistent_suffix, open_reading, role_examples  # noqa: E402
+from nominal_suffix_table import (  # noqa: E402
+    bound_suffix_readings, consistent_suffix, open_reading, role_examples,
+)
 
 
 class NominalSuffixTableTest(unittest.TestCase):
+    def test_bound_suffix_requires_affix_and_excludes_independent_origin(self):
+        rows = [
+            ("가", "-가", "歌", {"접사"}, "428"),
+            ("가", "가", "家", {"명사"}, "419"),
+            ("본사가", "본사-가", "本事歌", {"명사"}, "155093"),
+            ("권주가", "권주-가", "勸酒歌", {"명사"}, "41968"),
+        ]
+        self.assertEqual(bound_suffix_readings(rows, "가", "歌"),
+                         {"본사가": ["155093"], "권주가": ["41968"]})
+        self.assertEqual(bound_suffix_readings(rows[1:], "가", "歌"), {})
+        # 같은 원어의 독립 명사가 경합하는 가상 판본을 대조한다.
+        rows.append(("가", "가", "歌", {"명사"}, "conflict"))
+        self.assertEqual(bound_suffix_readings(rows, "가", "歌"), {})
+
     def test_conflicts_are_local_to_the_joined_spelling(self):
         rows = [
             ("도안화", "도안-화", "圖案化", {"명사"}, "1"),
