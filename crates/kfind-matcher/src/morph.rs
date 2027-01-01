@@ -575,11 +575,24 @@ impl MorphMatcher {
             };
             at = matched.token.end;
             if !others.is_empty() {
-                // 파생 어간과 원형 어간은 같은 위치에서도 어미의 시작점이 다르다.
+                let atom = &self.plan.atoms[0];
+                let predicate = |origin: &Origin| {
+                    matches!(
+                        atom.analyses[usize::from(origin.analysis_index)].morphology,
+                        kfind_query::Morphology::Predicate(_)
+                    )
+                };
+                let whole_lemma = matched.core == matched.token
+                    && matched
+                        .origins
+                        .iter()
+                        .any(|origin| origin.rule_path.is_empty() && !predicate(origin));
                 let primary_voice = has_voice_origin(&matched);
                 others.retain(|span| {
                     span.core.start == matched.core.start
-                        && (primary_voice || has_voice_origin(span))
+                        && (primary_voice
+                            || has_voice_origin(span)
+                            || (whole_lemma && span.origins.iter().any(predicate)))
                 });
             }
             let alternatives = others

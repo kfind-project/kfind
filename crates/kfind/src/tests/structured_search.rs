@@ -321,6 +321,67 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
 }
 
 #[test]
+fn whole_lemma_keeps_the_inflected_stem_as_a_separate_analysis() {
+    let full_pos = encode_pos_lexicon(&collect_pos_entries(&LexiconData {
+        nominals: vec![NominalRecord {
+            lemma: "크다".to_owned(),
+            pos: DataFinePos::Nnp,
+            flags: Default::default(),
+            overrides: Vec::new(),
+        }],
+        modifiers: vec![ModifierRecord {
+            lemma: "냅다".to_owned(),
+            pos: DataFinePos::Mag,
+            flags: Default::default(),
+        }],
+        ..LexiconData::default()
+    }))
+    .unwrap();
+    let engine = Engine::with_full_pos_and_component(&full_pos, component_resource()).unwrap();
+    let raw = SourceOptions {
+        scope: InputScope::Raw,
+        ..Default::default()
+    };
+    for (query, surface, stem_bytes) in [
+        ("크다", "크다", 3),
+        ("크다", "크다", 6),
+        ("냅다", "냅다", 3),
+        ("냅다", "냅다", 9),
+    ] {
+        let matcher = engine
+            .compile(query, SearchQueryOptions::default())
+            .unwrap();
+        let simple = matcher.search(surface, raw);
+        let detailed = matcher.search(
+            surface,
+            SourceOptions {
+                details: true,
+                ..raw
+            },
+        );
+        let ([plain], [hit]) = (simple.matches.as_slice(), detailed.matches.as_slice()) else {
+            panic!("{surface}: {simple:?} {detailed:?}");
+        };
+        assert!(plain.alternatives.is_empty());
+        let whole = 0..surface.len();
+        assert_eq!(plain.routed.matched.span, whole);
+        assert_eq!(hit.routed.matched.atoms[0].core, whole);
+        let [other] = hit.alternatives.as_slice() else {
+            panic!("{surface}: {hit:?}")
+        };
+        assert_eq!(other.routed.matched.span, whole);
+        let stem = &other.routed.matched.atoms[0];
+        assert_eq!(stem.core, 0..stem_bytes);
+        assert!(stem.origins.iter().any(|origin| {
+            origin
+                .rule_path
+                .iter()
+                .any(|rule| rule.as_str() == "ending.final-da")
+        }));
+    }
+}
+
+#[test]
 fn dependent_contractions_report_unavailable_preceding_context() {
     let full_pos = encode_pos_lexicon(&collect_pos_entries(&LexiconData {
         nominals: ["것", "거"]
