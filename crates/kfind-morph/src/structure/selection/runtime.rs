@@ -48,7 +48,7 @@ pub(in crate::structure) fn runtime_position_is_supported(
     let starts_token = spans.core.start == spans.token.start;
     let leading_only = matches!(
         pattern.fine_pos,
-        DataFinePos::Np | DataFinePos::Nr | DataFinePos::Mm | DataFinePos::Mag
+        DataFinePos::Np | DataFinePos::Nr | DataFinePos::Mm | DataFinePos::Mag | DataFinePos::Maj
     );
     let attached_modifier = pattern.fine_pos == DataFinePos::Mm && spans.core != spans.token;
     let attached_pronoun = pattern.fine_pos == DataFinePos::Np
