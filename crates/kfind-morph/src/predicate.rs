@@ -744,7 +744,7 @@ fn compile_productive(
         push_branch(
             branches,
             entry,
-            format!("{stem}{}", ending.surface),
+            [stem, ending.surface].concat(),
             stem.len(),
             ContinuationState::Terminal,
             ending.rules.iter().map(|id| rule(id)).collect(),
@@ -760,14 +760,15 @@ fn compile_productive(
         (stem, "더군", "ending.final-deogun"),
     ] {
         for polite in ["", "요"] {
-            let mut rules = vec![rule(ending_rule)];
+            let mut rules = Vec::with_capacity(1 + usize::from(!polite.is_empty()));
+            rules.push(rule(ending_rule));
             if !polite.is_empty() {
                 rules.push(rule("ending.polite-yo"));
             }
             push_branch(
                 branches,
                 entry,
-                format!("{base}{suffix}{polite}"),
+                [base, suffix, polite].concat(),
                 base.len(),
                 ContinuationState::Terminal,
                 rules,
@@ -777,7 +778,7 @@ fn compile_productive(
     push_branch(
         branches,
         entry,
-        format!("{stem}겠"),
+        [stem, "겠"].concat(),
         stem.len(),
         ContinuationState::Future,
         vec![rule("ending.future")],
@@ -792,12 +793,13 @@ fn compile_productive(
         push_derived(branches, entry, eu, ContinuationState::Eu);
     } else if let Some(base) = ending_base(entry, stem)? {
         for ending in unprefixed_terminal_endings(entry.pos) {
-            let mut rules = base.rules.clone();
+            let mut rules = Vec::with_capacity(base.rules.len() + ending.rules.len());
+            rules.extend_from_slice(&base.rules);
             rules.extend(ending.rules.iter().map(|id| rule(id)));
             push_branch(
                 branches,
                 entry,
-                format!("{}{}", base.surface, ending.surface),
+                [base.surface.as_str(), ending.surface].concat(),
                 base.core_len,
                 ContinuationState::Terminal,
                 rules,
@@ -824,7 +826,7 @@ fn compile_productive(
                 push_branch(
                     branches,
                     entry,
-                    format!("{formal}{}", ending.surface),
+                    [formal.as_str(), ending.surface].concat(),
                     base.core_len,
                     ContinuationState::Terminal,
                     ending.rules.iter().map(|id| rule(id)).collect(),
@@ -833,7 +835,7 @@ fn compile_productive(
                     push_branch(
                         branches,
                         entry,
-                        format!("{}{}", base.surface, ending.surface),
+                        [base.surface.as_str(), ending.surface].concat(),
                         base.core_len,
                         ContinuationState::Terminal,
                         ending.rules.iter().map(|id| rule(id)).collect(),
@@ -843,7 +845,7 @@ fn compile_productive(
                 push_branch(
                     branches,
                     entry,
-                    format!("{}{}", base.surface, ending.surface),
+                    [base.surface.as_str(), ending.surface].concat(),
                     base.core_len,
                     ContinuationState::Terminal,
                     ending.rules.iter().map(|id| rule(id)).collect(),
@@ -878,7 +880,7 @@ fn compile_productive(
             push_branch(
                 branches,
                 entry,
-                format!("{stem}{suffix}"),
+                [stem, suffix].concat(),
                 stem.len(),
                 ContinuationState::Terminal,
                 rules,
@@ -887,7 +889,7 @@ fn compile_productive(
         push_branch(
             branches,
             entry,
-            format!("{stem}거라"),
+            [stem, "거라"].concat(),
             stem.len(),
             ContinuationState::Terminal,
             vec![rule("ending.imperative-geora")],
@@ -896,7 +898,7 @@ fn compile_productive(
             push_branch(
                 branches,
                 entry,
-                format!("{stem}너라"),
+                [stem, "너라"].concat(),
                 stem.len(),
                 ContinuationState::Terminal,
                 vec![rule("ending.imperative-neora")],
@@ -920,7 +922,7 @@ fn compile_productive(
                 push_branch(
                     branches,
                     entry,
-                    format!("{}{suffix}", base.surface),
+                    [base.surface.as_str(), suffix].concat(),
                     base.core_len,
                     ContinuationState::Terminal,
                     rules,
@@ -953,7 +955,7 @@ fn compile_productive(
             push_branch(
                 branches,
                 entry,
-                format!("{}{}", past.surface, ending.surface),
+                [past.surface.as_str(), ending.surface].concat(),
                 past.core_len,
                 ContinuationState::Terminal,
                 rules,
