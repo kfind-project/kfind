@@ -490,13 +490,20 @@ impl MorphMatcher {
         &self,
         haystack: &[u8],
         candidate: &ExecutedCandidate,
+        branch: &CandidateProgram,
         resolver: &ConstraintResolver,
     ) -> Option<Range<usize>> {
         let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         if candidate.verified.core.start != whole.start {
             return None;
         }
-        self.nominal_copula_trailing(haystack, candidate, whole, resolver)
+        self.nominal_copula_tail(
+            haystack,
+            candidate,
+            whole,
+            resolver,
+            branch.structural_patterns(),
+        )
     }
 
     pub(super) fn nominal_copula_trailing(
@@ -505,6 +512,17 @@ impl MorphMatcher {
         candidate: &ExecutedCandidate,
         whole: Range<usize>,
         resolver: &ConstraintResolver,
+    ) -> Option<Range<usize>> {
+        self.nominal_copula_tail(haystack, candidate, whole, resolver, &[])
+    }
+
+    fn nominal_copula_tail(
+        &self,
+        haystack: &[u8],
+        candidate: &ExecutedCandidate,
+        whole: Range<usize>,
+        resolver: &ConstraintResolver,
+        independent: &[kfind_morph::QueryMorphPattern],
     ) -> Option<Range<usize>> {
         if candidate.consumed.end < candidate.verified.core.end
             || candidate.consumed.end >= whole.end
@@ -543,7 +561,22 @@ impl MorphMatcher {
             .ok()?
             .nfc()
             .collect::<String>();
-            if resolver.has_exact_action_predicate_surface(&host) {
+            // 동사 어간과 겹쳐도 독립 명사와 인용형이 모두 성립하면 명사 경로를 보존한다.
+            if resolver.has_exact_action_predicate_surface(&host)
+                && !(candidate.verified.core == candidate.consumed
+                    && candidate.consumed.start == whole.start
+                    && fused_copula::is_quotative_copula_ending(&suffix)
+                    && !matches!(
+                        crate::boundary::previous_character(haystack, whole.start),
+                        Some(')' | ']')
+                    )
+                    && super::candidate_policy::quoted_word_before(haystack, whole.start).is_none()
+                    && independent.iter().any(|pattern| match pattern.fine_pos {
+                        DataFinePos::Nng => resolver.has_exact_common_noun_surface(&host),
+                        DataFinePos::Nnp => resolver.has_exact_proper_name_surface(&host),
+                        _ => false,
+                    }))
+            {
                 return None;
             }
         }

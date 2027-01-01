@@ -156,7 +156,7 @@ impl MorphMatcher {
             CandidateConsumption::NominalParticleChain { .. }
         ) {
             return (
-                self.licensed_nominal_copula_trailing(haystack, candidate, resolver),
+                self.licensed_nominal_copula_trailing(haystack, candidate, branch, resolver),
                 false,
             );
         }
