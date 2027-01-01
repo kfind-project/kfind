@@ -65,6 +65,18 @@ pub(super) struct TokenEvidence {
 }
 
 impl TokenEvidence {
+    // 같은 범위에 정렬된 품사만 열거한다. 사전 선언 여부와 경로 완결성은 별도 근거다.
+    pub(super) fn aligned_positions(
+        &self,
+        span: Range<usize>,
+    ) -> impl Iterator<Item = DataFinePos> + '_ {
+        self.units
+            .starting_at(span.start)
+            .iter()
+            .filter(move |unit| unit.span.end == span.end && unit.aligned_pos)
+            .map(|unit| unit.pos)
+    }
+
     pub(super) fn memory_usage(&self) -> usize {
         self.units.memory_usage()
             + self.nominal_source_components.len()
