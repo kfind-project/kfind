@@ -84,3 +84,9 @@ mixed-place-value-currency	원	noun	exact	11	14	2천100억 원)으로 나타났�
 mixed-place-value-currency-bare	원	noun	exact	5	8	5억 원 정도를 편성했다.
 mixed-place-value-invalid-order	원	noun	no-match	8	11	2만억 원)으로 적었다.	orthographic-correction	5	14	2조 원으로 적었다.
 mixed-place-value-invalid-fused	원	noun	no-match	7	16	2만억원으로 적었다.
+counter-inside-causative	릴	noun	no-match	13	16	소식을 알릴 수 있다.
+counter-after-fused-number	릴	noun	no-match	10	13	짐을 올릴 때다.
+counter-after-adnominal	필	noun	no-match	13	16	기회를 살필 때다.
+reel-film-count	릴	noun	exact	8	14	필름 1릴을 보았다.
+reel-standalone	릴	noun	exact	0	6	릴을 감았다.
+lille-source	릴	noun	exact	0	9	릴에서 왔다.

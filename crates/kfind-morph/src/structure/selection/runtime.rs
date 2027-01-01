@@ -216,8 +216,6 @@ pub(in crate::structure) fn runtime_position_is_supported(
         && text[spans.token.start..spans.core.start] == text[spans.core.clone()]
         && !evidence.has_numeral_sequence
         && evidence.has_whole(DataFinePos::Mag);
-    let glued_dependent_noun =
-        pattern.fine_pos == DataFinePos::Nnb && evidence.has_adnominal_ending_at(spans.core.start);
     let terminal_nominal_in_predicate_frame = pattern.fine_pos.is_nominal()
         && pattern.lexical_form.chars().count() == 1
         && spans.core.start > spans.token.start
@@ -227,7 +225,9 @@ pub(in crate::structure) fn runtime_position_is_supported(
                 && ((unit.span.start == spans.token.start && unit.span.end <= spans.core.start)
                     || (unit.span.start < spans.core.start && unit.span.end >= spans.core.end))
         })
-        && !glued_dependent_noun
+        && !(pattern.fine_pos == DataFinePos::Nnb
+            && evidence.has_adnominal_ending_at(spans.core.start)
+            && adnominal_host_supports_tail(spans, text, evidence))
         && !modifier_led_nominal_component_is_on_component_path(
             &spans.core,
             &spans.token,
@@ -249,6 +249,30 @@ pub(in crate::structure) fn runtime_position_is_supported(
         && !unsupported_internal_nominal
         && !repeated_adverb_tail
         && !terminal_nominal_in_predicate_frame
+}
+
+fn adnominal_host_supports_tail(
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    let mut counter = false;
+    for unit in evidence.units.starting_at(spans.core.start) {
+        if unit.span != spans.core {
+            continue;
+        }
+        if unit.pos == DataFinePos::Nnb && unit.aligned_pos {
+            return true;
+        }
+        counter |= unit.has_counter_analysis;
+    }
+    // 수사·지정사·관형형 어미가 융합된 음절은 그 자체로 수량이 아니다.
+    !counter
+        || evidence.has_numeral_sequence
+        || crate::ConstraintResolver::is_possible_count(&text[spans.token.start..spans.core.start])
+        || evidence.units.all().iter().any(|unit| {
+            unit.span.end == spans.core.start && unit.pos == DataFinePos::Nr && unit.aligned_pos
+        })
 }
 
 fn has_attached_nominal_head(

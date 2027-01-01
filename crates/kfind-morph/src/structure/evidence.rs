@@ -228,6 +228,7 @@ impl TokenEvidence {
         let mut nominal_honorific_suffix_start = None;
         let mut ordinal_counter_starts = Vec::new();
         let mut adnominal_ends = Vec::new();
+        let mut whole_adnominal = false;
         let mut inflected_predicate_ends = path_facts.split_predicate_ends;
         let mut whole_lexical_nominal = None;
         for (index, edge) in edges.iter().enumerate() {
@@ -289,6 +290,9 @@ impl TokenEvidence {
                 ordinal_counter_starts.push(edge.span.start);
             }
             if positions.last() == Some(&StructuralPos::ETM) {
+                whole_adnominal |= edge.span.start == 0
+                    && edge.span.end == text.len()
+                    && positions[0].is_predicate();
                 adnominal_ends.push(edge.span.end);
             }
             if edge.span.end < text.len()
@@ -354,11 +358,13 @@ impl TokenEvidence {
                     },
                     from_whole_nominal: false,
                     aligned_pos: positions.len() == 1,
-                    has_counter_analysis: has_modifier_prefix
-                        && pos.is_nominal()
+                    has_counter_analysis: pos.is_nominal()
                         && edge.span.start > 0
-                        && edge.span.end < text.len()
-                        && path_facts.particle_suffix[edge.span.end]
+                        && (if edge.span.end == text.len() {
+                            whole_adnominal
+                        } else {
+                            has_modifier_prefix && path_facts.particle_suffix[edge.span.end]
+                        })
                         && graph.starting_at(edge.span.start).iter().any(|other| {
                             other.span.end == edge.span.end
                                 && graph.positions(other) == [StructuralPos::NNBC]

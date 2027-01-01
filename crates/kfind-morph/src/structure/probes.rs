@@ -6175,6 +6175,18 @@ impl ConstraintResolver {
     }
 
     fn has_measure_count(&self, text: &str) -> bool {
+        Self::is_native_count(text)
+            || (!text.is_empty()
+                && has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Nr))
+    }
+
+    pub(super) fn is_possible_count(text: &str) -> bool {
+        Self::is_native_count(text)
+            || UNSPECIFIED_COUNTER_QUANTITIES.contains(&text)
+            || INDEFINITE_COUNTER_QUANTITIES.contains(&text)
+    }
+
+    fn is_native_count(text: &str) -> bool {
         // A native counting modifier can combine a tens word with a shortened ones form.
         const NATIVE_TENS: &[&str] = &[
             "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔",
@@ -6190,8 +6202,7 @@ impl ConstraintResolver {
                 || NATIVE_TENS.iter().any(|tens| {
                     text.strip_prefix(tens)
                         .is_some_and(|ones| ones.is_empty() || NATIVE_ONES.contains(&ones))
-                })
-                || has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Nr))
+                }))
     }
 
     #[must_use]

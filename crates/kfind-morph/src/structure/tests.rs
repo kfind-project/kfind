@@ -6985,6 +6985,54 @@ fn aligned_noun_after_an_adnominal_form_keeps_its_particle_span() {
 }
 
 #[test]
+fn an_inflected_numeral_does_not_count_a_unit_after_an_adnominal() {
+    let resolver = resolver_from_entries([
+        atomic("올릴", "VV+ETM"),
+        atomic("올", "NR+VCP+ETM"),
+        atomic("올", "MM"),
+        atomic("알릴", "VV+ETM"),
+        atomic("알", "VV+ETM"),
+        atomic("릴", "NNG"),
+        atomic("릴", "NNBC"),
+        atomic("열릴", "VV+ETM"),
+        atomic("열", "NR"),
+        atomic("열", "VV+ETM"),
+        atomic("살필", "VV+ETM"),
+        atomic("살", "VV+ETM"),
+        atomic("필", "NNG"),
+        atomic("필", "NNBC"),
+    ]);
+    for (text, suffix, expected) in [
+        ("올릴", "릴", false),
+        ("알릴", "릴", false),
+        ("살필", "필", false),
+        ("열릴", "릴", true),
+    ] {
+        let core = text.len() - suffix.len()..text.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(text),
+            CandidateSpans {
+                anchor: core.clone(),
+                consumed: core.clone(),
+                core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nnb, suffix)],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            if expected {
+                ConstraintOutcome::Supported
+            } else {
+                ConstraintOutcome::Contradicted
+            },
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn glued_dependent_noun_after_an_adnominal_ending_remains_supported() {
     let resolver = resolver();
     let start = "공부한".len();
