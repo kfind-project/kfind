@@ -7515,6 +7515,67 @@ fn competing_prefix_needs_an_aligned_noun_and_a_complete_particle_path() {
 }
 
 #[test]
+fn partial_case_needs_a_complete_following_noun() {
+    use super::selection::components::nominal_boundary_decision;
+
+    let resolver = resolver_from_entries([
+        atomic("니트", "NNG"),
+        atomic("니트로", "NNG"),
+        atomic("벤젠", "NNG"),
+        atomic("들", "NNG"),
+        atomic("로", "JKB"),
+    ]);
+    for (token, end, source, expected) in [
+        (
+            "니트로벤젠",
+            9,
+            StructuralEvidence::RuntimeComponent,
+            Some(false),
+        ),
+        (
+            "니트로벤젠의",
+            9,
+            StructuralEvidence::RuntimeComponent,
+            Some(false),
+        ),
+        ("니트로벤젠", 9, StructuralEvidence::SourceComponent, None),
+        ("니트로벤젠", 6, StructuralEvidence::RuntimeComponent, None),
+        (
+            "니트로벤젠을",
+            9,
+            StructuralEvidence::RuntimeComponent,
+            Some(false),
+        ),
+        // 잘못된 이형태는 후행 명사구의 완결 근거가 되지 않는다.
+        (
+            "니트로벤젠를",
+            9,
+            StructuralEvidence::RuntimeComponent,
+            None,
+        ),
+        ("니트로들", 9, StructuralEvidence::RuntimeComponent, None),
+        ("니트로", 9, StructuralEvidence::RuntimeComponent, None),
+    ] {
+        let graph = resolver
+            .prepare_token_graph_for_candidate(token, 128, false, false)
+            .unwrap();
+        let mut candidate = spans(0..6, 0..end);
+        candidate.token.end = token.len();
+        assert_eq!(
+            nominal_boundary_decision(
+                &nominal_pattern(DataFinePos::Nng, "니트"),
+                &candidate,
+                token,
+                &graph.evidence,
+                source,
+            ),
+            expected,
+            "{token} {end} {source:?}"
+        );
+    }
+}
+
+#[test]
 fn nominal_extension_needs_a_compatible_remaining_component() {
     use super::selection::components::nominal_boundary_decision;
 
