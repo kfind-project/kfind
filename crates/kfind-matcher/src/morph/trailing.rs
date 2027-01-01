@@ -618,10 +618,7 @@ impl MorphMatcher {
                 && !licensed_non_ending_trailing
                 && self
                     .particle_verifier
-                    .model()
-                    .allomorphs
-                    .iter()
-                    .any(|form| normalized_trailing.starts_with(form.surface.as_ref())))
+                    .has_prefix_matching(&normalized_trailing, |_| true))
         {
             return false;
         }
@@ -776,12 +773,8 @@ impl MorphMatcher {
         let normalized = context::normalize_token(suffix);
         let particle_shaped = self
             .particle_verifier
-            .model()
-            .allomorphs
-            .iter()
-            .any(|form| {
-                normalized.starts_with(form.surface.as_ref())
-                    && is_structural_suffix_particle(form, branch)
+            .has_prefix_matching(&normalized, |form| {
+                is_structural_suffix_particle(form, branch)
             });
         if particle_shaped {
             return true;
@@ -825,12 +818,8 @@ impl MorphMatcher {
             let remainder = &normalized[offset..];
             let particle_remainder = self
                 .particle_verifier
-                .model()
-                .allomorphs
-                .iter()
-                .any(|form| {
-                    remainder.starts_with(form.surface.as_ref())
-                        && is_structural_suffix_particle(form, branch)
+                .has_prefix_matching(remainder, |form| {
+                    is_structural_suffix_particle(form, branch)
                 });
             if !particle_remainder {
                 return false;

@@ -314,6 +314,7 @@ pub struct ParticleMatch {
 pub struct ParticleVerifier {
     model: ParticleChainModel,
     non_ascii_initials_only: bool,
+    initials: u64,
 }
 
 impl Default for ParticleVerifier {
@@ -325,21 +326,57 @@ impl Default for ParticleVerifier {
 impl ParticleVerifier {
     #[must_use]
     pub fn new(model: ParticleChainModel) -> Self {
-        let non_ascii_initials_only = model.allomorphs.iter().all(|form| {
-            form.surface
-                .as_bytes()
-                .first()
-                .is_some_and(|byte| !byte.is_ascii())
-        });
+        let mut initials = 0;
+        let mut non_ascii_initials_only = true;
+        for form in &*model.allomorphs {
+            let Some(first) = form.surface.chars().next() else {
+                initials = u64::MAX;
+                non_ascii_initials_only = false;
+                break;
+            };
+            non_ascii_initials_only &= !first.is_ascii();
+            initials |= Self::initial_bit(first);
+        }
         Self {
             model,
             non_ascii_initials_only,
+            initials,
         }
+    }
+
+    // 곱셈 해시의 상위 6비트로 첫 글자를 분류한다. 충돌은 실제 이형태 검사에서 구분한다.
+    fn initial_bit(first: char) -> u64 {
+        1 << (u32::from(first).wrapping_mul(0x9e37_79b9) >> 26)
+    }
+
+    #[must_use]
+    fn may_start_allomorph(&self, remaining: &str) -> bool {
+        if self.non_ascii_initials_only && remaining.as_bytes().first().is_some_and(u8::is_ascii) {
+            return false;
+        }
+        remaining
+            .chars()
+            .next()
+            .is_none_or(|first| self.initials & Self::initial_bit(first) != 0)
     }
 
     #[must_use]
     pub fn model(&self) -> &ParticleChainModel {
         &self.model
+    }
+
+    /// 조사 결합 조건을 적용하기 전에 등록된 이형태 중 접두어가 일치하는 것만 검사한다.
+    pub fn has_prefix_matching(
+        &self,
+        remaining: &str,
+        accepts: impl Fn(&ParticleAllomorph) -> bool,
+    ) -> bool {
+        self.may_start_allomorph(remaining)
+            && self
+                .model
+                .allomorphs
+                .iter()
+                .any(|form| remaining.starts_with(form.surface.as_ref()) && accepts(form))
     }
 
     /// Returns the longest grammatical particle-chain prefix after `core`.
@@ -602,9 +639,7 @@ impl ParticleVerifier {
         previous_was_nominal_initial: bool,
     ) -> Option<&ParticleAllomorph> {
         let previous = previous?;
-        // 조사 뒤의 공백과 문장 부호도 remaining에 들어온다. 등록된 첫 바이트와
-        // 겹치지 않을 때만 전체 이형태 순회를 생략한다.
-        if self.non_ascii_initials_only && remaining.as_bytes().first().is_some_and(u8::is_ascii) {
+        if !self.may_start_allomorph(remaining) {
             return None;
         }
         // 길이가 같으면 뒤에 등록된 규칙이 우선한다. 남은 입력을 모두 쓴 후보보다
@@ -690,6 +725,44 @@ mod tests {
             );
         }
         assert_eq!(verifier.verify_prefix("집", "가").consumed_bytes, 0);
+    }
+
+    #[test]
+    fn prefix_filter_preserves_surface_and_rule_checks() {
+        let verifier = ParticleVerifier::default();
+        for form in &*verifier.model().allomorphs {
+            let following = format!("{} 뒤", form.surface);
+            assert!(verifier.has_prefix_matching(&following, |item| std::ptr::eq(item, form)));
+            assert!(!verifier.has_prefix_matching(&following, |_| false));
+        }
+        let make = |surface: &str| {
+            let marker = ParticleAllomorph::new(
+                ParticleKind::Topic,
+                ParticleRole::Auxiliary,
+                surface,
+                FinalCondition::Any,
+                "marker",
+            );
+            ParticleVerifier::new(ParticleChainModel::with_graph(
+                Arc::from([marker]),
+                Arc::from([]),
+            ))
+        };
+        // 같은 비트를 가진 글자도 표면형이 다르면 일치하지 않는다.
+        let custom = make("들어");
+        let other = ('가'..='힣')
+            .find(|&ch| {
+                ch != '들'
+                    && ParticleVerifier::initial_bit(ch) == ParticleVerifier::initial_bit('들')
+            })
+            .unwrap()
+            .to_string();
+        assert!(custom.may_start_allomorph(&other));
+        assert!(!custom.has_prefix_matching(&other, |_| true));
+        assert!(!custom.has_prefix_matching("들", |_| true));
+        assert!(custom.has_prefix_matching("들어가", |_| true));
+        assert!(make(".").has_prefix_matching(". 다음", |_| true));
+        assert!(make("").has_prefix_matching("문장", |_| true));
     }
 
     #[test]
