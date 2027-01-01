@@ -207,7 +207,24 @@ enum NfcStatus {
     NeedsNormalization,
 }
 
+// ASCII와 완성형 한글 음절끼리는 NFC에서 합쳐지거나 재정렬되지 않는다.
+// 자모나 결합 문자가 섞이면 전체 문자열에 유니코드 검사를 적용한다.
+#[inline]
+pub(crate) fn ascii_hangul_count(text: &str) -> Option<usize> {
+    let mut count = 0;
+    for ch in text.chars() {
+        if !ch.is_ascii() && !matches!(ch, '가'..='힣') {
+            return None;
+        }
+        count += 1;
+    }
+    Some(count)
+}
+
 fn nfc_status(text: &str) -> NfcStatus {
+    if let Some(scalar_count) = ascii_hangul_count(text) {
+        return NfcStatus::Normalized { scalar_count };
+    }
     let mut scalar_count = 0;
     match is_nfc_quick(text.chars().inspect(|_| scalar_count += 1)) {
         IsNormalized::Yes => NfcStatus::Normalized { scalar_count },
@@ -407,6 +424,23 @@ impl Error for AnalysisWindowError {}
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn ascii_and_composed_hangul_windows_match_unicode_normalization() {
+        let simple: String = ('\0'..='\u{7f}').chain('가'..='힣').collect();
+        assert_eq!(ascii_hangul_count(&simple), Some(128 + 11172));
+        assert_eq!(simple.nfc().collect::<String>(), simple);
+        for raw in ["", "A1가힣", "각", "가한", "글e\u{301}", "글é", "한字"] {
+            let normalized: String = raw.nfc().collect();
+            assert_eq!(
+                nfc_status_and_scalar_count(raw),
+                (raw == normalized, normalized.chars().count())
+            );
+            if raw != normalized {
+                assert_eq!(ascii_hangul_count(raw), None);
+            }
+        }
+    }
 
     #[test]
     fn internal_window_borrows_nfc_and_owns_only_normalized_text() {

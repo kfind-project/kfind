@@ -839,7 +839,7 @@ pub(super) fn normalize_token(token: &str) -> Cow<'_, str> {
             .all(|ch| matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11ff}'))
     {
         super::mixed::compose_tail(token)
-    } else if is_nfc(token) {
+    } else if crate::window::ascii_hangul_count(token).is_some() || is_nfc(token) {
         Cow::Borrowed(token)
     } else {
         Cow::Owned(token.nfc().collect())
