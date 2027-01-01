@@ -170,7 +170,7 @@ pub(super) fn is_quoted_copula_ending(suffix: &str) -> bool {
     matches!(suffix, "라" | "시라") || is_quotative_copula_ending(suffix)
 }
 
-fn is_quotative_copula_ending(suffix: &str) -> bool {
+pub(super) fn is_quotative_copula_ending(suffix: &str) -> bool {
     let suffix = suffix.strip_prefix('시').unwrap_or(suffix);
     if let Some(tail) = suffix.strip_prefix('라') {
         return matches!(

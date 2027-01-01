@@ -3333,6 +3333,14 @@ regression.nominal-prefix.predicate.adnominal-noun	배	noun	no-match	23	26	학�
 regression.nominal-prefix.predicate.adnominal-verb	배우다	verb	smart-only-exact	23	29	학생들은 영어를 배울 수 있다.
 regression.nominal-prefix.predicate.connective-noun	가	noun	no-match	7	10	집에 가서 만나자.
 regression.nominal-prefix.predicate.connective-verb	가다	verb	smart-only-exact	7	13	집에 가서 만나자.
+regression.nominal-quote.verb-homograph	해	noun	smart-only-exact	27	30	본래 한국어로 보통 해라고 한다.
+regression.nominal-quote.adnominal	차	noun	smart-only-exact	0	3	차라는 이름을 붙였다.
+regression.nominal-quote.reporting	배	noun	smart-only-exact	0	3	배라고 했다.
+regression.nominal-quote.connective	비	noun	smart-only-exact	0	3	비라며 창문을 닫았다.
+regression.nominal-quote.imperative	차다	verb	smart-only-exact	7	16	공을 차라고 했다.
+regression.nominal-quote.supplement	이	noun	no-match	15	18	기계(machine)이라는 말이다.
+regression.nominal-quote.enclosed	차	noun	smart-only-exact	3	6	“차라고 해.”
+regression.nominal-quote.open-parenthesis	해	noun	smart-only-exact	1	4	(해라고 부른다.)
 regression.nominal-prefix.predicate.partial-particle	나	noun	no-match	14	20	그는 먼저 나와서 사람들을 기다렸다.
 regression.nominal-prefix.predicate.compound-verb	나오다	verb	smart-only-exact	14	23	그는 먼저 나와서 사람들을 기다렸다.
 regression.nominal-prefix.predicate.whole-particle	배	noun	smart-only-exact	14	20	원래의 두 배를 받았다.
