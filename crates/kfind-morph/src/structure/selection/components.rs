@@ -13,6 +13,7 @@ enum Evidence {
     Atomic,
     Phrase(&'static [usize], &'static [usize]),
     Loan(&'static [usize]),
+    ParticleLoan(&'static [usize]),
 }
 
 include!(concat!(env!("OUT_DIR"), "/boundaries.rs"));
@@ -102,7 +103,11 @@ fn indexed_hosts_match_every_complete_prefix() {
         .lines()
         .filter_map(|line| {
             let (word, rest) = line.split_once('\t').unwrap();
-            (rest.starts_with("loan\t") || rest.starts_with("phrase\t")).then_some(word)
+            matches!(
+                rest.split('\t').next(),
+                Some("loan" | "phrase" | "particle-loan")
+            )
+            .then_some(word)
         })
         .chain(inherited.iter().copied())
         .collect();
@@ -304,6 +309,32 @@ pub(in crate::structure) fn nominal_boundary_decision(
             return false;
         }
         if !aligned(start, host.end, DataFinePos::Nng) {
+            return false;
+        }
+        if let Evidence::ParticleLoan(cuts) = fact {
+            // 조사에서 멈춘 런타임 경로만 판정한다. 다른 경로의 성분과
+            // 어절 전체를 소비하는 조사·지정사 분석은 그대로 둔다.
+            if source == StructuralEvidence::RuntimeComponent
+                && left == 0
+                && cuts.contains(&right)
+                && spans.consumed == host
+                && matches!(pattern.continuation, MorphContinuation::NominalParticles)
+                // 부사어 뒤에도 붙는 보조사 등 조사로 끝까지 이어질 여지가 있으면 보존한다.
+                && !particle()
+                && has_grammatical_particle_chain(&word[..right], &word[right..])
+                && !evidence.has_nominal_source_component(&spans.core)
+            {
+                conflict |= evidence.units.starting_at(host.end).iter().any(|next| {
+                    next.pos == DataFinePos::Nng
+                        && next.aligned_pos
+                        && (next.span.end == spans.token.end
+                            || (next.span.end < spans.token.end
+                                && has_grammatical_particle_chain(
+                                    &text[next.span.clone()],
+                                    &text[next.span.end..spans.token.end],
+                                )))
+                });
+            }
             return false;
         }
         if let Evidence::Loan(cuts) = fact {

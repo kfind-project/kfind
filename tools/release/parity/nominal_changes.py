@@ -16,6 +16,12 @@ def targets(table):
             if len(offsets) != 1 or not "A" <= offsets <= "Z":
                 raise ValueError(f"영어 자모 코드 오류: {word}")
             continue
+        if kind == "particle-loan":
+            # 후행 명사까지 있어야 판정할 수 있어 별도 결합 시험에서 대조한다.
+            cuts = list(map(int, offsets.split(",")))
+            if cuts != sorted(set(cuts)) or not 0 < cuts[0] <= cuts[-1] < len(word):
+                raise ValueError(f"차용어의 조사 경계 오류: {word}")
+            continue
         if kind == "numeral-prefix":
             if offsets != "-":
                 raise ValueError(f"수사 접두사에 내부 경계가 있습니다: {word}")

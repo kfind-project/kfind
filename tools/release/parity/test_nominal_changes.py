@@ -6,6 +6,13 @@ from nominal_changes import classify, compare, targets
 class NominalChangesTest(unittest.TestCase):
     table = [["자료보기", "phrase", "2"], ["테스트", "loan", "1"]]
 
+    def test_particle_overlap_preserves_boundary_execution_indexes(self):
+        self.assertEqual(list(targets([["니트로", "particle-loan", "2"], *self.table])),
+                         list(targets(self.table)))
+        # 표제어 끝은 내부 조사 시작점이 될 수 없다.
+        with self.assertRaisesRegex(ValueError, "차용어의 조사 경계 오류"):
+            list(targets([["니트로", "particle-loan", "3"]]))
+
     def test_letter_metadata_preserves_execution_indexes(self):
         self.assertEqual(list(targets([["시", "letter", "C"], *self.table])),
                          list(targets(self.table)))

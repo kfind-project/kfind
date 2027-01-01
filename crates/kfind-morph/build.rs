@@ -122,6 +122,7 @@ fn nominal_boundaries() {
             }
             "phrase" => "Phrase",
             "loan" => "Loan",
+            "particle-loan" => "ParticleLoan",
             other => panic!("unknown boundary type: {other}"),
         };
         let cuts = fields

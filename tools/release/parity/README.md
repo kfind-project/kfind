@@ -13,7 +13,7 @@ python3 tools/release/parity/nominal_changes.py "$executions" --detail "$changes
 열거·검증 진행 상태, 정밀 프로필, 표시 제한 여부, 적중 배열과 상세 출력 순이다.
 
 기본 자료는 `data/rules/nikl-nominal-boundaries.tsv`이며 `--table`로 다른 판본을
-선택한다. `letter`와 `numeral-prefix` 행은 문법 검증용 자료로 실행 순번을
+선택한다. `letter`, `numeral-prefix`, `particle-loan` 행은 문법 검증용 자료로 실행 순번을
 부여하지 않는다. 표제어, 직접 구성 단위, 경계를 가로지르는 질의를 복원해 실행 키의
 중복·누락을 검사한다. `extended`와 `extended-of`는 같은 시작점에서 목표보다
 길었던 범위가 사라진 실행 수다. `extended_pairs`는 두 집단의 원문·질의 조합 수다.

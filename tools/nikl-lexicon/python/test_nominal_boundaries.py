@@ -5,7 +5,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from nominal_boundaries import Catalog  # noqa: E402
+from nominal_boundaries import Catalog, particle_loans  # noqa: E402
 
 
 class NominalBoundaryTest(unittest.TestCase):
@@ -14,6 +14,19 @@ class NominalBoundaryTest(unittest.TestCase):
 
     def noun(self, word, origin, category="한자어"):
         self.data.record("stdict", "1", word, {"명사"}, "단어", category, origin)
+
+    def test_partial_particle_requires_independent_loan_origins(self):
+        for source in ("stdict", "opendict"):
+            for word, origin in [("니트로", "nitro"), ("니트", "knit")]:
+                self.data.record(source, "1", word, {"명사"}, "단어", "외래어", origin)
+        self.assertEqual(list(particle_loans(self.data, {"로"})), [])
+        self.noun("니트로-벤젠", "nitrobenzene", "외래어")
+        self.assertEqual([(w, i) for w, i, *_ in particle_loans(self.data, {"로"})],
+                         [("니트로", 2)])
+        self.assertEqual(list(particle_loans(self.data, {"으로"})), [])
+        # 짧은 명사의 다른 원어가 전체 표기에 대응하면 경계를 열어 둔다.
+        self.noun("니트", "nit", "외래어")
+        self.assertEqual(list(particle_loans(self.data, {"로"})), [])
 
     def test_letter_names_require_matching_case_and_definition(self):
         definition = "영어 알파벳의 열여덟 번째 자모 이름."

@@ -216,10 +216,35 @@ class Catalog:
                     yield i, part, remainder
 
 
+def particle_loans(catalog, forms):
+    for word, origins in catalog.loans.items():
+        if word in catalog.spacing or word in catalog.other or len(origins) != 1:
+            continue
+        origin, refs = next(iter(origins.items()))
+        if len(refs) < 2 or word not in catalog.constituents:
+            continue
+        for i in range(1, len(word)):
+            stem = word[:i]
+            if word[i:] not in forms:
+                continue
+            readings = catalog.origins.get(stem, ())
+            if not readings or any(not LATIN.fullmatch(x) or x in origin for x in readings):
+                continue
+            if any(len(sources) >= 2 for sources in catalog.loans.get(stem, {}).values()):
+                yield word, i, refs
+
+
 def generate(catalog, probe, component):
     phrases = {k: v for k in catalog.phrases if (v := catalog.phrase(k))}
     loans = {k: v for k in catalog.loans if (v := catalog.loan(k))}
-    keys = sorted(phrases.keys() ^ loans.keys())
+    rules = tomllib.loads((ROOT / "data/rules/particles.toml").read_text())
+    forms = {form for rule in rules["particle"]
+             if rule["role"] == "case" and "nominal" in rule["hosts"] and rule["terminal"]
+             for form in rule["forms"]}
+    overlaps = defaultdict(list)
+    for word, cut, refs in particle_loans(catalog, forms):
+        overlaps[word].append((cut, refs))
+    keys = sorted((phrases.keys() ^ loans.keys()) | overlaps.keys())
     result = subprocess.run([probe, component], input="".join(k + "\n" for k in keys),
                             text=True, capture_output=True, check=True)
     for word, line in zip(keys, result.stdout.splitlines(), strict=True):
@@ -243,10 +268,16 @@ def generate(catalog, probe, component):
                 continue
             yield word, "phrase", edges[1:-1], refs
         elif "NNG" in nodes.get((0, len(word)), ()):
-            origin, refs = loans[word]
-            cuts = sorted({i for i, _, _ in catalog.cuts(word, origin, nodes)})
-            if cuts:
-                yield word, "loan", cuts, refs
+            if word in loans:
+                origin, refs = loans[word]
+                cuts = sorted({i for i, _, _ in catalog.cuts(word, origin, nodes)})
+                if cuts:
+                    yield word, "loan", cuts, refs
+                    continue
+            valid = [(i, refs) for i, refs in overlaps.get(word, ())
+                     if "NNG" in nodes.get((0, i), ())]
+            if valid:
+                yield word, "particle-loan", [i for i, _ in valid], valid[0][1]
 
 
 def main():
