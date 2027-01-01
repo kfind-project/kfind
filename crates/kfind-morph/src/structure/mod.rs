@@ -4,7 +4,7 @@ use crate::structure::paths::nominal::copula_surface_begins_at;
 use crate::structure::selection::runtime::query_nominal_particle_path;
 use crate::structure::selection::{StructureSelection, select_structure};
 use crate::structure::support::collect_pattern_supports;
-use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern, StructuralSignature};
+use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern};
 use kfind_data::{ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::Arc;
@@ -595,9 +595,14 @@ impl PreparedStructuralContext {
                 partial_violation,
             };
         }
-        let signature_count = distinct_signature_count(&supported, patterns);
+        let first = supported[0].pattern_index;
+        let ambiguous = supported[1..].iter().any(|support| {
+            support.pattern_index != first
+                && patterns[support.pattern_index].structural_signature()
+                    != patterns[first].structural_signature()
+        });
         ConstraintDecision {
-            outcome: if signature_count > 1 {
+            outcome: if ambiguous {
                 ConstraintOutcome::Ambiguous
             } else {
                 ConstraintOutcome::Supported
@@ -647,20 +652,6 @@ fn particle_allomorph_violation(
             })
             .collect(),
     })
-}
-
-fn distinct_signature_count(
-    supports: &[ConstraintSupport],
-    patterns: &[QueryMorphPattern],
-) -> usize {
-    let mut signatures = Vec::<StructuralSignature<'_>>::new();
-    for support in supports {
-        let signature = patterns[support.pattern_index].structural_signature();
-        if !signatures.contains(&signature) {
-            signatures.push(signature);
-        }
-    }
-    signatures.len()
 }
 
 #[cfg(test)]

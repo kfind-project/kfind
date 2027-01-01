@@ -3627,10 +3627,7 @@ impl ConstraintResolver {
         let mut complete_anchor = false;
         let mut nodes = 0;
         self.resource
-            .common_prefix_positions(text.as_bytes(), |length, positions| {
-                if length != anchor_len {
-                    return;
-                }
+            .exact_positions(&text.as_bytes()[..anchor_len], |positions| {
                 nodes += 1;
                 let Some((first, endings)) = positions.split_first() else {
                     return;
@@ -3639,7 +3636,7 @@ impl ConstraintResolver {
                     && endings.iter().all(|ending| ending.is_ending())
                 {
                     has_anchor = true;
-                    complete_anchor |= length == text.len()
+                    complete_anchor |= anchor_len == text.len()
                         && has_required_terminal_ending(endings, required_terminal);
                 }
             });
