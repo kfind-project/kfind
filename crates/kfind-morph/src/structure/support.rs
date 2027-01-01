@@ -24,14 +24,15 @@ pub(super) fn collect_pattern_supports(
             .binary_search(&spans.core.start)
             .is_ok()
         && !evidence.has_nominal_source_component(&spans.core);
+    let core_units = evidence.units.starting_at(spans.core.start);
     for (pattern_index, pattern) in patterns.iter().enumerate() {
         let allows_runtime = pattern.component_capability.allows_runtime()
             && !((core_is_grammatical_suffix || inside_predicate_ending)
                 && pattern.fine_pos.is_nominal())
             && internal_predicate_has_join_evidence(pattern, spans, evidence);
         let support_start = supports.len();
-        for unit in evidence.units.all() {
-            if unit.span != spans.core || unit.pos != pattern.fine_pos {
+        for unit in core_units {
+            if unit.span.end != spans.core.end || unit.pos != pattern.fine_pos {
                 continue;
             }
             let allowed = match unit.evidence {
@@ -163,7 +164,8 @@ fn supports_runtime_pattern(
     evidence: &TokenEvidence,
     graph_nominal_host: Option<&Range<usize>>,
 ) -> bool {
-    query_nominal_particle_path(pattern, spans)
+    supports_complete_runtime_span(pattern, spans, evidence, graph_nominal_host)
+        || query_nominal_particle_path(pattern, spans)
         || composed_nominal_subpath(pattern, spans, evidence)
         || nominal_derivation_before_predicate(pattern, spans, evidence)
         || ((!requires_aligned_component_evidence(pattern, spans, evidence)
@@ -172,7 +174,6 @@ fn supports_runtime_pattern(
             && !bare_dependent_noun_competes_with_suffix(pattern, spans, evidence))
         || attached_auxiliary_is_supported(pattern, spans, evidence)
         || (pattern.fine_pos.is_nominal() && evidence.has_nominal_copula_host(&spans.core))
-        || supports_complete_runtime_span(pattern, spans, evidence, graph_nominal_host)
         || (!evidence.has_complete_path
             && (spans.consumed == spans.token
                 || matches!(pattern.continuation, MorphContinuation::Predicate { .. })))
