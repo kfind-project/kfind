@@ -132,8 +132,32 @@ pub fn write_predicates(
             candidate.key.lemma, candidate.key.pos, candidate.key.target_lemma,
         ));
     }
-    for (lemma, pos, _) in &surfaces.homographic_ha {
-        output.push_str(&format!("{lemma}\t{pos}\tHa\t\t\t\n"));
+    let mut grouped = false;
+    for rows in surfaces.homographic_ha.chunk_by(|a, b| a.0 == b.0) {
+        if let [(lemma, verb, _), (_, adjective, _)] = rows
+            && verb == "VV"
+            && adjective == "VA"
+            && let Some(stem) = lemma.strip_suffix("하다")
+            && !stem.is_empty()
+            && !stem.contains(';')
+        {
+            if grouped {
+                output.push(';');
+            }
+            output.push_str(stem);
+            grouped = true;
+        } else {
+            if grouped {
+                output.push_str("\tVV+VA\tHa\t\t\t\n");
+                grouped = false;
+            }
+            for (lemma, pos, _) in rows {
+                output.push_str(&format!("{lemma}\t{pos}\tHa\t\t\t\n"));
+            }
+        }
+    }
+    if grouped {
+        output.push_str("\tVV+VA\tHa\t\t\t\n");
     }
     fs::write(path, output)?;
     Ok(fs::metadata(path)?.len() as usize)

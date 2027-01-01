@@ -217,7 +217,7 @@ fn repository_data_is_complete_and_valid() {
     for (artifact, expected_sha256) in [
         (
             "enriched/predicates.tsv",
-            "fcd8f102345a6b936127fe9fe0ca54a08671eac70098d5fe4d7329b8c22cf6c2",
+            "851a6910cd3248e829cb21a081467970bde1cf534470f11f9aa75228e2b5bdc1",
         ),
         (
             "enriched/REPORT.tsv",
@@ -563,6 +563,29 @@ fn expand_generated(resource: &str) -> String {
         .replace("\ta=", "\tadverb=")
         .replace("\tn=", "\tlexical.dictionary-related-nominal=")
         .replace("\tv=", "\tvoice=")
+}
+
+#[test]
+fn grouped_predicates_preserve_lemma_order_and_both_positions() {
+    let header = "lemma\tpos\talternation\tflags\toverrides\tderivations\n";
+    let parse = |body: &str| parse_predicates_tsv("grouped", &format!("{header}{body}"));
+    let explicit = ["가중하다", "가하다", "건조하다"]
+        .map(|lemma| format!("{lemma}\tVV\tHa\t\t\t\n{lemma}\tVA\tHa\t\t\t\n"))
+        .concat();
+    assert_eq!(
+        parse("가중;가;건조\tVV+VA\tHa\t\t\t\n").unwrap(),
+        parse(&explicit).unwrap()
+    );
+    // 빈 어기, 중복, 역순과 공유할 수 없는 속성을 거절한다.
+    for malformed in [
+        "가;;건조\tVV+VA\tHa\t\t\t",
+        "가;가\tVV+VA\tHa\t\t\t",
+        "가;가중\tVV+VA\tHa\t\t\t",
+        "가\tVV+VA\tS\t\tv=가다\t",
+        "가\tVV+VA\tHa\t\t\tv=가다",
+    ] {
+        assert!(parse(malformed).is_err(), "{malformed}");
+    }
 }
 
 #[test]
