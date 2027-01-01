@@ -3644,7 +3644,7 @@ fn verify_simple_continuation(
         const RULES: &[&str] = &["ending.prospective-quotative", "ending.quotative-adnominal"];
         return Some(matched(anchor.len(), Some(&suffix("리라는", RULES))));
     }
-    let suffix = candidates
+    let matching = candidates
         .iter()
         .chain(additional_endings)
         .chain(
@@ -3826,11 +3826,22 @@ fn verify_simple_continuation(
                         )
                     }))
         })
-        .max_by_key(|suffix| suffix.surface.len())
-        .filter(|suffix| {
-            !(suffix.rules.last() == Some(&"ending.connective-na")
-                && following[suffix.surface.len()..].starts_with('요'))
-        });
+        .rev();
+    // 같은 길이에서는 마지막 규칙이 우선한다. 남은 표면을 모두 소비하면
+    // 이 품사와 상태에서 더 긴 일치는 없다.
+    let mut suffix = None;
+    for candidate in matching {
+        if suffix.is_none_or(|best: &Suffix| candidate.surface.len() > best.surface.len()) {
+            suffix = Some(candidate);
+            if candidate.surface.len() == following.len() {
+                break;
+            }
+        }
+    }
+    let suffix = suffix.filter(|suffix| {
+        !(suffix.rules.last() == Some(&"ending.connective-na")
+            && following[suffix.surface.len()..].starts_with('요'))
+    });
     if state == ContinuationState::CopulaRa
         && suffix.is_some_and(|suffix| suffix.surface.is_empty())
         && following
