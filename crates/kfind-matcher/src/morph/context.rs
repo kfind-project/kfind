@@ -1,7 +1,5 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::collections::hash_map::RandomState;
-use std::hash::{BuildHasher, Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -43,7 +41,7 @@ struct StructuralWindows<'a> {
     token: Range<usize>,
     windows: HashMap<(bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
     derived: [bool; 2],
-    prepared_contexts: PreparedStructuralContextCache,
+    prepared_contexts: PreparedStructuralContextCache<'a>,
 }
 
 pub(super) struct VowelTopic {
@@ -219,20 +217,16 @@ pub(super) struct PreparedStructuralContextAnalysis<'a> {
     prepared: Arc<PreparedStructuralContext>,
 }
 
-#[derive(Default)]
-struct PreparedStructuralContextCache {
-    fingerprint_builder: RandomState,
-    entries: HashMap<u64, Vec<CachedPreparedContext>>,
-    entry_count: usize,
-}
+type PreparedStructuralContextCache<'a> =
+    HashMap<ContextKey<'a>, Option<Arc<PreparedStructuralContext>>>;
 
-struct CachedPreparedContext {
-    raw_context: Box<[u8]>,
+#[derive(Hash, Eq, PartialEq)]
+struct ContextKey<'a> {
+    raw_context: &'a [u8],
     current: Range<usize>,
     node_limit: usize,
     include_nominal_copula: bool,
     include_nominal_derivation_predicate: bool,
-    prepared: Option<Arc<PreparedStructuralContext>>,
 }
 
 pub(super) struct StructuralRequest<'a> {
@@ -255,7 +249,7 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
         haystack: &'a [u8],
         current_span: Range<usize>,
         preparation: StructuralPreparation<'_>,
-        prepared_cache: &mut PreparedStructuralContextCache,
+        prepared_cache: &mut PreparedStructuralContextCache<'a>,
     ) -> Option<Self> {
         let StructuralPreparation {
             resolver,
@@ -291,20 +285,21 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
         let current_text = std::str::from_utf8(haystack.get(current_span.clone())?).ok()?;
         let relative_current = current_span.start.checked_sub(context_span.start)?
             ..current_span.end.checked_sub(context_span.start)?;
-        if let Some(prepared) = prepared_cache.get(
+        let key = ContextKey {
             raw_context,
-            &relative_current,
+            current: relative_current,
             node_limit,
             include_nominal_copula,
             include_nominal_derivation_predicate,
-        ) {
+        };
+        if let Some(prepared) = prepared_cache.get(&key) {
             let current = AnalysisWindowRef::from_raw(
                 current_span,
                 current_text,
                 DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars,
             )
             .ok()?;
-            return prepared.map(|prepared| Self { current, prepared });
+            return prepared.clone().map(|prepared| Self { current, prepared });
         }
         let next_separated_by_list_punctuation = next_span.as_ref().is_some_and(|span| {
             std::str::from_utf8(&haystack[current_span.end..span.start])
@@ -383,14 +378,9 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
                     .ok()
             })
             .map(Arc::new);
-        prepared_cache.insert(
-            raw_context,
-            relative_current,
-            node_limit,
-            include_nominal_copula,
-            include_nominal_derivation_predicate,
-            prepared.clone(),
-        );
+        if prepared_cache.len() < MAX_PREPARED_CONTEXT_CACHE_ENTRIES {
+            prepared_cache.insert(key, prepared.clone());
+        }
         prepared.map(|prepared| Self { current, prepared })
     }
 
@@ -461,88 +451,6 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
                         .prepared
                         .has_aligned_proper_name_prefix_before(&core, consumed.end)
             })
-    }
-}
-
-impl PreparedStructuralContextCache {
-    fn get(
-        &self,
-        raw_context: &[u8],
-        current: &Range<usize>,
-        node_limit: usize,
-        include_nominal_copula: bool,
-        include_nominal_derivation_predicate: bool,
-    ) -> Option<Option<Arc<PreparedStructuralContext>>> {
-        let fingerprint = self.fingerprint(
-            raw_context,
-            current,
-            node_limit,
-            include_nominal_copula,
-            include_nominal_derivation_predicate,
-        );
-        self.entries.get(&fingerprint).and_then(|entries| {
-            entries
-                .iter()
-                .find(|entry| {
-                    entry.raw_context.as_ref() == raw_context
-                        && entry.current == *current
-                        && entry.node_limit == node_limit
-                        && entry.include_nominal_copula == include_nominal_copula
-                        && entry.include_nominal_derivation_predicate
-                            == include_nominal_derivation_predicate
-                })
-                .map(|entry| entry.prepared.clone())
-        })
-    }
-
-    fn insert(
-        &mut self,
-        raw_context: &[u8],
-        current: Range<usize>,
-        node_limit: usize,
-        include_nominal_copula: bool,
-        include_nominal_derivation_predicate: bool,
-        prepared: Option<Arc<PreparedStructuralContext>>,
-    ) {
-        if self.entry_count >= MAX_PREPARED_CONTEXT_CACHE_ENTRIES {
-            return;
-        }
-        let fingerprint = self.fingerprint(
-            raw_context,
-            &current,
-            node_limit,
-            include_nominal_copula,
-            include_nominal_derivation_predicate,
-        );
-        self.entries
-            .entry(fingerprint)
-            .or_default()
-            .push(CachedPreparedContext {
-                raw_context: raw_context.into(),
-                current,
-                node_limit,
-                include_nominal_copula,
-                include_nominal_derivation_predicate,
-                prepared,
-            });
-        self.entry_count += 1;
-    }
-
-    fn fingerprint(
-        &self,
-        raw_context: &[u8],
-        current: &Range<usize>,
-        node_limit: usize,
-        include_nominal_copula: bool,
-        include_nominal_derivation_predicate: bool,
-    ) -> u64 {
-        let mut hasher = self.fingerprint_builder.build_hasher();
-        raw_context.hash(&mut hasher);
-        current.hash(&mut hasher);
-        node_limit.hash(&mut hasher);
-        include_nominal_copula.hash(&mut hasher);
-        include_nominal_derivation_predicate.hash(&mut hasher);
-        hasher.finish()
     }
 }
 
@@ -1025,6 +933,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn prepared_context_reuses_equal_bytes_only_under_the_same_constraints() {
+        let text = "길 길";
+        let copy = text.to_owned();
+        let key = super::ContextKey {
+            raw_context: text.as_bytes(),
+            current: 0..3,
+            node_limit: 1,
+            include_nominal_copula: false,
+            include_nominal_derivation_predicate: false,
+        };
+        let mut cache = super::PreparedStructuralContextCache::default();
+        // 노드 한도에서 분석을 만들지 못한 결과도 같은 조건에 한해 재사용한다.
+        cache.insert(key, None);
+        let mut probe = super::ContextKey {
+            raw_context: copy.as_bytes(),
+            current: 0..3,
+            node_limit: 1,
+            include_nominal_copula: false,
+            include_nominal_derivation_predicate: false,
+        };
+        assert!(matches!(cache.get(&probe), Some(None)));
+        probe.current = 4..7;
+        assert!(!cache.contains_key(&probe));
+        probe.current = 0..3;
+        probe.node_limit = 2;
+        assert!(!cache.contains_key(&probe));
+        probe.node_limit = 1;
+        probe.include_nominal_copula = true;
+        assert!(!cache.contains_key(&probe));
+        probe.include_nominal_copula = false;
+        probe.include_nominal_derivation_predicate = true;
+        assert!(!cache.contains_key(&probe));
+        probe.include_nominal_derivation_predicate = false;
+        probe.raw_context = "길 눈".as_bytes();
+        assert!(!cache.contains_key(&probe));
     }
 
     #[test]
