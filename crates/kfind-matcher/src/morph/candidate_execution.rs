@@ -752,6 +752,25 @@ impl MorphMatcher {
                         .rule_path
                         .push(RuleId::from("particle.connector-ni"));
                 }
+                // 보조사 (이)란이 완결된 지정사 인용형의 앞부분만 소비한 경우다.
+                if !adverb_host
+                    && matches!(
+                        branch.consumption,
+                        CandidateConsumption::NominalParticleChain { .. }
+                    )
+                    && let [rule] = matched.rule_path.as_slice()
+                    && rule.as_str() == "particle.topic.iran-ran"
+                    && consumption_following[matched.consumed_bytes..]
+                        .starts_with(crate::is_token_character)
+                    && let Some(last) = consumption_anchor.chars().next_back()
+                    && consumption_following
+                        .split(|c| !crate::is_token_character(c))
+                        .next()
+                        .is_some_and(|tail| verify_copula_surface_after_nominal(last, tail))
+                {
+                    matched.consumed_bytes = 0;
+                    matched.rule_path.clear();
+                }
                 if let [rule] = matched.rule_path.as_slice()
                     && rule.as_str() == "particle.vocative"
                     && self.constraint_resolver.as_ref().is_some_and(|resolver| {
