@@ -1681,7 +1681,7 @@ impl MorphMatcher {
             }
         }
         let (licensed_trailing, include_trailing) =
-            self.licensed_structural_trailing(haystack, candidate, branch, atom, resolver);
+            self.licensed_structural_trailing(haystack, candidate, &whole, branch, atom, resolver);
         if licensed_trailing.is_some()
             && matches!(
                 branch.consumption,
@@ -1732,7 +1732,7 @@ impl MorphMatcher {
             || (include_trailing
                 && whole.start < core.start
                 && candidate.uses_ending(branch, |rule| rule.as_str() == "ending.past")))
-            && has_conflicting_whole_predicate(haystack, candidate, branch, resolver)
+            && has_conflicting_whole_predicate(haystack, candidate, &whole, branch, resolver)
         {
             return false;
         }
@@ -1839,8 +1839,9 @@ impl MorphMatcher {
             licensed_trailing.unwrap_or_else(|| candidate.consumed.clone())
         };
         let consumed_end = consumed.end;
-        let rejected_suffix =
-            self.has_rejected_structural_suffix(haystack, candidate, &consumed, branch, resolver);
+        let rejected_suffix = self.has_rejected_structural_suffix(
+            haystack, candidate, &whole, &consumed, branch, resolver,
+        );
         let terminal_particle_conflict = nominal_particle_chain
             && candidate.consumed.end < whole.end
             && self.has_terminal_particle_conflict(haystack, candidate, &whole, rejected_suffix);
@@ -2642,6 +2643,7 @@ fn has_productive_nominal_component(
 fn has_conflicting_whole_predicate(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
+    whole: &Range<usize>,
     branch: &CandidateProgram,
     resolver: &ConstraintResolver,
 ) -> bool {
@@ -2651,8 +2653,7 @@ fn has_conflicting_whole_predicate(
     else {
         return false;
     };
-    let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
-    if whole == candidate.verified.core {
+    if *whole == candidate.verified.core {
         return false;
     }
     let internal_core = whole.start < candidate.verified.core.start;
@@ -2683,12 +2684,12 @@ fn has_conflicting_whole_predicate(
     else {
         return false;
     };
-    let normalized_token = token.nfc().collect::<String>();
+    let normalized_token = context::normalize_token(token);
     if extends_non_internal_core && resolver.has_attached_auxiliary_whole_path(&normalized_token) {
         return false;
     }
     if extends_non_internal_core
-        && candidate.consumed == whole
+        && candidate.consumed == *whole
         && candidate
             .suffix_rules
             .iter()
@@ -2701,7 +2702,7 @@ fn has_conflicting_whole_predicate(
         return false;
     }
     if extends_non_internal_core
-        && candidate.consumed == whole
+        && candidate.consumed == *whole
         && candidate
             .suffix_rules
             .iter()
@@ -2722,12 +2723,12 @@ fn has_conflicting_whole_predicate(
     else {
         return false;
     };
-    let normalized_prefix = prefix.nfc().collect::<String>();
+    let normalized_prefix = context::normalize_token(prefix);
     if internal_core && normalized_prefix.ends_with(['아', '어']) {
         return false;
     }
     let normalized_core_start = normalized_prefix.len();
-    let normalized_core_end = normalized_core_start + core.nfc().map(char::len_utf8).sum::<usize>();
+    let normalized_core_end = normalized_core_start + context::normalize_token(core).len();
     if internal_core {
         let anchor = normalized_core_start..normalized_core_end;
         if resolver.has_conflicting_derived_ha_suffix(
@@ -2767,7 +2768,7 @@ fn has_conflicting_whole_predicate(
     if source_aligned_compound_predicate_position(
         haystack,
         &candidate.verified.core,
-        &whole,
+        whole,
         source_positions,
         resolver,
     ) {

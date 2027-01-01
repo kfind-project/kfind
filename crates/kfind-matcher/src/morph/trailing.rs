@@ -146,6 +146,7 @@ impl MorphMatcher {
         &self,
         haystack: &[u8],
         candidate: &ExecutedCandidate,
+        whole: &Range<usize>,
         branch: &CandidateProgram,
         atom: &AtomPlan,
         resolver: &ConstraintResolver,
@@ -165,7 +166,6 @@ impl MorphMatcher {
         ) {
             return (None, false);
         }
-        let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         if candidate.consumed.end >= whole.end {
             return (None, false);
         }
@@ -248,7 +248,7 @@ impl MorphMatcher {
                             || !source_aligned_compound_predicate_position(
                                 haystack,
                                 core,
-                                &whole,
+                                whole,
                                 source_positions,
                                 resolver,
                             ))
@@ -407,7 +407,7 @@ impl MorphMatcher {
                         })))
             || source_attached_auxiliary
             || self.supports_source_predicate_trailing(
-                haystack, candidate, &whole, trailing, branch, resolver,
+                haystack, candidate, whole, trailing, branch, resolver,
             );
         let formal_concessive = licensed
             && (trailing.nfc().eq("마는".chars()) || trailing.nfc().eq("만".chars()))
@@ -436,7 +436,8 @@ impl MorphMatcher {
         else {
             return false;
         };
-        let declarative_adnominal = trailing.nfc().eq("는".chars())
+        let normalized_trailing = context::normalize_token(trailing);
+        let declarative_adnominal = normalized_trailing == "는"
             && haystack
                 .get(candidate.consumed.clone())
                 .and_then(|bytes| std::str::from_utf8(bytes).ok())
@@ -472,7 +473,7 @@ impl MorphMatcher {
                     .is_some_and(|rule| Lexicons::is_adnominal_ending_rule(rule.as_str()))
             });
         let final_concessive_particle =
-            trailing.nfc().eq("마는".chars()) && ends_in_final_ending(candidate, branch);
+            normalized_trailing == "마는" && ends_in_final_ending(candidate, branch);
         let ending_auxiliary_particles = final_concessive_particle
             || (!declarative_adnominal
                 && !ends_in_adnominal
@@ -481,9 +482,8 @@ impl MorphMatcher {
                     .get(candidate.consumed.clone())
                     .and_then(|bytes| std::str::from_utf8(bytes).ok())
                     .is_some_and(|ending| {
-                        let ending = ending.nfc().collect::<String>();
-                        let trailing = trailing.nfc().collect::<String>();
-                        if trailing == "그려"
+                        let ending = context::normalize_token(ending);
+                        if normalized_trailing == "그려"
                             && ending.ends_with('네')
                             && has_rule("ending.final-ne")
                         {
@@ -491,8 +491,8 @@ impl MorphMatcher {
                         }
                         let matched = self
                             .particle_verifier
-                            .verify_non_nominal_prefix(&ending, &trailing);
-                        matched.consumed_bytes == trailing.len()
+                            .verify_non_nominal_prefix(&ending, &normalized_trailing);
+                        matched.consumed_bytes == normalized_trailing.len()
                             && matched.rule_path.first().is_some_and(|rule| {
                                 contains_rule(
                                     &self.plan.predicate_ending_initial_particle_rules,
@@ -510,7 +510,7 @@ impl MorphMatcher {
                     }));
         let has_adnominal_rule = ADNOMINAL_RULE_IDS.iter().any(|rule| has_rule(rule));
         let adnominal_dependent_noun_particle =
-            trailing.nfc().next() == Some('지') && has_adnominal_rule;
+            normalized_trailing.starts_with('지') && has_adnominal_rule;
         let supports_ji_with_particles =
             |token: &str, core_len, ending_len, source_pos: kfind_morph::PredicatePos| {
                 let Some(head) = token.get(..ending_len + '지'.len_utf8()) else {
@@ -525,8 +525,7 @@ impl MorphMatcher {
                         DEFAULT_LATTICE_NODE_LIMIT,
                     ) || resolver.has_exact_predicate_ending_path(token, source_pos))
             };
-        let adnominal_interrogative = trailing.nfc().eq("가".chars()) && has_adnominal_rule;
-        let normalized_trailing = trailing.nfc().collect::<String>();
+        let adnominal_interrogative = normalized_trailing == "가" && has_adnominal_rule;
         let source_continuation = matches!(
             continuation,
             kfind_morph::ContinuationState::Past
@@ -746,6 +745,7 @@ impl MorphMatcher {
         &self,
         haystack: &[u8],
         candidate: &ExecutedCandidate,
+        whole: &Range<usize>,
         consumed: &Range<usize>,
         branch: &CandidateProgram,
         resolver: &ConstraintResolver,
@@ -757,7 +757,6 @@ impl MorphMatcher {
         ) {
             return false;
         }
-        let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         if consumed.end >= whole.end {
             return false;
         }

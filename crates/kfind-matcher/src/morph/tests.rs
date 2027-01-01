@@ -989,6 +989,7 @@ fn auxiliary_component_after_an_aoeo_prefix_is_not_a_whole_predicate_conflict() 
     assert!(!has_conflicting_whole_predicate(
         text.as_bytes(),
         &candidate,
+        &(0..text.len()),
         &branch,
         &resolver,
     ));
