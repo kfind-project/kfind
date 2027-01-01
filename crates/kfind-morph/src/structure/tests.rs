@@ -5935,6 +5935,47 @@ fn dependent_noun_particle_contraction_distinguishes_missing_graph_evidence() {
 }
 
 #[test]
+fn ending_paths_count_only_exact_anchor_analyses_and_all_terminal_competitors() {
+    let resolver = resolver_from_entries([
+        atomic("먹", "VV"),
+        atomic("먹었", "VV+EP"),
+        atomic("다", "MAG"),
+        atomic("다", "EF"),
+        atomic("던", "ETM"),
+        atomic("건", "NNB+JX"),
+        atomic("건", "NNG"),
+        atomic("것", "NNB"),
+    ]);
+    let anchor = "먹었".len();
+    // 짧은 먹은 앵커가 아니다. 다의 두 분석은 성공 순서와 무관하게 한도에 포함한다.
+    for (limit, expected) in [(2, false), (3, true)] {
+        assert_eq!(
+            resolver.supports_predicate_ending_path("먹었다", anchor, PredicatePos::Verb, limit),
+            expected
+        );
+    }
+    assert!(!resolver.supports_predicate_ending_path("먹었다", anchor, PredicatePos::Adjective, 3));
+    // 건은 것+은을 한 음절에서 소비한다. 것만 남으면 조사가 없다.
+    for (word, limit, expected) in [
+        ("먹었던건", 2, true),
+        ("먹었던것", 2, false),
+        ("먹었다건", 3, false),
+    ] {
+        assert_eq!(
+            resolver.supports_adnominal_dependent_noun_particle_path(
+                word,
+                anchor,
+                "먹었던".len(),
+                PredicatePos::Verb,
+                limit
+            ),
+            expected,
+            "{word}"
+        );
+    }
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_path_requires_each_typed_segment() {
     let resolver = resolver();
 
